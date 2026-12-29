@@ -10,10 +10,15 @@
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
 # include <algorithm>
-# include <limits>
 
 namespace
 {
+	template <class... Args>
+	concept CanDrawLayer = requires(const Layer2D& layer, Args... args) { layer.draw(args...); };
+
+	static_assert(not CanDrawLayer<double>);
+	static_assert(not CanDrawLayer<Vec2, double>);
+
 	Image Read(const RenderTexture& output)
 	{
 		Image image;
@@ -50,13 +55,53 @@ TEST_CASE("Layer2D.overlap_fades_once_and_retains_msaa_coverage")
 	{
 		CAPTURE(opacity);
 		const ScopedRenderTarget2D target{ output.clear(background) };
-		layer.draw(opacity);
+		layer.draw(AlphaF(opacity));
 		// The overlap and either circle alone must both reach 50% red at half opacity.
 		Image expected = full;
 		for (auto& pixel : expected) { pixel = background.lerp(pixel, opacity); }
 		CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
 	}
 	CHECK(calls == 1);
+}
+
+TEST_CASE("Layer2D.modulates_rgb_and_opacity_on_each_draw")
+{
+	const RenderTexture output{ Size{ 2, 1 }, Palette::Blue };
+	const ScopedRenderTarget2D target{ output };
+	Layer2D layer{ Size{ 1, 1 }, MSAASampleCount::NoMSAA };
+	layer.render([] { Rect{ 1, 1 }.draw(ColorF{ 1, 0.5, 0, 0.5 }); });
+	layer.draw(ColorF{ 0.5, 1, 1 });
+	layer.draw({ 1, 0 }, ColorF{ 1, 0.5, 1, 0.5 });
+
+	// The two draws leave half and three quarters of the blue background, respectively.
+	Image expected{ output.size() };
+	expected[0][0] = Color{ 64, 64, 127 };
+	expected[0][1] = Color{ 64, 16, 191 };
+	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
+}
+
+TEST_CASE("Layer2D.extended_color_range_matches_texture_draw")
+{
+	const RenderTexture white{ Size{ 1, 1 }, Palette::White };
+	Layer2D layer{ white.size(), MSAASampleCount::NoMSAA };
+	layer.render([] { Rect{ 1, 1 }.draw(); });
+
+	// A floating-point destination and opaque writes expose unclamped shader output.
+	const RenderTexture output{ Size{ 4, 1 }, TextureFormat::R32G32B32A32_Float };
+	const ScopedRenderTarget2D target{ output };
+	const ScopedRenderStates2D opaque{ BlendState::Opaque };
+	constexpr ColorF bright{ 2, -1, 0.5, 1.5 }, negative{ 1, -2, 0, -0.5 };
+	layer.draw(bright);
+	white.draw(1, 0, bright);
+	layer.draw({ 2, 0 }, negative);
+	white.draw(3, 0, negative);
+
+	Grid<Float4> pixels;
+	REQUIRE(output.read(pixels));
+	CHECK(pixels[0][0] == pixels[0][1]);
+	CHECK(pixels[0][0] == Float4{ 3, -1.5f, 0.75f, 1.5f });
+	CHECK(pixels[0][2] == pixels[0][3]);
+	CHECK(pixels[0][2] == Float4{ -0.5f, 1, 0, -0.5f });
 }
 
 TEST_CASE("Layer2D.nested_layers_accumulate_premultiplied_color_and_alpha")
@@ -71,7 +116,7 @@ TEST_CASE("Layer2D.nested_layers_accumulate_premultiplied_color_and_alpha")
 		{
 			Rect{ 0, 0, 2, 1 }.draw(ColorF{ 1, 0, 0, 0.5 });
 			Rect{ 1, 0, 2, 1 }.draw(ColorF{ 0, 1, 0, 0.5 });
-		}).draw(0.5);
+		}).draw(AlphaF(0.5));
 	}).draw();
 
 	// The overlap starts at (0.25, 0.5, 0, 0.75). Half opacity leaves 5/8 of the blue.
@@ -127,7 +172,7 @@ TEST_CASE("Layer2D.isolates_paint_and_restores_state_after_failure")
 		CHECK_THROWS_AS(layer.draw(), Error);
 		CHECK_THROWS_AS(layer.resize({ 1, 1 }), Error);
 		Rect{ 8, 4 }.draw(Palette::Red);
-	}).draw({ 1, 0 }, 0.5);
+	}).draw({ 1, 0 }, AlphaF(0.5));
 	checkOuter();
 	// The three translations, draw position and viewport place the layer at (5, 2) before clipping.
 	Image expected{ output.size(), background };
@@ -145,23 +190,20 @@ TEST_CASE("Layer2D.repainting_move_resize_and_invalid_arguments")
 	const ScopedRenderTarget2D target{ output };
 	const ScopedRenderStates2D opaque{ BlendState::Opaque };
 	Layer2D layer{ size, MSAASampleCount::NoMSAA };
-	layer.draw({ 6, 0 });
+	layer.draw(Vec2{ 6, 0 });
 	layer.render([] { Rect{ 2, 1 }.draw(Palette::Red); });
 	Layer2D moved{ std::move(layer) };
 	CHECK(layer.size() == Size{ 0, 0 });
 	CHECK(layer.getMSAASampleCount() == MSAASampleCount::NoMSAA);
 	CHECK(moved.getMSAASampleCount() == MSAASampleCount::NoMSAA);
-	CHECK_THROWS_AS(moved.draw(-0.1), Error);
-	CHECK_THROWS_AS(moved.draw({ 0, 0 }, 1.1), Error);
-	CHECK_THROWS_AS(moved.draw(std::numeric_limits<double>::quiet_NaN()), Error);
 	CHECK_THROWS_AS(moved.resize({ 1, -1 }), Error);
 	CHECK_THROWS_AS(moved.resize({ 16385, 1 }), Error);
 	moved.resize(size);
-	moved.draw().draw(0); // Zero opacity skips even an opaque write.
-	moved.render([] { Rect{ 1, 0, 1, 1 }.draw(Palette::Blue); }).draw({ 2, 0 });
+	moved.draw().draw(AlphaF(0)); // Zero opacity skips even an opaque write.
+	moved.render([] { Rect{ 1, 0, 1, 1 }.draw(Palette::Blue); }).draw(Vec2{ 2, 0 });
 	moved.resize({ 3, 1 });
 	CHECK(moved.size() == Size{ 3, 1 });
-	moved.draw({ 4, 0 });
+	moved.draw(Vec2{ 4, 0 });
 
 	Image expected{ output.size(), Palette::Black };
 	expected[0][0] = Palette::Red;

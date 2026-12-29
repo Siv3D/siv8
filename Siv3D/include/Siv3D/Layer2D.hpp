@@ -11,13 +11,14 @@
 
 # pragma once
 # include <memory>
+# include "Colors.hpp"
 # include "FunctionRef.hpp"
 # include "MSAASampleCount.hpp"
 # include "PointsAndVectors.hpp"
 
 namespace s3d
 {
-	/// @brief 図形や文字を透明な画像にまとめ、全体の不透明度を変えて描ける 2D レイヤー
+	/// @brief 図形や文字を透明な画像にまとめ、全体の色や不透明度を変えて描ける 2D レイヤー
 	/// @remark 次の例では、2 つの円の重なりも含めて全体を 50% の不透明度で描きます。
 	/// @code
 	/// Layer2D layer{ Size{ 240, 160 } };
@@ -28,7 +29,7 @@ namespace s3d
 	/// });
 	/// while (System::Update())
 	/// {
-	/// 	layer.draw({ 40, 40 }, 0.5);
+	/// 	layer.draw({ 40, 40 }, AlphaF(0.5));
 	/// }
 	/// @endcode
 	/// @remark 図柄が変わらない間は draw() だけで再利用できます。個々の描画を透過させる場合は
@@ -80,7 +81,7 @@ namespace s3d
 		/// @param paint 左上を原点に 1 座標単位を 1 ピクセルとして描く関数。その場で 1 回呼びます。
 		/// @pre paint の中でこのレイヤーを移動・破棄しないでください。
 		/// @return *this
-		/// @remark 動く図柄には `layer.render(paint).draw(pos, opacity);` と書けます。描画先は毎回再利用します。
+		/// @remark 動く図柄には `layer.render(paint).draw(pos, AlphaF(opacity));` と書けます。描画先は毎回再利用します。
 		/// 外側の座標変換、色、クリッピング、カスタムシェーダを一時解除し、半透明の重なりを記録するブレンドで始めます。
 		/// 関数内でブレンドを変更するときはアルファの書き込みが必要です。
 		/// @throws Error 関数内で同じレイヤーを再記録、合成、サイズ変更しようとした場合
@@ -88,20 +89,22 @@ namespace s3d
 		Layer2D& render(FunctionRef<void()> paint);
 
 		/// @brief レイヤー全体を原点に描きます。
-		/// @param opacity 不透明度（0～1）
+		/// @param diffuse 描画時に乗算する色
 		/// @return *this
 		/// @see @ref layer_2d_draw
-		const Layer2D& draw(double opacity = 1.0) const;
+		const Layer2D& draw(const ColorF& diffuse = Palette::White) const;
 
 		/// @brief レイヤー全体を指定した位置に描きます。
 		/// @anchor layer_2d_draw
 		/// @param pos レイヤーの左上の位置
-		/// @param opacity 不透明度（0～1）。0 または未記録なら何も描きません。
+		/// @param diffuse 描画時に乗算する色。各成分は 0～1 の範囲外でもそのまま使用します。
 		/// @return *this
-		/// @remark 標準シェーダで描き、呼び出し時の座標変換、色、クリッピング、サンプラー、ブレンドを適用します。
+		/// @remark 不透明度だけを変えるには `AlphaF(opacity)` を指定します。アルファが 0 のときや、未記録のときは何も描きません。
+		/// 位置だけを渡すときは `layer.draw(Vec2{ 40, 40 });` のように型を明示します。
+		/// 標準シェーダで描き、呼び出し時の座標変換、色、クリッピング、サンプラー、ブレンドを適用します。
 		/// 既定では描画先のアルファを保ち、別の Layer2D の render() 内ではアルファも合成します。
-		/// @throws Error 不透明度が範囲外、または同じレイヤーの render() 中の場合
-		const Layer2D& draw(const Vec2& pos, double opacity = 1.0) const;
+		/// @throws Error 同じレイヤーの render() 中の場合
+		const Layer2D& draw(const Vec2& pos, const ColorF& diffuse = Palette::White) const;
 
 	private:
 

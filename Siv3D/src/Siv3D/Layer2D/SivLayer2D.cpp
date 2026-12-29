@@ -100,24 +100,20 @@ namespace s3d
 		return *this;
 	}
 
-	const Layer2D& Layer2D::draw(const double opacity) const
+	const Layer2D& Layer2D::draw(const ColorF& diffuse) const
 	{
-		return draw(Vec2::Zero(), opacity);
+		return draw(Vec2::Zero(), diffuse);
 	}
 
-	const Layer2D& Layer2D::draw(const Vec2& pos, const double opacity) const
+	const Layer2D& Layer2D::draw(const Vec2& pos, const ColorF& diffuse) const
 	{
 		const auto& self = layer();
-		if (not ((0 <= opacity) && (opacity <= 1)))
-		{
-			throw Error{ U"Layer2D: opacity must be in [0, 1]" };
-		}
-		if (self.ready && (opacity != 0))
+		if (self.ready && (diffuse.a != 0))
 		{
 			// Keep the parent's blend so a nested layer also contributes alpha.
 			const detail::ScopedLayerShaders shaders;
 			const ScopedRenderStates2D rasterizer{ RasterizerState::Default2D };
-			self.target.getTexture().draw(pos, ColorF{ 1.0, opacity });
+			self.target.getTexture().draw(pos, diffuse);
 		}
 		return *this;
 	}

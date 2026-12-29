@@ -1012,7 +1012,7 @@
 # include <Siv3D/MSRenderTexture.hpp> // MSAA 対応のオフスクリーン描画先（resolve で結果を反映）
 # include <Siv3D/ColorRenderTarget.hpp> // RenderTexture と MSRenderTexture に共通の描画先ハンドル
 # include <Siv3D/RenderTextureOps.hpp> // テクスチャのコピー・リサンプリング・ぼかし（GaussianBlur など）
-# include <Siv3D/Layer2D.hpp> // 図形や文字をまとめて記録し、全体の不透明度を変えてフェードできるレイヤー
+# include <Siv3D/Layer2D.hpp> // 図形や文字をまとめて記録し、全体に色を乗算したりフェードしたりできるレイヤー
 # include <Siv3D/GlowQuality.hpp> // 発光の描画品質（Fast・Balanced・High、解像度倍率と MSAA）
 # include <Siv3D/GlowLayer2D.hpp> // 指定した図形やテクスチャをまとめて発光させるレイヤー
 # include <Siv3D/ShadowQuality.hpp> // 影の描画品質（Fast・Balanced・High）

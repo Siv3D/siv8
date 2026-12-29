@@ -107,12 +107,12 @@ void Main()
 			const bool filtered = (effects && top == 64);
 			const Mat3x2 pose = Mat3x2::Scale(filtered ? 1.1 : 1.0, { 280, 138 });
 			const int32 height = filtered ? 210 : 276;
-			const ScopedColorMul2D tint{ filtered ? ColorF{ 0.58, 0.88, 1.0 } : ColorF{ 1 } };
+			const ColorF diffuse = filtered ? ColorF{ 0.58, 0.88, 1.0, opacity } : AlphaF(opacity);
 			const ScopedColorAdd2D blue{ 0, 0, filtered ? 0.18 : 0.0 };
 			{
 				const ScopedScissorRect2D clip{ 0, top, 560, height };
 				const Transformer2D left{ pose.translated(0, top) };
-				const ScopedColorMul2D fade{ 1.0, opacity };
+				const ScopedColorMul2D tint{ diffuse };
 				paintBadge();
 				const Transformer2D move{ Mat3x2::Translate(280, 0) };
 				paintOctopus();
@@ -122,8 +122,8 @@ void Main()
 			const Transformer2D right{ pose.translated(560, top) };
 			// Record under the upper row's scopes. Only draw() should see them.
 			if (top == 64) { octopus.render(paintOctopus); }
-			badge.draw(opacity);
-			octopus.draw({ 280, 0 }, opacity);
+			badge.draw(diffuse);
+			octopus.draw({ 280, 0 }, diffuse);
 		}
 
 		Rect{ 559, 64, 2, 552 }.draw(ink);
