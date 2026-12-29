@@ -151,6 +151,41 @@ namespace s3d
 		CHECK(text == U"👩‍🚀!");
 	}
 
+	TEST_CASE("TextInput.hard_breaks_follow_allow_enter")
+	{
+		TestTextInput input;
+		REQUIRE(input.start());
+		const Font font{ 30 };
+		const auto check = [&](const TextInputMode mode, const StringView expected)
+		{
+			constexpr StringView raw = U"\u2028A\u2029B\r\nC\v\f\u0085D\tE\u2028";
+			input.pushText(raw);
+			input.update();
+			String text;
+			CHECK(input.updateText(text, 0, mode) == expected.size());
+			CHECK(text == expected);
+			CHECK(input.getRawInput() == raw);
+			if (not (mode & TextInputMode::AllowEnter))
+			{
+				CHECK(TextLine{ font, text });
+			}
+		};
+
+		check(TextInputMode::SingleLine, U"ABCDE");
+		check(TextInputMode::DenyControl, U"ABCDE");
+		check(TextInputMode::SingleLine | TextInputMode::AllowTab, U"ABCD\tE");
+		check(TextInputMode::AllowEnter, U"\u2028A\u2029B\nCDE\u2028");
+		check(TextInputMode::Default, U"\u2028A\u2029B\nCD\tE\u2028");
+
+		String text = U"A\u2028B";
+		input.pushText(U"か\u3099\u2029\bZ");
+		input.setEditingText(U"未確定");
+		input.update();
+		CHECK(input.updateText(text, 1, TextInputMode::SingleLine) == 2);
+		CHECK(text == U"AZ\u2028B");
+		CHECK(input.getEditingText() == U"未確定");
+	}
+
 	TEST_CASE("TextInput.joined_grapheme_before_next_command")
 	{
 		TestTextInput input;

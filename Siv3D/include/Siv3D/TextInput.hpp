@@ -27,10 +27,12 @@ namespace s3d
 	/// @brief TextInput::UpdateText() で受け付ける編集操作。複数の値を `|` で組み合わせられます。
 	enum class TextInputMode : uint8
 	{
-		/// @brief 確定した文字だけを挿入します。
+		/// @brief 改行とタブを除く確定文字だけを挿入します。
 		DenyControl = 0,
 
-		/// @brief Enter で改行を挿入します。
+		/// @brief Enter や確定文字列に含まれる改行を受け付けます。
+		/// @remark CR・LF・CRLF は LF として、行区切り（U+2028）と段落区切り（U+2029）はそのまま挿入します。
+		/// このフラグがない場合は、いずれも挿入しません。
 		AllowEnter = (1 << 0),
 
 		/// @brief Tab でタブを挿入します。

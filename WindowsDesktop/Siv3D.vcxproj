@@ -1438,6 +1438,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\BudouXModel.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextBoundaryData.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextEmergencyBreak.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextHardBreak.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Window\IWindow.hpp" />

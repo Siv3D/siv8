@@ -14,6 +14,7 @@
 # include <Siv3D/DrawableText.hpp>
 # include <Siv3D/TextLayout.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/Unicode/TextHardBreak.hpp>
 # include "CFont.hpp"
 # include "GlyphCache/GlyphCacheCommon.hpp"
 
@@ -67,12 +68,6 @@ namespace s3d
 			}
 			const auto utf8 = tag.toUTF8();
 			return ::hb_language_from_string(utf8.c_str(), static_cast<int32>(utf8.size()));
-		}
-
-		[[nodiscard]]
-		bool IsHardBreak(const char32 ch) noexcept
-		{
-			return (((U'\n' <= ch) && (ch <= U'\r')) || (ch == U'\x85') || (ch == U'\u2028') || (ch == U'\u2029'));
 		}
 
 		// 字形を変える書式と、色・装飾の境界は別々に記録する。先頭の共通文字は後続の文字体系に含める。
@@ -376,7 +371,7 @@ namespace s3d
 				}
 
 				const char32 ch = text[range.begin];
-				const bool hardBreak = IsHardBreak(ch);
+				const bool hardBreak = Unicode::IsHardBreak(ch);
 				if (hardBreak && (not multiline))
 				{
 					return false;

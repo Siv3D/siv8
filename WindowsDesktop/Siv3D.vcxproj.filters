@@ -2541,6 +2541,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextEmergencyBreak.hpp">
       <Filter>src\Siv3D\Unicode</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextHardBreak.hpp">
+      <Filter>src\Siv3D\Unicode</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp">
       <Filter>src\Siv3D\UserAction</Filter>
     </ClInclude>

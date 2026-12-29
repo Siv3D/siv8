@@ -16,6 +16,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/SceneUtility.hpp>
+# include <Siv3D/Unicode/TextHardBreak.hpp>
 # include "ITextInput.hpp"
 
 namespace s3d
@@ -181,18 +182,24 @@ namespace s3d
 				[index](const TextRange range) { return (range.end <= index); });
 		};
 
+		const bool allowEnter = static_cast<bool>(mode & TextInputMode::AllowEnter);
+		const auto isText = [allowEnter](const char32 ch) noexcept
+		{
+			return ((not IsControl(ch)) && (allowEnter || (not Unicode::IsHardBreak(ch))));
+		};
+
 		for (size_t i = 0; i < m_raw.size();)
 		{
 			const char32 ch = m_raw[i++];
-			if (not IsControl(ch))
+			if (isText(ch))
 			{
 				// A committed run needs just one move of the suffix.
 				const size_t begin = (i - 1);
-				while ((i < m_raw.size()) && (not IsControl(m_raw[i]))) { ++i; }
+				while ((i < m_raw.size()) && isText(m_raw[i])) { ++i; }
 				text.insert(cursorPos, (m_raw.data() + begin), (i - begin));
 				cursorPos += (i - begin);
 			}
-			else if ((((ch == U'\r') || (ch == U'\n')) && (mode & TextInputMode::AllowEnter))
+			else if ((allowEnter && ((ch == U'\r') || (ch == U'\n')))
 				|| ((ch == U'\t') && (mode & TextInputMode::AllowTab)))
 			{
 				if ((ch == U'\r') && (i < m_raw.size()) && (m_raw[i] == U'\n')) { ++i; }

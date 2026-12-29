@@ -355,6 +355,7 @@
 		3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */; };
 		19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */; };
 		C088352CBBF540E3B474AB7C /* TextEmergencyBreak.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A65E2551C6454121B48624DB /* TextEmergencyBreak.hpp */; };
+		9DCF26012E8E4DD9A9D39F18 /* TextHardBreak.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 101706ECC0814D15950E3804 /* TextHardBreak.hpp */; };
 		F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F902E0F02E9E715C002C6B92 /* TextFileReaderDetail.hpp */; };
 		F902E0F92E9E715C002C6B92 /* SivBinaryFileReader.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0EB2E9E715C002C6B92 /* SivBinaryFileReader.cpp */; };
 		F902E0FA2E9E715C002C6B92 /* TextFileWriterDetail.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F902E0F52E9E715C002C6B92 /* TextFileWriterDetail.cpp */; };
@@ -3783,6 +3784,7 @@
 		9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = BudouXModel.hpp; sourceTree = "<group>"; };
 		13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextBoundaryData.hpp; sourceTree = "<group>"; };
 		A65E2551C6454121B48624DB /* TextEmergencyBreak.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextEmergencyBreak.hpp; sourceTree = "<group>"; };
+		101706ECC0814D15950E3804 /* TextHardBreak.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextHardBreak.hpp; sourceTree = "<group>"; };
 		F902E0F02E9E715C002C6B92 /* TextFileReaderDetail.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = TextFileReaderDetail.hpp; sourceTree = "<group>"; };
 		F902E0F12E9E715C002C6B92 /* TextFileReaderDetail.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = TextFileReaderDetail.cpp; sourceTree = "<group>"; };
 		F902E0F32E9E715C002C6B92 /* SivTextFileWriter.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextFileWriter.cpp; sourceTree = "<group>"; };
@@ -9377,6 +9379,7 @@
 				9BFDEBAC728C47BD98BA20FB /* BudouXModel.hpp */,
 				13E8976C89D5493E870F82E9 /* TextBoundaryData.hpp */,
 				A65E2551C6454121B48624DB /* TextEmergencyBreak.hpp */,
+				101706ECC0814D15950E3804 /* TextHardBreak.hpp */,
 			);
 			path = Unicode;
 			sourceTree = "<group>";
@@ -15725,6 +15728,7 @@
 				3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */,
 				19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */,
 				C088352CBBF540E3B474AB7C /* TextEmergencyBreak.hpp in Headers */,
+				9DCF26012E8E4DD9A9D39F18 /* TextHardBreak.hpp in Headers */,
 				F902E0F82E9E715C002C6B92 /* TextFileReaderDetail.hpp in Headers */,
 				F99881462F40B53300C8991D /* BezierCurves.hpp in Headers */,
 				F9712A422C2599090049CC26 /* ScopedRenderStates2D.hpp in Headers */,

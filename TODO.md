@@ -251,6 +251,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 
 ## [TextInput](Siv3D/include/Siv3D/TextInput.hpp)
 
+- [UpdateText()](Siv3D/src/Siv3D/TextInput/SivTextInput.cpp) で、挿入しない改行の前後で書記素境界を補正すると、後続の入力が既存の文字を飛び越える。`SingleLine` で `U"🇯🇵"` の先頭に `U"\U0001F1FA\r\U0001F1F8"` を同一フレームに入力すると、地域指示記号は U・J・S・P の順になり、カーソルは 4 に移る。改行を除いて一括挿入した場合と同じ `U"🇺🇸🇯🇵"`、位置 2 になるよう修正する。`\u2028` でも再現する。[回帰テスト](Test/Test_TextInput.cpp) では、削除操作の前に書記素境界を補正する既存の挙動も保つ。
 - GUI 基盤の見直しとテキスト入力以外の GUI 部品の整備を進めた後、[テキスト編集の設計案](docs/window/proposals/text-editing.md) を単行の自作入力欄と SimpleGUI の両方で試す。書記素単位の移動、範囲選択、選択の置換、コピー・切り取り・貼り付け、入力先の切り替えを優先する。
 - [Clipboard::SetText](Siv3D/include/Siv3D/Clipboard.hpp) で書き込みの成否を `bool` で返す。切り取り時の削除と作例のコピー完了表示は成功時だけ行う。
 - [ゲームとチャットの切り替え](Test/Manual/TextInput.md) では、Windows 11 の Microsoft IME と macOS 標準の日本語入力（ライブ変換 OFF）で全画面の候補表示を確認済み。Windows は部分確定と変換中のフォーカス復帰、macOS はライブ変換 ON での全画面の候補表示と Cmd+Tab 後の復帰を確認する。
