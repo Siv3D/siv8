@@ -380,6 +380,43 @@ TEST_CASE("DrawableText.paragraph_style_and_effect")
 	CHECK(first.positions.size() == 2);
 }
 
+TEST_CASE("DrawableText.styled_area_matches_basic_effect")
+{
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const bool hasEmoji = Font::IsAvailable(Typeface::ColorEmoji);
+	if (hasEmoji)
+	{
+		REQUIRE(font.addFallback(Font{ 32, Typeface::ColorEmoji }));
+	}
+	const RectF area{ 12, 10, 192, 192 };
+	const TextDrawOptions options{ .maxLines = 1 };
+	const ColorF ink{ 0.4, 0.8, 1.0, 0.75 };
+	auto style = TextStyle::OutlineShadow(0, 3, Palette::Red, Vec2{ 3, 4 }, Palette::Blue);
+	style.characterSpacing = 3;
+	const RenderTexture output{ Size{ 216, 216 }, Palette::Black };
+	const ScopedRenderTarget2D target{ output };
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const auto label = font(direction, hasEmoji ? U"春🌙秋\n冬" : U"春夏秋\n冬");
+		Image reference, actual;
+		output.clear(Palette::Black);
+		const auto expected = label.draw(style, area, options, TextEffect::BasicTextEffect{ ink });
+		REQUIRE(expected.isTruncated());
+		REQUIRE(expected.omittedRange == TextRange{ 3, 5 });
+		REQUIRE(output.readAsImage(reference));
+		REQUIRE(std::any_of(reference.begin(), reference.end(), [](const Color pixel) { return (pixel.r != 0); }));
+
+		output.clear(Palette::Black);
+		const auto result = label.draw(style, area, options, ink);
+		CHECK(result.status == expected.status);
+		CHECK(result.region == expected.region);
+		CHECK(result.omittedRange == expected.omittedRange);
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == reference);
+	}
+}
+
 TEST_CASE("DrawableText.spacing_and_unavailable_marker")
 {
 	const Font font{ 32, Typeface::CJK_Regular_JP };

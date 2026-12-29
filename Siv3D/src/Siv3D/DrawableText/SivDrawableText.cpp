@@ -123,9 +123,9 @@ namespace s3d
 				return{ layout, ((direction == ReadingDirection::TopToBottom) ? area.tr().movedBy(-layout.width(), 0) : area.pos) };
 			}
 
-			static TextDrawResult Draw(const TextLayout& layout, const Vec2 pos, const ColorF& color)
+			static TextDrawResult Draw(const TextLayout& layout, const TextStyle& style, const Vec2 pos, const ColorF& color)
 			{
-				return (layout.draw(pos, color) ? Result(layout, pos) : TextDrawResult{});
+				return (layout.draw(style, pos, color) ? Result(layout, pos) : TextDrawResult{});
 			}
 
 			static TextDrawResult Result(const TextLayout& layout, const Vec2 pos)
@@ -248,7 +248,7 @@ namespace s3d
 	{
 		const auto& layout = detail::LabelLayout::Get(m_layout, m_font, m_text, area.size, options,
 			EnableLigatures::Yes, style.characterSpacing, style.lineHeightScale);
-		return (layout.draw(style, area.pos, color) ? detail::LabelLayout::Result(layout, area.pos) : TextDrawResult{});
+		return detail::LabelLayout::Draw(layout, style, area.pos, color);
 	}
 
 	TextLayoutResult DrawableRichText::fits(const RectF& area, const TextDrawOptions& options) const
@@ -634,8 +634,7 @@ namespace s3d
 
 	TextDrawResult DrawableText::draw(const RectF& area, const TextDrawOptions& options, const ColorF& color) const
 	{
-		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options);
-		return detail::LabelLayout::Draw(layout, pos, color);
+		return draw(TextStyle::Default(), area, options, color);
 	}
 
 	RectF DrawableText::draw(const double size, const double x, const double y, const ColorF& color) const
@@ -690,12 +689,8 @@ namespace s3d
 
 	TextDrawResult DrawableText::draw(const TextStyle& textStyle, const RectF& area, const TextDrawOptions& options, const ColorF& color) const
 	{
-		if (textStyle.type != TextStyle::Type::Default)
-		{
-			return draw(textStyle, area, options, TextEffect::BasicTextEffect{ color });
-		}
 		const auto [layout, pos] = detail::LabelLayout::Place(*this, area, options, textStyle);
-		return detail::LabelLayout::Draw(layout, pos, color);
+		return detail::LabelLayout::Draw(layout, textStyle, pos, color);
 	}
 
 	RectF DrawableText::draw(const TextStyle& textStyle, const double size, const double x, const double y, const ColorF& color) const
