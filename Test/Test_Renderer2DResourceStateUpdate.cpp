@@ -362,6 +362,58 @@ TEST_CASE("Renderer2D.resource_state_independent_texture_slots")
 	CHECK(life.use_count() == refs);
 }
 
+TEST_CASE("Renderer2D.resource_state_scoped_textures_coalesce_and_rebind")
+{
+	CommandManager manager;
+	const size_t initial = manager.getCommands().size();
+	const ObservedResource<Texture> a{ Texture{ Image{ 2, 2, Palette::Red } } };
+	const Texture b{ Image{ 2, 2, Palette::Blue } };
+	REQUIRE(a);
+	REQUIRE(b);
+	const auto life = a.lifetime();
+	const auto refs = life.use_count();
+	Optional<Texture> outer{ a }, same{ a }, inner{ b }, clear;
+	manager.pushPSTexture(0, b);
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, outer);
+	CHECK_FALSE(outer);
+	CHECK(manager.hasScopedTexture(a.id()));
+	CHECK_FALSE(manager.hasScopedTexture(b.id()));
+	manager.pushDraw(3);
+	const auto start = manager.getCommands().size();
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, same);
+	manager.pushDraw(3);
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, same);
+	same.reset();
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, inner);
+	REQUIRE(inner);
+	CHECK(inner->id() == a.id());
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, inner);
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, clear);
+	CHECK_FALSE(manager.hasScopedTexture(a.id()));
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, clear);
+	manager.pushDraw(3);
+	manager.flush();
+	const auto& commands = manager.getCommands();
+	REQUIRE(commands.size() == (start + 1));
+	REQUIRE(commands.back().type == CommandType::Draw);
+	CHECK(manager.getDraw(commands.back().index).indexCount == 9);
+
+	manager.reset();
+	manager.pushDraw(3);
+	manager.swapScopedTexture(ShaderStage::Vertex, 0, outer);
+	outer.reset();
+	manager.flush();
+	REQUIRE(commands.size() == (initial + 3));
+	REQUIRE(commands[initial].type == CommandType::VSTexture0);
+	CHECK(manager.getVSTexture(0, commands[initial].index) == a.id());
+	CHECK(commands[initial + 1].type == CommandType::Draw);
+	REQUIRE(commands.back().type == CommandType::VSTexture0);
+	CHECK(manager.getVSTexture(0, commands.back().index).isInvalid());
+	CHECK(life.use_count() == (refs + 1));
+	manager.reset();
+	CHECK(life.use_count() == refs);
+}
+
 TEST_CASE("Renderer2D.resource_state_texture_owner_release")
 {
 	CommandManager manager;

@@ -669,6 +669,8 @@ namespace s3d
 
 		virtual void endConstantBufferScope(ShaderStage stage, uint32 slot, uint32 previous) = 0;
 
+		virtual void swapScopedTexture(ShaderStage stage, uint32 slot, Optional<Texture>& texture) = 0;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	flush
@@ -888,6 +890,8 @@ namespace s3d
 
 		// Change logical outputs here, including temporary Scene passes, to invalidate validation.
 		void setRenderTargetState(const detail::RenderTargetState& renderTargets);
+
+		virtual bool hasScopedTexture(Texture::IDType id) const noexcept = 0;
 
 		// Check before allocating geometry. Repeated inputs need no output comparison.
 		SIV3D_ALWAYS_INLINE

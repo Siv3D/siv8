@@ -707,6 +707,20 @@ namespace s3d
 				bufferCreator(), m_shadowVertices, getShadowTexture(), activeSampleCount(), center, halfSize, axis, radius, blur, color, fill);
 		}
 
+		void swapScopedTexture(const ShaderStage stage, const uint32 slot, Optional<Texture>& texture) override
+		{
+			if (texture)
+			{
+				checkRenderTargetFeedback(*texture);
+			}
+			backend().m_commandManager.swapScopedTexture(stage, slot, texture);
+		}
+
+		bool hasScopedTexture(const Texture::IDType id) const noexcept override
+		{
+			return backend().m_commandManager.hasScopedTexture(id);
+		}
+
 		Float2 getSceneScale() const noexcept override
 		{
 			return backend().m_commandManager.getSceneScale();

@@ -36,6 +36,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [Color scopes](color-scopes.md) |
   [Triangle/Quad GPU joins](gpu-joins.md)
 - **Shaders & patterns** [Built-in shader registration](patterns.md#backend-shader-maintenance) |
+  [Custom textures](#custom-textures) | [Custom constant buffers](#custom-constant-buffers) |
   [MSDF font rendering](msdf-font.md) |
   [TextStyle units and migration](msdf-font.md#textstyle-units-and-migration) |
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
@@ -440,7 +441,7 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
   the shader whenever a change is already pending. Command-manager `flush()`
   records pending commands and keeps their owners alive. `Graphics2D::Flush()`
   replays the list. Cleanup calls `reset()` to release those references and
-  rebind active custom shaders and constant snapshots. See the
+  rebind active custom shaders, scoped textures and constant snapshots. See the
   [ownership tests](../../Test/Test_Renderer2DResourceStateUpdate.cpp).
 - **GPU lifetime**. Each backend must keep submitted resources valid until
   the GPU finishes using them. A flush alone does not establish completion.
@@ -457,6 +458,22 @@ copies into `D3D11_MAP_WRITE_*` buffers at submission.
   `affine = Local * Camera`; `combined = affine * QuadWarp`. RMS scaling uses
   `affine`, and raster scaling uses `affine * sceneResolutionScale`; `QuadWarp`
   contributes to neither scaling metric.
+
+## Custom textures
+
+[ScopedTexture2D](../../Siv3D/include/Siv3D/ScopedTexture2D.hpp) keeps a handle
+to the sampled image. Only explicit bindings persist across command lists.
+PS slot 0 is reserved for each [textured draw](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp),
+including glyphs and shadows. Carrying its last value across a flush could
+bind an image that is about to become an output. Shapes and procedural draws
+must use explicit slots for all their texture inputs.
+
+Check [feedback](render-texture.md#multisample-resolve-mrt-and-operation-ordering)
+both when binding an input and before flushing for a new target set. Nest
+texture and target scopes so restoring the previous binding is valid.
+The [pixel tests](../../Test/Test_ScopedTexture2D.cpp) and
+[mask example](../../Test/Manual/ScopedCustomShader2D.md#using-a-second-texture)
+exercise the same bindings across passes.
 
 ## Custom constant buffers
 

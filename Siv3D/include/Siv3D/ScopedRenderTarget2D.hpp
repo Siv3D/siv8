@@ -24,6 +24,7 @@ namespace s3d
 	/// @remark テクスチャでは 1 座標単位が 1 ピクセルです。Scene の解像度倍率は適用しません。
 	/// @remark 切り替えは内容を保持します。クリア・resolve・ミップ生成は明示的に行ってください。
 	/// @remark 現在の描画先の RenderTexture を入力として描画しようとすると Error を送出します。MSRenderTexture の入力参照は別画像の resolve 結果なので使用できます。
+	/// @remark ScopedVSTexture2D / ScopedPSTexture2D で設定中の RenderTexture を描画先に指定すると、描画を発行せずに Error を送出します。
 	/// @remark 対象のテクスチャはスコープ中保持されます。スコープはネストした順序で破棄してください。
 	class ScopedRenderTarget2D
 	{

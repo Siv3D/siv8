@@ -119,7 +119,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 
 - [提供形の検討](docs/renderer2d/proposals/texture-processing.md#効果の提供形)を基に、Grayscale / Saturation / ColorMatrix は `ScopedCustomShader2D` に渡せるテクスチャ描画用 PS を候補にする。定数型・slot、PMA と描画色の処理順序、対象となる描画を決める。図形・模様・MSDF 文字へ一つの PS が自動適用できる前提にはせず、通常描画すべてに効果処理の費用を加える設計から始めない。
 - [GradientMap](docs/renderer2d/proposals/texture-processing.md#濃度から配色を選ぶ-gradientmap-の評価) は、粒子の合成と地形・ヒートマップの配色で既存のカスタム PS と比較する。階調の精度と配色を繰り返し使う費用から標準提供の要否を判断する。
-- RGBShift / 色収差 / Pixelate は region・単位、mask / Dissolve / Displacement / LUT は補助 texture の設定・復元を先に評価する。このシェーダ群と補助 texture API は RT 操作の初期実装の完了条件には含めない。
+- RGBShift / 色収差 / Pixelate は region・単位を検討する。mask / Dissolve / Displacement / LUT は [補助テクスチャを使う作例](Test/Manual/ScopedCustomShader2D.md#using-a-second-texture)と比べて標準提供の要否を判断する。
 
 ### 具体的な用途が必要になった時点で再開する拡張
 

@@ -626,6 +626,10 @@ namespace s3d
 				throw Error{ "Multiple 2D render targets must have the same sample count" };
 			}
 			sampleCount = targetSampleCount;
+			if ((sampleCount == MSAASampleCount::NoMSAA) && hasScopedTexture(target.id()))
+			{
+				ThrowRenderTargetFeedback();
+			}
 			if (next.count && (next.size() != target.size()))
 			{
 				throw Error{ "Multiple 2D render targets must have the same size" };

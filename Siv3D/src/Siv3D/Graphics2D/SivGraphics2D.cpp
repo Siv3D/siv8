@@ -333,6 +333,19 @@ namespace s3d
 
 		namespace Internal
 		{
+			void SwapTexture(const ShaderStage stage, const uint32 slot, Optional<Texture>& texture)
+			{
+				if ((Graphics::TextureSlotCount <= slot) || ((stage == ShaderStage::Pixel) && (slot == 0)))
+				{
+					throw Error{ "Texture slot must be in [0, 7] for VS or [1, 7] for PS" };
+				}
+				if (texture && texture->isEmpty())
+				{
+					throw Error{ "ScopedTexture2D requires a non-empty texture or none" };
+				}
+				SIV3D_ENGINE(Renderer2D)->swapScopedTexture(stage, slot, texture);
+			}
+
 			void SetConstantBuffer(const ShaderStage stage, const uint32 slot, const void* data, const size_t size)
 			{
 				ValidateConstantBufferSlot(slot);

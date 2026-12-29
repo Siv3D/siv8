@@ -43,7 +43,7 @@ MTL_DEBUG_LAYER=1 /tmp/siv8-tp-bench 64 48 4 1.6 1 3
 個別描画用シェーダを設計する際の必須契約:
 
 - **対象描画の限定**: `Renderer2DDrawSubmission.hpp` では custom PS 有効時に図形・模様・破線の標準 PS が選ばれず、`CFont.cpp` の MSDF 文字も専用距離復元を持つため、テクスチャ用 PS が全 2D 描画へ自動適用される前提にしない。また `ScopedCustomShader2D` の入れ子は効果の重ね掛けではなく**置換**になる。
-- **パラメータと補助 texture**: `PixelShader` 自体に可変状態を持たせず、定数型 + `ScopedPSConstantBuffer2D`（構築時スナップショット）を使う。`ApplyMask` / `Dissolve` / `ColorLookup` / `Displacement` は現在 `Graphics2D` に公開されていない**補助 texture slot の設定・復元 API** が前提になる。
+- **パラメータと補助テクスチャ** には `ScopedPSConstantBuffer2D`（構築時の値）と [`ScopedPSTexture2D`](../README.md#custom-textures)（画像の共有）を使い、`PixelShader` 自体に可変状態を持たせない。
 - **着色順序・atlas UV・外周余白**: ①素材の色加工後に頂点色を掛けるか描画色全体に掛けるか（grayscale 素材への赤着色可否が変わる）、②`TextureRegion` の親 atlas UV 境界 clamp と単位（source texel / 描画座標 / 実画素）、③透明 sprite で RGB を別位置から引く際の PMA 整合、④PS 単体では描画形状の外側へ `Outline`/`Shadow`/`Glow` を広げられない点を仕様に含める。
 
 ### 濃度から配色を選ぶ GradientMap の評価

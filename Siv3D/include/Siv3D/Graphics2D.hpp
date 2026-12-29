@@ -22,6 +22,7 @@
 
 namespace s3d
 {
+	class Texture;
 	struct TextStyle;
 	struct Mat3x2;
 	struct Mat3x3;

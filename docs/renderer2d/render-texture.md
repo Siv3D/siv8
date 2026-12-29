@@ -64,7 +64,10 @@ draw -> Graphics2D::Flush() -> target.resolve() [-> target.generateMips()] -> sa
   masking if exiting during exception unwinding) and may span frame boundaries.
 - **Feedback rules**: Sampling any active single-sample output (including via
   copied handles, `TextureRegion`, or MRT slots) throws `Error` before geometry
-  allocation. Sampling an active `MSRenderTexture` is **allowed** and reads its
+  allocation. An active [texture scope](README.md#custom-textures) also prevents
+  that image from becoming a single-sample output. Use a nested `none` binding
+  for the duration of the output scope if necessary.
+  Sampling an active `MSRenderTexture` is **allowed** and reads its
   previous resolved image until the next explicit `resolve()` (flush queued
   sampling draws before resolving if they must observe the old resolved image).
 - **MRT rules**: Attachments must match in pixel size and sample count (no

@@ -325,6 +325,9 @@
     <ClCompile Include="..\Test\Test_ScopedRenderStates2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_ScopedTexture2D.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_ScopedRenderTarget2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>

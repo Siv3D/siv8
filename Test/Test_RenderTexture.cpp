@@ -171,6 +171,37 @@ TEST_CASE("RenderTexture.empty_invalid_and_shared_handles")
 	CHECK(empty);
 }
 
+TEST_CASE("RenderTexture.scoped_shader_textures_reject_feedback_in_both_orders")
+{
+	REQUIRE(System::Update());
+	const RenderTexture current{ Size{ 8, 4 } }, a{ Size{ 4, 4 } }, b{ a.size() };
+	REQUIRE(current);
+	REQUIRE(a);
+	REQUIRE(b);
+	const Texture alias = b;
+	const ScopedRenderTarget2D outer{ current };
+	const ScopedVSTexture2D vs{ 0, a };
+	const ScopedPSTexture2D ps{ 1, alias };
+
+	// A rejected replacement must leave the original input bound.
+	CHECK_THROWS_AS((ScopedVSTexture2D{ 0, current }), Error);
+	CHECK_THROWS_AS((ScopedPSTexture2D{ 1, current }), Error);
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ a }, Error);
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ b }, Error);
+	CHECK(Graphics2D::GetDrawingSize() == current.size());
+	{
+		const ScopedVSTexture2D clearVS{ 0, none };
+		CHECK_THROWS_AS((ScopedRenderTarget2D{ a, b }), Error);
+		CHECK(Graphics2D::GetDrawingSize() == current.size());
+		const ScopedPSTexture2D clearPS{ 1, none };
+		const ScopedRenderTarget2D targets{ a, b };
+		CHECK_THROWS_AS((ScopedVSTexture2D{ 0, alias }), Error);
+		CHECK_THROWS_AS((ScopedPSTexture2D{ 1, alias }), Error);
+	}
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ a }, Error);
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ b }, Error);
+}
+
 TEST_CASE("RenderTexture.drawing_clear_read_order_and_frame_continuation")
 {
 	const auto config = Scene::GetConfig();

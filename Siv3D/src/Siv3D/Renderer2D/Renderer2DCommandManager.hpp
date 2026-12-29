@@ -16,6 +16,7 @@
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Graphics.hpp>
 # include <Siv3D/HashMap.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/PixelShader.hpp>
 # include <Siv3D/Texture.hpp>
 # include <Siv3D/VertexShader.hpp>
@@ -36,6 +37,7 @@ namespace s3d
 		{
 			TextureIDs current;
 			std::array<Array<Texture::IDType>, Graphics::TextureSlotCount> recorded;
+			std::array<Optional<Texture>, Graphics::TextureSlotCount> scoped;
 		};
 
 	public:
@@ -173,6 +175,37 @@ namespace s3d
 
 		const TextureIDs& getCurrentPSTextures() const { return m_psTextures.current; }
 
+		// Only explicit bindings survive replay. The scope takes ownership of the previous binding.
+		void swapScopedTexture(const ShaderStage stage, const uint32 slot, Optional<Texture>& texture)
+		{
+			const bool vertex = (stage == ShaderStage::Vertex);
+			SIV3D_ASSERT((slot < Graphics::TextureSlotCount) && (vertex || (slot != 0)));
+			auto& slots = (vertex ? m_vsTextures : m_psTextures);
+			const auto first = (vertex ? CommandType::VSTexture0 : CommandType::PSTexture0);
+			if (texture)
+			{
+				pushTexture(first, slots, slot, *texture);
+			}
+			else
+			{
+				unbindTexture(first, slots, slot);
+			}
+			slots.scoped[slot].swap(texture);
+		}
+
+		bool hasScopedTexture(const Texture::IDType id) const noexcept
+		{
+			// PS 0 belongs to ordinary draws and expires when the target switch flushes them.
+			for (uint32 slot = 0; slot < Graphics::TextureSlotCount; ++slot)
+			{
+				if ((m_vsTextures.current[slot] == id) || ((slot != 0) && (m_psTextures.current[slot] == id)))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
 	protected:
 
 		using Renderer2DStateCommands<Command>::m_stateTracker;
@@ -295,6 +328,13 @@ namespace s3d
 				for (uint32 i = 0; i < Graphics::TextureSlotCount; ++i)
 				{
 					record(this->SlotCommand(first, i), slots.current[i], slots.recorded[i]);
+					if constexpr (Reset)
+					{
+						if (slots.scoped[i])
+						{
+							pushTexture(first, slots, i, *slots.scoped[i]);
+						}
+					}
 				}
 			};
 

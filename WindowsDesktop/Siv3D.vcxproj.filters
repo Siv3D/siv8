@@ -1150,6 +1150,9 @@
     <Filter Include="src\Siv3D\ScopedConstantBuffer2D">
       <UniqueIdentifier>{57413DF0-97CF-482F-9B08-26BED1BB68B4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\ScopedTexture2D">
+      <UniqueIdentifier>{77AF9549-AE18-4357-A843-2891FD905A12}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\Print">
       <UniqueIdentifier>{21db9840-593f-44ae-8099-d501c7e163e1}</UniqueIdentifier>
     </Filter>
@@ -5949,6 +5952,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ScopedConstantBuffer2D.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ScopedTexture2D.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Print\CPrint.hpp">
       <Filter>src\Siv3D\Print</Filter>
     </ClInclude>
@@ -9469,6 +9475,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ScopedConstantBuffer2D\SivScopedConstantBuffer2D.cpp">
       <Filter>src\Siv3D\ScopedConstantBuffer2D</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ScopedTexture2D\SivScopedTexture2D.cpp">
+      <Filter>src\Siv3D\ScopedTexture2D</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Print\CPrint.cpp">
       <Filter>src\Siv3D\Print</Filter>

@@ -1082,6 +1082,7 @@
 # include <Siv3D/IConstantBuffer.hpp> // 定数バッファの実装インタフェース
 //# include <Siv3D/ConstantBufferBinding.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp> // 2D 描画の頂点・ピクセルシェーダーを一時的に変更
+# include <Siv3D/ScopedTexture2D.hpp> // 2D 描画のシェーダに補助テクスチャを一時的に設定
 # include <Siv3D/ScopedConstantBuffer2D.hpp> // 2D 描画の定数バッファを一時的に設定
 //# include <Siv3D/ScopedCustomShader3D.hpp>
 

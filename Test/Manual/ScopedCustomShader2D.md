@@ -8,8 +8,9 @@ Custom vertex shaders must preserve homogeneous W.
 This program compares file-based custom shaders with built-in 2D rendering on
 Windows (D3D11) and macOS (Metal). Pages 1–3 use the standard vertex/pixel constant
 buffers; pages 4–5 also supply custom constants at slot 2. Page 5 generates
-triangles from vertex IDs without a vertex array. Textures and samplers
-use slot 0. Shader objects and textures are created
+triangles from vertex IDs without a vertex array. Page 6 combines the image
+drawn at PS texture slot 0 with a mask at slot 1. Both use sampler 0.
+Shader objects and textures are created
 once, before the drawing loop. The generated diagnostic image is explicitly
 premultiplied before upload; constructing a texture from an Image does not
 perform that conversion.
@@ -24,6 +25,7 @@ Assigning it to a `VertexShader` or `PixelShader` loads the file for the current
 | Example | HLSL | MSL | Entry points |
 | --- | --- | --- | --- |
 | Standard template | [default2d.hlsl](../../WindowsDesktop/App/example/shader/hlsl/default2d.hlsl) | [default2d.metal](../../macOS/App/example/shader/msl/default2d.metal) | `VS_Shape`, `PS_Shape`, `PS_Texture` |
+| Alpha mask | [mask.hlsl](../../WindowsDesktop/App/example/shader/hlsl/mask.hlsl) | [mask.metal](../../macOS/App/example/shader/msl/mask.metal) | `PS_Mask` |
 | Grayscale | [grayscale.hlsl](../../WindowsDesktop/App/example/shader/hlsl/grayscale.hlsl) | [grayscale.metal](../../macOS/App/example/shader/msl/grayscale.metal) | `PS_Grayscale` |
 | Red/blue exchange | [rgb_to_bgr.hlsl](../../WindowsDesktop/App/example/shader/hlsl/rgb_to_bgr.hlsl) | [rgb_to_bgr.metal](../../macOS/App/example/shader/msl/rgb_to_bgr.metal) | `PS_RGBToBGR` |
 | Posterization | [posterize.hlsl](../../WindowsDesktop/App/example/shader/hlsl/posterize.hlsl) | [posterize.metal](../../macOS/App/example/shader/msl/posterize.metal) | `PS_Posterize` |
@@ -50,6 +52,17 @@ atlas-mirroring shader. Patterns, dashed lines, MSDF fonts, and quad-warp drawin
 have different shader requirements. Draw labels and other such content outside
 these custom shader scopes. The default template's `PS_Shape` is for solid shapes.
 
+## Using a second texture
+
+Page 6 uses `photo.draw()` to supply the image at PS slot 0 and
+[`ScopedPSTexture2D`](../../Siv3D/include/Siv3D/ScopedTexture2D.hpp) to set
+the mask at slot 1 (`register(t1)` in HLSL, `[[texture(1)]]` in MSL).
+The mask uses the same normalized UV and sampler as the photo. To use
+different filtering, declare a second sampler and configure it with
+[`ScopedRenderStates2D::SamplerStateInfo`](../../Siv3D/include/Siv3D/ScopedRenderStates2D.hpp).
+When porting `Graphics2D::SetPSTexture()` or `SetVSTexture()` from v0.6,
+keep the corresponding scope alive around all draws sharing that input.
+
 ## Sharing constants across draws
 
 Group draws that use the same values under one [constant-buffer scope](../../Siv3D/include/Siv3D/ScopedConstantBuffer2D.hpp).
@@ -74,10 +87,10 @@ Metal struct requires its full size. See [variable-length arrays on Metal](../..
    `example/shader/hlsl/` or `example/shader/msl/` directory into your application's
    asset directory. The program loads `.hlsl`/`.metal` source files; the sample
    Metal files do not need to be added to the default Metal library.
-3. Run on Windows (D3D11) and macOS (Metal). Press 1, 2, 3, 4, or 5 to select a page.
+3. Run on Windows (D3D11) and macOS (Metal). Press 1 through 6 to select a page.
    Press Space on pages 3 and 5 to animate/pause rotation. Escape closes the application.
-4. Optionally launch with `--capture` to save all five stationary pages and exit.
-   Output is `Screenshot/ScopedCustomShader2D/page-1.png` through `page-5.png`,
+4. Optionally launch with `--capture` to save all six stationary pages and exit.
+   Output is `Screenshot/ScopedCustomShader2D/page-1.png` through `page-6.png`,
    relative to the asset working directory. Repeating capture replaces these
    files. Delete that directory when the captures are no longer needed.
 
@@ -124,6 +137,11 @@ below. Capture mode records images; it does not automatically judge them.
   and brighten the first triangle; one call produces two separated triangles.
   White/blue markers verify ordinary drawing before and after the custom VS.
   Space animates position and rotation.
+- **Page 6 — texture masks**. The top row shows the original photo and two
+  white masks. In the bottom row the photo appears inside a star, a hexagon,
+  then the same star again. The nested slot 1 binding survives a flush and
+  restores the outer mask on exit. The shader multiplies all four premultiplied
+  channels by mask alpha so the checkerboard shows through at the edges.
 - The footer's colored shapes, photo, and white text remain unchanged on every
   page, demonstrating restoration before subsequent built-in draws.
 
@@ -171,6 +189,7 @@ namespace
 		VertexShader flipVS = LoadVS(U"uv_flip", U"VS_UVFlip");
 		PixelShader shapePS = LoadPS(U"default2d", U"PS_Shape");
 		PixelShader texturePS = LoadPS(U"default2d", U"PS_Texture");
+		PixelShader maskPS = LoadPS(U"mask", U"PS_Mask");
 		PixelShader grayscale = LoadPS(U"grayscale", U"PS_Grayscale");
 		PixelShader bgr = LoadPS(U"rgb_to_bgr", U"PS_RGBToBGR");
 		PixelShader posterize = LoadPS(U"posterize", U"PS_Posterize");
@@ -539,6 +558,36 @@ namespace
 		}
 	}
 
+	void DrawMasks(const Font& font, const Shaders& shaders, const Texture& photo,
+		const Texture& star, const Texture& hexagon)
+	{
+		const std::array<StringView, 6> titles{
+			U"Photo", U"Star mask", U"Hexagon mask",
+			U"Outer mask", U"Nested mask + flush", U"Restored mask" };
+		for (int32 i = 0; i < 6; ++i)
+		{
+			const Transformer2D tile{ Mat3x2::Translate(TilePosition(i)) };
+			DrawTile(font, titles[i], ((i < 3) ? U"Source texture" : U"Photo in slot 0, mask in slot 1"));
+		}
+		const auto draw = [](const int32 tile, const Texture& texture)
+		{
+			texture.resized(264).drawAt(TilePosition(tile) + Vec2{ 168, 134 });
+		};
+		draw(0, photo);
+		draw(1, star);
+		draw(2, hexagon);
+
+		const ScopedCustomShader2D shader{ shaders.maskPS };
+		const ScopedPSTexture2D outer{ 1, star };
+		draw(3, photo);
+		{
+			const ScopedPSTexture2D inner{ 1, hexagon };
+			Graphics2D::Flush();
+			draw(4, photo);
+		}
+		draw(5, photo);
+	}
+
 	void DrawStates(const Font& font, const Shaders& shaders, const Texture& diagnostic, const double angle)
 	{
 		const std::array<StringView, 6> titles{
@@ -560,9 +609,13 @@ void Main()
 	const Shaders shaders;
 	const Texture photo{ U"example/windmill.png" };
 	const Texture diagnostic{ MakeDiagnostic() };
-	if ((not photo) || (not diagnostic))
+	// Match the 3:2 photo so both textures share the same UVs without stretching.
+	constexpr Size maskSize{ 264, 176 };
+	const Texture star{ Shape2D::Star(84), maskSize };
+	const Texture hexagon{ Shape2D::Hexagon(84), maskSize };
+	if ((not photo) || (not diagnostic) || (not star) || (not hexagon))
 	{
-		throw Error{ U"Could not load example/windmill.png or create the diagnostic texture" };
+		throw Error{ U"Could not load example/windmill.png or create the diagnostic or mask textures" };
 	}
 	const Font font{ 20 };
 	const bool capture = System::GetCommandLineArgs().contains(U"--capture");
@@ -580,7 +633,8 @@ void Main()
 	int32 frame = 0;
 	bool animate = false;
 	double elapsed = 0.0;
-	const std::array<StringView, 5> titles{ U"Effects", U"Nested scopes", U"Standard drawing states", U"Custom constant buffers", U"Procedural triangles" };
+	const std::array<StringView, 6> titles{ U"Effects", U"Nested scopes", U"Standard drawing states",
+		U"Custom constant buffers", U"Procedural triangles", U"Texture masks" };
 	while (System::Update())
 	{
 		if (capture)
@@ -594,11 +648,12 @@ void Main()
 			if (Key3.down()) { page = 2; }
 			if (Key4.down()) { page = 3; }
 			if (Key5.down()) { page = 4; }
+			if (Key6.down()) { page = 5; }
 			if (KeySpace.down()) { animate = not animate; }
 			if (animate) { elapsed += Scene::DeltaTime(); }
 		}
 		font(U"ScopedCustomShader2D / {}. {}"_fmt((page + 1), titles[page])).draw(28, Vec2{ 24, 18 });
-		font(U"1: Effects   2: Nested scopes   3: Drawing states   4: Constants   5: Triangles   Space: animate   Esc: exit")
+		font(U"1: Effects   2: Nested scopes   3: Drawing states   4: Constants   5: Triangles   6: Masks   Space: animate   Esc: exit")
 			.draw(16, Vec2{ 24, 60 }, ColorF{ 0.75 });
 		switch (page)
 		{
@@ -618,6 +673,9 @@ void Main()
 		case 4:
 			DrawProcedural(font, shaders, triangleParameters, elapsed);
 			break;
+		case 5:
+			DrawMasks(font, shaders, photo, star, hexagon);
+			break;
 		}
 
 		// All custom shader, transform, and color scopes have ended here.
@@ -630,7 +688,7 @@ void Main()
 		{
 			ScreenCapture::SaveCurrentFrame(U"page-{}.png"_fmt(page + 1));
 		}
-		if (capture && (++frame == 40))
+		if (capture && (++frame == (8 * static_cast<int32>(titles.size()))))
 		{
 			break; // The last requested capture was consumed by System::Update().
 		}

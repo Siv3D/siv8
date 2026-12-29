@@ -208,6 +208,7 @@
 		8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */; };
 		09C553F439344194802DB3A1 /* Test_ShadowLayer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 26014520C1974FF1A4138922 /* Test_ShadowLayer2D.cpp */; };
 		232047603BF909E869474375 /* Test_ScopedRenderStates2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */; };
+		B62D7EED0000000000000009 /* Test_ScopedTexture2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B62D7EED0000000000000008 /* Test_ScopedTexture2D.cpp */; };
 		4CC7DDCAC64C4DA08CCD53D0 /* Test_ScopedRenderTarget2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */; };
 		A8E49238CD5345518467DED4 /* Test_MetalResourceLifetime.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */; };
 		AC39F10246D748B290BDF001 /* Weave.hpp in Headers */ = {isa = PBXBuildFile; fileRef = AC39F10246D748B290BDF002 /* Weave.hpp */; };
@@ -267,7 +268,9 @@
 		C94BD36A8015474EA6324EE1 /* Halftone.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C94BD36A8015474EA6324EE2 /* Halftone.hpp */; };
 		CB18F53A72B24D0B9103E402 /* Test_TestEnvironment.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB18F53A72B24D0B9103E401 /* Test_TestEnvironment.cpp */; };
 		CB2DC0DE0000000000000002 /* ScopedConstantBuffer2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CB2DC0DE0000000000000001 /* ScopedConstantBuffer2D.hpp */; };
+		B62D7EED0000000000000002 /* ScopedTexture2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B62D7EED0000000000000001 /* ScopedTexture2D.hpp */; };
 		CB2DC0DE0000000000000004 /* SivScopedConstantBuffer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB2DC0DE0000000000000003 /* SivScopedConstantBuffer2D.cpp */; };
+		B62D7EED0000000000000004 /* SivScopedTexture2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B62D7EED0000000000000003 /* SivScopedTexture2D.cpp */; };
 		CB2DC0DE0000000000000007 /* ScopedConstantBuffer2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CB2DC0DE0000000000000005 /* ScopedConstantBuffer2D.ipp */; };
 		CB2DCAFE0000000000000001 /* ConstantBuffer2DCommands.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CB2DCAFE0000000000000002 /* ConstantBuffer2DCommands.hpp */; };
 		CB2DCAFE0000000000000011 /* Test_ConstantBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CB2DCAFE0000000000000012 /* Test_ConstantBuffer.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
@@ -3644,6 +3647,7 @@
 		751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GlowLayer2D.cpp; sourceTree = "<group>"; };
 		26014520C1974FF1A4138922 /* Test_ShadowLayer2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ShadowLayer2D.cpp; sourceTree = "<group>"; };
 		B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedRenderStates2D.cpp; sourceTree = "<group>"; };
+		B62D7EED0000000000000008 /* Test_ScopedTexture2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedTexture2D.cpp; sourceTree = "<group>"; };
 		7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ScopedRenderTarget2D.cpp; sourceTree = "<group>"; };
 		AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MetalShader.cpp; sourceTree = "<group>"; };
 		AC39F10246D748B290BDF002 /* Weave.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.hpp; sourceTree = "<group>"; };
@@ -3695,7 +3699,9 @@
 		C983F9CE786B5AC23850C05D /* catch_amalgamated.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = catch_amalgamated.cpp; sourceTree = "<group>"; };
 		CB18F53A72B24D0B9103E401 /* Test_TestEnvironment.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_TestEnvironment.cpp; sourceTree = "<group>"; };
 		CB2DC0DE0000000000000001 /* ScopedConstantBuffer2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ScopedConstantBuffer2D.hpp; sourceTree = "<group>"; };
+		B62D7EED0000000000000001 /* ScopedTexture2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ScopedTexture2D.hpp; sourceTree = "<group>"; };
 		CB2DC0DE0000000000000003 /* SivScopedConstantBuffer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivScopedConstantBuffer2D.cpp; sourceTree = "<group>"; };
+		B62D7EED0000000000000003 /* SivScopedTexture2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivScopedTexture2D.cpp; sourceTree = "<group>"; };
 		CB2DC0DE0000000000000005 /* ScopedConstantBuffer2D.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ScopedConstantBuffer2D.ipp; sourceTree = "<group>"; };
 		CB2DCAFE0000000000000002 /* ConstantBuffer2DCommands.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ConstantBuffer2DCommands.hpp; sourceTree = "<group>"; };
 		CB2DCAFE0000000000000012 /* Test_ConstantBuffer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ConstantBuffer.cpp; sourceTree = "<group>"; };
@@ -7257,6 +7263,14 @@
 			path = ScopedConstantBuffer2D;
 			sourceTree = "<group>";
 		};
+		B62D7EED0000000000000006 /* ScopedTexture2D */ = {
+			isa = PBXGroup;
+			children = (
+				B62D7EED0000000000000003 /* SivScopedTexture2D.cpp */,
+			);
+			path = ScopedTexture2D;
+			sourceTree = "<group>";
+		};
 		E02963EE71FB4417B90BEBBE /* SimdFloat4 */ = {
 			isa = PBXGroup;
 			children = (
@@ -7477,6 +7491,7 @@
 				751DDB0104234659B34ECA00 /* Test_GlowLayer2D.cpp */,
 				26014520C1974FF1A4138922 /* Test_ShadowLayer2D.cpp */,
 				B743488FF20DA0B23118D842 /* Test_ScopedRenderStates2D.cpp */,
+				B62D7EED0000000000000008 /* Test_ScopedTexture2D.cpp */,
 				7BCCC3F470934B25B2599D3B /* Test_ScopedRenderTarget2D.cpp */,
 				F86493DA86254E76B0674624 /* Test_MetalResourceLifetime.cpp */,
 				AA3B7535FE2E48F48F0488AD /* Test_MetalShader.cpp */,
@@ -8821,6 +8836,7 @@
 				F9712A382C2572C60049CC26 /* ScopedColorMul2D.hpp */,
 				F933ADB82E54A3DA005624D7 /* ScopedCustomShader2D.hpp */,
 				CB2DC0DE0000000000000001 /* ScopedConstantBuffer2D.hpp */,
+				B62D7EED0000000000000001 /* ScopedTexture2D.hpp */,
 				F9712A412C2599090049CC26 /* ScopedRenderStates2D.hpp */,
 				2733097A057E4824AEFFF8C9 /* ScopedCullingRect2D.hpp */,
 				F9712A2B2C252EEA0049CC26 /* ScopedScissorRect2D.hpp */,
@@ -9708,6 +9724,7 @@
 				F9712A3E2C2572DF0049CC26 /* ScopedColorMul2D */,
 				F933ADBB2E54A3F0005624D7 /* ScopedCustomShader2D */,
 				CB2DC0DE0000000000000006 /* ScopedConstantBuffer2D */,
+				B62D7EED0000000000000006 /* ScopedTexture2D */,
 				F9712A442C25991C0049CC26 /* ScopedRenderStates2D */,
 				E5D430C8885C4F73AAF8A3B0 /* ScopedCullingRect2D */,
 				F9712A2E2C252EFE0049CC26 /* ScopedScissorRect2D */,
@@ -15377,6 +15394,7 @@
 				F98600242BCFBB53006A4C0F /* SkMatrix.h in Headers */,
 				F933ADB92E54A3DA005624D7 /* ScopedCustomShader2D.hpp in Headers */,
 				CB2DC0DE0000000000000002 /* ScopedConstantBuffer2D.hpp in Headers */,
+				B62D7EED0000000000000002 /* ScopedTexture2D.hpp in Headers */,
 				F91D414C2F5E995400E7FEEF /* NotificationRequest.hpp in Headers */,
 				F91D414D2F5E995400E7FEEF /* NotificationResponseType.hpp in Headers */,
 				F91D414F2F5E995400E7FEEF /* NotificationResponse.hpp in Headers */,
@@ -17680,6 +17698,7 @@
 				8762279CB5EB4836AD53DB00 /* Test_GlowLayer2D.cpp in Sources */,
 				09C553F439344194802DB3A1 /* Test_ShadowLayer2D.cpp in Sources */,
 				232047603BF909E869474375 /* Test_ScopedRenderStates2D.cpp in Sources */,
+				B62D7EED0000000000000009 /* Test_ScopedTexture2D.cpp in Sources */,
 				4CC7DDCAC64C4DA08CCD53D0 /* Test_ScopedRenderTarget2D.cpp in Sources */,
 				A8E49238CD5345518467DED4 /* Test_MetalResourceLifetime.cpp in Sources */,
 				422B87D666EA4B6F831E31FF /* Test_MetalShader.cpp in Sources */,
@@ -18216,6 +18235,7 @@
 				F9712A4A2C25B8500049CC26 /* SivTransformer2D.cpp in Sources */,
 				F933ADBC2E54A3F0005624D7 /* SivScopedCustomShader2D.cpp in Sources */,
 				CB2DC0DE0000000000000004 /* SivScopedConstantBuffer2D.cpp in Sources */,
+				B62D7EED0000000000000004 /* SivScopedTexture2D.cpp in Sources */,
 				F9E794722C19B720002615BA /* SivArray.cpp in Sources */,
 				F9766B812C29C7A700DE4107 /* SivCamera2D.cpp in Sources */,
 				F9070EF72B9F1C8900383E4D /* vulkan.c in Sources */,
