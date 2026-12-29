@@ -24,7 +24,7 @@ namespace s3d::detail
 		bool open(FilePathView path)
 		{
 			m_directories.clear();
-			return begin(path, Mode::NewDirectory);
+			return begin(path, Mode::NewDirectory, ParentLinks::Reject);
 		}
 
 		[[nodiscard]]

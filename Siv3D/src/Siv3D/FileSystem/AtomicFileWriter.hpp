@@ -18,6 +18,8 @@
 
 namespace s3d::detail
 {
+	enum class ParentLinks { Resolve, Reject };
+
 	// A staged file and files inside a staged directory share the same exclusive,
 	// seekable stream. Only the owner of the entire output can publish it.
 	class StagedOutput : public IWriter
@@ -76,7 +78,7 @@ namespace s3d::detail
 		static std::filesystem::path ToNativePath(FilePathView path);
 
 		[[nodiscard]]
-		bool begin(FilePathView path, Mode mode);
+		bool begin(FilePathView path, Mode mode, ParentLinks links);
 
 		[[nodiscard]]
 		bool createDirectory(const std::filesystem::path& path);
@@ -106,16 +108,16 @@ namespace s3d::detail
 		int64 m_size = 0;
 	};
 
-	// open() creates missing parents under a trusted directory. Only commit() publishes
-	// the file. Parent directories may be shared and are never removed by cancel().
+	// open() resolves existing parent links for ordinary saves. Extraction and HTTP
+	// reject them. Only commit() publishes the file. cancel() leaves parents in place.
 	class AtomicFileWriter final : public StagedOutput
 	{
 	public:
 
 		[[nodiscard]]
-		bool open(FilePathView path, bool overwrite = false)
+		bool open(FilePathView path, bool overwrite = false, ParentLinks links = ParentLinks::Resolve)
 		{
-			return begin(path, (overwrite ? Mode::ReplaceExisting : Mode::NewFile));
+			return begin(path, (overwrite ? Mode::ReplaceExisting : Mode::NewFile), links);
 		}
 
 		// Optional boundary for a final cancellation/deadline check after flush and close.

@@ -147,11 +147,11 @@ namespace s3d
 		SVG MakeSVG(const Grid<bool>& qr, int32 borderCells = 4);
 
 		/// @brief MakeSVG() と同じ QR コードを SVG ファイルに保存します。
-		/// @param path アプリが管理する保存先のファイルパス。リソースパスや、シンボリックリンク・ジャンクションを含むパスは指定できません。
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param qr 余白を含まないセル配列
 		/// @param borderCells 各辺の余白のセル数
 		/// @return 保存に成功した場合 true、それ以外の場合は false
-		/// @remark 既存のファイルは成功時に置き換えます。自動作成した親ディレクトリは保存に失敗しても残ります。
+		/// @remark 既存のファイルは成功時に置き換えます。
 		/// @see @ref qr_image
 		bool SaveSVG(FilePathView path, const Grid<bool>& qr, int32 borderCells = 4);
 	}

@@ -34,6 +34,38 @@ namespace s3d::detail
 
 	namespace
 	{
+		// Resolve the existing prefix once. weakly_canonical() would also fold a
+		// missing/.. suffix, which must fail before creating any directories.
+		[[nodiscard]]
+		static fs::path ResolveParent(const fs::path& parent)
+		{
+			auto prefix = parent;
+			auto suffix = parent.end();
+			std::error_code error;
+			for (;;)
+			{
+				auto resolved = fs::canonical(prefix, error);
+				if (not error)
+				{
+					for (; suffix != parent.end(); ++suffix)
+					{
+						resolved /= *suffix;
+					}
+					return resolved;
+				}
+				if ((error != std::errc::no_such_file_or_directory) || (not prefix.has_relative_path()))
+				{
+					return {};
+				}
+				--suffix;
+				if (suffix->has_root_path() || (*suffix == ".."))
+				{
+					return {};
+				}
+				prefix = prefix.parent_path();
+			}
+		}
+
 		[[nodiscard]]
 		static bool PrepareParent(const fs::path& parent)
 		{
@@ -194,7 +226,7 @@ namespace s3d::detail
 		discard();
 	}
 
-	bool StagedOutput::begin(const FilePathView path, const Mode mode)
+	bool StagedOutput::begin(const FilePathView path, const Mode mode, const ParentLinks links)
 	{
 		discard();
 		m_cleanupError.clear();
@@ -227,9 +259,25 @@ namespace s3d::detail
 			m_target = m_target.parent_path();
 		}
 		const auto filename = m_target.filename();
-		const auto parent = m_target.parent_path();
-		if (filename.empty() || (filename == ".") || (filename == "..")
-			|| FileSystem::IsResourcePath(path) || (not PrepareParent(parent)))
+		if (filename.empty() || filename.has_root_path() || (filename == ".") || (filename == "..")
+			|| FileSystem::IsResourcePath(path))
+		{
+			return false;
+		}
+
+		auto parent = m_target.parent_path();
+		if (links == ParentLinks::Resolve)
+		{
+			parent = ResolveParent(parent);
+			if (parent.empty())
+			{
+				return false;
+			}
+			// Keep staging, publication and cleanup on the same resolved path even if
+			// the original alias is retargeted. Never resolve the final file itself.
+			m_target = (parent / filename);
+		}
+		if (not PrepareParent(parent))
 		{
 			return false;
 		}

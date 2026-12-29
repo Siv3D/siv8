@@ -44,10 +44,9 @@ namespace s3d
 
 		/// @anchor zip_file_output
 		/// @brief 未確定の出力を取り消し、ファイルへの保存を開始します。
-		/// @param path アプリが管理する保存先のファイルパス。リソースパスや、シンボリックリンク・ジャンクションを含むパスは指定できません。
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param options 作成設定。既存ファイルは既定で保持します。
 		/// @return 成功または保存を開始できなかった原因
-		/// @remark 必要な親ディレクトリは自動で作成し、失敗・取り消し時にも削除しません。
 		[[nodiscard]]
 		Result<void, ZIPError> open(FilePathView path, const ZIPWriterOptions& options = {});
 

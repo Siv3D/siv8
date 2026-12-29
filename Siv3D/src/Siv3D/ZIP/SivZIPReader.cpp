@@ -599,7 +599,7 @@ namespace s3d
 			return Err{ ZIPError{ ZIPErrorCode::LimitExceeded, index } };
 		}
 		detail::AtomicFileWriter output;
-		if (not output.open(path, options.overwrite))
+		if (not output.open(path, options.overwrite, detail::ParentLinks::Reject))
 		{
 			return Err{ ZIPError{ detail::ZIPOutputError(output), index } };
 		}

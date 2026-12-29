@@ -266,6 +266,64 @@ TEST_CASE("AtomicFileWriter.InvalidDestinations")
 	CHECK(Blob{ root + U"file" } == original);
 }
 
+TEST_CASE("AtomicFileWriter.ResolveLinkedParentOnce")
+{
+	const auto root = Test::OutputPath(U"atomic/linked-parent/");
+	const auto first = (root + U"保存先/");
+	const auto second = (root + U"other/");
+	const auto link = (root + U"alias");
+	const auto path = (link + U"/sub/file.bin");
+	const Blob original{ "keep", 4 };
+	REQUIRE(FileSystem::CreateDirectories(first));
+	REQUIRE(original.save(second + U"sub/file.bin"));
+	const auto alias = FileSystem::NativePath(link);
+	const auto connect = [&](const FilePath& directory)
+	{
+# if SIV3D_PLATFORM(WINDOWS)
+		Test::CreateJunction(alias, directory);
+# else
+		std::filesystem::create_directory_symlink(FileSystem::NativePath(directory), alias);
+# endif
+	};
+	const auto disconnect = [&]
+	{
+# if SIV3D_PLATFORM(WINDOWS)
+		return (::RemoveDirectoryW(alias.c_str()) != 0);
+# else
+		std::error_code error;
+		return std::filesystem::remove(alias, error);
+# endif
+	};
+	const ScopeExit unlink{ [&] { disconnect(); } };
+	connect(first);
+	AtomicFileWriter file;
+	REQUIRE(file.open(path));
+	REQUIRE(file.write("new", 3) == 3);
+	REQUIRE(file.prepareCommit());
+	REQUIRE(disconnect());
+	connect(second);
+	REQUIRE(file.commit());
+	CHECK(Blob{ first + U"sub/file.bin" } == Blob{ "new", 3 });
+	CHECK(Blob{ path } == original);
+
+	CHECK_FALSE(file.open(path));
+	CHECK(file.alreadyExists());
+	REQUIRE(file.open(path, true));
+	REQUIRE(file.write("discard", 7) == 7);
+	REQUIRE(disconnect());
+	connect(first);
+	file.cancel();
+	CHECK_FALSE(file.cleanupError());
+	CHECK(Blob{ second + U"sub/file.bin" } == original);
+	CHECK(FileSystem::DirectoryContents(second + U"sub/").size() == 1);
+
+	REQUIRE(file.open(path, true));
+	REQUIRE(file.write("updated", 7) == 7);
+	REQUIRE(file.commit());
+	CHECK(Blob{ first + U"sub/file.bin" } == Blob{ "updated", 7 });
+	CHECK(FileSystem::DirectoryContents(first + U"sub/").size() == 1);
+}
+
 TEST_CASE("AtomicFileWriter.RejectLinkedFile")
 {
 	const auto root = Test::OutputPath(U"atomic/symlink/");
@@ -290,6 +348,30 @@ TEST_CASE("AtomicFileWriter.RejectLinkedFile")
 	CHECK(std::filesystem::is_symlink(alias));
 	CHECK(Blob{ path } == original);
 }
+
+# if not SIV3D_PLATFORM(WINDOWS)
+
+TEST_CASE("AtomicFileWriter.ResolveParentBeforeDotDot")
+{
+	const auto root = Test::OutputPath(U"atomic/relative-links/");
+	REQUIRE(FileSystem::CreateDirectories(root + U"real/sub/"));
+	std::filesystem::create_directory_symlink("real/sub", FileSystem::NativePath(root + U"alias"));
+	std::filesystem::create_directory_symlink("missing", FileSystem::NativePath(root + U"broken"));
+	std::filesystem::create_directory_symlink("loop", FileSystem::NativePath(root + U"loop"));
+	AtomicFileWriter file;
+	CHECK_FALSE(file.open(root + U"broken/sub/file"));
+	CHECK_FALSE(file.open(root + U"loop/sub/file"));
+	CHECK_FALSE(file.open(root + U"alias/missing/../file"));
+	CHECK_FALSE(FileSystem::Exists(root + U"missing"));
+	CHECK(FileSystem::IsEmptyDirectory(root + U"real/sub/"));
+
+	REQUIRE(file.open(root + U"alias/../file"));
+	REQUIRE(file.commit());
+	CHECK(FileSystem::IsFile(root + U"real/file"));
+	CHECK_FALSE(FileSystem::Exists(root + U"file"));
+}
+
+# endif
 
 # if SIV3D_PLATFORM(MACOS)
 

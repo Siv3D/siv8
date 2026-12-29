@@ -734,7 +734,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief AIFF 形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param format 整数 PCM のビット深度とチャンネル数
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool saveAIFF(FilePathView path, AIFFSaveFormat format = AIFFSaveFormat::Default) const;
@@ -782,7 +782,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief AAC（ADTS）形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see AACEncoder
@@ -795,7 +795,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief M4A（AAC-LC）形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see M4AEncoder
@@ -810,7 +810,7 @@ namespace s3d
 	# if SIV3D_PLATFORM(WINDOWS)
 
 		/// @brief MP3 形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see MP3Encoder

@@ -332,14 +332,25 @@ TEST_CASE("ZIPDisk.RejectLinkedParent")
 # endif
 	REQUIRE_FALSE(error);
 	const ScopeExit unlink{ [&]() { std::filesystem::remove(alias, error); } };
-	CHECK_FALSE(ZIPWriter{ link + U"/archive.zip" });
-	CHECK_FALSE(ZIPWriter{ link + U"/missing/sub/archive.zip" });
 	ZIPReader reader{ MemoryReader{ TwoFileArchive() } };
 	REQUIRE(reader);
 	CHECK_FALSE(reader.extractToFile(U"a.txt", (link + U"/file")));
 	CHECK_FALSE(reader.extractToFile(U"a.txt", (link + U"/missing/sub/file")));
 	CHECK_FALSE(reader.extractAll(link + U"/all"));
+	constexpr size_t indices[] = { 0 };
+	CHECK_FALSE(reader.extractFiles(indices, (link + U"/missing/sub/selected")));
 	CHECK(FileSystem::IsEmptyDirectory(directory));
+
+	// Creating an archive uses the ordinary single-file save policy.
+	for (const auto suffix : { U"/archive.zip", U"/missing/sub/archive.zip" })
+	{
+		ZIPWriter writer{ link + suffix };
+		REQUIRE(writer.add(U"empty", {}));
+		REQUIRE(writer.close());
+		ZIPReader saved{ directory + suffix };
+		REQUIRE(saved);
+		CHECK(saved.extractToBlob(U"empty"));
+	}
 }
 
 TEST_CASE("ZIPDisk.ResourceInput")

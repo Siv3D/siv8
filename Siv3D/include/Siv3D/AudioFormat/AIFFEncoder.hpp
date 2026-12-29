@@ -65,13 +65,13 @@ namespace s3d
 
 		/// @brief 波形を AIFF ファイルに保存します。
 		/// @param wave 保存する波形
-		/// @param path 保存先のファイルパス
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool save(const Wave& wave, FilePathView path) const override;
 
 		/// @brief サンプル形式を指定して波形を AIFF ファイルに保存します。
 		/// @param wave 保存する波形
-		/// @param path 保存先のファイルパス
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param format ビット深度とチャンネル数
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool save(const Wave& wave, FilePathView path, AIFFSaveFormat format) const;

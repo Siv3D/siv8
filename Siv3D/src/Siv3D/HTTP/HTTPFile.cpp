@@ -83,7 +83,7 @@ namespace s3d::detail
 	bool HTTPFile::open()
 	{
 		const auto& options = m_job.request.options;
-		return (m_writer.isOpen() || m_writer.open(*options.saveTo, options.overwrite));
+		return (m_writer.isOpen() || m_writer.open(*options.saveTo, options.overwrite, ParentLinks::Reject));
 	}
 
 	Optional<HTTPErrorCode> HTTPFile::interruption() const noexcept

@@ -50,11 +50,10 @@ namespace s3d
 
 		/// @anchor animated_png_open
 		/// @brief ファイルへの出力を開始します。既存のファイルは close() で確定するまで保持します。
-		/// @param path アプリが管理する通常ファイルのパス。リソースパスや、シンボリックリンク・ジャンクションを含むパスは指定できません。
+		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
 		/// @param size キャンバスのサイズ。Image で作成できる空でない寸法を指定します。
 		/// @param options 保存設定
 		/// @return 出力を開始できた場合は true
-		/// @remark 必要な親ディレクトリは自動で作成し、失敗・取り消し時にも削除しません。
 		bool open(FilePathView path, Size size, const AnimatedPNGWriterOptions& options = {});
 
 		/// @anchor animated_png_writer_open

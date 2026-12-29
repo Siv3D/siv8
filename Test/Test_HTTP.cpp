@@ -13,6 +13,7 @@
 # include "HTTPServer.hpp"
 # include <Siv3D/HTTP/IHTTP.hpp>
 # include <cstring>
+# include <filesystem>
 # if SIV3D_PLATFORM(MACOS)
 # include "WriterFaultInjection.hpp"
 # endif
@@ -553,9 +554,7 @@ TEST_CASE("HTTP.save_shutdown")
 	CHECK(FileSystem::DirectoryContents(root).size() == 1);
 }
 
-# if SIV3D_PLATFORM(WINDOWS)
-
-TEST_CASE("HTTP.save_rejects_junction_ancestor")
+TEST_CASE("HTTP.save_rejects_linked_parent")
 {
 	const auto root = Test::OutputPath(U"http/junction/");
 	const auto directory = (root + U"real/");
@@ -564,8 +563,14 @@ TEST_CASE("HTTP.save_rejects_junction_ancestor")
 	constexpr FilePathView name = U"nested/保存.bin";
 	const Blob original{ "keep", 4 };
 	REQUIRE(original.save(directory + name));
+# if SIV3D_PLATFORM(WINDOWS)
 	const ScopeExit unlink{ [&] { ::RemoveDirectoryW(native.c_str()); } };
 	Test::CreateJunction(native, directory);
+# else
+	std::error_code error;
+	std::filesystem::create_directory_symlink(FileSystem::NativePath(directory), native);
+	const ScopeExit unlink{ [&] { std::filesystem::remove(native, error); } };
+# endif
 	const auto path = (alias + U"/" + name);
 	REQUIRE(Blob{ path } == original);
 
@@ -579,6 +584,8 @@ TEST_CASE("HTTP.save_rejects_junction_ancestor")
 	CHECK(Blob{ directory + name } == original);
 	CHECK(FileSystem::DirectoryContents(directory + U"nested/").size() == 1);
 }
+
+# if SIV3D_PLATFORM(WINDOWS)
 
 TEST_CASE("HTTP.save_without_delete_sharing")
 {
