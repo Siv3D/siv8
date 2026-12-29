@@ -4,8 +4,10 @@
 [`sampleAtDistance()`](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp) を使います。
 [経路の編集](../../Test/Manual/Spline2D.md)と[島を周回する船](../../Test/Manual/CoastalRoute.md)で試せます。
 
-直線とカーブをつなぐときは、直線部分を [`Bezier3::FromLine(a, b)`](../../Siv3D/include/Siv3D/Bezier3.hpp)
-で作り、カーブと一緒に `Spline2D::FromBezierSegments()` に渡します。
+直線やカーブを順に足すなら [`Spline2DBuilder`](../../Siv3D/include/Siv3D/Spline2DBuilder.hpp) の
+`lineTo()`、`quadTo()`、`cubicTo()` に必要な制御点と終点を渡し、最後に `build()` で経路を取り出します。
+すでに三次ベジェの列があるなら、直線部分を [`Bezier3::FromLine(a, b)`](../../Siv3D/include/Siv3D/Bezier3.hpp)
+で作り、カーブと一緒に `Spline2D::FromBezierSegments()` に渡せます。
 直線上では `t = 0.25` が始点から 1/4 の位置になります。
 
 ## 距離から位置と接線を求める
@@ -19,7 +21,7 @@ const Vec2 inside = s.point + s.tangent.getPerpendicularCW() * 20;
 ```
 
 `distance` に `speed * Scene::DeltaTime()` を足すと、曲がり方によらずほぼ一定の速さで進みます。
-距離の単位は座標と同じです。`CloseRing::Yes` は終点と始点を曲線でつなぎ、
+距離の単位は座標と同じです。`FromCatmullRom(points, CloseRing::Yes)` は終点と始点を曲線でつなぎ、
 `DistanceMode::Wrap` は全長で距離を折り返します。開いた経路に Wrap を使うと終点から始点に飛びます。
 区間の接続点では[距離検索の規則](../../Siv3D/include/Siv3D/Spline2DMeasure.hpp)で接線が決まります。
 `s.tangent.isZero()` のときは前の向きを保つと、静止した区間で急に上を向きません。
@@ -67,6 +69,32 @@ heading += Clamp(Math::DeltaAngle(heading, target), -limit, limit);
 `DeltaAngle(0, π)` は −π、`DeltaAngle(0, −π)` は +π を選びます。
 常に半開区間 [−π, π) に収める目的には `Math::NormalizeAngle(angle, 0.0)` を使います。
 
+## 閉じた輪郭を塗りつぶす
+
+アイコンの一部分を後で直すなら、その境目で区間を分けます。
+例えば次のしおりは、下端の切り込みの深さだけを `depth` で変えられます。
+
+```cpp
+const double depth = 16.0;
+const auto path = Spline2DBuilder{ { 0, 0 } }
+    .lineTo({ 60, 0 }).lineTo({ 60, 90 })
+    .quadTo({ 30, 90 - 2 * depth }, { 0, 90 })
+    .build(CloseRing::Yes);
+const Polygon mark = path.toPolygon();
+// 描画ループ内
+mark.draw(Vec2{ 100, 50 }, Palette::Orange);
+```
+
+`build(CloseRing::Yes)` は最後の点から始点までを直線で閉じます。曲線で閉じたいときは、
+その終点に始点と同じ変数を渡します。始点に近い別の点を渡すと、短い直線が残ります。
+手持ちの区間を `FromBezierSegments(..., CloseRing::Yes)` に渡す場合は、閉じる区間も用意します。
+
+移動や回転だけなら、作成済みの `Polygon` を `draw(offset, color)` や
+`drawTransformed(angle, pos, color)` で繰り返し描けます。描画先で 1 単位が最大 4 px になるなら、
+`path.toPolygon(0.5 / 4)` でずれの目標を約 0.5 px に設定できます。
+形を変えたら曲線から作り直します。[葉とチケット](../../Test/Manual/Spline2DBuilder.md)では
+向かい合う曲線の中間に葉脈を描き、マウスに近い切り込みだけを深くしています。
+
 ## 輪郭が消えるとき
 
 [Polygon](../../Siv3D/include/Siv3D/Polygon.hpp) の外周は時計回り、穴は反時計回りで、始点を末尾に重ねません。
@@ -76,6 +104,11 @@ heading += Clamp(Math::DeltaAngle(heading, target), -limit, limit);
 戻り値が true のときに同じ範囲を反転します。
 
 まだ空になる場合は `Polygon::Validate(points)` で原因を調べます。
+`path.toPolygon()` ではまず `path.isClosed()` を確認します。閉じていれば、
+同じ精度で `toLineStringAdaptive()` を呼び、得られた点列に上の向きの調整と検証を試します。
+分割が粗いと、元の曲線にあった細いすき間が消えることもあります。
+逆に細かくし過ぎると、検証結果が `Ok` でも構築時の 65,535 頂点の上限を超えることがあります。
+
 `SelfIntersections` は、例えば急カーブで各点を法線方向に大きく動かし、隣の断面と交差した場合に発生します。
 移動量を減らすか、[船の作例](../../Test/Manual/CoastalRoute.md)のように中心から輪郭までを結ぶ線が互いに交差しない形なら、
 中心に向かって同じ割合で縮める方法もあります。

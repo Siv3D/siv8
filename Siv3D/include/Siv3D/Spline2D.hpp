@@ -17,7 +17,7 @@
 namespace s3d
 {
 	/// @brief 複数の三次ベジェ曲線をつないだ 2D の経路です。
-	/// 通過させたい点列や、端点がつながった Bezier3 の列から作成できます。
+	/// 通過させたい点列や、端点がつながった Bezier3 の列から作成できます。直線やベジェ曲線を順に足すには Spline2DBuilder を使います。
 	/// @remark 距離に従って物体を移動させる場合は、この曲線から Spline2DMeasure を作成してください。
 	/// @remark 作成後に元の点列や区間の列を変更・破棄しても、経路には影響しません。
 	/// @remark 区間の接続は保証しますが、接線や曲率の連続性は生成方法によります。
@@ -130,6 +130,16 @@ namespace s3d
 		/// @throws std::invalid_argument targetError が 0 以下、または maxSegmentsPerCurve が 1～4096 の範囲外の場合。destination は変更しません。
 		/// @remark 空の経路なら destination を空にします。その他の条件と結果は、値を返す overload と共通です。
 		void toLineStringAdaptive(LineString& destination, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+
+		/// @brief 閉じた経路を適応分割し、内側を塗りつぶせる多角形を作成します。
+		/// @param targetError 曲線と折れ線のずれの目標値。経路と同じ単位の正の値
+		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
+		/// @return 始点を保ち外周を時計回りにそろえた多角形。開いた経路や空の経路、分割後の輪郭が自己交差するなど Polygon を作成できない場合は空です。
+		/// @throws std::invalid_argument targetError が 0 以下、または maxSegmentsPerCurve が 1～4096 の範囲外の場合
+		/// @remark 描画倍率は反映しません。形と必要な精度が変わらない間は、結果を保存すると分割・検証・三角形分割を省けます。
+		/// @see toLineStringAdaptive(), Polygon::Validate()
+		[[nodiscard]]
+		Polygon toPolygon(double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に描き込みます。
 		/// @param dst 描き込み先の画像
@@ -423,6 +433,8 @@ namespace s3d
 		void swap(Spline2D& other) noexcept;
 
 	private:
+
+		friend class Spline2DBuilder;
 
 		Array<Bezier3> m_segments;
 		bool m_closed = false;

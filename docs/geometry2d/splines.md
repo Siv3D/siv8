@@ -16,6 +16,14 @@ gallery: [Spline2D.md](../../Test/Manual/Spline2D.md)).
   handles with matching shared endpoints. Note that Catmull-Rom splines are
   $C^1$, not $G^2$ curvature-continuous, so constant speed alone does not yield
   continuous lateral acceleration.
+- **Authored contours**. [Spline2DBuilder](../../Siv3D/include/Siv3D/Spline2DBuilder.hpp)
+  connects each segment to the previous endpoint by construction. It can
+  transfer the segment storage, including reserved capacity, to the spline.
+  Keep the spline in drawing order for projection, dashes and paired edges.
+  Only the sampled outer ring needs clockwise order for [Polygon validation](README.md#validation-of-generated-polygons).
+  Validation applies to that approximation. A coarse chord can span a gap
+  or hide a small loop. Check the [animated outline](../../Test/Manual/Spline2DBuilder.md)
+  at the largest intended scale and at both extremes of deformation.
 - **Closed paths**. Closing a spline alters geometry, whereas
   [DistanceMode](../../Siv3D/include/Siv3D/DistanceMode.hpp) controls clamping or
   wrapping of out-of-range query distances.

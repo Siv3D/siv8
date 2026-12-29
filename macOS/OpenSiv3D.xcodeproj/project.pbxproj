@@ -2533,6 +2533,7 @@
 		F998815C2F40B5C200C8991D /* Bezier3Walker.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F998815B2F40B5C200C8991D /* Bezier3Walker.ipp */; };
 		9C68ACAA8B6BFA4FC3D07BAA /* Spline2DMeasure.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 475B30C2BD11135D4FA7E080 /* Spline2DMeasure.ipp */; };
 		84D5715483BD9B0F930277D9 /* Spline2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 7C32F3C97C2C2883A624AC5F /* Spline2D.ipp */; };
+		37BCFA3995A4476E8CF330AC /* Spline2DBuilder.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 7CE5451F9E0E494A862A8147 /* Spline2DBuilder.ipp */; };
 		F998815E2F40B5F200C8991D /* Spline.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F998815D2F40B5F200C8991D /* Spline.ipp */; };
 		F99881602F40B5FD00C8991D /* Spline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F998815F2F40B5FD00C8991D /* Spline.hpp */; };
 		F99881622F40B61700C8991D /* Transition.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99881612F40B61700C8991D /* Transition.hpp */; };
@@ -3126,11 +3127,13 @@
 		8FB55925766A5CC09E16949C /* SplineLocation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 606ABDE3B0065A1196232621 /* SplineLocation.hpp */; };
 		970D24B65F7550F6BD64CB0E /* SplineClosestPoint2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2547DFC77F6555D390A3A7EA /* SplineClosestPoint2D.hpp */; };
 		3FA585E51ED15AFBA91EC567 /* Spline2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 54ADA66A6B90504E884E75A4 /* Spline2D.hpp */; };
+		810DF6AA051E4547BAFF81DB /* Spline2DBuilder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 56AA58F20E084E2E92ED2DA8 /* Spline2DBuilder.hpp */; };
 		5197F145663A5AA58FCA2D81 /* Spline2DMeasure.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D4808E81C56257D9A36FFCF4 /* Spline2DMeasure.hpp */; };
 		D4F4B04304BB5B96BA14B2A5 /* Bezier3ArcLength.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A9EF4609AC5C5A2D97DED53B /* Bezier3ArcLength.hpp */; };
 		80C6B809C0C15293B1B86674 /* SivSpline2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B36132FB7EF0533CA8786838 /* SivSpline2D.cpp */; };
 		5435E1B72EC85F4384FF1602 /* SivSpline2DMeasure.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C02E3A28EA495DBDA4836427 /* SivSpline2DMeasure.cpp */; };
 		BEB1E5DAA4695135A279DC26 /* Test_Spline2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 6D087DA32FD15C08B46ADD88 /* Test_Spline2D.cpp */; };
+		F723E4401C5C4A648B17A4C4 /* Test_Spline2DBuilder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 26C63071C74846068EDABE6E /* Test_Spline2DBuilder.cpp */; };
 		9E724BE5EFB04B80B5B0062D /* Test_Spline2DImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F412C2A96A7D492A954FFCA0 /* Test_Spline2DImage.cpp */; };
 		CE0A117E82E1402D8D90D4B3 /* Test_ImagePolygonFrame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1B5E88E9D7C0496395C0F8D3 /* Test_ImagePolygonFrame.cpp */; };
 		F9D26B80DAE4479EBB8C8CA7 /* Test_ImageDrawingTestHelper.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AD5DE10CC8DE427E939B73CE /* Test_ImageDrawingTestHelper.cpp */; };
@@ -6081,6 +6084,7 @@
 		F998815B2F40B5C200C8991D /* Bezier3Walker.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Bezier3Walker.ipp; sourceTree = "<group>"; };
 		475B30C2BD11135D4FA7E080 /* Spline2DMeasure.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline2DMeasure.ipp; sourceTree = "<group>"; };
 		7C32F3C97C2C2883A624AC5F /* Spline2D.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline2D.ipp; sourceTree = "<group>"; };
+		7CE5451F9E0E494A862A8147 /* Spline2DBuilder.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline2DBuilder.ipp; sourceTree = "<group>"; };
 		F998815D2F40B5F200C8991D /* Spline.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline.ipp; sourceTree = "<group>"; };
 		F998815F2F40B5FD00C8991D /* Spline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline.hpp; sourceTree = "<group>"; };
 		F99881612F40B61700C8991D /* Transition.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Transition.hpp; sourceTree = "<group>"; };
@@ -6688,11 +6692,13 @@
 		606ABDE3B0065A1196232621 /* SplineLocation.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SplineLocation.hpp; sourceTree = "<group>"; };
 		2547DFC77F6555D390A3A7EA /* SplineClosestPoint2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SplineClosestPoint2D.hpp; sourceTree = "<group>"; };
 		54ADA66A6B90504E884E75A4 /* Spline2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline2D.hpp; sourceTree = "<group>"; };
+		56AA58F20E084E2E92ED2DA8 /* Spline2DBuilder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline2DBuilder.hpp; sourceTree = "<group>"; };
 		D4808E81C56257D9A36FFCF4 /* Spline2DMeasure.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Spline2DMeasure.hpp; sourceTree = "<group>"; };
 		A9EF4609AC5C5A2D97DED53B /* Bezier3ArcLength.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Bezier3ArcLength.hpp; sourceTree = "<group>"; };
 		B36132FB7EF0533CA8786838 /* SivSpline2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSpline2D.cpp; sourceTree = "<group>"; };
 		C02E3A28EA495DBDA4836427 /* SivSpline2DMeasure.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSpline2DMeasure.cpp; sourceTree = "<group>"; };
 		6D087DA32FD15C08B46ADD88 /* Test_Spline2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Spline2D.cpp; sourceTree = "<group>"; };
+		26C63071C74846068EDABE6E /* Test_Spline2DBuilder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Spline2DBuilder.cpp; sourceTree = "<group>"; };
 		F412C2A96A7D492A954FFCA0 /* Test_Spline2DImage.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Spline2DImage.cpp; sourceTree = "<group>"; };
 		1B5E88E9D7C0496395C0F8D3 /* Test_ImagePolygonFrame.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImagePolygonFrame.cpp; sourceTree = "<group>"; };
 		AD5DE10CC8DE427E939B73CE /* Test_ImageDrawingTestHelper.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_ImageDrawingTestHelper.cpp; sourceTree = "<group>"; };
@@ -7590,6 +7596,7 @@
 				B8E21B2076484F32A048A003 /* BezierTessellationStudy.hpp */,
 				B837C20DEFFA41D0A76A1EF6 /* BezierTessellationLegacy.hpp */,
 				6D087DA32FD15C08B46ADD88 /* Test_Spline2D.cpp */,
+				26C63071C74846068EDABE6E /* Test_Spline2DBuilder.cpp */,
 				F412C2A96A7D492A954FFCA0 /* Test_Spline2DImage.cpp */,
 				1B5E88E9D7C0496395C0F8D3 /* Test_ImagePolygonFrame.cpp */,
 				9524B48DE6744DC48921E091 /* Test_ImageShapeExtensions.cpp */,
@@ -8122,6 +8129,7 @@
 				F998815B2F40B5C200C8991D /* Bezier3Walker.ipp */,
 				475B30C2BD11135D4FA7E080 /* Spline2DMeasure.ipp */,
 				7C32F3C97C2C2883A624AC5F /* Spline2D.ipp */,
+				7CE5451F9E0E494A862A8147 /* Spline2DBuilder.ipp */,
 				F9528B442BB69D8500222F45 /* BigFloat.ipp */,
 				F9070B672B9F175000383E4D /* BigInt.ipp */,
 				F902E0E32E9E70B3002C6B92 /* BinaryFileReader.ipp */,
@@ -8862,6 +8870,7 @@
 				F998815F2F40B5FD00C8991D /* Spline.hpp */,
 				D4808E81C56257D9A36FFCF4 /* Spline2DMeasure.hpp */,
 				54ADA66A6B90504E884E75A4 /* Spline2D.hpp */,
+				56AA58F20E084E2E92ED2DA8 /* Spline2DBuilder.hpp */,
 				2547DFC77F6555D390A3A7EA /* SplineClosestPoint2D.hpp */,
 				606ABDE3B0065A1196232621 /* SplineLocation.hpp */,
 				B1CD250F515F5CADA9E87562 /* DistanceMode.hpp */,
@@ -15373,6 +15382,7 @@
 				F99881602F40B5FD00C8991D /* Spline.hpp in Headers */,
 				5197F145663A5AA58FCA2D81 /* Spline2DMeasure.hpp in Headers */,
 				3FA585E51ED15AFBA91EC567 /* Spline2D.hpp in Headers */,
+				810DF6AA051E4547BAFF81DB /* Spline2DBuilder.hpp in Headers */,
 				970D24B65F7550F6BD64CB0E /* SplineClosestPoint2D.hpp in Headers */,
 				8FB55925766A5CC09E16949C /* SplineLocation.hpp in Headers */,
 				804D71DB399A5A8C81C8DC92 /* DistanceMode.hpp in Headers */,
@@ -15766,6 +15776,7 @@
 				F998815C2F40B5C200C8991D /* Bezier3Walker.ipp in Headers */,
 				9C68ACAA8B6BFA4FC3D07BAA /* Spline2DMeasure.ipp in Headers */,
 				84D5715483BD9B0F930277D9 /* Spline2D.ipp in Headers */,
+				37BCFA3995A4476E8CF330AC /* Spline2DBuilder.ipp in Headers */,
 				3529D5D9DCAB4EF69F8FC3CC /* BudouXModel.hpp in Headers */,
 				19B3867BBD594BB4A5D55BF8 /* TextBoundaryData.hpp in Headers */,
 				C088352CBBF540E3B474AB7C /* TextEmergencyBreak.hpp in Headers */,
@@ -17657,6 +17668,7 @@
 				547EAC31123F493CACDD5584 /* Test_StyledRoundRect.cpp in Sources */,
 				E01AF9096A8445F2A9AEF0E7 /* Test_CurveAdaptive.cpp in Sources */,
 				BEB1E5DAA4695135A279DC26 /* Test_Spline2D.cpp in Sources */,
+				F723E4401C5C4A648B17A4C4 /* Test_Spline2DBuilder.cpp in Sources */,
 				9E724BE5EFB04B80B5B0062D /* Test_Spline2DImage.cpp in Sources */,
 				CE0A117E82E1402D8D90D4B3 /* Test_ImagePolygonFrame.cpp in Sources */,
 				F0DFD061CE1E4CE1AB724597 /* Test_ImageShapeExtensions.cpp in Sources */,

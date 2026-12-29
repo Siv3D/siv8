@@ -49,6 +49,34 @@ namespace
 	}
 }
 
+TEST_CASE("Spline2D.ToPolygon")
+{
+	const Vec2 start{ 3, 7 };
+	const Bezier3 loop[]{ { start, { -60, -50 }, { 60, -50 }, start } };
+	const auto closed = Spline2D::FromBezierSegments(loop, CloseRing::Yes);
+	for (const auto& path : { closed, closed.reversed() })
+	{
+		const auto polygon = path.toPolygon(0.125);
+		REQUIRE(polygon);
+		auto expected = path.toLineStringAdaptive(0.125);
+		Geometry2D::EnsureClockwise(expected);
+		CHECK(polygon.outer() == expected.asArray());
+		CHECK(polygon.outer().front() == start);
+		CHECK(Polygon::Validate(polygon.outer()) == PolygonFailureType::Ok);
+		CHECK(polygon.outer().size() > path.toPolygon(2.0).outer().size());
+		CHECK(path.toPolygon(0.125, 1).isEmpty());
+	}
+
+	const auto open = Spline2D::FromBezierSegments(loop);
+	CHECK(open.toPolygon().isEmpty());
+	CHECK(Spline2D{}.toPolygon().isEmpty());
+	CHECK_THROWS_AS(open.toPolygon(0), std::invalid_argument);
+	CHECK_THROWS_AS(closed.toPolygon(0.5, 4097), std::invalid_argument);
+	const auto crossed = Spline2DBuilder{ { 0, 0 } }.lineTo({ 8, 6 })
+		.lineTo({ 0, 6 }).lineTo({ 4, 0 }).build(CloseRing::Yes);
+	CHECK(crossed.toPolygon().isEmpty());
+}
+
 TEST_CASE("Spline2D.EmptyAndInvalidInput")
 {
 	Spline2D empty;

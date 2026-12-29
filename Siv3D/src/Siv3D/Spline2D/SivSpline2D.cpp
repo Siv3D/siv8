@@ -8,6 +8,8 @@
 # include <algorithm>
 # include <stdexcept>
 # include <Siv3D/Spline2D.hpp>
+# include <Siv3D/Polygon.hpp>
+# include <Siv3D/Geometry2D/IsClockwise.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/Geometry2D/BezierGeometry.hpp>
 # include <Siv3D/Geometry2D/BezierTessellation.hpp>
@@ -221,6 +223,19 @@ namespace s3d
 		detail::BezierTessellation::Workspace workspace;
 		detail::BezierTessellation::FlattenPath(destination, workspace, m_segments, m_closed, targetError,
 			static_cast<uint32>(maxSegmentsPerCurve), [](const auto& source) -> const auto& { return source; });
+	}
+
+	Polygon Spline2D::toPolygon(const double targetError, const int32 maxSegmentsPerCurve) const
+	{
+		if (not isClosed())
+		{
+			ValidateTessellation(targetError, maxSegmentsPerCurve);
+			return{};
+		}
+
+		LineString ring = toLineStringAdaptive(targetError, maxSegmentsPerCurve);
+		Geometry2D::EnsureClockwise(ring);
+		return Polygon{ ring };
 	}
 
 	const Spline2D& Spline2D::paint(Image& dst, const LineCap startCap, const LineCap endCap,
