@@ -154,6 +154,36 @@ TEST_CASE("Layer2D.nested_layers_accumulate_premultiplied_color_and_alpha")
 	CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
 }
 
+TEST_CASE("Layer2D.texture_shares_repaints_and_survives_resize_and_destruction")
+{
+	static_assert(std::is_same_v<decltype(std::declval<const Layer2D&>().getTexture()), Texture>);
+	const Mesh2D mesh = Mesh2D::Grid(SizeF{ 2, 1 }, Size{ 1, 1 });
+	for (const auto samples : { MSAASampleCount::NoMSAA, Scene::DefaultMSAASampleCount })
+	{
+		CAPTURE(samples);
+		const RenderTexture output{ Size{ 3, 1 }, Palette::Blue };
+		const ScopedRenderTarget2D target{ output };
+		Texture saved;
+		{
+			Layer2D layer{ Size{ 2, 1 }, samples };
+			layer.render([] { Rect{ 2, 1 }.draw(Palette::White); });
+			saved = layer.getTexture();
+			layer.render([] { Rect{ 1, 1 }.draw(ColorF{ 1, 0, 0, 0.5 }); });
+			CHECK(saved == layer.getTexture());
+
+			layer.resize({ 1, 1 });
+			layer.render([] { Rect{ 1, 1 }.draw(Palette::Lime); });
+			CHECK(saved != layer.getTexture());
+			layer.getTexture().draw(2, 0);
+		}
+		mesh.draw(saved);
+		Image expected{ output.size(), Palette::Blue };
+		expected[0][0] = Color{ 128, 0, 127 };
+		expected[0][2] = Palette::Lime;
+		CHECK_THAT(Read(output), s3d::ImageDrawingTest::ImageEquals(expected, 1));
+	}
+}
+
 TEST_CASE("Layer2D.isolates_paint_and_restores_state_after_failure")
 {
 	constexpr Color background{ 0, 0, 128 };
@@ -187,6 +217,7 @@ TEST_CASE("Layer2D.isolates_paint_and_restores_state_after_failure")
 	layer.render([] { Rect{ 8, 4 }.draw(); });
 	struct Interrupted {};
 	CHECK_THROWS_AS(layer.render([] { Rect{ 8, 4 }.draw(); throw Interrupted{}; }), Interrupted);
+	CHECK_THROWS_AS((void)layer.getTexture(), Error);
 	checkOuter();
 	layer.draw(); // Neither the previous recording nor the interrupted one should appear.
 	layer.render([&]
@@ -197,6 +228,7 @@ TEST_CASE("Layer2D.isolates_paint_and_restores_state_after_failure")
 		CHECK_FALSE(Graphics2D::GetCustomPixelShader());
 		CHECK_THROWS_AS(layer.render([] {}), Error);
 		CHECK_THROWS_AS(layer.draw(), Error);
+		CHECK_THROWS_AS((void)layer.getTexture(), Error);
 		CHECK_THROWS_AS(layer.resize({ 1, 1 }), Error);
 		Rect{ 8, 4 }.draw(Palette::Red);
 	}).draw({ 1, 0 }, ColorF{ 1.0, 0.5 });
@@ -217,18 +249,22 @@ TEST_CASE("Layer2D.repainting_move_resize_and_invalid_arguments")
 	const ScopedRenderTarget2D target{ output };
 	const ScopedRenderStates2D opaque{ BlendState::Opaque };
 	Layer2D layer{ size, MSAASampleCount::NoMSAA };
+	CHECK_THROWS_AS((void)layer.getTexture(), Error);
 	layer.draw(Vec2{ 6, 0 });
 	layer.render([] { Rect{ 2, 1 }.draw(Palette::Red); });
 	Layer2D moved{ std::move(layer) };
+	CHECK_THROWS_AS((void)layer.getTexture(), Error);
 	CHECK(layer.size() == Size{ 0, 0 });
 	CHECK(layer.getMSAASampleCount() == MSAASampleCount::NoMSAA);
 	CHECK(moved.getMSAASampleCount() == MSAASampleCount::NoMSAA);
 	CHECK_THROWS_AS(moved.resize({ 1, -1 }), Error);
 	CHECK_THROWS_AS(moved.resize({ 16385, 1 }), Error);
 	moved.resize(size);
+	CHECK(moved.getTexture().size() == size);
 	moved.draw();
 	moved.render([] { Rect{ 1, 0, 1, 1 }.draw(Palette::Blue); }).draw(Vec2{ 2, 0 });
 	moved.resize({ 3, 1 });
+	CHECK_THROWS_AS((void)moved.getTexture(), Error);
 	CHECK(moved.size() == Size{ 3, 1 });
 	moved.draw(Vec2{ 4, 0 });
 

@@ -18,8 +18,9 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
 3. Hold P to see the printed ticket. While holding P, switch its gradient
    with G, hold M for two colors or curl the leaves with C. Release P to
    resume the comparison.
-4. Hold W to freeze the current artwork and wave the paper. Release W to
-   return to live drawing. Hold Space to pause either motion.
+4. Hold W to record the ticket once in a [Layer2D](../../Siv3D/include/Siv3D/Layer2D.hpp)
+   and wave the paper. Release W, then hold M and press W again to record
+   the two-color version. Hold Space to pause either motion.
 
 ## Expected results
 
@@ -38,6 +39,7 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
   angles and sizes. Switching the ticket gradient leaves the prints alone.
 - The paper bends to the right of the stub. The hole stays open and still.
   The letters, leaves and scallops bend together with the colors beneath them.
+  Releasing M while holding W keeps the two-color print until W is released.
 
 ## Complete code
 
@@ -283,8 +285,9 @@ void Main()
 	};
 
 	// Keep a two-pixel margin for filtering at the cut edges.
+	const Vec2 origin{ 68, 148 };
 	const Size size{ 1144, 430 };
-	MSRenderTexture sheet;
+	Optional<Layer2D> sheet;
 	constexpr int32 Columns = 64;
 	constexpr double StubEnd = 18.0 / Columns; // pin the entire last cell of the stub
 	Mesh2D paperGrid = Mesh2D::Grid(size, Size{ Columns, 1 });
@@ -293,10 +296,12 @@ void Main()
 	while (System::Update())
 	{
 		if (KeyG.down()) gradients = not gradients;
-		const bool preview = KeyP.pressed() || KeyW.pressed();
+		const bool wave = KeyW.pressed();
+		const bool record = wave && (KeyW.down() || not sheet);
+		const bool preview = KeyP.pressed() || wave;
 		const Texture& print = KeyD.pressed() ? dots : veins;
-		if (not KeySpace.pressed() && not KeyW.pressed()) time += Scene::DeltaTime();
-		if ((preview || not gradients) && (not KeyW.pressed() || KeyW.down()))
+		if (not KeySpace.pressed() && not wave) time += Scene::DeltaTime();
+		if ((preview || not gradients) && (not wave || record))
 		{
 			const bool rest = KeyR.pressed();
 			const float wind = (rest ? 0.0f : static_cast<float>(std::sin(time * Math::HalfPi)));
@@ -311,21 +316,17 @@ void Main()
 			}
 		}
 
-		if (KeyW.pressed())
+		if (wave)
 		{
-			if (KeyW.down())
+			if (record)
 			{
 				waveTime = 0;
-				if (not sheet) sheet = MSRenderTexture{ size };
-				if (not sheet) throw Error{ U"Cannot create the ticket surface" };
+				if (not sheet) sheet.emplace(size);
+				sheet->render([&]
 				{
-					const ScopedRenderTarget2D target{ sheet.clear(ColorF{ 0, 0 }) };
-					const ScopedRenderStates2D blend{ BlendState::Default2D
-						.sourceAlpha(BlendFactor::One).destinationAlpha(BlendFactor::OneMinusSourceAlpha) };
-					const Transformer2D local{ Mat3x2::Translate(-68, -148) };
+					const Transformer2D local{ Mat3x2::Translate(-origin) };
 					drawTicket(print);
-				}
-				sheet.resolve();
+				});
 			}
 			if (not KeySpace.pressed()) waveTime += Scene::DeltaTime();
 			for (auto& v : paperGrid.vertices)
@@ -334,7 +335,7 @@ void Main()
 				const double dy = 64 * u * Min(1.0, 2 * waveTime) * std::sin(8 * u - 4 * waveTime);
 				v.pos.y = static_cast<float>(size.y * v.tex.y + dy);
 			}
-			paperGrid.draw({ 68, 148 }, sheet);
+			paperGrid.draw(origin, sheet->getTexture());
 			continue;
 		}
 		if (preview)

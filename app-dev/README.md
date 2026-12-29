@@ -171,6 +171,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
 | 穴のある図形をグラデーションで塗る、変形に模様を追従させる | [配色と模様の位置を決める](guides/paths.md#配色と模様の位置を決める) | [風にしなる葉と入場券](../Test/Manual/GradientMapping.md) |
+| 文字や穴を含む図柄を変形する | [文字や飾りをまとめて曲げる](guides/paths.md#文字や飾りをまとめて曲げる) | [半券を固定した入場券](../Test/Manual/GradientMapping.md)・[風になびく旗](../Test/Manual/Layer2D.md) |
 | 回転した四角形の角に市松模様のマス目を合わせる | [Pattern::Checker](../Siv3D/include/Siv3D/Pattern/Checker.hpp) の `angle` を四角形の回転角にそろえ、`offset = quad.p0.rotated(-angle) / scale` で角の位置を模様の軸とマス単位に変換する | [図形の移動と描画変換の違い](../Test/Manual/PatternTransforms.md) |
 | 円・長方形・角丸長方形・線分に影を付ける | [`drawShadow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[線端の選び方](guides/shadow-and-glow.md#線分の影) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |
 | 円・長方形・角丸長方形・線分を光らせる | [`drawGlow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[光の強さと広がり](guides/shadow-and-glow.md#図形の光彩)・[重なりと描画順](guides/shadow-and-glow.md#重なりと描画順) | [弾・レーザー・ボタンの光彩](../Test/Manual/Renderer2DShadow.md) |

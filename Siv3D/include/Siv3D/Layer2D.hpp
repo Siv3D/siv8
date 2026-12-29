@@ -15,6 +15,7 @@
 # include "FunctionRef.hpp"
 # include "MSAASampleCount.hpp"
 # include "PointsAndVectors.hpp"
+# include "Texture.hpp"
 
 namespace s3d
 {
@@ -84,9 +85,18 @@ namespace s3d
 		/// @remark 動く図柄には `layer.render(paint).draw(pos, ColorF{ 1.0, opacity });` と書けます。描画先は毎回再利用します。
 		/// 外側の座標変換、色、クリッピング、カスタムシェーダを一時解除し、半透明の重なりを記録するブレンドで始めます。
 		/// 関数内でブレンドを変更するときはアルファの書き込みが必要です。
-		/// @throws Error 関数内で同じレイヤーを再記録、合成、サイズ変更しようとした場合
+		/// @throws Error 関数内で同じレイヤーを再記録、合成、サイズ変更、または getTexture() で参照しようとした場合
 		/// @exception ... 描画状態を復元して paint の例外を伝えます。次の render() が成功するまで何も描きません。
 		Layer2D& render(FunctionRef<void()> paint);
+
+		/// @brief 記録した画像をテクスチャとして取得します。
+		/// @return 画像をコピーせずに共有するテクスチャ。レイヤーの破棄後も使用できます。
+		/// @remark `mesh.draw(layer.getTexture());` で、現在の描画状態を使ってメッシュに貼れます。
+		/// 同じサイズで再記録すると、取得済みのテクスチャにも反映されます。サイズを変更すると、取得済みのテクスチャは元の画像を保持します。
+		/// 記録中や記録に失敗した後は、次の記録が完了するまで取得済みのテクスチャを描画に使わないでください。
+		/// @throws Error 未記録（サイズ変更後や記録失敗後を含む）、記録中、または移動元の場合
+		[[nodiscard]]
+		Texture getTexture() const;
 
 		/// @brief レイヤー全体を原点に描きます。
 		/// @param diffuse 描画時に乗算する色

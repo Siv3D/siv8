@@ -229,7 +229,27 @@ ticket.draw(ink.radial(holeCenter, 180));
 毎回の位置から `tex` を計算すると葉が模様の上を滑り、左右の縁に毎回画像の両端を合わせると先端で柄が細くなります。
 作例の D キーでは `Pattern::PolkaDot` を一度 `RenderTexture` に描き、同じ方法で貼っています。
 
-文字、穴、飾りをまとめて曲げる場合は、作例の W キーのように絵全体を透明な
-[`MSRenderTexture`](../../Siv3D/include/Siv3D/MSRenderTexture.hpp) に記録し、長方形の `Grid` に貼れます。
-記録時はアルファも合成するブレンドを使い、描画先を戻してから `resolve()` します。
-紙の変形だけなら再記録は不要です。拡大すると文字や輪郭も拡大されるので、記録サイズは表示倍率に合わせます。
+## 文字や飾りをまとめて曲げる
+
+図柄を [`Layer2D`](../../Siv3D/include/Siv3D/Layer2D.hpp) に記録し、
+[`Mesh2D::Grid()`](../../Siv3D/include/Siv3D/Mesh2D.hpp) に貼ります。
+透明な部分はそのまま抜けるので、穴の縁や文字に合わせて格子を切る必要はありません。
+
+```cpp
+// 準備。左上を原点に図柄を描く
+Layer2D layer{ Size{ 512, 264 } };
+layer.render(paint);
+auto mesh = Mesh2D::Grid(layer.size(), Size{ 64, 10 });
+
+// 毎フレーム。格子の頂点の pos だけを更新してから描く
+mesh.draw(layer.getTexture());
+```
+
+[入場券](../../Test/Manual/GradientMapping.md)の W キーでは半券を固定し、右側の紙だけを揺らします。
+絵が変わったときだけ `render()` を呼びます。透明へのクリア、アルファの合成、MSAA の解決もここで済みます。
+拡大すると文字や輪郭も拡大されるので、記録サイズは表示倍率に合わせます。
+
+[旗](../../Test/Manual/Layer2D.md)の F キーでは取り付け側を固定し、上端と下端の波に位相差を付けます。
+このように同じ画像を使い続けるなら、記録後に `const Texture fabric = layer.getTexture();` を一度だけ実行し、
+毎フレーム `mesh.draw(pos, fabric);` と書けます。同じサイズで再記録すると `fabric` も更新されます。
+サイズを変えた場合は、新しい絵を記録してからテクスチャを取得し直します。

@@ -100,6 +100,16 @@ namespace s3d
 		return *this;
 	}
 
+	Texture Layer2D::getTexture() const
+	{
+		const auto& self = layer();
+		if (not self.ready)
+		{
+			throw Error{ U"Layer2D::getTexture(): no completed recording" };
+		}
+		return self.target.getTexture();
+	}
+
 	const Layer2D& Layer2D::draw(const ColorF& diffuse) const
 	{
 		return draw(Vec2::Zero(), diffuse);

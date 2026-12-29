@@ -91,6 +91,19 @@ uses the same blend to retain coverage. [GlowLayer2D](render-texture-ops.md#glow
 can retain additive light with zero alpha. Its floating-point source and the
 blur-dependent size of a shadow mask make these images distinct.
 
+`getTexture()` shares the sampling handle. A successful `render()` already
+resolves MSAA, so acquiring the handle adds no flush, resolve or pixel copy.
+It throws `Error` during recording or when there is no completed recording,
+including after a failed paint or a change in size. A saved handle sees
+repaints of the same target. Keep it out of use during recording and after
+a failed paint until a successful repaint. Changing size leaves old handles
+on the previous target. They also survive destruction of the layer.
+
+[`mesh.draw(layer.getTexture())`](../../app-dev/guides/paths.md#文字や飾りをまとめて曲げる)
+uses the mesh's UVs and vertex colors and respects the active shaders and
+rasterizer. `layer.draw()` selects the standard shaders and default 2D
+rasterizer and skips an unrecorded layer.
+
 At integer placement and unit scale, compare the [finished group](../../Test/Manual/Layer2D.md)
 against direct drawing with matching MSAA over a uniform background.
 At half opacity, expect the midpoint between that result and the background
