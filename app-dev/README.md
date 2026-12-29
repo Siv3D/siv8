@@ -1,5 +1,8 @@
 # siv8 でアプリを作る
 
+[ゲーム・アプリの作例一覧](samples/README.md)から、動かして改造できる作品を選べます。
+個別の技法を調べるには[目的から選ぶ](#目的から選ぶ)を参照してください。
+
 ## API の探し方
 
 - **型名や関数名が分かるとき**は、該当する[公開ヘッダ](../Siv3D/include/Siv3D/)を直接開くか、宣言を検索します。
@@ -226,6 +229,9 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 例えば [AnimatedGIFWriter](../Siv3D/include/Siv3D/AnimatedGIFWriter.hpp) は、最後の `close()` が成功したときだけ既存の GIF を置き換えます。
 
 ## 作例を試す
+
+[ゲーム・アプリの作例一覧](samples/README.md)には、作品ごとに参考になる実装と操作例を掲載しています。
+航空路線ゲーム [SORA AIR](samples/SoraAir/Main.cpp) では、冒頭のコマンドで [クリアまでの操作](samples/SoraAir/replay.json) を再生できます。
 
 [手動テスト](../Test/Manual/)では、実行手順と期待する結果を先に確認します。
 各プログラムは別々のアプリの `Main.cpp` として扱います。複数のプログラムがある場合は

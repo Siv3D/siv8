@@ -29,7 +29,9 @@ description: >-
    [choose the clock](../../../app-dev/guides/time.md#時計の選び方) first.
    Use `RealtimeStopwatch` to time work within one frame. Using `Stopwatch`
    here still compiles, but elapsed time stays at zero until the scene advances.
-3. For a short sample, prefer one self-contained `Main.cpp` with `# include <Siv3D.hpp>`
+3. When adding a game or app to the repository, follow the
+   [sample catalog](../../../app-dev/samples/README.md#作例を追加する).
+   For a short sample, prefer one self-contained `Main.cpp` with `# include <Siv3D.hpp>`
    and `void Main()`. Prepare resources once. Update state once per simulation
    step and reuse the result across drawing passes. Check the
    [time guide](../../../app-dev/guides/time.md) for animation and the

@@ -30,7 +30,7 @@ Use this map to locate existing work and choose where new files belong.
 | `macOS/`, `WindowsDesktop/` | Platform projects, build/test runners, application entry points, and app resources. |
 | `Test/` | Automated tests and shared test support. `Test/data/` holds read-only fixtures; the runner manages `Test/output/`. |
 | `Test/Manual/` | Self-contained Markdown programs for visual or interactive checks, with an English description, execution steps, expected results, and complete sample code. |
-| [app-dev/](app-dev/README.md) | Application guides and tools for checking and running standalone samples. |
+| [app-dev/](app-dev/README.md) | Task guides in `guides/`, [complete games and apps](app-dev/samples/README.md) in `samples/`, and tools for checking and running standalone programs. |
 | [docs/](docs/README.md) | Engine design, implementation, and validation by subject. Unadopted designs belong in the subject's `proposals/`. |
 | [tools/](tools/README.md) | Routine repository validators at the top level, specialized utilities in `testing/`, `benchmarks/`, or `preview/`. |
 | `Siv3D/include/ThirdParty/`, `Siv3D/src/ThirdParty*/`, `Test/ThirdParty/`, `Dependencies/` | Bundled external headers, sources, and dependency packages. |
@@ -59,7 +59,7 @@ Use this map to locate existing work and choose where new files belong.
 
 ## Tests and test output
 
-- Keep tests focused on their feature; add a dedicated `Test/Test_<Feature>.cpp` rather than forcing new tests into an unrelated file. Store visual/interactive programs in `Test/Manual/` as described above; do not leave temporary tests in a platform `Main.cpp`.
+- Keep tests focused on their feature. Add a dedicated `Test/Test_<Feature>.cpp` for a new feature. Store visual or interactive checks in `Test/Manual/` as described above. Keep temporary tests out of platform `Main.cpp` files.
 - Prefer in-memory validation unless file I/O is under test. Use `Test::OutputPath()` for files under `Test/output/`; keep `Test/data/` read-only. Let the runner own output setup and cleanup, and restore process state changed by a test. Retained artifacts belong in manual tests or tools with documented output locations.
 - Configure tests through explicit arguments, not ambient environment variables. Limit environment-variable use to platform/tool requirements or environment-handling tests, scoped to the relevant process or restored afterward.
 
