@@ -29,12 +29,12 @@ namespace s3d
 			return (static_cast<size_t>((frames < MaxFrames) ? frames : MaxFrames) + AACReadBlock);
 		}
 
-		// bytes は先頭の 7 バイト (ADTS) または 12 バイト (M4A)。available は入力の残りバイト数。
+		// bytes は先頭の 7 バイト (ADTS) または 8 バイト (ftyp)。available は入力の残りバイト数。
 		[[nodiscard]]
 		bool IsADTS(const uint8* bytes, int64 available) noexcept;
 
 		[[nodiscard]]
-		bool IsM4A(const uint8* bytes, int64 available) noexcept;
+		bool IsM4ACandidate(const uint8* bytes, int64 available) noexcept;
 
 		// OS のデコーダには ID3 タグを除いた先頭を位置 0 として公開する。
 		class AACInput

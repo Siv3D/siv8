@@ -140,17 +140,19 @@ namespace s3d
 			}
 
 			// M4A のブランドだけでは AAC と ALAC を区別できない。情報取得・デコードではその処理内で検査する。
-			if (detail::IsM4A(header, size))
+			if (detail::IsM4ACandidate(header, size))
 			{
 				const auto it = FindDecoderByName(decoders, U"AAC"_sv);
-				if ((it != decoders.end()) && ((not verifyContainer) || (*it)->getAudioInfo(reader, pathHint)))
+				if ((it != decoders.end()) && verifyContainer && (not (*it)->getAudioInfo(reader, pathHint)))
 				{
-					return it;
+					return decoders.end();
 				}
+
+				return it;
 			}
 
 			// コンテナの種類や拡張子だけでコーデックを決めない。
-			if (pathHint && (std::memcmp(header, "OggS", 4) != 0) && (std::memcmp(header + 4, "ftyp", 4) != 0))
+			if (pathHint && (std::memcmp(header, "OggS", 4) != 0))
 			{
 				const String extension = FileSystem::Extension(pathHint);
 

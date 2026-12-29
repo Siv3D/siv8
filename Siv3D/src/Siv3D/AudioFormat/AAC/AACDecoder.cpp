@@ -65,14 +65,10 @@ namespace s3d
 			return ((headerSize < FrameLength(p)) && (FrameLength(p) <= available));
 		}
 
-		bool IsM4A(const uint8* bytes, const int64 available) noexcept
+		bool IsM4ACandidate(const uint8* bytes, const int64 available) noexcept
 		{
-			// ftyp は候補の絞り込みにだけ使い、実際の音声形式は OS のデコーダに問い合わせる。
-			return ((16 <= available) && (std::memcmp(bytes + 4, "ftyp", 4) == 0)
-				&& ((std::memcmp(bytes + 8, "M4A ", 4) == 0)
-					|| (std::memcmp(bytes + 8, "isom", 4) == 0)
-					|| (std::memcmp(bytes + 8, "mp41", 4) == 0)
-					|| (std::memcmp(bytes + 8, "mp42", 4) == 0)));
+			// 主要ブランドが異なっても AAC を格納できる。音声形式は OS のデコーダで確認する。
+			return ((16 <= available) && (std::memcmp(bytes + 4, "ftyp", 4) == 0));
 		}
 
 		bool AACInput::readAt(const int64 pos, void* dst, const int64 bytes) noexcept
@@ -183,9 +179,10 @@ namespace s3d
 		[[nodiscard]]
 		static Optional<AudioInfo> ReadAAC(detail::AudioReaderCursor& cursor, Wave* dst)
 		{
-			uint8 header[12]{};
+			// ADTS の判定には 7 バイト、ID3v2 のタグ長の取得には 10 バイト必要。
+			uint8 header[10]{};
 			if ((not cursor.readFully(header, 7))
-				|| ((header[0] != 0xFF) && (not cursor.readFully((header + 7), 5))))
+				|| ((header[0] != 0xFF) && (not cursor.readFully((header + 7), (sizeof(header) - 7)))))
 			{
 				return none;
 			}
@@ -216,7 +213,7 @@ namespace s3d
 				// 実際に検査したパケット数から容量を見積もる。出力長の決定はデコーダに任せる。
 				dst->reserve(detail::AACReserveSize(packets * 1024));
 			}
-			else if (*offset || (not detail::IsM4A(header, cursor.size())) || (not CheckM4A(input)))
+			else if (*offset || (not detail::IsM4ACandidate(header, cursor.size())) || (not CheckM4A(input)))
 			{
 				return none;
 			}

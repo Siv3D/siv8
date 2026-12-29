@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "CodecIOTest.hpp"
+# include <cstring>
 
 namespace
 {
@@ -193,6 +194,35 @@ TEST_CASE("AudioCodecIO.AAC.adts_across_blocks")
 	CHECK_FALSE(AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() }));
 }
 
+TEST_CASE("AudioCodecIO.AAC.alternate_m4a_brands")
+{
+	Blob bytes{ StereoM4A };
+	REQUIRE(bytes.size() >= 28);
+	REQUIRE(std::memcmp(bytes.data() + 4, "ftypM4A ", 8) == 0);
+	REQUIRE(std::memcmp(bytes.data() + 16, "M4A mp42isom", 12) == 0);
+
+	SECTION("iso2 with M4A compatibility")
+	{
+		std::memcpy(bytes.data() + 8, "iso2", 4);
+	}
+
+	SECTION("M4B with mp42 and isom compatibility")
+	{
+		std::memcpy(bytes.data() + 8, "M4B ", 4);
+		std::memcpy(bytes.data() + 16, "M4B ", 4);
+	}
+
+	Test::ChunkedReader reader{ bytes, bytes.ssize() };
+	CHECK(AudioDecoder::GetAudioFormat(reader) == AudioFormat::AAC);
+	const auto info = AudioDecoder::GetAudioInfo(reader);
+	REQUIRE(info);
+	CHECK(info->sampleRate == 48000);
+	CHECK(info->channels == 2);
+	CHECK(AudioDecoder::GetAudioInfo(reader, AudioFormat::AAC));
+	CHECK(reader.getPos() == 0);
+	CheckSilentAAC(AudioDecoder::Decode(std::move(reader)), 48000);
+}
+
 TEST_CASE("AudioCodecIO.AAC.incomplete_m4a")
 {
 	const Blob bytes{ StereoM4A };
@@ -215,4 +245,9 @@ TEST_CASE("AudioCodecIO.AAC.reject_alac_in_m4a")
 	CHECK(AudioDecoder::GetAudioFormat(reader) == AudioFormat::Unknown);
 	CHECK_FALSE(AudioDecoder::GetAudioInfo(reader, AudioFormat::AAC));
 	CHECK_FALSE(AudioDecoder::Decode(std::move(reader), AudioFormat::AAC));
+
+	// A failed track check must not fall back to the filename extension.
+	const auto path = Test::OutputPath(U"audio/alac.wav");
+	REQUIRE(bytes.save(path));
+	CHECK(AudioDecoder::GetAudioFormat(path) == AudioFormat::Unknown);
 }

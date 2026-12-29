@@ -117,8 +117,9 @@ reject a stream with only a few packets, or the Source Reader can reach the
 end without producing PCM. Check the decoded Wave separately from the header
 and the encoder's supported sample rates.
 
-An M4A brand can also describe Apple Lossless. Ask the native backend to
-identify the actual audio track before reporting AAC. Use a valid PCM frame
+AAC files can use different major brands, and an M4A brand can also describe
+Apple Lossless. Use `ftyp` to select candidates and ask the native backend
+to identify the audio track before reporting AAC. Use a valid PCM frame
 count when available, and avoid trimming the decoder's output twice.
 Core Audio can already account for encoder priming and trailing padding.
 Media Foundation can read the stream on a worker thread, so detach the
