@@ -282,7 +282,7 @@ not extended lines across the circle; gallery:
 | --- | --- |
 | Public shape methods | Normalize arguments and preserve documented geometry/color contracts |
 | Shared `ISiv3DRenderer2D` (`CRenderer2D`) | Prepare reusable contours (Bezier, SuperEllipse) and backend-independent assets (shadow texture) |
-| Shared [drawing methods](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawing.hpp) | Connect geometry builders and procedural draws to each backend's command manager |
+| Shared [drawing methods](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawing.hpp) | Connect geometry builders, procedural draws and state accessors to each backend's command manager |
 | `Vertex2DBuilder` | Choose bounded detail ([tessellation budgets](../geometry2d/rounded-drawing.md)) and emit directly through backend upload cursors (`outer()` / `asPolygon()` stay independent of draw scale) |
 | Shared [state commands](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DStateCommands.hpp) | Record drawing state and transforms for the command manager |
 | Shared [command manager](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommandManager.hpp) | Order draws and state changes, preserve constant snapshots, and retain resources through replay |
@@ -312,7 +312,8 @@ effect on the target hardware.
 ## Draw submission
 
 - **Shared drawing methods**. `Renderer2DDrawing<Renderer>` implements the virtual
-  `add*` methods, including [shadows](#shape-shadows) and procedural draws.
+  `add*` methods, including [shadows](#shape-shadows) and procedural draws,
+  and forwards state changes and queries to the same command manager.
   The concrete renderer supplies buffer allocation and access to the scene
   sample count, and owns the command manager and shaders.
   Pass the current raster scale to curved shape builders. Pass the callable

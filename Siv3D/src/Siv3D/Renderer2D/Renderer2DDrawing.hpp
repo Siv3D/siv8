@@ -10,13 +10,16 @@
 //-----------------------------------------------
 
 # pragma once
+# include <Siv3D/BlendState.hpp>
 # include <Siv3D/LineStyle.hpp>
+# include <Siv3D/RasterizerState.hpp>
+# include <Siv3D/SamplerState.hpp>
 # include "IRenderer2D.hpp"
 # include "Renderer2DDrawSubmission.hpp"
 
 namespace s3d
 {
-	// 描画の入口を共通化し、バッファの確保とコマンドの記録先はバックエンドごとに静的に決める。
+	// 描画と状態操作の入口を共通化し、バッファの確保とコマンドの記録先はバックエンドごとに静的に決める。
 	template <class Renderer>
 	class SIV3D_NOVTABLE Renderer2DDrawing : public ISiv3DRenderer2D
 	{
@@ -704,12 +707,193 @@ namespace s3d
 				bufferCreator(), m_shadowVertices, getShadowTexture(), activeSampleCount(), center, halfSize, axis, radius, blur, color, fill);
 		}
 
+		Float2 getSceneScale() const noexcept override
+		{
+			return backend().m_commandManager.getSceneScale();
+		}
+
+		void setSceneScale(const Float2 scale) override
+		{
+			m_sceneScale = scale;
+			backend().m_commandManager.setSceneScale(m_renderTargets ? Float2{ 1.0f, 1.0f } : scale);
+		}
+
+		Float4 getColorMul() const override
+		{
+			return backend().m_commandManager.getCurrentColorMul();
+		}
+
+		void setColorMul(const Float4& color) override
+		{
+			backend().m_commandManager.pushColorMul(color);
+		}
+
+		Float3 getColorAdd() const override
+		{
+			return backend().m_commandManager.getCurrentColorAdd();
+		}
+
+		void setColorAdd(const Float3& color) override
+		{
+			backend().m_commandManager.pushColorAdd(color);
+		}
+
+		BlendState getBlendState() const override
+		{
+			return backend().m_commandManager.getCurrentBlendState();
+		}
+
+		void setBlendState(const BlendState& state) override
+		{
+			backend().m_commandManager.pushBlendState(state);
+		}
+
+		RasterizerState getRasterizerState() const override
+		{
+			return backend().m_commandManager.getCurrentRasterizerState();
+		}
+
+		void setRasterizerState(const RasterizerState& state) override
+		{
+			backend().m_commandManager.pushRasterizerState(state);
+		}
+
+		SamplerState getVSSamplerState(const uint32 slot) const override
+		{
+			return backend().m_commandManager.getCurrentVSSamplerState(slot);
+		}
+
+		void setVSSamplerState(const uint32 slot, const SamplerState& state) override
+		{
+			backend().m_commandManager.pushVSSamplerState(state, slot);
+		}
+
+		SamplerState getPSSamplerState(const uint32 slot) const override
+		{
+			return backend().m_commandManager.getCurrentPSSamplerState(slot);
+		}
+
+		void setPSSamplerState(const uint32 slot, const SamplerState& state) override
+		{
+			backend().m_commandManager.pushPSSamplerState(state, slot);
+		}
+
+		Optional<Rect> getScissorRect() const override
+		{
+			return backend().m_commandManager.getCurrentScissorRect();
+		}
+
+		void setScissorRect(const Optional<Rect>& rect) override
+		{
+			backend().m_commandManager.pushScissorRect(rect);
+		}
+
+		Optional<Rect> getViewport() const override
+		{
+			return backend().m_commandManager.getCurrentViewport();
+		}
+
+		void setViewport(const Optional<Rect>& viewport) override
+		{
+			backend().m_commandManager.pushViewport(viewport);
+		}
+
+		void setSDFParameters(const std::array<Float4, 3>& params) override
+		{
+			backend().m_commandManager.pushSDFParameters(params);
+		}
+
+		// カスタムシェーダーの解除時は、次の描画内容が決まってから標準シェーダーを選ぶ。
+		Optional<VertexShader> getCustomVS() const override
+		{
+			return backend().m_currentCustomShader.vs;
+		}
+
+		void setCustomVS(const Optional<VertexShader>& vs) override
+		{
+			auto& renderer = backend();
+			if (vs && (not vs->isEmpty()))
+			{
+				renderer.m_currentCustomShader.vs = *vs;
+				renderer.m_commandManager.pushCustomVS(*vs);
+			}
+			else
+			{
+				renderer.m_currentCustomShader.vs.reset();
+			}
+		}
+
+		Optional<PixelShader> getCustomPS() const override
+		{
+			return backend().m_currentCustomShader.ps;
+		}
+
+		void setCustomPS(const Optional<PixelShader>& ps) override
+		{
+			auto& renderer = backend();
+			if (ps && (not ps->isEmpty()))
+			{
+				renderer.m_currentCustomShader.ps = *ps;
+				renderer.m_commandManager.pushCustomPS(*ps);
+			}
+			else
+			{
+				renderer.m_currentCustomShader.ps.reset();
+			}
+		}
+
+		const Mat3x2& getLocalTransform() const override
+		{
+			return backend().m_commandManager.getCurrentLocalTransform();
+		}
+
+		void setLocalTransform(const Mat3x2& matrix) override
+		{
+			backend().m_commandManager.pushLocalTransform(matrix);
+		}
+
+		const Mat3x2& getCameraTransform() const override
+		{
+			return backend().m_commandManager.getCurrentCameraTransform();
+		}
+
+		void setCameraTransform(const Mat3x2& matrix) override
+		{
+			backend().m_commandManager.pushCameraTransform(matrix);
+		}
+
+		const Mat3x3& getQuadWarpTransform() const override
+		{
+			return backend().m_commandManager.getCurrentQuadWarpTransform();
+		}
+
+		void setQuadWarpTransform(const Mat3x3& matrix) override
+		{
+			backend().m_commandManager.pushQuadWarpTransform(matrix);
+		}
+
+		float getRMSScaling() const noexcept override
+		{
+			return backend().m_commandManager.getCurrentRMSScaling();
+		}
+
+		float getRasterScaling() const noexcept override
+		{
+			return rasterScaling();
+		}
+
 	private:
 
 		[[nodiscard]]
 		Renderer& backend() noexcept
 		{
 			return static_cast<Renderer&>(*this);
+		}
+
+		[[nodiscard]]
+		const Renderer& backend() const noexcept
+		{
+			return static_cast<const Renderer&>(*this);
 		}
 
 		// BufferCreatorFunc は非所有なので、呼び出し式の終わりまで生きるラムダを返す。
@@ -723,7 +907,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		float rasterScaling() noexcept
+		float rasterScaling() const noexcept
 		{
 			return backend().m_commandManager.getCurrentRasterScaling();
 		}
