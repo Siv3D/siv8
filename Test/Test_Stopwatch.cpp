@@ -448,6 +448,29 @@ TEST_CASE("Clocks.duration_comparisons")
 	}
 }
 
+TEST_CASE("Clocks.fractional_nanosecond_periods")
+{
+	for (const int32 hz : { 30, 60, 120 })
+	{
+		CAPTURE(hz);
+		const Duration period = Hertz{ hz }.period();
+		const auto tick = std::chrono::round<Nanoseconds>(period);
+		const Duration rounded = tick;
+		ManualClock clock;
+		const ManualStopwatch watch{ clock, StartImmediately::Yes };
+		const ManualTimer timer{ clock, period, StartImmediately::Yes };
+
+		CHECK(timer.duration() == rounded);
+		CHECK((timer <=> period) == (rounded <=> period));
+		clock.now += (tick - 1ns);
+		CHECK_FALSE(timer.reachedZero());
+		clock.now += 1ns;
+		CHECK(timer.reachedZero());
+		CHECK(watch.elapsed() == rounded);
+		CHECK((watch <=> period) == (rounded <=> period));
+	}
+}
+
 // Run alone in a fresh process to include objects started before the first update.
 TEST_CASE("Clocks.frame_time", "[.startup]")
 {
@@ -555,6 +578,8 @@ TEST_CASE("Clocks.frame_time", "[.startup]")
 			CHECK(appWait.reachedZero());
 			CHECK(frame.elapsed() == rounded);
 			CHECK(appFrame.elapsed() == rounded);
+			CHECK((frame >= period) == (rounded >= period));
+			CHECK((appFrame >= period) == (rounded >= period));
 		}
 	}
 }

@@ -64,7 +64,15 @@ void Main()
 シーンを半速にしていれば `Stopwatch` は 1/120 秒進み、`RealtimeStopwatch` は実際にかかった時間を示す。
 
 すぐに計測を始めるには `StartImmediately::Yes` を指定する。`Stopwatch{}` と `Timer{ 1s }` は未開始、`Stopwatch{ 1s }` は 1 秒で一時停止した状態になる。
-3 種類のストップウォッチには個別に `setSpeed()` を使える。タイマーの満了は `reachedZero()` で判定する。
+3 種類のストップウォッチには個別に `setSpeed()` を使える。
+
+指定した時間が経ったかどうかは `Timer` の `reachedZero()` で判定する。
+例えば 120 Hz の固定刻みで、`Timer timer{ (120_Hz).period() }` と `Stopwatch sw` の `start()` を同じフレームで呼ぶ。
+等速なら 1 フレーム後に `timer.reachedZero()` は `true` になる。設定時間も経過時間も 8,333,333 ns に丸められるためだ。
+`sw >= (120_Hz).period()` は、これよりわずかに長い 1/120 秒と比較するので、`true` になるのは 2 フレーム後。
+
+一定の周期で処理を繰り返すには [FixedStepClock](#固定刻みで更新する) を使う。
+満了のたびに `restart()` すると、周期を超えた分の時間が失われる。`FixedStepClock` はその端数を次のフレームに持ち越す。
 
 ### ヒットストップを自動で解除する
 

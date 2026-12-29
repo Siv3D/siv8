@@ -354,8 +354,8 @@ namespace s3d
 
 		/// @brief 経過時間を比較します。
 		/// @param s ストップウォッチ
-		/// @param time 比較する時間
-		/// @return 比較の結果
+		/// @param time 比較する時間（ナノ秒単位には丸めません）
+		/// @return `s.elapsed() <=> time` の結果
 		[[nodiscard]]
 		friend auto operator <=>(const BasicStopwatch& s, const Duration& time) noexcept
 		{

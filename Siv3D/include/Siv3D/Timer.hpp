@@ -399,8 +399,8 @@ namespace s3d
 
 		/// @brief 残り時間を比較します。
 		/// @param t タイマー
-		/// @param time 比較する時間
-		/// @return 比較の結果
+		/// @param time 比較する時間（ナノ秒単位には丸めません）
+		/// @return `t.remaining() <=> time` の結果
 		[[nodiscard]]
 		friend auto operator <=>(const BasicTimer& t, const Duration& time) noexcept
 		{
