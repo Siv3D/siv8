@@ -5,6 +5,8 @@
 
 [印象の異なる代表例](#印象の異なる代表例) ・ [斜体とスピード感](#斜体とスピード感) ・ [直立とスポーツ](#直立とスポーツ) ・ [丸みと厚み](#丸みと厚み) ・ [縦長と等幅](#縦長と等幅) ・ [SF と装飾](#sf-と装飾)
 
+実際のゲーム画面で選ぶときは、[レースの順位とラップタイム](../game-fonts.md#palm-bay-gp)、[海底探検の得点](../game-fonts.md#海底探検)、[絵本風のタイトル](../game-fonts.md#briar-keep) に描画コードがあります。標準書体だけで作る [音楽ゲームの判定とコンボ](../game-fonts.md#neon-tide) も比較できます。
+
 ## 見本の読み方
 
 - Siv3D の MSDF（基本サイズ 64、余白 12）で、英字 46 と 23、数字 44、時刻 29、割合 24、ダメージ 78、回復 68 を描画しました。右側はどの行も同じ輪郭・影・グラデーションです。
@@ -13,10 +15,22 @@
 
 ## ゲームに追加する
 
-選んだファイルをアプリの素材として配置し、[`Font`](../../../Siv3D/include/Siv3D/Font.hpp) にパスを渡します。
-例えば `const Font combo{ FontMethod::MSDF, 64, 12, U"font/Bangers-Regular.ttf" };` とします。
-可変フォントの Chivo と Big Shoulders はパスの次に [`FontOptions`](../../../Siv3D/include/Siv3D/FontOptions.hpp) を渡します。
-Chivo の見本なら `FontOptions{ .styleName = U"Black Italic" }` です。
+表の書体名を指定すると、選んだ TTF とライセンスだけを取得して検証し、保存先を表示できます。リポジトリのルートで実行します。
+
+```sh
+python3 tools/preview/game-fonts/generate.py --fetch-only "Racing Sans One" "Chivo Black Italic"
+```
+
+取得元、SHA-256、可変フォントの `style` は [fonts.json](../../../tools/preview/game-fonts/fonts.json) の `name` で引けます。
+上の例では、表示された TTF と `OFL.txt` を書体別にアプリの `font/racingsansone/` と `font/chivo/` に置き、[レース結果](../game-fonts.md#palm-bay-gp)に使う [`Font`](../../../Siv3D/include/Siv3D/Font.hpp) をループの外で用意します。可変フォントの Chivo と Big Shoulders はパスの次に [`FontOptions`](../../../Siv3D/include/Siv3D/FontOptions.hpp) を渡します。
+
+```cpp
+const Font racing{ FontMethod::MSDF, 64, 12, U"font/racingsansone/RacingSansOne-Regular.ttf" };
+const Font chivo{ FontMethod::MSDF, 64, 12, U"font/chivo/Chivo-Italic[wght].ttf",
+    FontOptions{ .styleName = U"Black Italic" } };
+```
+
+[単独作例](../../README.md#単独作例をビルドして実行)では独自素材がコピーされないので、動作確認には表示された絶対パスも使えます。
 
 フォントをゲームに同梱する場合は、そのファイルの著作権表示とライセンス全文も添えます。
 改変して配布する場合は予約フォント名の指定を確認してください。[SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)・[FAQ](https://openfontlicense.org/ofl-faq/)
@@ -31,7 +45,7 @@ Chivo の見本なら `FontOptions{ .styleName = U"Black Italic" }` です。
 | [Bangers](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bangers/Bangers-Regular.ttf) | 可変幅 | アメコミ調の会心・連撃。文字の高さが踊る。小さな + に注意。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bangers/OFL.txt) |
 | [Bungee](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bungee/Bungee-Regular.ttf) | 可変幅 | アーケードのハイスコア。太く丸い角と大きな + が特徴。独特な 4 と 7 は短時間表示で要確認。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bungee/OFL.txt) |
 | [Lilita One](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lilitaone/LilitaOne-Regular.ttf) | 可変幅 | 丸い 6・9 と穏やかな +。カジュアルな回復やコイン数。1 の幅は狭い。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lilitaone/OFL.txt) |
-| [Racing Sans One](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/racingsansone/RacingSansOne-Regular.ttf) | 可変幅 | 走行順位やレースの結果。筆圧の差があり曲線が大きい。小さい + と細い部分に注意。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/racingsansone/OFL.txt) |
+| [Racing Sans One](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/racingsansone/RacingSansOne-Regular.ttf) | 可変幅 | [走行順位やレースの結果](../game-fonts.md#palm-bay-gp)。筆圧の差があり曲線が大きい。小さい + と細い部分に注意。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/racingsansone/OFL.txt) |
 | [Orbitron Black](https://github.com/googlefonts/orbitron-vf/blob/f16482824e0ce4d008dee59b9b632e9ce9663359/fonts/ttf/Orbitron-Black.ttf) | 可変幅 | SF のステージ番号。斜線付き 0 が特徴。1 と 0 の幅の差が大きい。 | [OFL](https://github.com/googlefonts/orbitron-vf/blob/f16482824e0ce4d008dee59b9b632e9ce9663359/OFL.txt) |
 
 ## 斜体とスピード感
@@ -41,7 +55,7 @@ Chivo の見本なら `FontOptions{ .styleName = U"Black Italic" }` です。
 | 書体（配布元） | 数字 | 見どころ | ライセンス |
 |---|---|---|---|
 | [Rubik Black Italic](https://github.com/googlefonts/rubik/blob/9167c98fa8699d75ee51769eba20d81beb16bcb5/fonts/ttf/Rubik-BlackItalic.ttf) | 可変幅 | 丸く太い斜体。6 や 9 が大きく、広い枠に向く。 | [OFL](https://github.com/googlefonts/rubik/blob/9167c98fa8699d75ee51769eba20d81beb16bcb5/OFL.txt) |
-| [Chivo Black Italic](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chivo/Chivo-Italic%5Bwght%5D.ttf) | 等幅 | 落ち着いたスポーツ調。1 の足と丸い 6。スタイル名は `Black Italic`。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chivo/OFL.txt) |
+| [Chivo Black Italic](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chivo/Chivo-Italic%5Bwght%5D.ttf) | 等幅 | [ラップタイム](../game-fonts.md#palm-bay-gp)に使える斜体。1 の足と丸い 6。スタイル名は `Black Italic`。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chivo/OFL.txt) |
 | [Saira Black Italic](https://github.com/googlefonts/Saira/blob/1916f2a575479b626238d9842126e63aa208eebf/Saira/fonts/ttf/Saira-BlackItalic.ttf) | 可変幅 | スピード感のあるコンボ。開いた 4 と直線的な +。1 で幅が縮む。 | [OFL](https://github.com/googlefonts/Saira/blob/1916f2a575479b626238d9842126e63aa208eebf/OFL.txt) |
 | [Kanit Black Italic](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/Kanit-BlackItalic.ttf) | 可変幅 | 強く前傾したフィニッシュ表示。字間が密で 4 の穴が小さい。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/OFL.txt) |
 | [Kanit ExtraBold Italic](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/Kanit-ExtraBoldItalic.ttf) | 可変幅 | レースの順位に。Black Italic より 4 と 9 の空きに余裕がある。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/OFL.txt) |
@@ -99,7 +113,7 @@ Chivo の見本なら `FontOptions{ .styleName = U"Black Italic" }` です。
 | [Staatliches](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/staatliches/Staatliches-Regular.ttf) | 可変幅 | 細長いポスターやカウントダウン。1 の幅が特に狭い。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/staatliches/OFL.txt) |
 | [Iceberg](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceberg/Iceberg-Regular.ttf) | 等幅 | 細い角形の等幅数字。氷や機器の演出。太縁を主役にすると細い縦線が負ける。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceberg/OFL.txt) |
 | [Iceland](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceland/Iceland-Regular.ttf) | 等幅 | 小ぶりなデジタル時計。数字幅は一定。軽く見せたいときに。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceland/OFL.txt) |
-| [Jersey 10](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jersey10/Jersey10-Regular.ttf) | 可変幅 | レトロなドット風。段の付いた 4 と 6。整数倍率の見た目は別途確認。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jersey10/OFL.txt) |
+| [Jersey 10](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jersey10/Jersey10-Regular.ttf) | 可変幅 | [ドット絵の得点と深度](../game-fonts.md#海底探検)。段の付いた 4 と 6 を原寸で確認。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jersey10/OFL.txt) |
 | [Rubik Mono One](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rubikmonoone/RubikMonoOne-Regular.ttf) | 等幅 | 広い等幅。単発の獲得量で重量感が出る。長い時計や説明には幅を取りすぎる。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rubikmonoone/OFL.txt) |
 
 ## SF と装飾
@@ -117,4 +131,4 @@ Chivo の見本なら `FontOptions{ .styleName = U"Black Italic" }` です。
 | [Wallpoet](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wallpoet/Wallpoet-Regular.ttf) | 可変幅 | 分割線のある電子表示。数字の読み取りには十分なサイズが要る。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wallpoet/OFL.txt) |
 | [Black Ops One](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/blackopsone/BlackOpsOne-Regular.ttf) | 可変幅 | ミリタリー調の残弾や大きなカウント。ステンシルの切れ目は小サイズに不向き。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/blackopsone/OFL.txt) |
 | [Keania One](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/keaniaone/KeaniaOne-Regular.ttf) | 可変幅 | ステンシル風の見出し。切れ目が残る大きさで使う。7 と + の見分けに注意。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/keaniaone/OFL.txt) |
-| [Ruslan Display](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ruslandisplay/RuslanDisplay-Regular.ttf) | 可変幅 | 装飾の多い紋章風。じっくり眺める大きな見出しに。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ruslandisplay/OFL.txt) |
+| [Ruslan Display](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ruslandisplay/RuslanDisplay-Regular.ttf) | 可変幅 | 装飾の多い紋章風。[絵本の表紙](../game-fonts.md#briar-keep)のように大きく組む題字に。 | [OFL](https://github.com/google/fonts/blob/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ruslandisplay/OFL.txt) |

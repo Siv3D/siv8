@@ -1,4 +1,8 @@
 # include <Siv3D.hpp>
+# include "Dive.hpp"
+# include "Rally.hpp"
+# include "Rhythm.hpp"
+# include "Storybook.hpp"
 
 namespace
 {
@@ -13,7 +17,7 @@ namespace
 
 	using Sheet = Array<Specimen>;
 
-	Array<Sheet> LoadSheets(FilePathView path)
+	Array<Sheet> LoadSheets(const JSON& pages)
 	{
 		Array<Sheet> sheets;
 		sheets.push_back(Sheet{
@@ -22,7 +26,6 @@ namespace
 			{ U"M+ 1p Black", Font{ FontMethod::MSDF, 64, 12, Typeface::Black } },
 		});
 
-		const JSON pages = JSON::Load(path, AllowExceptions::Yes);
 		for (const auto& page : pages.arrayView())
 		{
 			Sheet sheet;
@@ -40,6 +43,28 @@ namespace
 			sheets.push_back(std::move(sheet));
 		}
 		return sheets;
+	}
+
+	void DrawExample(const String& name, const HashTable<String, Font>& fonts)
+	{
+		if (name == U"rhythm")
+		{
+			DrawRhythm(fonts.at(U"Changa One Italic"), fonts.at(U"Oxanium ExtraBold"));
+		}
+		else if (name == U"rally")
+		{
+			DrawRally(fonts.at(U"Racing Sans One"), fonts.at(U"Chivo Black Italic"));
+		}
+		else if (name == U"dive")
+		{
+			DrawDive(fonts.at(U"Jersey 10"));
+		}
+		else if (name == U"storybook")
+		{
+			const Font menu{ FontMethod::MSDF, 64, 12, Typeface::Bold };
+			DrawStorybook(fonts.at(U"Ruslan Display"), menu);
+		}
+		else { throw Error{ U"Unknown scene: " + name }; }
 	}
 
 	void DrawRow(const Font& label, const Specimen& specimen)
@@ -78,18 +103,38 @@ void Main()
 	Window::Resize(936, 880);
 	const Font label{ 21, Typeface::Bold };
 	if (not label) { throw Error{ U"Missing label font: M+ 1p Bold" }; }
-	const auto sheets = LoadSheets(args[1]);
+	const JSON input = JSON::Load(args[1], AllowExceptions::Yes);
+	const auto sheets = LoadSheets(input[U"pages"]);
+	const JSON scenes = input[U"scenes"];
+	HashTable<String, Font> fonts;
+	for (const auto& sheet : sheets)
+	{
+		for (const auto& specimen : sheet)
+		{
+			if (not specimen.font) { throw Error{ U"Missing font: " + specimen.name }; }
+			if (not fonts.emplace(specimen.name, specimen.font).second)
+			{
+				throw Error{ U"Duplicate face: " + specimen.name };
+			}
+		}
+	}
 	size_t page = 0;
 	while (System::Update())
 	{
-		if (page == sheets.size()) { break; }
+		if (page >= sheets.size())
+		{
+			if ((page - sheets.size()) >= scenes.size()) { break; }
+			const auto scene = scenes[page++ - sheets.size()];
+			Scene::Configure(SceneConfig::Fixed({ Width, scene[U"height"].get<int32>() }));
+			DrawExample(scene[U"name"].getString(), fonts);
+			continue;
+		}
 		const auto& sheet = sheets[page++];
 		Scene::Configure(SceneConfig::Fixed({ Width, RowHeight * static_cast<int32>(sheet.size()) }));
 
 		int32 y = 0;
 		for (const auto& specimen : sheet)
 		{
-			if (not specimen.font) { throw Error{ U"Missing font: " + specimen.name }; }
 			const ScopedViewport2D viewport{ 0, y, Width, RowHeight };
 			DrawRow(label, specimen);
 			y += RowHeight;

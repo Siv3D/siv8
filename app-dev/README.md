@@ -188,7 +188,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 粒子ごとに絵柄を変える・連番を再生する | [タグ・年齢・寿命で選ぶ](guides/particle-image.md#粒子ごとに絵柄を選ぶ) | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#particle-studies)・[塗りと輪郭の星](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
 | 風や引力で粒子の軌道を変える | [流れ場と粒子の速度](guides/particle-image.md#流れ場と粒子の速度) | [水流・霧・火の粉・引力](../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
 | ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/particle-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/particle-image.md#時間に合わせて動かす) |
-| ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
+| ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [書体を主役にした作例](guides/game-fonts.md#書体を主役にした作例)・[コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
+| 世界観に合う日本語の題字・台詞・縦書き・技名を選ぶ | [ゲームの日本語書体を選ぶ](guides/japanese-game-fonts.md) | [書体を主役にした作例](guides/japanese-game-fonts.md#書体を主役にした作例)・[対応漢字と縦書きの比較](guides/japanese-game-fonts/coverage.md) |
 | 英大文字や数字を見た目の中央に置く | [大文字の高さとベースライン](guides/game-fonts.md#大文字の高さで中央に置く) | [中央線を重ねる](../Test/Manual/CoastalRoute.md) |
 | ゲーム UI の短いコードを探す | [ゲーム UI の作例メモ](guides/game-ui.md) | [見出しの番号を指定して実行](#単独作例をビルドして実行) |
 | 会話文の途中で太字・サイズ・色を変え、キー画像を挿入する | [RichText](../Siv3D/include/Siv3D/RichText.hpp)・[DrawableRichText](../Siv3D/include/Siv3D/DrawableRichText.hpp)・[TextLine](../Siv3D/include/Siv3D/TextLine.hpp) | [1 行の会話文と合字の色分け](../Test/Manual/TextLine.md)・[相対サイズと px](../docs/renderer2d/text-line.md#区間のサイズを本文に合わせる)・[本文色と区間色](../docs/renderer2d/text-line.md#本文色と区間色) |

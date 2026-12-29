@@ -25,7 +25,7 @@ The linked guides cover prerequisites, commands, and output locations.
 | [Regenerate the Japanese BudouX model and phrase boundaries](../docs/renderer2d/text-boundaries.md#budoux-モデルの更新) | [generate_budoux_model.py](testing/generate_budoux_model.py), [generate_budoux_tests.py](testing/generate_budoux_tests.py) |
 | [Compare Box2D joint reactions](../docs/physics2d/box2d-behavior.md#反力と破断判定) | [box2d-joint-checks.c](testing/box2d-joint-checks.c) |
 | [Preview Mesh3D OBJ exports](../docs/mesh3d/preview.md) | [mesh3d_preview.py](preview/mesh3d_preview.py) |
-| [Regenerate game font specimens](preview/game-fonts/README.md) | [generate.py](preview/game-fonts/generate.py) · [Main.cpp](preview/game-fonts/Main.cpp) |
+| [Regenerate Latin and Japanese game font specimens and kanji coverage](preview/game-fonts/README.md) | [generate.py](preview/game-fonts/generate.py) · [Main.cpp](preview/game-fonts/Main.cpp) · [Japanese.cpp](preview/game-fonts/Japanese.cpp) |
 
 ## Benchmarks and reports
 

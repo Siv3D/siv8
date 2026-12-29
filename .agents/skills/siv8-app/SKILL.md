@@ -39,11 +39,15 @@ description: >-
    For [particle effects](../../../app-dev/guides/particle-image.md#作例をゲームに組み込む),
    adapt one self-contained effect to the game's events and clock. Check the
    result at gameplay size over both light and dark backgrounds.
-   When Latin lettering or numbers carry the look of a game, open the relevant
-   image in the [game font guide](../../../app-dev/guides/game-fonts.md).
-   Start with a display face for titles, hits, scores, and timers. Keep M+ for
-   body text, Japanese labels, and mixed text that should read as a unit.
-   Check whether the chosen face is bundled and preview it at gameplay size.
+   For titles, dialogue, and HUDs, pick a scene from the
+   [Latin and number examples](../../../app-dev/guides/game-fonts.md#書体を主役にした作例)
+   or [Japanese examples](../../../app-dev/guides/japanese-game-fonts.md#書体を主役にした作例).
+   Open its PNG and linked drawing function before adapting the typography.
+   Try a display face for hits and scores, and M+ for mixed labels.
+   Check digit widths, kanji coverage, fallback, and vertical punctuation
+   with the game's own text at gameplay size. For unbundled faces,
+   [fetch the selected weights](../../../tools/preview/game-fonts/README.md#外部素材の取得と検証)
+   and ship their licenses with the font files.
    For [dialogue](../../../Test/Manual/RichTextLayout.md), keep a label for
    fixed text. For [text reveal and selection](../../../Test/Manual/TextSelection.md),
    lay out the whole message once to keep line breaks stable. Use the same
