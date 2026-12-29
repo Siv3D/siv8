@@ -118,6 +118,36 @@ TEST_CASE("Physics2DSensor.independent_sensors_and_late_tracking")
 	CHECK(std::ranges::equal(left.current(), std::array{ b.id() }));
 }
 
+TEST_CASE("Physics2DSensor.multiple_trackers_on_one_sensor")
+{
+	P2World world{ 0 };
+	const auto gates = world.createStaticCircleSensor({ -100, 0 }, 40).addCircleSensor({ 200, 0 }, 40);
+	auto ball = world.createDynamicCircle({ -100, 0 }, 10);
+	world.step();
+	P2SensorTracker left{ gates.shape(0) };
+	P2SensorTracker alsoLeft{ gates.shape(0) };
+	P2SensorTracker right{ gates.shape(1) };
+
+	ball.setPos(100, 0);
+	world.step();
+	left.update();
+	CHECK(std::ranges::equal(left.exited(), std::array{ ball.id() }));
+	left.update();
+	CHECK(left.exited().empty());
+	right.update();
+	CHECK(std::ranges::equal(right.entered(), std::array{ ball.id() }));
+	alsoLeft.update();
+	CHECK(std::ranges::equal(alsoLeft.exited(), std::array{ ball.id() }));
+
+	ball.setPos(200, 0);
+	world.step();
+	alsoLeft.update();
+	CHECK(alsoLeft.exited().empty());
+	CHECK(alsoLeft.current().empty());
+	right.update();
+	CHECK(std::ranges::equal(right.exited(), std::array{ ball.id() }));
+}
+
 TEST_CASE("Physics2DSensor.collect_once_and_release_during_iteration")
 {
 	P2World world{ 0 };

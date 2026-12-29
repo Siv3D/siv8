@@ -87,6 +87,7 @@ namespace s3d::detail
 		P2ShapeType type{};
 		bool isSensor = false;
 		bool retired = false;
+		uint32 lastSensorEventStep = 0;
 	};
 
 	struct P2Child
