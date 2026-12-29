@@ -157,12 +157,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @anchor animated_png_encode
-		/// @brief アニメーション画像を APNG 形式で保存します。先頭のフレームは通常の PNG としても読み込めます。
+		/// @brief アニメーション画像を APNG 形式で保存します。失敗時は既存のファイルを保持します。
 		/// @param animation 同じサイズの空でないフレームを 1 枚以上持つアニメーション。総再生回数は 0（無限）または 1～2,147,483,647 です。
 		/// @param path 保存先のファイルパス。使用できるパスと親ディレクトリの扱いは @ref animated_png_open と同じです。
 		/// @param options 保存設定。既定ではアルファ乗算済みの入力を想定します。
-		/// @return 保存に成功した場合 true。失敗した場合は既存ファイルを保持します。
-		/// @remark 1 枚だけでも APNG として保存し、再生回数は 1 回にします。
+		/// @return 保存に成功した場合は true
+		/// @remark 先頭のフレームは通常の PNG としても読み込めます。1 枚だけでも APNG として保存し、再生回数は 1 回にします。
 		/// フレームを生成しながら保存するときは AnimatedPNGWriter を使います。
 		/// @see @ref animated_png_options
 		bool save(const AnimatedImage& animation, FilePathView path, const AnimatedPNGEncodeOptions& options = {}) const;

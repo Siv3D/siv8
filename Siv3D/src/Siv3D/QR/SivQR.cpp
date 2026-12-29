@@ -10,10 +10,10 @@
 //-----------------------------------------------
 
 # include <Siv3D/QR.hpp>
+# include <Siv3D/BinaryFileWriter.hpp>
 # include <Siv3D/Utility.hpp>
 # include <ThirdParty/qrcodegen/qrcodegen.h>
 # include <ThirdParty/simdutf/simdutf.h>
-# include "../FileSystem/AtomicFileWriter.hpp"
 # include <algorithm>
 # include <charconv>
 # include <cstring>
@@ -306,8 +306,20 @@ namespace s3d::QR
 	bool SaveSVG(const FilePathView path, const Grid<bool>& qr, const int32 borderCells)
 	{
 		const std::string source = SVGSource(qr, borderCells);
-		detail::AtomicFileWriter writer;
+		if (source.empty())
+		{
+			return false;
+		}
+
+		BinaryFileWriter writer{ path };
+		if (not writer)
+		{
+			return false;
+		}
+
 		const int64 size = static_cast<int64>(source.size());
-		return ((size != 0) && writer.open(path, true) && (writer.write(source.data(), size) == size) && writer.commit());
+		const bool written = (writer.write(source.data(), size) == size);
+		const bool closed = writer.close();
+		return (written && closed);
 	}
 }

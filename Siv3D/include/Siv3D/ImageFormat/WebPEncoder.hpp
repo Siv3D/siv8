@@ -29,7 +29,6 @@ namespace s3d
 	/// 写真などでファイルサイズを抑えたい場合は saveLossy() または encodeLossy() で RGB を非可逆圧縮できます。
 	/// 品質 100 でも RGB の一致は保証されません。アルファ値はどちらの方式でも保持します。
 	/// @remark 空の画像、幅または高さが 16,383 ピクセルを超える画像では書き込みを行いません。
-	/// 書き込み中に失敗した場合は、出力先にデータの一部が残ることがあります。
 	class WebPEncoder final : public IImageEncoder
 	{
 	public:
@@ -140,20 +139,20 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @anchor animated_webp_encode
-		/// @brief アニメーション画像を WebP 形式で可逆保存します。
+		/// @brief アニメーション画像を WebP 形式で可逆保存します。失敗時は既存のファイルを保持します。
 		/// @param animation 1 枚以上のアニメーション。総再生回数は 0（無限）または 1～65,535。1 枚だけの場合は 1 回です。
 		/// @param path 保存先のパス。使用できるパスと親ディレクトリの扱いは @ref animated_webp_open と同じです。
 		/// @param options 保存設定
-		/// @return 保存に成功した場合 true。失敗した場合は既存ファイルを保持します。
+		/// @return 保存に成功した場合は true
 		/// @remark 可逆圧縮では直前の画像との差分だけを保存します。同じ画像が続いても枚数と各表示時間を保ちます。
 		/// 1 枚ずつ生成しながら保存するときは AnimatedWebPWriter を使います。
 		/// @see @ref animated_webp_options
 		bool save(const AnimatedImage& animation, FilePathView path, const AnimatedWebPEncodeOptions& options = {}) const;
 
 		/// @anchor animated_webp_lossy
-		/// @brief 各フレームの RGB を非可逆圧縮してアニメーション WebP を保存します。
+		/// @brief 各フレームの RGB を非可逆圧縮してアニメーション WebP を保存します。失敗時は既存のファイルを保持します。
 		/// @param quality 品質（0～100 に制限され、大きいほど高画質）
-		/// @return 保存に成功した場合 true。失敗した場合は既存ファイルを保持します。
+		/// @return 保存に成功した場合は true
 		/// @remark すべてのフレームを全面で保存します。画面の一部だけが変わる場合は可逆圧縮の方が小さくなることがあります。
 		/// @see @ref animated_webp_encode
 		bool saveLossy(const AnimatedImage& animation, FilePathView path, int32 quality = DefaultQuality,

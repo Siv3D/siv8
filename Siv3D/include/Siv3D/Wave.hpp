@@ -712,7 +712,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定形式で音声を保存します。形式を省略すると拡張子から判定します。
+		/// @brief 指定した形式で音声を保存します。
+		/// @param path 保存先のファイルパス
+		/// @param format 保存形式。省略すると拡張子から判定します。
 		/// @remark 形式を省略すると .m4a には M4A、.aac には ADTS で保存します。AudioFormat::AAC を明示すると常に ADTS です。
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool save(FilePathView path, AudioFormat format = AudioFormat::Unspecified) const;
@@ -724,6 +726,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief WAV 形式で保存します。
+		/// @param path 保存先のファイルパス
+		/// @param format サンプル形式とチャンネル数
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool saveWAV(FilePathView path, WAVSaveFormat format = WAVSaveFormat::Default) const;
 
@@ -734,7 +738,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief AIFF 形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @param path 保存先のファイルパス（`U"output/sound.aiff"` など）
 		/// @param format 整数 PCM のビット深度とチャンネル数
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool saveAIFF(FilePathView path, AIFFSaveFormat format = AIFFSaveFormat::Default) const;
@@ -782,7 +786,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief AAC（ADTS）形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @param path 保存先のファイルパス（`U"output/sound.aac"` など）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see AACEncoder
@@ -795,7 +799,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief M4A（AAC-LC）形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @param path 保存先のファイルパス（`U"output/sound.m4a"` など）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see M4AEncoder
@@ -810,7 +814,7 @@ namespace s3d
 	# if SIV3D_PLATFORM(WINDOWS)
 
 		/// @brief MP3 形式で保存します。失敗時は既存のファイルを保持します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @param path 保存先のファイルパス（`U"output/sound.mp3"` など）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see MP3Encoder

@@ -66,14 +66,14 @@ namespace s3d
 
 		/// @brief 波形を M4A 形式の AAC-LC としてファイルに保存します。
 		/// @param wave 入力波形
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @param path 保存先のファイルパス（`U"output/sound.m4a"` など）
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @remark 成功時にファイルを置き換えます。失敗時は既存のファイルを保持します。
 		bool save(const Wave& wave, FilePathView path) const override;
 
 		/// @brief 品質を指定して波形をファイルに保存します。
 		/// @param wave 入力波形
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @param path 保存先のファイルパス（`U"output/sound.m4a"` など）
 		/// @param quality エンコード品質
 		/// @return 保存に成功した場合は true、失敗した場合は false
 		/// @see save(const Wave&, FilePathView)

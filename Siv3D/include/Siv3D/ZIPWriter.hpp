@@ -43,9 +43,9 @@ namespace s3d
 		~ZIPWriter();
 
 		/// @anchor zip_file_output
-		/// @brief 未確定の出力を取り消し、ファイルへの保存を開始します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
-		/// @param options 作成設定。既存ファイルは既定で保持します。
+		/// @brief 未確定の出力を取り消し、ファイルへの保存を開始します。既定では保存先がすでに存在すると失敗します。
+		/// @param path 保存先のファイルパス（`U"output/stage.zip"` など）
+		/// @param options 作成設定。`overwrite` が true の場合、close() が成功したときだけ既存のファイルを置き換えます。
 		/// @return 成功または保存を開始できなかった原因
 		[[nodiscard]]
 		Result<void, ZIPError> open(FilePathView path, const ZIPWriterOptions& options = {});

@@ -12,6 +12,10 @@
 # include "Siv3DTest.hpp"
 # include <array>
 
+# if SIV3D_PLATFORM(MACOS)
+# include "WriterFaultInjection.hpp"
+# endif
+
 namespace
 {
 	// Version 1. Each reference row has its leftmost module at bit 20.
@@ -164,6 +168,8 @@ TEST_CASE("QR.svg")
 
 	const FilePath path = Test::OutputPath(U"qr/code.svg");
 	CHECK_FALSE(QR::SaveSVG(U"", grid));
+	CHECK_FALSE(QR::SaveSVG(path, Grid<bool>{}));
+	CHECK_FALSE(FileSystem::Exists(Test::OutputPath(U"qr")));
 	REQUIRE(QR::SaveSVG(path, grid));
 	REQUIRE(QR::SaveSVG(path, grid, 0));
 	CHECK(SVG{ path }.render() == QR::MakeImage(grid, 1, 0));
@@ -172,3 +178,28 @@ TEST_CASE("QR.svg")
 	CHECK_FALSE(QR::SaveSVG(path, Grid<bool>{}));
 	CHECK(Blob{ path } == saved);
 }
+
+# if SIV3D_PLATFORM(MACOS)
+
+TEST_CASE("WriterFaults.QR.SaveSVG", "[.writer-errors]")
+{
+	Test::WriterFaultInjection fault;
+	REQUIRE(fault.arm);
+	REQUIRE(fault.hits);
+	const auto path = Test::OutputPath(U"qr-faults/code.svg");
+	const auto utf8Path = path.toUTF8();
+	for (const int32 version : { 1, 12 })
+	{
+		const auto grid = QR::EncodeText(U"Siv3D", { .minVersion = version });
+		REQUIRE(QR::SaveSVG(path, grid));
+		for (const int32 kind : { 1, 2, 3, 4 }) // failed write, short write, flush, close
+		{
+			CAPTURE(version, kind);
+			fault.arm(utf8Path.c_str(), kind);
+			CHECK_FALSE(QR::SaveSVG(path, grid));
+			CHECK(fault.hits() == 1);
+		}
+	}
+}
+
+# endif

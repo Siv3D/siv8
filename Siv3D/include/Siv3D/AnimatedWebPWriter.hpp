@@ -49,11 +49,12 @@ namespace s3d
 		~AnimatedWebPWriter();
 
 		/// @anchor animated_webp_open
-		/// @brief ファイルへの出力を開始します。既存のファイルは close() で確定するまで保持します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @brief ファイルへの出力を開始します。close() が成功したときだけ既存のファイルを置き換えます。
+		/// @param path 保存先のファイルパス（`U"output/movie.webp"` など）
 		/// @param size キャンバスのサイズ。各辺は 1～16,383 ピクセルです。
 		/// @param options 保存設定
 		/// @return 出力を開始できた場合は true
+		/// @remark 保存先のフォルダがなければ作成します。ファイル自体がシンボリックリンクの場合は、リンク先のパスを指定してください。
 		bool open(FilePathView path, Size size, const AnimatedWebPWriterOptions& options = {});
 
 		/// @anchor animated_webp_writer_open

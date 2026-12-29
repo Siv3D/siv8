@@ -895,9 +895,8 @@ namespace s3d
 		/// @param indent インデントの文字（空白またはタブ）
 		/// @param spaceCount インデントの文字数（INT_MAX 以下）
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
-		/// @remark 保存前に値全体を検査し、Invalid が含まれる場合はファイルを開きません。
-		/// @remark 書式化で例外が発生した場合は、ファイルを開かずに例外を送出します。書き込み開始後に失敗した場合、元の内容は復元されません。
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @remark 保存先を開く前に値全体を検査し、書式化します。Invalid が含まれる場合は false を返し、書式化で発生した例外はそのまま送出します。
 		bool save(FilePathView path, char32 indent = U' ', size_t spaceCount = 2, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -910,7 +909,7 @@ namespace s3d
 		/// @param path 保存するファイルのパス
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
 		/// @return 保存に成功した場合は true、それ以外の場合は false
-		/// @see Invalid の検査、例外と保存失敗時のファイルの扱いは `save()` と同じです。
+		/// @see 保存前の検査と例外の扱いは save() と同じです。
 		bool saveMinified(FilePathView path, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////

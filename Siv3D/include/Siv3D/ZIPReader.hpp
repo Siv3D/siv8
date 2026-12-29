@@ -115,10 +115,10 @@ namespace s3d
 		Result<MemoryReader, ZIPError> extract(size_t index, const ZIPExtractOptions& options = {});
 
 		/// @anchor zip_disk
-		/// @brief 指定したファイルに展開します。検証後に保存を確定し、既存ファイルは既定で保持します。
+		/// @brief 展開結果を検証してから指定したファイルに保存します。既定では保存先がすでに存在すると失敗します。
 		/// @param name ZIP 内の名前
 		/// @param path アプリが管理する保存先のファイルパス。リソースパスや、シンボリックリンク・ジャンクションを含むパスは指定できません。
-		/// @param options 展開設定
+		/// @param options 展開設定。`overwrite` が true の場合、成功時にだけ既存のファイルを置き換えます。
 		/// @return 成功または展開できなかった原因
 		/// @remark 必要な親ディレクトリは自動で作成し、失敗時にも削除しません。
 		[[nodiscard]]

@@ -125,7 +125,7 @@ void Main()
 
 - `Vec2` は `{"x":160.0,"y":240.0}` のようなオブジェクトです。外部データを用意するときは `Print << ToJSON(Vec2{ 160, 240 }).format();` で形を確認できます。[変換に対応する型](../../Siv3D/include/Siv3D/JSONSerialization.hpp)には `Point` や `ColorF` もあります。
 - 空の配列を作るには `JSON::EmptyArray()`、末尾への追加には `push_back()` を使います。`JSON(42)` は数値、`JSON{ 42 }` は配列 `[42]` です。配列の範囲外に `[]` で書き込むと `Error` が発生します。
-- 保存用の文字列には `format()`、送信用の UTF-8 文字列には `formatUTF8Minified()` を使えます。ファイルに直接書く `save()` と `saveMinified()` は戻り値を確認します。書き込み途中の失敗で元の内容が失われることがあります。
+- 保存用の文字列には `format()`、送信用の UTF-8 文字列には `formatUTF8Minified()` を使えます。[ファイルを保存するとき](../README.md#ファイルを保存するとき)は `save()` や `saveMinified()` の戻り値を確認します。
 
 ### 再読み込みに失敗しても前の設定を使う
 

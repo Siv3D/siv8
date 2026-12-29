@@ -55,7 +55,6 @@ namespace s3d
 	/// 不透明部分の RGB をそのまま保存し、それを超える場合に減色します。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
 	/// @remark 静止画の既定は GIFEncodeOptions{}、アニメーションの既定は AnimatedGIFEncodeOptions{} です。
 	/// 空の画像や無効な色数・ディザリング方式では書き込みを行いません。
-	/// 書き込み中に失敗した場合は、出力先にデータの一部が残ることがあります。
 	class GIFEncoder final : public IImageEncoder
 	{
 	public:
@@ -151,7 +150,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @anchor animated_gif_encode
-		/// @brief アニメーション GIF を保存します。失敗した場合は既存のファイルを保持します。
+		/// @brief アニメーション GIF を保存します。失敗時は既存のファイルを保持します。
 		/// @param animation 同じサイズの空でないフレームを 1 枚以上持つアニメーション。総再生回数は 0（無限）または 1～65,536 です。
 		/// @param path 保存先のファイルパス。使用できるパスと親ディレクトリの扱いは @ref animated_gif_open と同じです。
 		/// @param options 保存設定。既定はアルファ乗算済みの入力、共通パレット、Ordered です。

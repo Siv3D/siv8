@@ -26,7 +26,6 @@ namespace s3d
 	/// @remark Image の全画素が不透明なら RGB、それ以外は未乗算アルファの RGBA として各成分を 8 ビットで保存します。
 	/// 格納値をそのまま使うため、乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
 	/// @remark 空の画像、Image の最大寸法を超える Grid、無効な圧縮方式では書き込みを行いません。
-	/// 書き込み中に失敗した場合は、出力先にデータの一部が残ることがあります。
 	/// @remark IWriter への出力はエンコード結果全体を一時的にメモリに保持します。
 	/// ファイルへの保存では save() を使うと、画像を分割して書き出すため一時メモリを節約できます。
 	class TIFFEncoder final : public IImageEncoder

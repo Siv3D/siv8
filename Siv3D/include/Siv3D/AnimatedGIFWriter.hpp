@@ -48,11 +48,12 @@ namespace s3d
 		~AnimatedGIFWriter();
 
 		/// @anchor animated_gif_open
-		/// @brief ファイルへの出力を開始します。既存のファイルは close() で確定するまで保持します。
-		/// @param path 保存先のファイルパス（@ref staged_file_path "保存先の条件"）
+		/// @brief ファイルへの出力を開始します。close() が成功したときだけ既存のファイルを置き換えます。
+		/// @param path 保存先のファイルパス（`U"output/movie.gif"` など）
 		/// @param size キャンバスのサイズ。Image で作成できる空でない寸法を指定します。
 		/// @param options 保存設定。指定した共通パレットは open() 時にコピーします。
 		/// @return 出力を開始できた場合は true
+		/// @remark 保存先のフォルダがなければ作成します。ファイル自体がシンボリックリンクの場合は、リンク先のパスを指定してください。
 		bool open(FilePathView path, Size size, const AnimatedGIFWriterOptions& options = {});
 
 		/// @anchor animated_gif_writer_open

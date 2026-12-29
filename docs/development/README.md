@@ -3,6 +3,8 @@
 [AGENTS.md](../../AGENTS.md) defines repository-wide rules;
 [docs/AGENTS.md](../AGENTS.md) defines documentation ownership;
 [API documentation](api-documentation.md) defines public-header Doxygen rules.
+For file saves, see [how to document saving behavior](api-documentation.md#file-saves)
+and [when to use AtomicFileWriter](../filesystem/binary-file-io.md#atomicfilewriter-の採用基準).
 For bundled library patches and update rules, see [GLFW maintenance](glfw.md)
 and [vendored third-party maintenance](third-party.md).
 For isolated checks and performance experiments, use the

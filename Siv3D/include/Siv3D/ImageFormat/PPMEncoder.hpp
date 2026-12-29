@@ -30,7 +30,6 @@ namespace s3d
 	/// @remark 既定の P3 は画素値をテキストで確認できます。`encode(image, PPMType::P6)` は
 	/// RGB を 1 画素 3 バイトのバイナリで保存し、十進変換の負荷とデータ量を減らせます。
 	/// @remark 空の画像、Image の最大寸法を超える Grid、無効な形式では書き込みを行いません。
-	/// 書き込み中に失敗した場合は、出力先にデータの一部が残ることがあります。
 	class PPMEncoder : public IImageEncoder
 	{
 	public:
