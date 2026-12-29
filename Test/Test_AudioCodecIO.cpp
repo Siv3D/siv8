@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "CodecIOTest.hpp"
+# include <cmath>
+# include <limits>
 
 namespace
 {
@@ -93,6 +95,51 @@ TEST_CASE("AudioCodecIO.WAV.chunked_round_trip")
 		const Wave interrupted = WAVDecoder{}.decode(std::make_unique<Test::ChunkedReader>(encoded, (encoded.ssize() - 1)));
 		CHECK(interrupted.isEmpty());
 	}
+}
+
+TEST_CASE("AudioCodecIO.WAV.float32_preserves_headroom")
+{
+	constexpr float MaxSample = std::numeric_limits<float>::max();
+	constexpr float Infinity = std::numeric_limits<float>::infinity();
+	Wave wave{ 4098, Arg::sampleRate = 48000 };
+	wave.front().set(1.25f, -1.75f);
+	wave[1].set(MaxSample, MaxSample);
+	wave[2].set(std::numeric_limits<float>::quiet_NaN(), Infinity);
+	wave[4095].set(2.0f, 0.5f);
+	wave[4096].set(-1.5f, -1.0f);
+	wave.back().set(-2.0f, 2.0f);
+
+	for (const auto format : { WAVSaveFormat::Float32Mono, WAVSaveFormat::Float32Stereo })
+	{
+		CAPTURE(FromEnum(format));
+		const Blob encoded = wave.encodeWAV(format);
+		REQUIRE(encoded);
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ encoded.data(), encoded.size() });
+		REQUIRE(decoded.samples() == wave.samples());
+		if (format == WAVSaveFormat::Float32Mono)
+		{
+			CHECK(decoded.front() == StereoSampleFloat32{ -0.25f });
+			CHECK(decoded[1] == StereoSampleFloat32{ MaxSample });
+			CHECK(std::isnan(decoded[2].left));
+			CHECK(decoded[4095] == StereoSampleFloat32{ 1.25f });
+			CHECK(decoded[4096] == StereoSampleFloat32{ -1.25f });
+			CHECK(decoded.back() == StereoSampleFloat32::Zero());
+		}
+		else
+		{
+			CHECK(std::memcmp(decoded.data(), wave.data(), wave.size_bytes()) == 0);
+		}
+
+		Test::LimitedWriter writer{ (encoded.ssize() - 1) };
+		CHECK_FALSE(WAVEncoder{}.encode(wave, writer, format));
+		CHECK(writer.shortWrites == 1);
+	}
+
+	const Blob pcm = wave.encodeWAV(WAVSaveFormat::PCM16Stereo);
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ pcm.data(), pcm.size() });
+	REQUIRE(decoded.samples() == wave.samples());
+	CHECK(decoded.front() == StereoSampleFloat32{ 1.0f, -1.0f });
+	CHECK(decoded[2] == StereoSampleFloat32{ 0.0f, 1.0f });
 }
 
 TEST_CASE("AudioCodecIO.WAV.all_pcm8_values_survive_reencoding")

@@ -13,6 +13,8 @@
 # include <Siv3D/BinaryFileWriter.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <array>
+# include <bit>
 # include "../ClampSample.hpp"
 # include "WAVFormat.hpp"
 
@@ -20,6 +22,9 @@ namespace s3d
 {
 	namespace
 	{
+		static_assert(std::endian::native == std::endian::little);
+		static_assert(sizeof(StereoSampleFloat32) == 8);
+
 		static constexpr size_t WAVHeaderSize = (sizeof(RIFFHeader) + sizeof(ChunkHeader) * 2 + sizeof(FormatHeader));
 
 		using detail::ClampSample;
@@ -60,35 +65,24 @@ namespace s3d
 			}
 		}
 
-		template <auto Convert>
+		template <class Convert>
 		[[nodiscard]]
-		static bool WriteFrames(const Wave& wave, IWriter& writer, const uint16 channels)
+		static bool WriteFrames(const Wave& wave, IWriter& writer, Convert convert)
 		{
-			using Sample = decltype(Convert(0.0f));
+			using Frame = decltype(convert(wave.front()));
 			constexpr size_t BufferFrameCount = 4096;
-			auto buffer = std::make_unique_for_overwrite<Sample[]>(Min(wave.samples(), BufferFrameCount) * channels);
+			auto buffer = std::make_unique_for_overwrite<Frame[]>(Min(wave.samples(), BufferFrameCount));
 
 			for (size_t offset = 0; offset < wave.samples();)
 			{
 				const size_t frames = Min((wave.samples() - offset), BufferFrameCount);
 				const StereoSampleFloat32* const src = (wave.data() + offset);
-				if (channels == 1)
+				for (size_t i = 0; i < frames; ++i)
 				{
-					for (size_t i = 0; i < frames; ++i)
-					{
-						buffer[i] = Convert(src[i].toMono());
-					}
-				}
-				else
-				{
-					for (size_t i = 0; i < frames; ++i)
-					{
-						buffer[i * 2] = Convert(src[i].left);
-						buffer[i * 2 + 1] = Convert(src[i].right);
-					}
+					buffer[i] = convert(src[i]);
 				}
 
-				const int64 bytes = static_cast<int64>(frames * channels * sizeof(Sample));
+				const int64 bytes = static_cast<int64>(frames * sizeof(Frame));
 				if (writer.write(buffer.get(), bytes) != bytes)
 				{
 					return false;
@@ -98,6 +92,21 @@ namespace s3d
 			}
 
 			return true;
+		}
+
+		template <auto Convert>
+		[[nodiscard]]
+		static bool WritePCM(const Wave& wave, IWriter& writer, const uint16 channels)
+		{
+			if (channels == 1)
+			{
+				return WriteFrames(wave, writer, [](const StereoSampleFloat32& frame) { return Convert(frame.toMono()); });
+			}
+
+			return WriteFrames(wave, writer, [](const StereoSampleFloat32& frame)
+			{
+				return std::array{ Convert(frame.left), Convert(frame.right) };
+			});
 		}
 
 		[[nodiscard]]
@@ -310,24 +319,28 @@ namespace s3d
 		{
 		case WAVSaveFormat::PCM8Mono:
 		case WAVSaveFormat::PCM8Stereo:
-			written = WriteFrames<Float32ToPCMUint8>(wave, writer, channels);
+			written = WritePCM<Float32ToPCMUint8>(wave, writer, channels);
 			break;
 		case WAVSaveFormat::PCM16Mono:
 		case WAVSaveFormat::PCM16Stereo:
-			written = WriteFrames<Float32ToPCMInt16>(wave, writer, channels);
+			written = WritePCM<Float32ToPCMInt16>(wave, writer, channels);
 			break;
 		case WAVSaveFormat::PCM24Mono:
 		case WAVSaveFormat::PCM24Stereo:
-			written = WriteFrames<Float32ToPCMInt24>(wave, writer, channels);
+			written = WritePCM<Float32ToPCMInt24>(wave, writer, channels);
 			break;
 		case WAVSaveFormat::PCM32Mono:
 		case WAVSaveFormat::PCM32Stereo:
-			written = WriteFrames<Float32ToPCMInt32>(wave, writer, channels);
+			written = WritePCM<Float32ToPCMInt32>(wave, writer, channels);
 			break;
 		case WAVSaveFormat::Float32Mono:
+			// 左右の和が float の範囲を超えても平均を保持する。
+			return WriteFrames(wave, writer, [](const StereoSampleFloat32& frame)
+			{
+				return static_cast<float>((static_cast<double>(frame.left) + frame.right) * 0.5);
+			});
 		case WAVSaveFormat::Float32Stereo:
-			written = WriteFrames<ClampSample>(wave, writer, channels);
-			break;
+			return (writer.write(wave.data(), dataChunkSize) == dataChunkSize);
 		default:
 			return false;
 		}
