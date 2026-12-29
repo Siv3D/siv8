@@ -8,13 +8,12 @@
 [run.py](../../app-dev/run.py) はコマ数、撮影番号、収録区間のいずれかを指定したときだけ、起動前に
 [EnableAppAutomation()](../../Siv3D/src/Siv3D/AppAutomation/IAppAutomation.hpp) を呼ぶオブジェクトをリンクする。
 通常のアプリは設定ファイルを探索しない。アプリの引数や環境変数には撮影設定を混ぜない。
-既存のエンジンキャッシュに必要なシンボルがない場合に備え、起動側とエンジンの接続を変えたら `engine.ready` の版を更新する。
 
 [実行計画](../../Siv3D/src/Siv3D/AppAutomation/CAppAutomation.cpp)はアプリと同じフォルダの `siv8-capture/plan.json` で 1 回だけ渡す。
 例えば次の計画では 77 コマ目の描画確定後に終了する。
 
 ```json
-{ "version": 1, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76] }
+{ "version": 5, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76] }
 ```
 
 - `frames` と任意の `fixedFPS` は正の int32。`capture` は 0 以上 `frames` 未満の重複のない昇順配列で、撮影しないときは空。
@@ -22,14 +21,11 @@
   出力先はこの時点の絶対パスに固定する。設定が残った場合は起動側で片付ける。再起動で計画がなければ通常どおり続行する。
 - 計画に不備があるときはログに残して最初の更新で停止する。起動例外のダイアログは無人での実行を妨げる。
 
-計画と結果には、次の表で最初に当てはまる版を使う。エンジンは項目と版が一致しない計画を受け付けない。
-
-| 計画に含む項目 | 版 |
-|---|---:|
-| `seed` | 4 |
-| `input` | 3 |
-| `record` | 2 |
-| 上記のいずれも含まない | 1 |
+`record`、`input`、`seed` の組み合わせにかかわらず、計画と結果には共通の `version` を使う。
+エンジンは版の異なる計画を拒否し、実行ツールは版の異なる結果を受け付けない。
+計画・結果の互換性を破る変更や起動時に必要なシンボルの変更では、`run.py` の `AUTOMATION_VERSION` と
+[`CAppAutomation::Version`](../../Siv3D/src/Siv3D/AppAutomation/CAppAutomation.hpp) を一緒に更新する。
+`--reuse-engine` も `engine.ready` で同じ版を照合する。
 
 ## 乱数シードの適用
 
@@ -95,7 +91,7 @@ JSON の `isUint()` で型を確かめ、浮動小数点数を経由せずに `g
 区間を `capture` に展開せず、実行計画と結果の大きさが収録時間に比例しないようにする。
 
 ```json
-{ "version": 2, "frames": 150, "fixedFPS": 60, "capture": [60, 76],
+{ "version": 5, "frames": 150, "fixedFPS": 60, "capture": [60, 76],
   "record": { "format": "mp4", "start": 60, "count": 90 } }
 ```
 

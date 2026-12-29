@@ -42,9 +42,9 @@ namespace
 class FramePlanTests(unittest.TestCase):
     def test_normalization_and_limits(self):
         self.assertIsNone(run.frame_plan(None, None, None))
-        self.assertEqual(run.frame_plan("1", None, None), {"version": 1, "frames": 1, "capture": []})
+        self.assertEqual(run.frame_plan("1", None, None), {"version": run.AUTOMATION_VERSION, "frames": 1, "capture": []})
         self.assertEqual(run.frame_plan(None, "60", "76,60,0,60"),
-                         {"version": 1, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76]})
+                         {"version": run.AUTOMATION_VERSION, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76]})
         self.assertEqual(run.frame_plan("8", None, "0,1")["frames"], 8)
         self.assertEqual(run.frame_plan(None, "2147483647", "2147483646")["frames"], 2147483647)
 
@@ -52,9 +52,9 @@ class FramePlanTests(unittest.TestCase):
         for value in (0, 1, 2**53 + 1, 2**64 - 1):
             with self.subTest(value=value):
                 self.assertEqual(run.frame_plan("2", None, None, seed=str(value)),
-                                 {"version": 4, "frames": 2, "capture": [], "seed": value})
+                                 {"version": run.AUTOMATION_VERSION, "frames": 2, "capture": [], "seed": value})
         self.assertEqual(run.frame_plan(None, "30", "0,4", seed="0007"),
-                         {"version": 4, "frames": 5, "capture": [0, 4], "fixedFPS": 30, "seed": 7})
+                         {"version": run.AUTOMATION_VERSION, "frames": 5, "capture": [0, 4], "fixedFPS": 30, "seed": 7})
         for invalid in ("", "-1", "+1", "0x20", "1_000", "1.0", "1e3", str(2**64)):
             with self.subTest(seed=invalid), self.assertRaisesRegex(ValueError, "--seed"):
                 run.frame_plan("2", None, None, seed=invalid)
@@ -64,24 +64,24 @@ class FramePlanTests(unittest.TestCase):
             directory = Path(folder)
             record = directory / "result.json"
             plan = run.frame_plan("1", None, None, seed="0")
-            result = {"version": 4, "completedFrames": 1, "captures": []}
+            result = {"version": run.AUTOMATION_VERSION, "completedFrames": 1, "captures": []}
             record.write_text(json.dumps(result | {"seed": 0}))
             run.verify_result(directory, plan)
             for change in ({}, {"seed": None}, {"seed": False}, {"seed": 0.0}, {"seed": 1}, {"seed": "0"}):
                 with self.subTest(change=change), self.assertRaisesRegex(ValueError, "seed"):
                     record.write_text(json.dumps(result | change))
                     run.verify_result(directory, plan)
-            record.write_text(json.dumps(result | {"version": 1, "seed": 0}))
+            record.write_text(json.dumps(result | {"seed": 0}))
             with self.assertRaisesRegex(ValueError, "seed"):
                 run.verify_result(directory, run.frame_plan("1", None, None))
 
     def test_recording_duration_and_range(self):
         for duration in ("15s", "900f"):
             self.assertEqual(run.frame_plan(None, None, None, record=duration),
-                             {"version": 2, "frames": 900, "capture": [], "fixedFPS": 60,
+                             {"version": run.AUTOMATION_VERSION, "frames": 900, "capture": [], "fixedFPS": 60,
                               "record": {"format": "mp4", "start": 0, "count": 900}})
         plan = run.frame_plan(None, "100", "77,7,7", record="0.55s", record_format="png", start_frame="5")
-        self.assertEqual(plan, {"version": 2, "frames": 78, "capture": [7, 77], "fixedFPS": 100,
+        self.assertEqual(plan, {"version": run.AUTOMATION_VERSION, "frames": 78, "capture": [7, 77], "fixedFPS": 100,
                                 "record": {"format": "png", "start": 5, "count": 55}})
         self.assertEqual(run.recording_frames("0.10000000000000000000000000001s", 10), 2)
         self.assertEqual(run.recording_frames("0.00001s", 60), 1)
@@ -101,16 +101,16 @@ class FramePlanTests(unittest.TestCase):
                        {"frame": 3, "buttons": [], "keys": []}]
             path.write_text(json.dumps(updates), encoding="utf-8")
             plan = run.frame_plan(None, "30", "0,3", input_path=path)
-            self.assertEqual(plan, {"version": 3, "frames": 4, "fixedFPS": 30, "capture": [0, 3],
+            self.assertEqual(plan, {"version": run.AUTOMATION_VERSION, "frames": 4, "fixedFPS": 30, "capture": [0, 3],
                                     "input": [updates[0] | {"keys": [32, 68, 49, 187]},
                                               updates[1] | {"buttons": [0, 1, 2]}, updates[2]]})
             recorded = run.frame_plan(None, None, None, record="2f", start_frame="2", input_path=path)
-            self.assertEqual(recorded["version"], 3)
+            self.assertEqual(recorded["version"], run.AUTOMATION_VERSION)
             self.assertEqual(recorded["fixedFPS"], 60)
             self.assertEqual(recorded["input"], plan["input"])
             self.assertEqual(recorded["record"]["start"], 2)
             seeded = run.frame_plan(None, None, None, record="2f", start_frame="2", input_path=path, seed="42")
-            self.assertEqual(seeded, recorded | {"version": 4, "seed": 42})
+            self.assertEqual(seeded, recorded | {"seed": 42})
 
     def test_invalid_input_updates(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -141,7 +141,7 @@ class FramePlanTests(unittest.TestCase):
             plan = run.frame_plan("2", "60", None, input_path=path)
             directory = output / "siv8-capture"
             record = directory / "result.json"
-            result = {"version": 3, "completedFrames": 2, "captures": []}
+            result = {"version": run.AUTOMATION_VERSION, "completedFrames": 2, "captures": []}
 
             def launch(*args):
                 record.write_text(json.dumps(result | {"firstUnfocusedFrame": 0}))
@@ -158,17 +158,17 @@ class FramePlanTests(unittest.TestCase):
                 with self.subTest(frame=frame), self.assertRaisesRegex(ValueError, "firstUnfocusedFrame"):
                     run.verify_result(directory, plan)
 
-    def test_old_engine_cache(self):
+    def test_engine_cache_requires_matching_marker(self):
         with tempfile.TemporaryDirectory() as folder:
             products = Path(folder)
             ready = products / "engine.ready"
             library = products / "libSiv3D.a"
             library.touch()
-            for old in (b"", b"1\n", b"2\n", b"3\n"):
-                ready.write_bytes(old)
+            for marker in (b"", f"{run.AUTOMATION_VERSION - 1}\n".encode()):
+                ready.write_bytes(marker)
                 with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
                     run.check_engine_cache(ready, products, [library])
-            ready.write_bytes(run.ENGINE_CACHE_VERSION)
+            ready.write_bytes(run.ENGINE_CACHE_MARKER)
             run.check_engine_cache(ready, products, [library])
 
     def test_windows_engine_cache(self):
@@ -226,7 +226,7 @@ class FramePlanTests(unittest.TestCase):
         plan = run.frame_plan(None, None, "2", record="3f", start_frame="1", record_format="png")
         entry = {"frame": 2, "appTime": 2 / 60, "sceneTime": 0, "width": 480, "height": 320,
                  "file": "frame-000002.png"}
-        result = {"version": 2, "completedFrames": 4, "captures": [entry],
+        result = {"version": run.AUTOMATION_VERSION, "completedFrames": 4, "captures": [entry],
                   "record": dict(plan["record"], fps=60, width=480, height=320)}
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
@@ -249,7 +249,7 @@ class FramePlanTests(unittest.TestCase):
     def test_verify_mp4_and_record_metadata(self):
         plan = run.frame_plan(None, None, None, record="1f")
         recording = dict(plan["record"], fps=60, width=320, height=240, file="recording.mp4", timing={})
-        result = {"version": 2, "completedFrames": 1, "captures": [], "record": recording}
+        result = {"version": run.AUTOMATION_VERSION, "completedFrames": 1, "captures": [], "record": recording}
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
             record = directory / "result.json"
@@ -271,7 +271,7 @@ class FramePlanTests(unittest.TestCase):
         plan = run.frame_plan(None, None, "1000000")
         entry = {"frame": 1000000, "appTime": 1.0, "sceneTime": 0, "width": 480, "height": 320,
                  "file": "frame-1000000.png"}
-        result = {"version": 1, "completedFrames": 1000001, "captures": [entry]}
+        result = {"version": run.AUTOMATION_VERSION, "completedFrames": 1000001, "captures": [entry]}
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
             record = directory / "result.json"
@@ -285,7 +285,8 @@ class FramePlanTests(unittest.TestCase):
                 run.verify_result(directory, plan)
             png.write_bytes(image)
             run.verify_result(directory, plan)
-            for change in ({"version": True}, {"completedFrames": 1}, {"captures": []},
+            for change in ({"version": run.AUTOMATION_VERSION - 1}, {"version": float(run.AUTOMATION_VERSION)},
+                           {"completedFrames": 1}, {"captures": []},
                            {"captures": [dict(entry, frame=0)]}, {"captures": [dict(entry, width=1)]},
                            {"captures": [dict(entry, appTime=None)]}):
                 with self.subTest(change=change), self.assertRaises(ValueError):
@@ -486,7 +487,7 @@ void Main()
         directory = self.output / "siv8-capture"
         self.assertEqual(list(directory.iterdir()), [directory / "result.json"])
         self.assertEqual(json.loads((directory / "result.json").read_bytes()),
-                         {"version": 1, "completedFrames": 1, "captures": []})
+                         {"version": run.AUTOMATION_VERSION, "completedFrames": 1, "captures": []})
 
         self.output = self.root / "early"
         summary = self.invoke("Main.cpp", "--reuse-engine", "--capture", "0", "--timeout", "15",

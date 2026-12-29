@@ -31,8 +31,9 @@ HOST = {"darwin": "macos", "win32": "windows"}.get(sys.platform)
 PROJECT = MAC / "OpenSiv3D.xcodeproj"
 APP_NAME = "Siv3D-Sample"
 MIN_OS = "14.6"
-# Version 4 seeds the default RNG on the thread that runs Main().
-ENGINE_CACHE_VERSION = b"4\n"
+# Keep in sync with CAppAutomation::Version.
+AUTOMATION_VERSION = 5
+ENGINE_CACHE_MARKER = f"{AUTOMATION_VERSION}\n".encode()
 MAX_FRAMES = 2**31 - 1
 
 
@@ -131,7 +132,7 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
         indices = sorted({integer("--capture", item.strip(), 0, MAX_FRAMES - 1)
                           for item in capture.split(",")})
     required = indices[-1] + 1 if indices else 0
-    plan = {"version": 1, "capture": indices}
+    plan = {"version": AUTOMATION_VERSION, "capture": indices}
     if fixed_fps is not None:
         plan["fixedFPS"] = integer("--fixed-fps", fixed_fps)
     if record is not None:
@@ -139,7 +140,6 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
         count = recording_frames(record, plan.setdefault("fixedFPS", 60))
         if start + count > MAX_FRAMES:
             raise ValueError(f"--start-frame plus --record exceeds {MAX_FRAMES} frames")
-        plan["version"] = 2
         plan["record"] = {"format": record_format or "mp4", "start": start, "count": count}
         required = max(required, start + count)
     plan["frames"] = integer("--frames", frames) if frames is not None else required
@@ -148,13 +148,11 @@ def frame_plan(frames, fixed_fps, capture, *, record=None, record_format=None, s
     if input_path is not None:
         if "fixedFPS" not in plan:
             raise ValueError("--input requires --fixed-fps or --record")
-        plan["version"] = 3
         try:
             plan["input"] = input_updates(input_path, plan["frames"])
         except ValueError as error:
             raise ValueError(f"--input {input_path}: {error}") from error
     if seed is not None:
-        plan["version"] = 4
         plan["seed"] = integer("--seed", seed, 0, 2**64 - 1)
     return plan
 
@@ -330,7 +328,7 @@ def prepare_bundle(output, log):
 
 
 def check_engine_cache(ready, products, libraries):
-    if (not ready.is_file() or ready.read_bytes() != ENGINE_CACHE_VERSION
+    if (not ready.is_file() or ready.read_bytes() != ENGINE_CACHE_MARKER
             or any(not lib.is_file() for lib in libraries
                    if isinstance(lib, Path) and lib.parent == products)):
         raise BuildError("No compatible engine build. Run once without --reuse-engine.")
@@ -353,7 +351,7 @@ def windows_engine(log, cache, key, reuse_engine):
     if not library.is_file():
         raise BuildError(f"Missing {library}. Run without --reuse-engine. See {log}")
     info = library.stat()
-    stamp = ENGINE_CACHE_VERSION + f"{key} {info.st_size} {info.st_mtime_ns}".encode()
+    stamp = ENGINE_CACHE_MARKER + f"{key} {info.st_size} {info.st_mtime_ns}".encode()
     stamp += hashlib.sha256(project.read_bytes()).digest()
     if reuse_engine:
         if not ready.is_file() or ready.read_bytes() != stamp:
@@ -469,7 +467,7 @@ def build_macos(program, work, log, cache, use_pch, reuse_engine, plan):
                 "-configuration", "Release", "-destination", "platform=macOS,arch=arm64",
                 "-derivedDataPath", cache / "DerivedData", f"CONFIGURATION_BUILD_DIR={products}",
                 "CODE_SIGNING_ALLOWED=NO", "build"])
-            ready.write_bytes(ENGINE_CACHE_VERSION)
+            ready.write_bytes(ENGINE_CACHE_MARKER)
         build_step(log, "Link", [
             "xcrun", "--sdk", "macosx", "clang++", f"-mmacosx-version-min={MIN_OS}",
             *objects, *libraries, "-lobjc", "-Wl,-dead_strip",

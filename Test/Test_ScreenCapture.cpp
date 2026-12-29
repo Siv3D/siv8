@@ -169,7 +169,8 @@ TEST_CASE("ScreenCapture.automation_shares_app_readback_without_retry")
 		CAPTURE(success);
 		const FilePath directory = Test::OutputPath(success ? U"screen-capture/shared/" : U"screen-capture/failed/");
 		REQUIRE(FileSystem::CreateDirectories(directory));
-		const JSON plan = JSON::Parse(R"({"version":1,"frames":1,"capture":[0]})");
+		JSON plan = JSON::Parse(R"({"frames":1,"capture":[0]})");
+		plan["version"] = CAppAutomation::Version;
 		REQUIRE(plan.saveMinified(directory + U"plan.json"));
 
 		CaptureRenderer renderer;
@@ -215,8 +216,9 @@ TEST_CASE("ScreenCapture.recording_and_snapshot_share_one_image")
 {
 	const FilePath directory = Test::OutputPath(U"screen-capture/sequence/");
 	REQUIRE(FileSystem::CreateDirectories(directory));
-	const JSON plan = JSON::Parse(R"({"version":2,"frames":5,"fixedFPS":60,"capture":[2,4],
+	JSON plan = JSON::Parse(R"({"frames":5,"fixedFPS":60,"capture":[2,4],
 		"record":{"start":1,"count":2,"format":"png"}})");
+	plan["version"] = CAppAutomation::Version;
 	REQUIRE(plan.save(directory + U"plan.json"));
 
 	CaptureRenderer renderer;
@@ -245,6 +247,7 @@ TEST_CASE("ScreenCapture.recording_and_snapshot_share_one_image")
 	CHECK(renderer.captureCalls == 0);
 	const JSON result = JSON::Load(directory + U"result.json");
 	REQUIRE(result.isObject());
+	CHECK(result["version"].get<int32>() == CAppAutomation::Version);
 	CHECK(result["completedFrames"].get<int32>() == 5);
 	CHECK(result["captures"].size() == 2);
 	CHECK(result["record"]["start"].get<int32>() == 1);

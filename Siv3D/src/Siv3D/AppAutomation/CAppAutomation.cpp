@@ -98,7 +98,6 @@ namespace s3d
 
 		struct Plan
 		{
-			int32 version = 0;
 			int32 frames = 0;
 			int32 fixedFPS = 0;
 			Optional<uint64> seed;
@@ -233,18 +232,13 @@ namespace s3d
 				throw Error{ "Failed to consume plan.json" };
 			}
 
-			const bool recording = json.contains("record");
-			const bool replaying = json.contains("input");
-			const bool seeded = json.contains("seed");
-			const int32 version = (seeded ? 4 : (replaying ? 3 : (recording ? 2 : 1)));
-			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != version)
+			if ((not json.isObject()) || (not json.contains("version")) || (ReadInteger(json["version"]) != CAppAutomation::Version)
 				|| (not json.contains("frames")) || (not json.contains("capture")) || (not json["capture"].isArray()))
 			{
 				throw Error{ "Invalid or unsupported plan.json" };
 			}
 
 			Plan plan;
-			plan.version = version;
 			plan.frames = ReadInteger(json["frames"]);
 			if (plan.frames == 0)
 			{
@@ -260,7 +254,7 @@ namespace s3d
 				}
 			}
 
-			if (seeded)
+			if (json.contains("seed"))
 			{
 				if (not json["seed"].isUint())
 				{
@@ -269,12 +263,12 @@ namespace s3d
 				plan.seed = json["seed"].get<uint64>();
 			}
 
-			if (replaying)
+			if (json.contains("input"))
 			{
 				plan.playback = ReadPlayback(json["input"], plan.frames, plan.fixedFPS);
 			}
 
-			if (recording)
+			if (json.contains("record"))
 			{
 				const JSON record = json["record"];
 				if ((not plan.fixedFPS) || (not record.isObject()) || (not record.contains("start"))
@@ -574,7 +568,7 @@ namespace s3d
 			if (completed == plan.frames)
 			{
 				JSON result;
-				result["version"] = plan.version;
+				result["version"] = CAppAutomation::Version;
 				result["completedFrames"] = completed;
 				result["captures"] = std::move(captures);
 				if (plan.seed)
