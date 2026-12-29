@@ -80,7 +80,7 @@ void Reload(Settings& current)
     const auto result = XML::LoadResult(U"settings.xml", limits);
     if (!result)
     {
-        Print << result.error().front();
+        Print << result.error();
         return;
     }
 
@@ -129,8 +129,8 @@ void Main()
 }
 ```
 
-`LoadResult()` と `ParseResult()` は最初のエラーを配列に入れて返します。
-`error().front().code` で種類を判別できます。行や文字位置が分からないときはそれぞれ 0 です。
+`LoadResult()` と `ParseResult()` は失敗すると最初のエラーを返します。
+`result.error().code` で種類を判別できます。行や文字位置が分からないときはそれぞれ 0 です。
 [読み込み上限](../../Siv3D/include/Siv3D/XMLReadOptions.hpp) は入力に合わせて指定します。属性の数や文字列の長さはノード数だけでは制限できません。
 
 ## 文章とタグが混在する場合

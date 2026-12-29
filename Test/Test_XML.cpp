@@ -14,11 +14,10 @@
 
 namespace
 {
-	void CheckError(const Result<XML, Array<XMLParseErrorReason>>& result, const XMLParseErrorCode expected)
+	void CheckError(const Result<XML, XMLParseErrorReason>& result, const XMLParseErrorCode expected)
 	{
 		REQUIRE_FALSE(result);
-		REQUIRE_FALSE(result.error().isEmpty());
-		const auto& error = result.error().front();
+		const auto& error = result.error();
 		INFO(error.format().toUTF8());
 		CHECK(error.code == expected);
 		CHECK_FALSE(error.message.isEmpty());
@@ -234,6 +233,7 @@ TEST_CASE("XML.parseErrors")
 	CheckError(XML::ParseResult("<a/><b/>"), Code::MultipleRootElements);
 	CheckError(XML::ParseResult("<a id='1' id='2'/>"), Code::DuplicateAttribute);
 	CheckError(XML::ParseResult("<a>&unknown;</a>"), Code::UndefinedEntity);
+	CheckError(XML::ParseResult("<a>&unknown;</b>"), Code::UndefinedEntity);
 	CheckError(XML::ParseResult("<!DOCTYPE r><r/>"), Code::DoctypeNotAllowed);
 	CheckError(XML::ParseResult("<!DOCTYPE r [<!ENTITY x 'value'>]><r>&x;</r>"), Code::DoctypeNotAllowed);
 	CheckError(XML::ParseResult("<r a=1/>"), Code::InvalidSyntax);
@@ -242,7 +242,7 @@ TEST_CASE("XML.parseErrors")
 
 	const auto result = XML::ParseResult(U"<root>\nあ</other>", {}, U"設定.xml");
 	CheckError(result, Code::MismatchedTag);
-	const auto& error = result.error().front();
+	const auto& error = result.error();
 	CHECK(error.path == U"設定.xml");
 	CHECK(error.line == 2u);
 	CHECK(error.character == 4u);
@@ -350,7 +350,7 @@ TEST_CASE("XML.saveAndLoad")
 	const FilePath missing = Test::OutputPath(U"xml/missing.xml");
 	const auto result = XML::LoadResult(missing);
 	CheckError(result, XMLParseErrorCode::InvalidReader);
-	const auto& error = result.error().front();
+	const auto& error = result.error();
 	CHECK(error.path == missing);
 	CHECK(error.line == 0u);
 	CHECK(error.character == 0u);

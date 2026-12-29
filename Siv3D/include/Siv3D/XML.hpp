@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include "Array.hpp"
 # include "IReader.hpp"
 # include "Result.hpp"
 # include "XMLElement.hpp"
@@ -104,15 +103,15 @@ namespace s3d
 		[[nodiscard]]
 		static XML Parse(StringView content, const XMLReadOptions& options = {}, FilePathView pathHint = U"");
 
-		/// @brief XML のバイト列を解析し、成功時は文書、失敗時は最初のエラーを含む配列を返します。
+		/// @brief XML のバイト列を解析し、成功時は文書、失敗時は最初のエラーを返します。
 		/// @see Parse()
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> ParseResult(std::string_view content, const XMLReadOptions& options = {}, FilePathView pathHint = U"");
+		static Result<XML, XMLParseErrorReason> ParseResult(std::string_view content, const XMLReadOptions& options = {}, FilePathView pathHint = U"");
 
 		/// @brief XML の文字列を UTF-8 に変換して解析し、失敗時は診断を返します。
 		/// @see ParseResult(std::string_view, const XMLReadOptions&, FilePathView)
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> ParseResult(StringView content, const XMLReadOptions& options = {}, FilePathView pathHint = U"");
+		static Result<XML, XMLParseErrorReason> ParseResult(StringView content, const XMLReadOptions& options = {}, FilePathView pathHint = U"");
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -143,33 +142,33 @@ namespace s3d
 		[[nodiscard]]
 		static XML Load(Reader&& reader, const XMLReadOptions& options = {});
 
-		/// @brief ファイルから読み込み、成功時は文書、失敗時は最初のエラーを含む配列を返します。
+		/// @brief ファイルから読み込み、成功時は文書、失敗時は最初のエラーを返します。
 		/// @see Load(FilePathView, const XMLReadOptions&)
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> LoadResult(FilePathView path, const XMLReadOptions& options = {});
+		static Result<XML, XMLParseErrorReason> LoadResult(FilePathView path, const XMLReadOptions& options = {});
 
 		/// @brief リーダーから読み込み、失敗時は診断を返します。
 		/// @see Load(IReader&, const XMLReadOptions&)
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> LoadResult(IReader& reader, const XMLReadOptions& options = {});
+		static Result<XML, XMLParseErrorReason> LoadResult(IReader& reader, const XMLReadOptions& options = {});
 
 		/// @brief リーダーの所有権を受け取って読み込み、失敗時は診断を返します。
 		/// @see Load(IReader&, const XMLReadOptions&)
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> LoadResult(std::unique_ptr<IReader> reader, const XMLReadOptions& options = {});
+		static Result<XML, XMLParseErrorReason> LoadResult(std::unique_ptr<IReader> reader, const XMLReadOptions& options = {});
 
 		/// @brief 一時リーダーから読み込み、失敗時は診断を返します。
 		/// @see Load(IReader&, const XMLReadOptions&)
 		template <ReaderObject Reader>
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> LoadResult(Reader&& reader, const XMLReadOptions& options = {});
+		static Result<XML, XMLParseErrorReason> LoadResult(Reader&& reader, const XMLReadOptions& options = {});
 
 		friend void Formatter(FormatData& formatData, const XML& xml);
 
 	private:
 
 		[[nodiscard]]
-		static Result<XML, Array<XMLParseErrorReason>> FromResult(Result<std::shared_ptr<detail::XMLDocument>, XMLParseErrorReason>&& result);
+		static Result<XML, XMLParseErrorReason> FromResult(Result<std::shared_ptr<detail::XMLDocument>, XMLParseErrorReason>&& result);
 
 		std::shared_ptr<const detail::XMLDocument> m_document;
 	};

@@ -24,15 +24,7 @@ namespace s3d
 	namespace
 	{
 		using Document = detail::XMLDocument;
-		using XMLResult = Result<XML, Array<XMLParseErrorReason>>;
-
-		[[nodiscard]]
-		static XMLResult Failure(XMLParseErrorReason error)
-		{
-			Array<XMLParseErrorReason> errors;
-			errors.push_back(std::move(error));
-			return Err{ std::move(errors) };
-		}
+		using XMLResult = Result<XML, XMLParseErrorReason>;
 
 		[[nodiscard]]
 		static uint32 FindElement(const Document& doc, uint32 index, const std::string_view name = {}) noexcept
@@ -221,13 +213,13 @@ namespace s3d
 		// Each code point requires at least one UTF-8 byte. The parser checks the exact size.
 		if ((INT_MAX < content.size()) || (options.maxInputBytes && (options.maxInputBytes < content.size())))
 		{
-			return Failure({ XMLParseErrorCode::SizeLimitExceeded, U"XML input byte limit exceeded.", FilePath{ pathHint } });
+			return Err{ XMLParseErrorReason{ XMLParseErrorCode::SizeLimitExceeded, U"XML input byte limit exceeded.", FilePath{ pathHint } } };
 		}
 
 		const std::string utf8 = Unicode::ToUTF8(content);
 		if (utf8.empty() && (not content.isEmpty()))
 		{
-			return Failure({ XMLParseErrorCode::InvalidEncoding, U"Invalid UTF-32 input.", FilePath{ pathHint } });
+			return Err{ XMLParseErrorReason{ XMLParseErrorCode::InvalidEncoding, U"Invalid UTF-32 input.", FilePath{ pathHint } } };
 		}
 
 		return ParseResult(utf8, options, pathHint);
@@ -263,7 +255,7 @@ namespace s3d
 	{
 		if (not reader)
 		{
-			return Failure({ XMLParseErrorCode::InvalidReader, U"Null XML reader.", {} });
+			return Err{ XMLParseErrorReason{ XMLParseErrorCode::InvalidReader, U"Null XML reader.", {} } };
 		}
 
 		return LoadResult(*reader, options);
@@ -273,7 +265,7 @@ namespace s3d
 	{
 		if (not result)
 		{
-			return Failure(std::move(result.error()));
+			return Err{ std::move(result.error()) };
 		}
 
 		XML xml;

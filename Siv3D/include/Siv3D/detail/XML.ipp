@@ -36,7 +36,7 @@ namespace s3d
 	}
 
 	template <ReaderObject Reader>
-	Result<XML, Array<XMLParseErrorReason>> XML::LoadResult(Reader&& reader, const XMLReadOptions& options)
+	Result<XML, XMLParseErrorReason> XML::LoadResult(Reader&& reader, const XMLReadOptions& options)
 	{
 		Reader owned(std::move(reader));
 		return LoadResult(owned, options);
