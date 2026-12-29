@@ -151,7 +151,8 @@ void Main()
 	const SpriteSheet loops[]{ narrow.clip(4, 12), flame, smallFlame, narrow.clip(4, 12) };
 	constexpr StringView methods[]{ U"160 / 4", U"160 / 16", U"64 / 8", U"160 / 4" };
 	constexpr StringView names[]{ U"Star", U"Smoke", U"Embers", U"Shock wave", U"Flame" };
-	constexpr int32 widths[]{ 8, 12, 16, 24, 32, 64 };
+	const Array<int32> widths{ 8, 12, 16, 24, 32, 64 };
+	const auto widthLabels = widths.map(label);
 	constexpr int32 offsets[]{ -95, -71, -45, -15, 21, 75 };
 
 	ParticleSystem2D particles{ 128 };
@@ -184,7 +185,7 @@ void Main()
 		{
 			for (int32 k : step(6))
 			{
-				label(widths[k]).drawAt(290 + 218 * i + offsets[k], 386, ink);
+				widthLabels[k].drawAt(290 + 218 * i + offsets[k], 386, ink);
 			}
 		}
 		for (int32 row : step(4))

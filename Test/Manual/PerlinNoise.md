@@ -172,8 +172,11 @@ void Main()
 		DrawFlow(paths, trail, t);
 		label(U"Ripples").draw(612, 381);
 		note(U"Animated 3D slice").draw(Anchor::TopRight, 1172, 383, accent);
-		MakeWater(noise, water, static_cast<float>(t));
-		if (not surface.fill(water)) { return; }
+		if (not Scene::IsPaused())
+		{
+			MakeWater(noise, water, static_cast<float>(t));
+			if (not surface.fill(water)) { return; }
+		}
 		surface.scaled(2).draw(612, 418);
 	}
 }
