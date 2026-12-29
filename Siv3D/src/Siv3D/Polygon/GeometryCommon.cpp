@@ -36,7 +36,24 @@ namespace s3d
 		[[nodiscard]]
 		static bool HasDuplicatePoints(const std::span<const Vec2> points)
 		{
-			return (HashSet<Vec2>{ points.begin(), points.end() }.size() != points.size());
+			// 小さな輪郭は最大 120 組の直接比較で HashSet の確保を省く。
+			if (16 < points.size())
+			{
+				return (HashSet<Vec2>{ points.begin(), points.end() }.size() != points.size());
+			}
+
+			for (size_t i = 1; i < points.size(); ++i)
+			{
+				for (size_t j = 0; j < i; ++j)
+				{
+					if (points[i] == points[j])
+					{
+						return true;
+					}
+				}
+			}
+
+			return false;
 		}
 
 		template <class InnerRing>

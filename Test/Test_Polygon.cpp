@@ -1367,6 +1367,20 @@ TEST_CASE("Polygon.Validate.failure_classification")
 	CHECK(Polygon::Validate(reference.outer(), holes) == PolygonFailureType::DuplicatePoints);
 }
 
+TEST_CASE("Polygon.Validate.nonadjacent_duplicates")
+{
+	Array<Vec2> outer{ { 0, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+	const Array<Vec2> hole{ { 6, 6 }, { 6, 14 }, { 14, 14 }, { 6, 14 }, { 14, 6 } };
+	CHECK(Polygon::Validate(outer, { hole }) == PolygonFailureType::DuplicatePoints);
+
+	outer.push_back({ 20, -0.0 });
+	CHECK(Polygon::Validate(outer) == PolygonFailureType::DuplicatePoints);
+
+	auto dense = Circle{ 100 }.outer(PointsPerCircle{ 256 });
+	dense.back() = dense[3];
+	CHECK(Polygon::Validate(dense) == PolygonFailureType::DuplicatePoints);
+}
+
 TEST_CASE("Geometry2D.ComposePolygons.font_glyphs")
 {
 	const Font font{ 40 };

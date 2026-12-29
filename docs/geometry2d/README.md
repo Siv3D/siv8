@@ -140,6 +140,17 @@ a thin triangle along its horizontal base should not change the precision
 of its height. Rotation can move a contact slightly off an edge, and gaps
 within rounding error may be classified as contacts.
 
+[Duplicate detection](../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)
+uses exact vertex equality within each ring. Comparing up to 16 vertices
+directly costs at most 120 comparisons and avoids a hash table allocation
+for each small hole. In macOS Release measurements on Apple M2, direct
+comparison and hashing cost about the same at 32 vertices on a regular
+polygon. The lower cutoff leaves room for differences across CPUs.
+When revisiting it, time both `Polygon::Validate()` and construction with
+validation enabled. For a square with 16 square holes, direct comparison
+reduced those times from 2.85 to 1.84 µs and from 10.97 to 9.82 µs,
+respectively (medians of four alternating runs).
+
 After excluding crossings, overlaps and nested holes, a cycle of rings
 and distinct contact points separates the interior. Several rings meeting
 at one point contribute only one contact node. Connecting every pair of
