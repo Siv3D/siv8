@@ -21,12 +21,6 @@ Download and extract the source archive, then copy its `boost/` directory into
 `Dependencies/boost_1_90_0/boost/version.hpp` exists. Git ignores the local headers.
 Siv3D uses Boost as a header-only dependency on both platforms.
 
-## Windows static libraries
-
-If `Siv3D/lib/Windows/curl/` lacks `libcurl.lib` or `libcurl_d.lib`, follow the
-[one-time libcurl build](docs/development/third-party.md#libcurl) before linking
-an application. The macOS build uses the system libcurl.
-
 ## Documentation
 
 - [アプリ・ゲームを作る | Build an app or game](app-dev/README.md)
