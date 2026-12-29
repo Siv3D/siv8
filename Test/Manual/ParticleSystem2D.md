@@ -1064,6 +1064,7 @@ struct CombatText
 		.bulge = 0.12, .tipRoundness = 0, .valleyRoundness = 0, .roughness = 0.58 }) };
 	const Texture glint{ ParticleImage::Star(48, { .points = 4, .bulge = -0.83, .tipRoundness = 0 }) };
 	const ColorF gold{ U"#FFBF24" }, red{ U"#F52E3E" }, mint{ U"#31F9A7" }, ink{ U"#201132" };
+	const TextStyle style = TextStyle::RoundOutlineShadow(0, 6.5, ink, { 0, 8.5 }, ink);
 	ParticleSystem2D damage, recovery, sparks;
 
 	CombatText() { sparks.restart(35); }
@@ -1103,7 +1104,6 @@ struct CombatText
 					impact.resized(w, 0.65 * w).drawAt(0, 5, red);
 					impact.resized(w * 0.88, 0.56 * w).drawAt(0, 0, gold);
 				}
-				const auto style = TextStyle::RoundOutlineShadow(0, size * 0.065, ink, { 0, size * 0.085 }, ink);
 				const TextEffect::VerticalGradient fill{ Palette::White, heal ? mint : gold, 0.45, 0.67 };
 				font(heal ? U"+" : U"", p.tag).drawAt(style, size, Vec2{ 0, 0 }, fill);
 			}
