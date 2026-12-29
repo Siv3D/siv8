@@ -15,9 +15,6 @@
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Time.hpp>
-# include <algorithm>
-# include <bit>
-# include <limits>
 
 namespace s3d
 {
@@ -48,54 +45,6 @@ namespace s3d
 				DXGI_FEATURE_PRESENT_ALLOW_TEARING, &allowTearing, sizeof(allowTearing));
 			return (SUCCEEDED(hr) && (allowTearing == TRUE));
 		}
-	}
-
-	void D3D11FramePacing::observe(const double interval, const double elapsed, const double workTime) noexcept
-	{
-		if (0.1 < elapsed)
-		{
-			// 休止やモーダル表示を負荷に含めない。
-			*this = {};
-			return;
-		}
-
-		const bool missed = ((1.5 * interval) < elapsed);
-		if (not m_relaxed)
-		{
-			m_sinceRecovery += elapsed;
-			if (m_sinceRecovery < 0.0)
-			{
-				return;
-			}
-
-			// 同じフレームの遅れと処理負荷を二重に数えない。
-			m_missHistory = ((m_missHistory << 1) | static_cast<uint32>(missed));
-			m_busyHistory = ((m_busyHistory << 1) | static_cast<uint32>((0.70 * interval) < workTime));
-			if ((2 <= std::popcount(m_missHistory)) || (4 <= std::popcount(m_busyHistory)))
-			{
-				relax();
-			}
-			return;
-		}
-
-		// 過去 32 フレームで繰り返す負荷がある間は復帰を進めない。
-		constexpr int32 HistoryLength = std::numeric_limits<uint32>::digits;
-		const bool light = ((not missed) && (workTime < (0.55 * interval)));
-		m_lightTime = (light ? (m_lightTime + elapsed) : std::max(0.0, (m_lightTime - HistoryLength * interval)));
-		if (m_recoveryTime <= m_lightTime)
-		{
-			m_busyHistory = m_missHistory = 0;
-			m_sinceRecovery = 0.0;
-			m_relaxed = false;
-		}
-	}
-
-	void D3D11FramePacing::relax() noexcept
-	{
-		// 復帰してすぐに再び遅れる場合は、次の試行までの時間を延ばす。
-		m_recoveryTime = ((m_sinceRecovery < 5.0) ? std::clamp((m_recoveryTime * 2), 1.5, 12.0) : 1.5);
-		m_lightTime = 0.0;
-		m_relaxed = true;
 	}
 
 	D3D11SwapChain::~D3D11SwapChain()
@@ -301,7 +250,11 @@ namespace s3d
 		}
 		if (m_frameStart)
 		{
-			m_pacing.observe(m_interval, ((now - m_frameStart) * 1e-6), ((beforeWait - m_frameStart) * 1e-6));
+			m_pacing.observe({
+				.interval = m_interval,
+				.elapsed = ((now - m_frameStart) * 1e-6),
+				.workTime = ((beforeWait - m_frameStart) * 1e-6)
+			});
 		}
 		m_frameStart = now;
 	}

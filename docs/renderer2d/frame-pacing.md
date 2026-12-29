@@ -9,9 +9,14 @@ Windows と macOS は [FramePacing](../../Siv3D/include/Siv3D/EngineOption.hpp) 
 | `Smooth`（既定） | 2 枚 | 3 枚 |
 | `LowLatency` | 追加の待機枠を確保できれば通常 1 枚、負荷時は 2 枚 | 通常 2 枚、負荷時は 3 枚 |
 
-`LowLatency` では、負荷を検出するまでに表示が遅れることがある。軽負荷が続くと元の上限に戻すが、
-復帰直後に再び負荷がかかると、次の復帰までの時間を延ばす。
-両 API が数える対象は異なる。枚数は内部の調整値で、追加遅延やフレームレートを保証しない。
+Windows は DXGI の待機枠、macOS は表示待ちの drawable を基準にする。
+表の枚数は内部の調整値で、追加遅延やフレームレートを保証しない。
+
+`LowLatency` では、負荷を検出するまでに表示が遅れることがある。
+両 OS で共通の [FramePacingPolicy](../../Siv3D/src/Siv3D/Renderer/FramePacingPolicy.hpp) は表示の遅れと処理負荷を別々に数える。
+先行枚数を増やして表示が安定しても、元の負荷が残っていると上限を戻した直後にまた遅れるためである。
+軽負荷が続くと元の上限に戻し、復帰直後に再び負荷がかかると次の復帰までの時間を延ばす。
+[緩和と復帰のテスト](../../Test/Test_FramePacingPolicy.cpp)は両 OS で同じ観測列を使う。
 
 両レンダラーは `Main()` を呼ぶ前に[起動設定](../../Siv3D/src/Siv3D/EngineOption/SivEngineOption.cpp)を読み取る。
 設定の既定値には `constinit` を使い、別の翻訳単位の `SIV3D_SET` より先に初期化する。
@@ -41,7 +46,7 @@ GPU 時間を直接測らないため、処理の重なりで隠れる負荷は�
 周期は起動時の画面情報から求め、表示先の変更に備えて DXGI の同期時刻とリフレッシュ回数の差で補正する。
 アプリの FPS を基準にすると、2 周期に 1 回しか更新できない状態を軽負荷と誤認しうる。
 
-[自動調整と待機のテスト](../../Test/Test_D3D11SwapChain.cpp)とは別に、実機では同じスワップチェーンで
+[待機枠と提示のテスト](../../Test/Test_D3D11SwapChain.cpp)とは別に、実機では同じスワップチェーンで
 軽負荷と高負荷を往復させる。突発的な遅れに加え、CPU と GPU の処理が個々には 1 周期に収まり
 合計では超える条件を含める。負荷を除いた後に遅延が元に戻ることを繰り返し確認する。
 VSync 有効時に `System::Update()` が返った時刻と、そのフレームを次の更新で提示した後の `GetLastPresentCount()` を記録し、
@@ -80,11 +85,11 @@ VSync の切替、可視性や表示先の変化、固定周期の変更をま�
   [最短周期](https://developer.apple.com/documentation/appkit/nsscreen/minimumrefreshinterval)と
   [最長周期](https://developer.apple.com/documentation/appkit/nsscreen/maximumrefreshinterval)が
   異なる画面で、最高 120 Hz に対する安定した 60 Hz 表示を毎回の遅れとみなさない。
-- 表示が安定していても、処理時間に余裕がないときに上限を戻すと、同じ負荷で切替を繰り返す。
-  [自動切替](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer/Metal/MetalFramePacingPolicy.cpp)では
+- [負荷判定に使う処理時間](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer/Metal/MetalPresentationTracker.mm)には
   drawable 取得待ちを除いた CPU 側の経過時間と、同じフレームで完了が確認できた GPU 時間を組み合わせる。
   途中送信・同期読み戻しを含むフレームの最終バッファだけでは全体の負荷を推定できない。
-  未計測時は固定周期なら表示実績を使える。可変周期では負荷の裏付けのない時間を復帰判定に足さない。
+  [未計測時の扱い](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer/Metal/MetalFramePacingPolicy.cpp)は表示周期によって変わる。
+  固定周期なら表示実績を使える。可変周期では遅れがなければ復帰までの残り時間を据え置く。
   そのため、可変周期で毎フレーム途中送信が続くと、緩和後の上限が 3 枚に留まることがある。
   `Smooth` ではこの負荷計測を省く。
 - 上限を変えると、等間隔に表示できても入力取得間隔と `Scene::DeltaTime()` が一時的に変わる。

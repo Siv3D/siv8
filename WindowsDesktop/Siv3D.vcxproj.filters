@@ -4326,6 +4326,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Scene\SceneTime.hpp">
       <Filter>src\Siv3D\Scene</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Renderer\FramePacingPolicy.hpp">
+      <Filter>src\Siv3D\Renderer</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Renderer\IRenderer.hpp">
       <Filter>src\Siv3D\Renderer</Filter>
     </ClInclude>

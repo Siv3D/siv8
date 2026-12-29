@@ -93,70 +93,15 @@ namespace s3d
 		}
 	}
 
-	TEST_CASE("MetalFramePacing.policy.load_recovery_and_backoff")
-	{
-		for (const int32 hz : { 60, 120 })
-		{
-			CAPTURE(hz);
-			const double period = (1.0 / hz);
-			Timeline t{ MetalFramePacingPolicy{ period } };
-			t.advance(6, period, period);
-			CHECK(t.policy.getLimit() == Low);
-			t.advance(hz, period);
-			t.advance(3, period, period);
-			CHECK(t.policy.getLimit() == Low);
-			t.advance(1, period, period);
-			REQUIRE(t.policy.getLimit() == Relaxed);
-			t.advance(hz, period);
-			CHECK(t.policy.getLimit() == Relaxed);
-			t.advance(hz, period);
-			REQUIRE(t.policy.getLimit() == Low);
-
-			// A second failed attempt to sustain the low limit needs more light time.
-			t.advance(4, period, period);
-			t.advance(2 * hz, period);
-			CHECK(t.policy.getLimit() == Relaxed);
-			t.advance(2 * hz, period);
-			CHECK(t.policy.getLimit() == Low);
-		}
-	}
-
-	TEST_CASE("MetalFramePacing.policy.periodic_load_does_not_cause_repeated_transitions")
-	{
-		Timeline t{ MetalFramePacingPolicy{ Refresh } };
-		t.advance(90);
-		t.advance(1, 2 * Refresh, 0.020);
-		t.advance(19);
-		t.advance(1, 2 * Refresh, 0.020);
-		REQUIRE(t.policy.getLimit() == Relaxed);
-
-		// The extra frame absorbs each spike. The workload itself has not changed.
-		for (int32 i = 0; i < 120; ++i)
-		{
-			t.advance(19);
-			REQUIRE(t.policy.getLimit() == Relaxed);
-			t.advance(1, Refresh, 0.020);
-		}
-		t.advance(120);
-		CHECK(t.policy.getLimit() == Low);
-	}
-
-	TEST_CASE("MetalFramePacing.policy.presentation_history")
+	TEST_CASE("MetalFramePacing.policy.drop_and_following_gap_count_once")
 	{
 		Timeline t{ MetalFramePacingPolicy{ Refresh } };
 		t.advance(60);
-		for (int32 i = 0; i < 4; ++i)
-		{
-			// One late, expensive frame is one observation. It ages out of history.
-			t.advance(1, 2 * Refresh, Refresh);
-			t.advance(32);
-			CHECK(t.policy.getLimit() == Low);
-		}
-
+		t.policy.observe(0.0, 0.0);
 		t.advance(1, 2 * Refresh, 0.0);
 		CHECK(t.policy.getLimit() == Low);
 		t.advance(1, 2 * Refresh, 0.0);
-		CHECK(t.policy.getLimit() == Relaxed);
+		REQUIRE(t.policy.getLimit() == Relaxed);
 		t.advance(1, 1.0);
 		CHECK(t.policy.getLimit() == Low);
 	}
@@ -186,7 +131,14 @@ namespace s3d
 		}
 		CHECK(t.policy.getLimit() == Low);
 		CHECK(variable.policy.getLimit() == Relaxed);
-		variable.advance(120, Refresh);
+		// Unmeasured work preserves the accumulated light time, but a drop still costs 32 periods.
+		variable.advance(60, Refresh);
+		variable.advance(60, Refresh, 0.0);
+		variable.policy.observe(0.0, 0.0);
+		variable.advance(1, Refresh, 0.0);
+		variable.advance(40, Refresh);
+		CHECK(variable.policy.getLimit() == Relaxed);
+		variable.advance(30, Refresh);
 		CHECK(variable.policy.getLimit() == Low);
 	}
 

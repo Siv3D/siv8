@@ -213,6 +213,7 @@
 		B26BDF0C4E985B554301C746 /* Mesh3DGenerators.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B0A9E90C38E2B9E965CA76FA /* Mesh3DGenerators.hpp */; };
 		B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */; };
 		C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
+		E313EEFBD24A46838B224A73 /* Test_FramePacingPolicy.cpp in Sources */ = {isa = PBXBuildFile; fileRef = FAD9497712514D419F5F252F /* Test_FramePacingPolicy.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		B4A8FD182A415BDCA508BBDA /* Test_Mesh3DUV.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D5B0EAB9AC15900C4E381717 /* Test_Mesh3DUV.cpp */; };
 		B9E12327D2D6400894431833 /* SivSimdFloat4.cpp in Sources */ = {isa = PBXBuildFile; fileRef = E1920A054F3542BCA1B99FC2 /* SivSimdFloat4.cpp */; };
 		75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */; };
@@ -1583,6 +1584,7 @@
 		B70D55149CC64E84A2F9B5DA /* SivSceneResolutionMode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3B6922ECA9C14FDAA3F418FF /* SivSceneResolutionMode.cpp */; };
 		388735418473435AA6BF3B44 /* SivFullscreenSceneMode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = B0983A208D6248088EC118D6 /* SivFullscreenSceneMode.cpp */; };
 		F972030F2BEDF2FF000E21DD /* SivTextureFilter.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F97203052BEDF2FF000E21DD /* SivTextureFilter.cpp */; };
+		35CB9AFDF8264D7D8748269E /* FramePacingPolicy.hpp in Headers */ = {isa = PBXBuildFile; fileRef = EDC8E6D0F73F45F79503A08D /* FramePacingPolicy.hpp */; };
 		F97203122BF09DA4000E21DD /* IRenderer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F97203102BF09DA3000E21DD /* IRenderer.hpp */; };
 		F97203152BF09DD9000E21DD /* Graphics.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F97203132BF09DD9000E21DD /* Graphics.hpp */; };
 		F97203162BF09DD9000E21DD /* EngineOption.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F97203142BF09DD9000E21DD /* EngineOption.hpp */; };
@@ -3643,6 +3645,7 @@
 		AC39F10246D748B290BDF002 /* Weave.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Weave.hpp; sourceTree = "<group>"; };
 		AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_CursorTransform.cpp; sourceTree = "<group>"; };
 		F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_EngineOption.cpp; sourceTree = "<group>"; };
+		FAD9497712514D419F5F252F /* Test_FramePacingPolicy.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_FramePacingPolicy.cpp; sourceTree = "<group>"; };
 		AFF94ACA4F194DF6A0EF1CA6 /* Test_LineStringIndexCount.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_LineStringIndexCount.cpp; sourceTree = "<group>"; };
 		37C19A70767AF8C9E35CDF51 /* Test_Spring.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Spring.cpp; sourceTree = "<group>"; };
 		B0A9E90C38E2B9E965CA76FA /* Mesh3DGenerators.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mesh3DGenerators.hpp; sourceTree = "<group>"; };
@@ -5086,6 +5089,7 @@
 		3B6922ECA9C14FDAA3F418FF /* SivSceneResolutionMode.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivSceneResolutionMode.cpp; sourceTree = "<group>"; };
 		B0983A208D6248088EC118D6 /* SivFullscreenSceneMode.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivFullscreenSceneMode.cpp; sourceTree = "<group>"; };
 		F97203052BEDF2FF000E21DD /* SivTextureFilter.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivTextureFilter.cpp; sourceTree = "<group>"; };
+		EDC8E6D0F73F45F79503A08D /* FramePacingPolicy.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FramePacingPolicy.hpp; sourceTree = "<group>"; };
 		F97203102BF09DA3000E21DD /* IRenderer.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = IRenderer.hpp; sourceTree = "<group>"; };
 		F97203132BF09DD9000E21DD /* Graphics.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Graphics.hpp; sourceTree = "<group>"; };
 		F97203142BF09DD9000E21DD /* EngineOption.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = EngineOption.hpp; sourceTree = "<group>"; };
@@ -7647,6 +7651,7 @@
 				BF484E95C9CB48F3A63E97CF /* Test_Transformer2D.cpp */,
 				AC898E0475004477BD7D4CD6 /* Test_CursorTransform.cpp */,
 				F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */,
+				FAD9497712514D419F5F252F /* Test_FramePacingPolicy.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
 				DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */,
 				70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */,
@@ -11625,6 +11630,7 @@
 		F97203112BF09DA3000E21DD /* Renderer */ = {
 			isa = PBXGroup;
 			children = (
+				EDC8E6D0F73F45F79503A08D /* FramePacingPolicy.hpp */,
 				F97203102BF09DA3000E21DD /* IRenderer.hpp */,
 			);
 			path = Renderer;
@@ -15955,6 +15961,7 @@
 				F9070D002B9F175100383E4D /* System.hpp in Headers */,
 				F98601952BCFBB53006A4C0F /* SkCubicClipper.h in Headers */,
 				F9070C8D2B9F175000383E4D /* ParseError.hpp in Headers */,
+				35CB9AFDF8264D7D8748269E /* FramePacingPolicy.hpp in Headers */,
 				F97203122BF09DA4000E21DD /* IRenderer.hpp in Headers */,
 				F9797EED2F6E579000518D26 /* GLFW_Siv3D_DragDropBridge.h in Headers */,
 				F9070C5D2B9F175000383E4D /* Hash.ipp in Headers */,
@@ -17393,6 +17400,7 @@
 				BF0DBDAAA07441748AE5EEE2 /* Test_Transformer2D.cpp in Sources */,
 				B41EA25ECAF34CDFB4344D5A /* Test_CursorTransform.cpp in Sources */,
 				C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */,
+				E313EEFBD24A46838B224A73 /* Test_FramePacingPolicy.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
 				0D87084D31984361935C21EF /* Test_Pentablet.cpp in Sources */,
 				274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */,

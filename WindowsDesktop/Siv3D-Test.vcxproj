@@ -365,6 +365,9 @@
     <ClCompile Include="..\Test\Test_EngineOption.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_FramePacingPolicy.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Trail.cpp" />
     <ClCompile Include="..\Test\Test_TrailMotion.cpp" />
     <ClCompile Include="..\Test\Test_ParticleSprite2D.cpp" />

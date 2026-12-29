@@ -610,6 +610,9 @@
     <ClCompile Include="..\Test\Test_EngineOption.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_FramePacingPolicy.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Trail.cpp">
       <Filter>Test</Filter>
     </ClCompile>

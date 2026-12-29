@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/Common.hpp>
+# include <Siv3D/Renderer/FramePacingPolicy.hpp>
 
 namespace s3d
 {
@@ -38,17 +38,7 @@ namespace s3d
 
 		double m_lastPresentation = 0.0;
 
-		double m_lightTime = 0.0;
-
-		double m_recoveryTime = 0.0;
-
-		double m_sinceRecovery = 0.0;
-
-		uint32 m_busyHistory = 0;
-
-		uint32 m_missHistory = 0;
-
-		size_t m_limit = LowLatencyLimit;
+		FramePacingPolicy m_pacing;
 
 		bool m_dropped = false;
 	};
