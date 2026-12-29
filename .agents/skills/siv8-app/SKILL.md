@@ -69,6 +69,8 @@ description: >-
 4. For standalone sources and [manual checks](../../../Test/Manual/), use
    [check.py](../../../app-dev/README.md#maincpp-の構文検査) with the source or
    Markdown path. It checks each program separately and reports original lines.
+   Use `--all-samples` for catalog entries and `--all-guides` for complete programs
+   in application guides. The batch options can be combined.
    Use the app's own target when available. For a standalone sample use
    [run.py](../../../app-dev/README.md#単独作例をビルドして実行) in a VS x64 developer
    shell on Windows or outside the sandbox on Apple Silicon.

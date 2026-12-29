@@ -24,12 +24,20 @@ Python 3.9 以降とホストの C++ 開発環境を使います。リポジト�
 ```sh
 python3 app-dev/check.py path/to/Main.cpp
 python3 app-dev/check.py Test/Manual/ParticleSystem2D.md
-python3 app-dev/check.py --all-manual
+python3 app-dev/check.py --all-samples --all-guides
 ```
 
 - **macOS** では Xcode の Apple Clang を使います。
 - **Windows** では Visual Studio 2026 の x64 Native Tools Command Prompt または x64 Developer PowerShell から `python app-dev/check.py ...` を使います。MSVC の `/Zs` で検査します。
 - **複数の作例** はファイル名を並べて指定できます。Markdown の `cpp` / `c++` コードブロックのうち `void Main()` を持つものを個別に検査し、エラーは元のファイルの行番号で報告します。並列数の上限は `-j 2` などで指定できます。
+
+ファイル名の代わりに次のオプションを単独または組み合わせて指定できます。
+
+| 一括検査 | 対象 |
+|---|---|
+| `--all-samples` | [ゲーム・アプリの作例](samples/README.md)の `samples/*/Main.cpp` |
+| `--all-guides` | `guides/` 以下の Markdown 内の `void Main()` を持つプログラム。説明だけの文書やコード断片は除く |
+| `--all-manual` | [手動テスト](../Test/Manual/)の全プログラム。各文書と各 C++ コードブロックに実行可能なプログラムが必要 |
 
 どちらの OS でも、先頭が `# include <Siv3D.hpp>` の作例は初回にプリコンパイル済みヘッダ（PCH）を生成し、以後の検査で再利用します。
 マクロ定義や別のヘッダが先にある場合は通常の構文検査になります。

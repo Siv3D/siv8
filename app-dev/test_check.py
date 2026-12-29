@@ -75,6 +75,49 @@ class ParsingTests(unittest.TestCase):
             self.assertFalse(check.rejected_pch("windows", path, b"fatal error C1083: missing.hpp"))
 
 
+class BatchTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patch = mock.patch.object(check, "ROOT", Path(folder.name))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write(self, name, text):
+        path = check.ROOT / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_combined_batches(self):
+        sample = self.write("app-dev/samples/Game/Main.cpp", "void Main() {}")
+        self.write("app-dev/samples/Game/Helper.cpp", "int x;")
+        self.write("app-dev/samples/Game/nested/Main.cpp", "void Main() {}")
+        self.write("app-dev/guides/notes.md", "# Notes")
+        guide = self.write("app-dev/guides/details/demo.md",
+                           "```cpp\nint x;\n```\n```c++ windows\nvoid Main() {}\n```\n")
+        manual = self.write("Test/Manual/demo.md", "```cpp\nvoid Main() {}\n```\n")
+        programs = check.selected_programs([], ["samples", "guides", "manual", "samples"])
+        self.assertEqual([(p.path, p.line, p.target) for p in programs],
+                         [(sample, 0, ""), (guide, 5, "windows"), (manual, 2, "")])
+
+    def test_empty_batch_and_malformed_guides(self):
+        self.write("app-dev/samples/Game/Main.cpp", "void Main() {}")
+        guide = self.write("app-dev/guides/notes.md", "```cpp\nint x;\n```\n")
+        with self.assertRaisesRegex(ValueError, "--all-guides"):
+            list(check.selected_programs([], ["samples", "guides"]))
+        with self.assertRaisesRegex(ValueError, r"no fenced C\+\+"):
+            list(check.selected_programs([guide], []))
+        guide.write_bytes(b"```cpp\nvoid Main() {}\n")
+        with self.assertRaisesRegex(ValueError, "unclosed"):
+            list(check.selected_programs([], ["guides"]))
+
+    def test_manual_stays_strict(self):
+        self.write("Test/Manual/demo.md", "```cpp\nvoid Main() {}\n```\n```cpp\nint x;\n```\n")
+        with self.assertRaisesRegex(ValueError, "demo.md:5"):
+            list(check.selected_programs([], ["manual"]))
+
+
 @unittest.skipUnless(sys.platform in ("darwin", "win32"), "requires a supported host")
 class CompilerTests(unittest.TestCase):
     def setUp(self):
@@ -106,9 +149,11 @@ class CompilerTests(unittest.TestCase):
         self.assertFalse((self.root / "Main.cpp").exists())
 
     def test_invalid_input(self):
+        self.invoke(expected=2)
         self.invoke("missing.cpp", expected=2)
         source = self.root / "empty.md"
         source.write_bytes(b"```cpp\nint x;\n```\n")
+        self.assertIn("pass source paths", self.invoke("--all-samples", source, expected=2))
         self.assertIn("no fenced C++", self.invoke(source, expected=2))
 
     def test_main_and_macro_order(self):

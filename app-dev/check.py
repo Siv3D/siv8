@@ -21,7 +21,11 @@ from time import perf_counter, sleep
 
 ROOT = Path(__file__).resolve().parents[1]
 INCLUDE = ROOT / "Siv3D" / "include"
-MANUAL = ROOT / "Test" / "Manual"
+BATCHES = {
+    "samples": "app-dev/samples/*/Main.cpp",
+    "guides": "app-dev/guides/**/*.md",
+    "manual": "Test/Manual/**/*.md",
+}
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 MAIN = re.compile(r"^\s*void\s+Main\s*\(", re.MULTILINE)
 # Never pre-include Siv3D ahead of a macro, a conditional or another header.
@@ -67,16 +71,31 @@ def markdown_programs(path, text, *, manual=False):
         raise ValueError(f"{path}:{start}: unclosed code fence")
 
 
-def load_programs(path, *, manual=False):
+def load_programs(path, *, manual=False, allow_empty=False):
     text = path.read_text(encoding="utf-8-sig")
     if path.suffix.lower() in (".cpp", ".cc", ".cxx"):
         return [Program(path, text)]
     if path.suffix.lower() == ".md":
         programs = list(markdown_programs(path, text, manual=manual))
-        if programs:
+        if programs or allow_empty:
             return programs
         raise ValueError(f"{path}: no fenced C++ program with void Main()")
     raise ValueError(f"{path}: expected a C++ source or Markdown file")
+
+
+def selected_programs(files, batches):
+    for path in files:
+        yield from load_programs(path)
+    for name in dict.fromkeys(batches):
+        found = False
+        for path in sorted(ROOT.glob(BATCHES[name])):
+            # Guides may contain only prose or fragments. Manual checks must be runnable.
+            programs = load_programs(path, manual=name == "manual", allow_empty=name == "guides")
+            if programs:
+                found = True
+                yield from programs
+        if not found:
+            raise ValueError(f"--all-{name}: no programs found in {BATCHES[name]}")
 
 
 def compiler_command(host):
@@ -305,16 +324,14 @@ def run(args):
     host = {"darwin": "macos", "win32": "windows"}.get(sys.platform)
     if not host:
         raise ValueError("Supported hosts are macOS and Windows.")
-    paths = sorted(MANUAL.rglob("*.md")) if args.all_manual else args.files
     programs = []
     skipped = 0
-    for path in paths:
-        for program in load_programs(path, manual=args.all_manual):
-            if program.target and program.target != host:
-                skipped += 1
-                print(f"SKIP {program.label} ({program.target} only)")
-            else:
-                programs.append(program)
+    for program in selected_programs(args.files, args.batches):
+        if program.target and program.target != host:
+            skipped += 1
+            print(f"SKIP {program.label} ({program.target} only)")
+        else:
+            programs.append(program)
     if not programs:
         raise ValueError("No programs to check on this host.")
 
@@ -365,7 +382,9 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", type=Path, help="C++ sources or Markdown files")
-    parser.add_argument("--all-manual", action="store_true", help="check all Test/Manual programs")
+    for name, pattern in BATCHES.items():
+        parser.add_argument(f"--all-{name}", dest="batches", action="append_const", const=name,
+                            default=[], help=f"check all programs in {pattern}")
     parser.add_argument("--no-pch", action="store_true", help="disable the precompiled header")
     parser.add_argument("--cache-dir", type=Path, default=Path(tempfile.gettempdir()),
                         help="parent of the per-checkout PCH cache (default: system temp)")
@@ -373,8 +392,8 @@ def main():
                         help="maximum concurrent compiler processes (default: up to 4)")
     parser.add_argument("-v", "--verbose", action="store_true", help="show per-program times and paths")
     args = parser.parse_args()
-    if bool(args.files) == args.all_manual:
-        parser.error("pass source paths or --all-manual")
+    if bool(args.files) == bool(args.batches):
+        parser.error("pass source paths or one or more of --all-samples, --all-guides, --all-manual")
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     try:

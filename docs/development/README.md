@@ -520,9 +520,12 @@ the grid spacing and needs two extra slices to estimate the Z derivative.
 ## Checking application samples
 
 Use the [app checker](../../app-dev/README.md#maincpp-の構文検査) for a standalone
-source file or a manual program. A syntax check does not launch the program,
+source file or programs in Markdown. A syntax check does not launch the program,
 link the engine, or cover the [host tests](#build-and-test).
 
+- Use `--all-samples` for the [game and app catalog](../../app-dev/samples/README.md)
+  and `--all-guides` for complete programs in `app-dev/guides/`. The latter skips
+  prose and code fragments. Pass multiple batch options together to share PCH setup.
 - In `Test/Manual/`, put each complete program in its own `cpp` or `c++`
   fence with a top-level `void Main()`. The batch check requires a program in
   each document and catches a missing entry point even in a second fence.
@@ -554,7 +557,8 @@ link the engine, or cover the [host tests](#build-and-test).
   completed files and removes obsolete entries after a successful build.
 - After changing [check.py](../../app-dev/check.py), run
   [the regression checks](../../app-dev/test_check.py) with
-  `python3 app-dev/test_check.py`, then `python3 app-dev/check.py --all-manual`.
+  `python3 app-dev/test_check.py`, then
+  `python3 app-dev/check.py --all-samples --all-guides --all-manual`.
   Use `python` on Windows. After changing PCH handling, compare the same
   batch with `--no-pch`. For timings, keep `-j` fixed and measure the first
   invocation with an empty cache separately from reuse.
