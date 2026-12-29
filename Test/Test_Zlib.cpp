@@ -13,6 +13,13 @@
 
 namespace
 {
+	template <class Input, class Integer>
+	concept CanCompressWithInteger = requires(Input& input, Integer n) { Zlib::Compress(input, n); };
+
+	static_assert(not CanCompressWithInteger<Byte[3], int32>);
+	static_assert(not CanCompressWithInteger<const Byte[3], size_t>);
+	static_assert(CanCompressWithInteger<const Byte*, size_t>);
+
 	[[nodiscard]]
 	Blob MakeZlibInput(const size_t size)
 	{
@@ -66,15 +73,30 @@ TEST_CASE("Zlib.RoundTrip")
 		CHECK(dst.isEmpty());
 	}
 
-	const Byte raw[]{ Byte{ 1 }, Byte{ 2 }, Byte{ 3 } };
-	CHECK(Zlib::Decompress(Zlib::Compress(raw, 2)) == Blob{ raw, 2 });
-	CHECK(Zlib::Decompress(Zlib::Compress(std::span{ raw }, 2)) == Blob{ raw, sizeof(raw) });
-	CHECK(Zlib::Compress(raw, 4).isEmpty());
-
 	const Blob zeros(256 * 1024);
 	CHECK(Zlib::Decompress(Zlib::Compress(zeros)) == zeros);
 	const std::span<const Byte> slice = std::span{ input }.subspan(13, 79);
 	CHECK(Zlib::Decompress(Zlib::Compress(slice)) == Blob{ slice });
+}
+
+TEST_CASE("Zlib.ByteArray")
+{
+	const Byte raw[]{ Byte{ 1 }, Byte{ 2 }, Byte{ 3 } };
+	const Blob whole{ raw, sizeof(raw) };
+	const Blob prefix{ raw, 2 };
+	CHECK(Zlib::Decompress(Zlib::Compress(raw)) == whole);
+	CHECK(Zlib::Decompress(Zlib::Compress(std::span{ raw }, 2)) == whole);
+	CHECK(Zlib::Decompress(Zlib::Compress(std::span{ raw }.first(2))) == prefix);
+	CHECK(Zlib::Decompress(Zlib::Compress(raw, 2, 9)) == prefix);
+	CHECK_FALSE(Zlib::Compress(raw, 0, 9).isEmpty());
+	CHECK(Zlib::Compress(raw, -1, 9).isEmpty());
+	CHECK(Zlib::Compress(raw, 4, 9).isEmpty());
+
+	Blob dst;
+	REQUIRE(Zlib::Compress(raw, dst, 9));
+	CHECK(Zlib::Decompress(dst) == whole);
+	REQUIRE(Zlib::Compress(raw, 2, dst));
+	CHECK(Zlib::Decompress(dst) == prefix);
 }
 
 TEST_CASE("Zlib.InvalidInput")

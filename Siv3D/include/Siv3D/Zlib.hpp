@@ -55,6 +55,9 @@ namespace s3d
 		/// @param input 圧縮するデータ（Blob も渡せます）
 		/// @param compressionLevel 圧縮レベル（1 ～ 9）
 		/// @return 圧縮されたデータ。失敗した場合は空の Blob
+		/// @remark `Byte data[N]` に対する `Compress(data, 9)` は、バイト数と圧縮レベルの取り違えを防ぐため使用できません。
+		/// 配列全体をレベル 9 で圧縮するには `Compress(std::span{ data }, 9)`、
+		/// 先頭 n バイトを既定レベルで圧縮するには `Compress(std::span{ data }.first(n))` を使います（n は 0 ～ N）。
 		[[nodiscard]]
 		Blob Compress(std::span<const Byte> input, int32 compressionLevel = DefaultCompressionLevel);
 
@@ -73,14 +76,17 @@ namespace s3d
 		[[nodiscard]]
 		Blob Compress(const void* data, size_t size, int32 compressionLevel = DefaultCompressionLevel);
 
+		template <size_t N, std::integral Size>
+		Blob Compress(const Byte (&)[N], Size) = delete;
+
 		/// @brief バイト配列の先頭から指定したバイト数を zlib 形式に圧縮します。
-		/// @param data 圧縮する配列。配列全体に圧縮レベルを指定する場合は std::span{ data } で渡します。
+		/// @param data 圧縮する配列
 		/// @param size データのサイズ（0 ～ N バイト）
 		/// @param compressionLevel 圧縮レベル（1 ～ 9）
 		/// @return 圧縮されたデータ。失敗した場合は空の Blob
 		template <size_t N, std::integral Size>
 		[[nodiscard]]
-		Blob Compress(const Byte (&data)[N], Size size, int32 compressionLevel = DefaultCompressionLevel);
+		Blob Compress(const Byte (&data)[N], Size size, int32 compressionLevel);
 
 		/// @brief 指定したメモリ範囲を zlib 形式に圧縮します。
 		/// @param data 圧縮するデータの先頭ポインタ
