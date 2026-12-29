@@ -1,5 +1,12 @@
 # Repository instructions
 
+## Choose the task
+
+- **Game, demo, or app** — Start with the [app guide](app-dev/README.md), the [siv8-app skill](.agents/skills/siv8-app/SKILL.md), and the relevant public header. For a new standalone game, use a file such as `MyGame/Main.cpp`. For app-only work, leave the engine, platform projects, and their entry points unchanged. The full engine test suite is unnecessary.
+  - [Check syntax](app-dev/README.md#maincpp-の構文検査) with `python3 app-dev/check.py <Main.cpp-or-manual.md>`.
+  - [Build and run](app-dev/README.md#単独作例をビルドして実行) with `python3 app-dev/run.py <Main.cpp>` outside the sandbox on Apple Silicon. On Windows, run either command with `python` in a VS x64 developer shell.
+- **Engine development** — Use the [engineering index](docs/README.md) and the task-specific rules below. The [siv8-context skill](.agents/skills/siv8-context/SKILL.md) covers architecture and implementation idioms. When a demo reveals a gap, distinguish the working caller code from any proposed engine change.
+
 ## Fresh clones and worktrees
 
 Git ignores the Boost 1.90.0 headers, so fresh clones and worktrees lack them.
@@ -19,11 +26,6 @@ with runtime performance suitable for repeated use in a real-time frame loop.
 - Judge drawing APIs by their visible results as well as their contracts and measured cost. Handle boundaries reached naturally during animation, such as zero size or short paths. Balance visual quality with bounded work and document practical limits.
 - Prefer effect defaults that preserve the detail of the original drawing. Make any loss of detail in faster settings explicit.
 - Keep API documentation useful for creating things: clear conditions and outcomes, concise explanations, and concrete examples. Let implementation and verification details live in development guides.
-
-## Choose the task
-
-- For a game, demo, or application, use the [app guide](app-dev/README.md) and the relevant public header. The [siv8-app skill](.agents/skills/siv8-app/SKILL.md) covers writing caller code. For a [syntax check](app-dev/README.md#maincpp-の構文検査), run `python3 app-dev/check.py <Main.cpp-or-manual.md>`. To [build and run a standalone sample](app-dev/README.md#単独作例をビルドして実行), use `python3 app-dev/run.py` outside the sandbox on Apple Silicon. On Windows, run either command with `python` in a VS x64 developer shell.
-- For engine work, use the [engineering index](docs/README.md) and the task-specific rules below. The [siv8-context skill](.agents/skills/siv8-context/SKILL.md) covers architecture and implementation idioms. When a demo reveals a gap, distinguish the working caller code from any proposed engine change.
 
 ## Repository layout
 
