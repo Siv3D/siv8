@@ -1,6 +1,12 @@
 # Siv3D v0.8 (Under Development)
 Siv3D v0.8 の開発リポジトリ | Development repository for Siv3D v0.8
 
+このリポジトリの Siv3D を使って、AI コーディングエージェントと一緒にゲームやアプリを作れます。
+
+- [ゲーム・アプリを作る | Build a game or app](app-dev/README.md#ai-とゲームを作る)
+- [作例を試す | Run a sample](app-dev/samples/README.md)
+- [エンジンを開発する | Develop the engine](docs/README.md)
+
 ## System requirements
 
 | Platform | Development OS | Build tools | App deployment target |
@@ -23,8 +29,5 @@ Siv3D uses Boost as a header-only dependency on both platforms.
 
 ## Documentation
 
-- [アプリ・ゲームを作る | Build an app or game](app-dev/README.md)
-- [エンジンを開発する | Develop the engine](docs/README.md)
 - [検査・計測・プレビュー | Development tools](tools/README.md)
-- [Mesh3D](docs/mesh3d/README.md)
 - [Unfinished work](TODO.md)
