@@ -45,24 +45,8 @@ namespace s3d
 		[[nodiscard]]
 		static constexpr PCMInt24 Float32ToPCMInt24(const float value) noexcept
 		{
-			const float x = ClampSample(value);
-			const int32 sample = static_cast<int32>(x * ((x < 0.0f) ? 8388608.0f : 8388607.0f));
-			const uint32 u = static_cast<uint32>(sample);
+			const uint32 u = static_cast<uint32>(detail::QuantizeSignedPCM<24>(value));
 			return{ { static_cast<uint8>(u & 0xFF), static_cast<uint8>((u >> 8) & 0xFF), static_cast<uint8>((u >> 16) & 0xFF) } };
-		}
-
-		[[nodiscard]]
-		static constexpr int32 Float32ToPCMInt32(const float value) noexcept
-		{
-			const float x = ClampSample(value);
-			if (x < 0.0f)
-			{
-				return static_cast<int32>(x * 2147483648.0);
-			}
-			else
-			{
-				return static_cast<int32>(x * 2147483647.0);
-			}
 		}
 
 		template <class Convert>
@@ -331,7 +315,7 @@ namespace s3d
 			break;
 		case WAVSaveFormat::PCM32Mono:
 		case WAVSaveFormat::PCM32Stereo:
-			written = WritePCM<Float32ToPCMInt32>(wave, writer, channels);
+			written = WritePCM<detail::QuantizeSignedPCM<32>>(wave, writer, channels);
 			break;
 		case WAVSaveFormat::Float32Mono:
 			// 左右の和が float の範囲を超えても平均を保持する。

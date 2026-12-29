@@ -73,6 +73,12 @@ common shift with the expected separation suggests leading padding. A
 missing peak warrants checking the same file with another decoder. Try
 lengths just below, at and above a packet boundary to isolate finalization.
 
+Use the [shared quantizer](../../Siv3D/src/Siv3D/AudioFormat/ClampSample.hpp)
+for signed 24- and 32-bit PCM. Scale each sign to its full range in double
+precision and round ties away from zero before packing the bytes. This keeps
+24-bit samples intact across WAV, AIFF and FLAC. Compare 32-bit integers
+directly because decoding to float can hide a one-unit difference.
+
 ### AIFF and AIFF-C
 
 The [AIFF decoder](../../Siv3D/include/Siv3D/AudioFormat/AIFFDecoder.hpp) shares

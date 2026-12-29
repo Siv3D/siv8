@@ -97,6 +97,45 @@ TEST_CASE("AudioCodecIO.WAV.chunked_round_trip")
 	}
 }
 
+TEST_CASE("AudioCodecIO.WAV.signed_pcm_rounding")
+{
+	Wave wave{ 3 };
+	wave[0].set(-1.0f, 1.0f);
+	// Both channels are exactly halfway between adjacent PCM values.
+	wave[1].set(0.5f, -0x1p-24f);
+	// Multiplication in float would round 0.625 * 8388607 to a false tie.
+	wave[2].set(0.625f, -0.625f);
+	constexpr uint8 pcm24[] = {
+		0,0,0x80,       0xFF,0xFF,0x7F,
+		0,0,0x40,       0xFF,0xFF,0xFF,
+		0xFF,0xFF,0x4F, 0,0,0xB0
+	};
+	const Blob wav = wave.encodeWAV(WAVSaveFormat::PCM24Stereo);
+	REQUIRE(wav.size() == (44 + sizeof(pcm24)));
+	CHECK(std::memcmp(wav.data() + 44, pcm24, sizeof(pcm24)) == 0);
+
+	const auto checkRoundTrip = [&](const Blob& bytes)
+	{
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(decoded.size() == wave.size());
+		CHECK(decoded.encodeWAV(WAVSaveFormat::PCM24Stereo) == wav);
+	};
+	checkRoundTrip(wav);
+	checkRoundTrip(wave.encodeAIFF(AIFFSaveFormat::PCM24Stereo));
+	checkRoundTrip(wave.encodeFLAC(FLACSaveFormat::PCM24Stereo));
+
+	// Check the stored integers directly. A float cannot distinguish adjacent 32-bit values here.
+	wave[1].set(0.5f, -0x1p-32f);
+	constexpr uint8 pcm32[] = {
+		0,0,0,0x80,          0xFF,0xFF,0xFF,0x7F,
+		0,0,0,0x40,          0xFF,0xFF,0xFF,0xFF,
+		0xFF,0xFF,0xFF,0x4F, 0,0,0,0xB0
+	};
+	const Blob wav32 = wave.encodeWAV(WAVSaveFormat::PCM32Stereo);
+	REQUIRE(wav32.size() == (44 + sizeof(pcm32)));
+	CHECK(std::memcmp(wav32.data() + 44, pcm32, sizeof(pcm32)) == 0);
+}
+
 TEST_CASE("AudioCodecIO.WAV.float32_preserves_headroom")
 {
 	constexpr float MaxSample = std::numeric_limits<float>::max();

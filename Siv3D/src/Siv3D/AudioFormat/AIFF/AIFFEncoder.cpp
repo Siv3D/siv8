@@ -106,10 +106,7 @@ namespace s3d
 		template <uint16 Bits>
 		static constexpr void WriteSample(uint8* dst, const float sample) noexcept
 		{
-			// 正負それぞれの最大振幅に合わせる。24 / 32 ビットでも丸める前の積を保持する。
-			constexpr double Scale = (uint32{ 1 } << (Bits - 1));
-			const double x = detail::ClampSample(sample);
-			const int32 pcm = static_cast<int32>((x < 0) ? (x * Scale - 0.5) : (x * (Scale - 1) + 0.5));
+			const int32 pcm = detail::QuantizeSignedPCM<Bits>(sample);
 			for (size_t i = 0; i < (Bits / 8); ++i)
 			{
 				dst[i] = static_cast<uint8>(static_cast<uint32>(pcm) >> (Bits - (i + 1) * 8));

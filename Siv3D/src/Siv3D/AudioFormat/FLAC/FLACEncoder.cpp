@@ -108,15 +108,13 @@ namespace s3d
 		[[nodiscard]]
 		static constexpr FLAC__int32 ToPCM(const float sample) noexcept
 		{
-			const float x = detail::ClampSample(sample);
 			if constexpr (Bits == 16)
 			{
-				return StereoSampleInt16::Float32ToInt16(x);
+				return StereoSampleInt16::Float32ToInt16(detail::ClampSample(sample));
 			}
 			else
 			{
-				// 24 ビットの整数値を往復できるよう、丸める前の積を double で計算する。
-				return static_cast<int32>((x < 0.0f) ? (x * 8388608.0 - 0.5) : (x * 8388607.0 + 0.5));
+				return detail::QuantizeSignedPCM<Bits>(sample);
 			}
 		}
 
