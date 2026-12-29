@@ -481,6 +481,34 @@ TEST_CASE("Pattern.tile_and_radial_packing")
 	CHECK(polar.extraParams.y == Catch::Approx(Math::TwoPi / 7));
 }
 
+TEST_CASE("Pattern.gradient_packing")
+{
+	constexpr Vec2 start{ 4, -9 }, axis{ -6, 8 };
+	constexpr ColorF first{ 1, 0, 0, 0.75 }, last{ 0, 0, 1, 0.25 };
+	constexpr PatternParameters linear = Pattern::LinearGradient{
+		.start = start, .end = start + axis, .startColor = first, .endColor = last };
+	constexpr PatternParameters radial = Pattern::RadialGradient{
+		.center = start, .radius = 10, .innerColor = first, .outerColor = last };
+	CHECK(linear.type == PatternType::LinearGradient);
+	CHECK(radial.type == PatternType::RadialGradient);
+	for (const auto& p : { linear, radial })
+	{
+		CHECK(p.primaryColor == first.toFloat4());
+		CHECK(p.backgroundColor == last.toFloat4());
+	}
+	// UVs retain the full projection and distance. Only the pixel shader clamps them.
+	for (const double t : { -0.5, 0.0, 0.25, 1.0, 1.5 })
+	{
+		const Vec2 point = (start + axis * t);
+		CHECK(linear.uvTransform.transformPoint(point + Vec2{ 8, 6 }).x == Catch::Approx(t).margin(1e-6));
+		CHECK(radial.uvTransform.transformPoint(point).length() == Catch::Approx(Abs(t)).margin(1e-6));
+	}
+	constexpr PatternParameters collapsed = Pattern::LinearGradient{ .start = start, .end = start };
+	constexpr PatternParameters zero = Pattern::RadialGradient{ .center = start, .radius = 0 };
+	CHECK(collapsed.uvTransform == Mat3x2{ 0, 0, 0, 0, 1, 0 });
+	CHECK(zero.uvTransform == collapsed.uvTransform);
+}
+
 # if SIV3D_PLATFORM(WINDOWS) || SIV3D_PLATFORM(MACOS)
 
 namespace
@@ -546,6 +574,10 @@ namespace
 		case PatternType::PolarGrid:
 			return Pattern::PolarGrid{ .primary = primary, .background = background,
 				.pitch = 24, .thickness = 6, .rayCount = 4, .center = { 36, 32 }, .angle = 17_deg };
+		case PatternType::LinearGradient:
+			return Pattern::LinearGradient{ .start = { 12, 16 }, .end = { 60, 48 }, .startColor = primary, .endColor = background };
+		case PatternType::RadialGradient:
+			return Pattern::RadialGradient{ .center = { 36, 32 }, .radius = 28, .innerColor = primary, .outerColor = background };
 		default:
 			return Pattern::HexGrid{ primary, background, 24, 0.5, 17_deg, offset };
 		}
@@ -704,6 +736,58 @@ namespace
 			}
 			CHECK(mismatches == 0);
 			CHECK(differences > 100);
+		}
+	}
+}
+
+TEST_CASE("Pattern.gradient_rendering")
+{
+	const Polygon half{ { Vec2{ 0, 0 }, Vec2{ 32, 0 }, Vec2{ 32, 64 }, Vec2{ 0, 64 } } };
+	const ColorF first{ 1, 0, 0, 0.75 }, last{ 0, 0, 1, 0.25 };
+	const auto frame = CapturePatternDraw([&]
+	{
+		Rect{ 0, 0, 416, 160 }.draw(ColorF{ 0, 1, 0 });
+		const Transformer2D camera{ Mat3x2::Translate(16, 16), Transformer2D::Target::SetCamera };
+		const auto draw = [&](const int32 x, const int32 y, const auto& paint)
+		{
+			// Both shapes share one field in drawing coordinates, before stretching.
+			const Transformer2D local{ Mat3x2::Scale(3, 1).translated(x, y) };
+			RectF{ 0, 0, 32, 64 }.draw(paint);
+			half.draw(Vec2{ 32, 0 }, paint);
+		};
+		for (const bool zero : { false, true })
+		{
+			const int32 y = (zero ? 80 : 0);
+			const Vec2 start{ 16.5, 16.5 };
+			draw(0, y, Pattern::LinearGradient{ .start = start, .end = zero ? start : Vec2{ 48.5, 48.5 },
+				.startColor = first, .endColor = last });
+			draw(208, y, Pattern::RadialGradient{ .center = { 32.5, 32.5 }, .radius = zero ? 0.0 : 16.0,
+				.innerColor = first, .outerColor = last });
+		}
+	});
+
+	for (const bool radial : { false, true })
+	{
+		for (const bool zero : { false, true })
+		{
+			CAPTURE(radial, zero);
+			int32 maxError = 0;
+			for (int32 y = 0; y < 64; ++y)
+			{
+				for (int32 x = 0; x < 64; ++x)
+				{
+					const double u = radial ? (std::hypot(x - 32, y - 32) / 16) : ((x + y - 32) / 64.0);
+					const double t = (zero ? 1.0 : Clamp(u, 0.0, 1.0));
+					// PMA interpolation over green exposes both the RGB weights and the surviving background.
+					const double r = (0.75 * (1 - t)), b = (0.25 * t);
+					const Color expected = ColorF{ r, 1 - r - b, b }.toColor();
+					const Color actual = frame.image[16 + (zero ? 80 : 0) + y][17 + (radial ? 208 : 0) + 3 * x];
+					maxError = Max(maxError, Abs(int32(actual.r) - expected.r));
+					maxError = Max(maxError, Abs(int32(actual.g) - expected.g));
+					maxError = Max(maxError, Abs(int32(actual.b) - expected.b));
+				}
+			}
+			CHECK(maxError <= 1);
 		}
 	}
 }
@@ -2096,16 +2180,27 @@ TEST_CASE("Pattern.viewport_and_continuity")
 
 TEST_CASE("Pattern.color_composition")
 {
-	constexpr std::array types{
-		PatternType::PolkaDot, PatternType::Stripe, PatternType::Grid, PatternType::Checker,
-		PatternType::Triangle, PatternType::HexGrid, PatternType::Halftone, PatternType::Wave,
-		PatternType::Ripple, PatternType::Weave, PatternType::Truchet, PatternType::DashedGrid, PatternType::Burst,
-		PatternType::Zigzag, PatternType::Brick, PatternType::PixelTile, PatternType::Motif, PatternType::Scales,
-		PatternType::Spiral, PatternType::PolarGrid };
-	static_assert(types.size() <= 20);
+	struct Tile
+	{
+		PatternType type;
+		bool overlap = true;
+		int32 overlapTolerance = 1;
+	};
+	constexpr Tile tiles[]{
+		{ PatternType::PolkaDot }, { PatternType::Stripe }, { PatternType::Grid }, { PatternType::Checker },
+		{ PatternType::Triangle }, { PatternType::HexGrid }, { PatternType::Halftone }, { PatternType::Wave },
+		{ PatternType::Ripple }, { PatternType::Weave }, { PatternType::Truchet }, { PatternType::DashedGrid },
+		{ PatternType::Burst }, { PatternType::Zigzag }, { PatternType::Brick }, { PatternType::PixelTile },
+		{ PatternType::Motif }, { PatternType::Scales }, { PatternType::Spiral }, { PatternType::PolarGrid },
+		// Check every gradient sample once before testing the same colors with two RGBA8 writes.
+		{ PatternType::LinearGradient, false }, { PatternType::RadialGradient, false },
+		{ PatternType::LinearGradient, true, 2 }, { PatternType::RadialGradient, true, 2 },
+	};
+	constexpr int32 columns = 6, pitch = 84;
+	static_assert(std::size(tiles) <= columns * 4);
 	const auto origin = [](const size_t i)
 	{
-		return Point{ 24 + 96 * static_cast<int32>(i % 5), 32 + 80 * static_cast<int32>(i / 5) };
+		return Point{ 8 + pitch * static_cast<int32>(i % columns), 32 + 80 * static_cast<int32>(i / columns) };
 	};
 	struct ColorCase
 	{
@@ -2135,11 +2230,11 @@ TEST_CASE("Pattern.color_composition")
 		};
 		const auto draw = [&](const bool scoped)
 		{
-			Rect{ 20, 30, 480, 320 }.draw(canvas);
-			for (size_t i = 0; i < types.size(); ++i)
+			Rect{ 8, 30, pitch * columns, 320 }.draw(canvas);
+			for (size_t i = 0; i < std::size(tiles); ++i)
 			{
 				const Transformer2D transform{ Mat3x2::Translate(origin(i)) };
-				auto pattern = MakeTestPattern(types[i]);
+				auto pattern = MakeTestPattern(tiles[i].type);
 				pattern.primaryColor = { 0.75f, 0.25f, 0.5f, colors.primaryAlpha };
 				pattern.backgroundColor = { 0.125f, 0.625f, 0.875f, colors.backgroundAlpha };
 				if (not scoped)
@@ -2149,28 +2244,37 @@ TEST_CASE("Pattern.color_composition")
 				}
 				const ScopedColorMul2D mul{ scoped ? ColorF{ colors.mul } : ColorF{ 1.0 } };
 				const ScopedColorAdd2D add{ scoped ? colors.add : Float3{ 0.0f, 0.0f, 0.0f } };
-				RectF{ 0, 0, 72, 64 }.draw(pattern);
-				RectF{ 16, 12, 72, 64 }.draw(pattern);
+				if (tiles[i].overlap)
+				{
+					RectF{ 0, 0, 72, 64 }.draw(pattern);
+					RectF{ 12, 12, 72, 64 }.draw(pattern);
+				}
+				else
+				{
+					RectF{ 0, 0, pitch, 76 }.draw(pattern);
+				}
 			}
 		};
 		const auto reference = CapturePatternDraw([&] { draw(false); });
 		const auto actual = CapturePatternDraw([&] { draw(true); });
-		for (size_t i = 0; i < types.size(); ++i)
+		for (size_t i = 0; i < std::size(tiles); ++i)
 		{
-			INFO("pattern = " << static_cast<int32>(types[i]));
+			INFO("pattern = " << static_cast<int32>(tiles[i].type) << ", overlap = " << tiles[i].overlap);
 			const Point topLeft = origin(i);
 			int32 differences = 0;
 			int32 transparentDifferences = 0;
 			for (int32 y = 0; y < 76; ++y)
 			{
-				for (int32 x = 0; x < 88; ++x)
+				for (int32 x = 0; x < pitch; ++x)
 				{
 					const Point p = (topLeft + Point{ x, y });
 					const Color a = actual.image[p], b = reference.image[p];
-					// Equivalent CPU/GPU arithmetic may differ by one RGBA8 unit.
-					differences += (Abs(int32(a.r) - int32(b.r)) > 1
-						|| Abs(int32(a.g) - int32(b.g)) > 1 || Abs(int32(a.b) - int32(b.b)) > 1
-						|| Abs(int32(a.a) - int32(b.a)) > 1);
+					// A one-unit rounding difference can accumulate when blending twice at the same t.
+					const int32 tolerance = ((12 <= x) && (x < 72) && (12 <= y) && (y < 64))
+						? tiles[i].overlapTolerance : 1;
+					differences += (Abs(int32(a.r) - int32(b.r)) > tolerance
+						|| Abs(int32(a.g) - int32(b.g)) > tolerance || Abs(int32(a.b) - int32(b.b)) > tolerance
+						|| Abs(int32(a.a) - int32(b.a)) > tolerance);
 					if (((colors.primaryAlpha == 0.0f) && (colors.backgroundAlpha == 0.0f)) || (colors.mul.w == 0.0f))
 					{
 						transparentDifferences += ((a != canvas) || (b != canvas));

@@ -76,6 +76,8 @@ namespace s3d::HLSLEngineShaders
 		{ EnginePS::PatternSpiral, U"2d.hlsl", U"PS_PatternSpiral", U"2d_pattern_spiral.ps" },
 		{ EnginePS::PatternScales, U"2d.hlsl", U"PS_PatternScales", U"2d_pattern_scales.ps" },
 		{ EnginePS::PatternPolarGrid, U"2d.hlsl", U"PS_PatternPolarGrid", U"2d_pattern_polar_grid.ps" },
+		{ EnginePS::PatternLinearGradient, U"2d.hlsl", U"PS_PatternLinearGradient", U"2d_pattern_linear_gradient.ps" },
+		{ EnginePS::PatternRadialGradient, U"2d.hlsl", U"PS_PatternRadialGradient", U"2d_pattern_radial_gradient.ps" },
 
 		{ EnginePS::FittedRoundDot, U"2d.hlsl", U"PS_FittedRoundDot", U"2d_fitted_round_dot.ps" },
 

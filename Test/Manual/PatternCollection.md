@@ -35,6 +35,8 @@ combine two layers, or see how the same paint works behind game artwork.
 - The two paths in Switchback and Neon tube stay registered. Waypoints keeps
   its bright crosses on the finer dashed grid. A change of collection preserves
   the animation phase. Reset reproduces the original patterns.
+- In Gradients, the short transition in Sunset ends in solid colors. The
+  light on Lagoon fades out to reveal the diagonal gradient underneath.
 - Ripple expands and Burst, Spiral and PolarGrid rotate around fixed centers.
   PixelTile moves in whole pixels. The other patterns scroll smoothly, with
   the Halftone radius field fixed in drawing coordinates. Very fine overlapping
@@ -43,8 +45,8 @@ combine two layers, or see how the same paint works behind game artwork.
   of Kiln keep their colors as they move. On PixelTile, One pixel keeps its
   individual dots visible at 1:1 scale.
 
-For diagnostic controls see [Halftone](Halftone.md) and
-[Pattern transforms](PatternTransforms.md).
+For diagnostic controls see [Halftone](Halftone.md),
+[Pattern transforms](PatternTransforms.md) and [Gradient mapping](GradientMapping.md).
 
 ## Complete Main.cpp
 
@@ -705,6 +707,30 @@ namespace
 			PAINT(Pattern::Scales{ ColorF{ U"#7FD3DF" }, ColorF{ U"#CEF6EE" }, 27, 3, 0.31 }), none, Regatta },
 	};
 
+	const Preset GradientPresets[] =
+	{
+		{ U"Sunset",
+			PAINT(Pattern::LinearGradient{ { 110, 104 }, { 306, 0 }, ColorF{ U"#733B9E" }, ColorF{ U"#FF9264" } }) },
+		{ U"Ember",
+			PAINT(Pattern::RadialGradient{ { 140, 64 }, 190, ColorF{ U"#FFE187" }, ColorF{ U"#BB255A" } }) },
+		{ U"Sea glass",
+			PAINT(Pattern::LinearGradient{ { 0, 0 }, { 0, 104 }, ColorF{ U"#C2FCDA" }, ColorF{ U"#138993" } }) },
+		{ U"Nightfall",
+			PAINT(Pattern::RadialGradient{ { 275, 172 }, 260, ColorF{ U"#9F8DFF" }, ColorF{ U"#130F3D" } }) },
+		{ U"Sun stripes",
+			PAINT(Pattern::Stripe{ ColorF{ U"#FFC856" }, ColorF{ U"#FA7343" }, 24, 1, 30_deg }),
+			PAINT(Pattern::LinearGradient{ { 80, 0 }, { 360, 0 }, ColorF{ 0, 0 }, ColorF{ U"#A21951" } }) },
+		{ U"Spotlight",
+			PAINT(Pattern::PolkaDot{ ColorF{ U"#AB76ED" }, ColorF{ U"#433680" }, 16, 0.8 }),
+			PAINT(Pattern::RadialGradient{ { 186, 52 }, 147, ColorF{ 0, 0 }, ColorF{ U"#161434" } }) },
+		{ U"Ribbon",
+			PAINT(Pattern::LinearGradient{ { 160, 0 }, { 270, 90 }, ColorF{ U"#EC5486" }, ColorF{ U"#FFBA70" } }),
+			PAINT(Pattern::LinearGradient{ { 345, 0 }, { 210, 104 }, ColorF{ U"#813BBC" }, ColorF{ 0, 0 } }) },
+		{ U"Lagoon",
+			PAINT(Pattern::LinearGradient{ { 0, 100 }, { 380, 0 }, ColorF{ U"#202880" }, ColorF{ U"#19D6BC" } }),
+			PAINT(Pattern::RadialGradient{ { 300, 8 }, 143, ColorF{ U"#FFFA9F" }, ColorF{ 0, 0 } }) },
+	};
+
 # undef PAINT
 
 	struct Collection
@@ -739,6 +765,7 @@ namespace
 		{ U"Spiral", SpiralPresets, 0, { 164, 19 } },
 		{ U"Scales", ScalesPresets },
 		{ U"PolarGrid", PolarGridPresets, 0, { 241, 19 } },
+		{ U"Gradients", GradientPresets, 7, { 204, 14 } },
 	};
 	constexpr size_t Count = std::size(Collections);
 	constexpr size_t CardsPerPage = 8;

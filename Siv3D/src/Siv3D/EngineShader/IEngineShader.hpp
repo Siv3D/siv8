@@ -67,6 +67,8 @@ namespace s3d
 		PatternSpiral,
 		PatternScales,
 		PatternPolarGrid,
+		PatternLinearGradient,
+		PatternRadialGradient,
 		FittedRoundDot,
 		ProcessingResample,
 		ProcessingResampleRegion,

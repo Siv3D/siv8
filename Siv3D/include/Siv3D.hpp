@@ -461,6 +461,8 @@
 // 図形の塗りつぶしや枠に使う模様
 # include <Siv3D/Pattern/PatternParameters.hpp> // 模様の座標変換や背景色などの描画パラメータ
 # include <Siv3D/Pattern/PatternType.hpp> // 描画する模様の種類
+# include <Siv3D/Pattern/LinearGradient.hpp> // 始点から終点へ 2 色が変化する線形グラデーション
+# include <Siv3D/Pattern/RadialGradient.hpp> // 中心から外側へ 2 色が変化する放射グラデーション
 # include <Siv3D/Pattern/PolkaDot.hpp> // 水玉を正方格子状に並べた模様
 # include <Siv3D/Pattern/Halftone.hpp> // 水玉の大きさが徐々に変わるハーフトーン
 # include <Siv3D/Pattern/Stripe.hpp> // 等間隔の縞模様（ストライプ）

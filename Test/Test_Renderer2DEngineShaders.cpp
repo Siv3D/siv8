@@ -61,6 +61,8 @@ TEST_CASE("Renderer2D.engine_shader_d3d11_entry_points")
 	check(engine.getVS(EngineVS::TextureProcessing).getBytecode(), processing, ShaderStage::Vertex, U"VS_TextureProcessing");
 	check(engine.getPS(EnginePS::FittedRoundDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_FittedRoundDot");
 	check(engine.getPS(EnginePS::PatternPolkaDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternPolkaDot");
+	check(engine.getPS(EnginePS::PatternLinearGradient).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternLinearGradient");
+	check(engine.getPS(EnginePS::PatternRadialGradient).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternRadialGradient");
 	check(engine.getPS(EnginePS::FontMSDF_Outline).getBytecode(), shape, ShaderStage::Pixel, U"PS_MSDFFont_Outline");
 	check(engine.getPS(EnginePS::ProcessingResample).getBytecode(), processing, ShaderStage::Pixel, U"PS_ProcessingResample");
 	check(engine.getPS(EnginePS::ProcessingDualBlendRegion).getBytecode(), processing, ShaderStage::Pixel, U"PS_ProcessingDualBlendRegion");
@@ -117,6 +119,8 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psPatternSpiral, EnginePS::PatternSpiral },
 		{ &Renderer2DEngineShaders::psPatternScales, EnginePS::PatternScales },
 		{ &Renderer2DEngineShaders::psPatternPolarGrid, EnginePS::PatternPolarGrid },
+		{ &Renderer2DEngineShaders::psPatternLinearGradient, EnginePS::PatternLinearGradient },
+		{ &Renderer2DEngineShaders::psPatternRadialGradient, EnginePS::PatternRadialGradient },
 	};
 	for (const auto& [member, type] : pixelShaders)
 	{
@@ -153,6 +157,8 @@ TEST_CASE("Renderer2D.pattern_shader_selection")
 		{ PatternType::Spiral, &Renderer2DEngineShaders::psPatternSpiral },
 		{ PatternType::Scales, &Renderer2DEngineShaders::psPatternScales },
 		{ PatternType::PolarGrid, &Renderer2DEngineShaders::psPatternPolarGrid },
+		{ PatternType::LinearGradient, &Renderer2DEngineShaders::psPatternLinearGradient },
+		{ PatternType::RadialGradient, &Renderer2DEngineShaders::psPatternRadialGradient },
 	};
 	uint32 id = 1;
 	for (const auto& [pattern, member] : patterns)

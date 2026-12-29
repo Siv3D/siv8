@@ -2828,6 +2828,10 @@
 		77758E4DC44622392F139D87 /* Ripple.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 46A87A0CC6DE97928624F57E /* Ripple.ipp */; };
 		ACE8B9A060E0D410644D780D /* Halftone.ipp in Headers */ = {isa = PBXBuildFile; fileRef = EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */; };
 		F9D41B872C56057700290998 /* PatternType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7D2C56057700290998 /* PatternType.hpp */; };
+		657083E920EF4740A030BE32 /* LinearGradient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7A1F4E590C5543A0887366AE /* LinearGradient.hpp */; };
+		A74B1D497F274525BA331210 /* LinearGradient.ipp in Headers */ = {isa = PBXBuildFile; fileRef = C4F6094843AE49F8BEF76037 /* LinearGradient.ipp */; };
+		400927BA9FA441B190EDCE0B /* RadialGradient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 246F176EC6B146B588DB7E7F /* RadialGradient.hpp */; };
+		85B9E3FF775F4988AC86E215 /* RadialGradient.ipp in Headers */ = {isa = PBXBuildFile; fileRef = D31F6013DF2646B1BBE241CE /* RadialGradient.ipp */; };
 		F9D41B882C56057700290998 /* PolkaDot.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7E2C56057700290998 /* PolkaDot.hpp */; };
 		F45B8E121062441F96A1971B /* PolkaDot.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 27E46DA0FB0540A589F65BF9 /* PolkaDot.ipp */; };
 		F9D41B892C56057700290998 /* Stripe.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41B7F2C56057700290998 /* Stripe.hpp */; };
@@ -6384,6 +6388,10 @@
 		46A87A0CC6DE97928624F57E /* Ripple.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Ripple.ipp; sourceTree = "<group>"; };
 		EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Halftone.ipp; sourceTree = "<group>"; };
 		F9D41B7D2C56057700290998 /* PatternType.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PatternType.hpp; sourceTree = "<group>"; };
+		7A1F4E590C5543A0887366AE /* LinearGradient.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = LinearGradient.hpp; sourceTree = "<group>"; };
+		C4F6094843AE49F8BEF76037 /* LinearGradient.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = LinearGradient.ipp; sourceTree = "<group>"; };
+		246F176EC6B146B588DB7E7F /* RadialGradient.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RadialGradient.hpp; sourceTree = "<group>"; };
+		D31F6013DF2646B1BBE241CE /* RadialGradient.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = RadialGradient.ipp; sourceTree = "<group>"; };
 		F9D41B7E2C56057700290998 /* PolkaDot.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolkaDot.hpp; sourceTree = "<group>"; };
 		27E46DA0FB0540A589F65BF9 /* PolkaDot.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = PolkaDot.ipp; sourceTree = "<group>"; };
 		F9D41B7F2C56057700290998 /* Stripe.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Stripe.hpp; sourceTree = "<group>"; };
@@ -14264,6 +14272,10 @@
 				46A87A0CC6DE97928624F57E /* Ripple.ipp */,
 				EF0FAC36B68EE342354A5ED4 /* Halftone.ipp */,
 				F9D41B7D2C56057700290998 /* PatternType.hpp */,
+				7A1F4E590C5543A0887366AE /* LinearGradient.hpp */,
+				C4F6094843AE49F8BEF76037 /* LinearGradient.ipp */,
+				246F176EC6B146B588DB7E7F /* RadialGradient.hpp */,
+				D31F6013DF2646B1BBE241CE /* RadialGradient.ipp */,
 				F9D41B7E2C56057700290998 /* PolkaDot.hpp */,
 				27E46DA0FB0540A589F65BF9 /* PolkaDot.ipp */,
 				C94BD36A8015474EA6324EE2 /* Halftone.hpp */,
@@ -16069,6 +16081,10 @@
 				F986F89E2BC7FB74006A4C0F /* tinycolormap.hpp in Headers */,
 				F986FA942BCFB53B006A4C0F /* ftsnames.h in Headers */,
 				F980C41E2C004B3000A86B68 /* MSAASampleCount.hpp in Headers */,
+				657083E920EF4740A030BE32 /* LinearGradient.hpp in Headers */,
+				A74B1D497F274525BA331210 /* LinearGradient.ipp in Headers */,
+				400927BA9FA441B190EDCE0B /* RadialGradient.hpp in Headers */,
+				85B9E3FF775F4988AC86E215 /* RadialGradient.ipp in Headers */,
 				F9D41B882C56057700290998 /* PolkaDot.hpp in Headers */,
 				F45B8E121062441F96A1971B /* PolkaDot.ipp in Headers */,
 				C94BD36A8015474EA6324EE1 /* Halftone.hpp in Headers */,

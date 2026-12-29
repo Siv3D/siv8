@@ -67,6 +67,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [ScopedCustomShader2D](../../Test/Manual/ScopedCustomShader2D.md) |
   [TextStyle](../../Test/Manual/TextStyle.md) |
   [PatternCollection](../../Test/Manual/PatternCollection.md) |
+  [Gradient placement and moving prints](../../Test/Manual/GradientMapping.md) |
   [Halftone](../../Test/Manual/Halftone.md) |
   [PatternTransforms](../../Test/Manual/PatternTransforms.md) |
   [Renderer2DRMSScaling](../../Test/Manual/Renderer2DRMSScaling.md) |

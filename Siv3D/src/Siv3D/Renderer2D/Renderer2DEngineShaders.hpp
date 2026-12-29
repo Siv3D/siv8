@@ -81,6 +81,10 @@ namespace s3d
 
 		PixelShader::IDType psPatternPolarGrid;
 
+		PixelShader::IDType psPatternLinearGradient;
+
+		PixelShader::IDType psPatternRadialGradient;
+
 		void init(const ISiv3DEngineShader& engineShader)
 		{
 			for (size_t i = 0; i < standardPS.size(); ++i)
@@ -118,6 +122,8 @@ namespace s3d
 			psPatternSpiral = engineShader.getPS(EnginePS::PatternSpiral).id();
 			psPatternScales = engineShader.getPS(EnginePS::PatternScales).id();
 			psPatternPolarGrid = engineShader.getPS(EnginePS::PatternPolarGrid).id();
+			psPatternLinearGradient = engineShader.getPS(EnginePS::PatternLinearGradient).id();
+			psPatternRadialGradient = engineShader.getPS(EnginePS::PatternRadialGradient).id();
 		}
 
 		// Includes font shaders, which are submitted through custom-shader scopes.
@@ -174,6 +180,10 @@ namespace s3d
 				return psPatternScales;
 			case PatternType::PolarGrid:
 				return psPatternPolarGrid;
+			case PatternType::LinearGradient:
+				return psPatternLinearGradient;
+			case PatternType::RadialGradient:
+				return psPatternRadialGradient;
 			default:
 				return psShape;
 			}

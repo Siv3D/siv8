@@ -89,6 +89,8 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_PatternSpiral" };
 			m_pixelShaders << MSL{ U"PS_PatternScales" };
 			m_pixelShaders << MSL{ U"PS_PatternPolarGrid" };
+			m_pixelShaders << MSL{ U"PS_PatternLinearGradient" };
+			m_pixelShaders << MSL{ U"PS_PatternRadialGradient" };
 			m_pixelShaders << MSL{ U"PS_FittedRoundDot" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResample" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResampleRegion" };

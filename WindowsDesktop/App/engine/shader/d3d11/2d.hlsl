@@ -816,6 +816,20 @@ float4 PS_PatternPolarGrid(PSInput input) : SV_TARGET
 	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
 }
 
+float4 PS_PatternLinearGradient(PSInput input) : SV_TARGET
+{
+	const float t = saturate(Pattern_UVTransform(input.uv).x);
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(input.colorPMA, background, t), g_colorAdd);
+}
+
+float4 PS_PatternRadialGradient(PSInput input) : SV_TARGET
+{
+	const float t = saturate(length(Pattern_UVTransform(input.uv)));
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(input.colorPMA, background, t), g_colorAdd);
+}
+
 ////////////////////////////////////////////////////////////////
 //
 //	MSDF Font

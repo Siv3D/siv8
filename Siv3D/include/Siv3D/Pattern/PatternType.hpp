@@ -55,5 +55,9 @@ namespace s3d
 		Scales,
 
 		PolarGrid,
+
+		LinearGradient,
+
+		RadialGradient,
 	};
 }

@@ -5,7 +5,8 @@ effect-buffer payload across D3D11
 ([2d.hlsl](../../WindowsDesktop/App/engine/shader/d3d11/2d.hlsl)) and Metal
 ([2d.metal](../../macOS/App/engine/shader/metal/2d.metal)). Interactive
 galleries live in [PatternCollection.md](../../Test/Manual/PatternCollection.md),
-[PatternTransforms.md](../../Test/Manual/PatternTransforms.md), and
+[PatternTransforms.md](../../Test/Manual/PatternTransforms.md),
+[GradientMapping.md](../../Test/Manual/GradientMapping.md), and
 [Halftone.md](../../Test/Manual/Halftone.md).
 
 ## Coordinate model
@@ -50,10 +51,13 @@ default to `0`, and command managers compare/restore all four `Float4`s.
 | `48` | `[3]` | `patternExtraParams` | Motif-specific extras listed below, otherwise zero |
 
 `Pattern_UVTransform` evaluates `translation + pos.x * basisX + pos.y * basisY`
-(`Stripe` consumes `.x` only). Normalized parameter encodings:
+(`Stripe` and `LinearGradient` consume only `.x`). Normalized parameter encodings
+are shown below.
 
 | Pattern | Packed fields | Meaning |
 | --- | --- | --- |
+| `LinearGradient` | `uvTransform` | X projects onto the axis from start (0) to end (1) |
+| `RadialGradient` | `uvTransform` | UV relative to the center in units of the radius |
 | `PolkaDot` | `param0 = normalizedRadius` | Radius in `[-1, 1]` centered cell coordinates |
 | `Stripe` / `Grid` | `param0 = thicknessScale / 2` | `Grid` applies symmetrically to X and Y |
 | `DashedGrid` | `param0 = thickness / P`, `param1 = dashRatio`, `extra.x = dashesPerCell` | Flat-ended dashes centered on crossings |
@@ -81,6 +85,28 @@ those two **PMA** colors by coverage first (interpolating straight RGB before
 multiplying by interpolated alpha would misweight unequal alphas), then call
 `s3d_applyColorAdd` **once** after mixing (`A(C) = C + ColorAdd * C.a` is linear,
 so `mix(A(P), A(B), t) == A(mix(P, B, t))`).
+
+## Two-color gradients
+
+The start or inner color travels as the foreground. The end or outer color
+occupies the background slot. Both shaders interpolate from foreground to
+background **after** premultiplication. This differs from sampling
+[`ColorGradient`](../../Siv3D/include/Siv3D/ColorGradient.hpp), which interpolates
+straight RGBA components. For example, fully transparent blue contributes
+no blue to a gradient from opaque red in the pattern shaders.
+
+For the linear axis `d = end - start`, pack `k = d / dot(d, d)` and
+`-dot(start, k)` into the X component of the transform. For a radial fill,
+pack the transform for `(pos - center) / radius`. Both conversions use
+double precision until writing the matrix. A zero-length axis or zero radius
+maps every position to `(1, 0)`, selecting the last color on either path.
+
+Use the interpolated drawing position to evaluate `saturate(uv.x)` or
+`saturate(length(uv))` per pixel. Clamping at vertices would lose constant
+regions inside triangles that span an endpoint. Interpolating vertex
+distances would also distort circles. This keeps the original tessellation
+and requires no texture. Changes of axis, center, radius or end color can
+split batches because the effect constants change.
 
 ## Coverage and filtering
 

@@ -808,6 +808,10 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Ripple.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Halftone.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PatternType.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\LinearGradient.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\LinearGradient.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\RadialGradient.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\RadialGradient.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PolkaDot.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\PolkaDot.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Pattern\Halftone.hpp" />

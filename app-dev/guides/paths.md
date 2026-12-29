@@ -169,3 +169,41 @@ while (System::Update())
 閉じるときは最終行の座標を先頭行からコピーします。UV は先頭の v = 0、末尾の v = 1 を保てます。
 点数が可変の場合は分割数と頂点数の上限を確認し、空のメッシュの頂点には書き込まないでください。
 両縁が入れ替わると三角形が重なるため、[断面を表示](../../Test/Manual/CoastalRoute.md)して確認します。
+
+## 配色と模様の位置を決める
+
+穴や切り込みのある `Polygon` の塗りや枠にも、二色の
+[`Pattern::LinearGradient`](../../Siv3D/include/Siv3D/Pattern/LinearGradient.hpp) と
+[`Pattern::RadialGradient`](../../Siv3D/include/Siv3D/Pattern/RadialGradient.hpp) を使えます。
+例えば左下から右上に色を変え、その上にカーソルを追う柔らかい光を重ねます。
+
+```cpp
+// 準備。同じ軸と配色を使い続けるので一度だけ変換する
+const PatternParameters sky = Pattern::LinearGradient{
+    { 56, 98 }, { 244, 12 }, Palette::Skyblue, Palette::Orange
+};
+
+// 描画。光の外側は透明にして下の色を残す
+polygon.draw(sky);
+polygon.draw(Pattern::RadialGradient{ Cursor::PosF(), 100, ColorF{ 1, 0.8 }, ColorF{ 0, 0 } });
+```
+
+位置は図形と共通の描画座標で指定します。`polygon.draw(offset, sky)` では図形だけが動き、
+[`Transformer2D`](../../Siv3D/include/Siv3D/Transformer2D.hpp) で移動すると色も一緒に動きます。
+上の例でマウスを追う光も使う場合は、変換時に `TransformCursor::Yes` を指定します。
+
+中間色を複数置く場合は、[葉と入場券の作例](../../Test/Manual/GradientMapping.md)の M キーのように
+[`ColorGradient`](../../Siv3D/include/Siv3D/ColorGradient.hpp) で画像を作り、`polygon.toMesh2D(uvTransform)` で UV を指定します。
+図形全体に画像を収めるなら `polygon.toMesh2D(polygon.boundingRect())`、
+複数の図形にまたがる一枚の絵なら全てに同じ描画座標の `RectF` を渡します。
+透明度が異なる二色の間では、RGBA を補間したあとにアルファを乗算した画像と、
+アルファ乗算後に補間する Pattern で途中の色が変わることがあります。
+
+模様を葉に貼ったまましならせるには、無風時の頂点位置から `tex` を一度決め、同じ頂点の `pos` だけを動かします。
+毎回の位置から `tex` を計算すると葉が模様の上を滑り、左右の縁に毎回画像の両端を合わせると先端で柄が細くなります。
+作例の D キーでは `Pattern::PolkaDot` を一度 `RenderTexture` に描き、同じ方法で貼っています。
+
+文字、穴、飾りをまとめて曲げる場合は、作例の W キーのように絵全体を透明な
+[`MSRenderTexture`](../../Siv3D/include/Siv3D/MSRenderTexture.hpp) に記録し、長方形の `Grid` に貼れます。
+記録時はアルファも合成するブレンドを使い、描画先を戻してから `resolve()` します。
+紙の変形だけなら再記録は不要です。拡大すると文字や輪郭も拡大されるので、記録サイズは表示倍率に合わせます。
