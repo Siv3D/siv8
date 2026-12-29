@@ -107,7 +107,7 @@ void Main()
 			const bool filtered = (effects && top == 64);
 			const Mat3x2 pose = Mat3x2::Scale(filtered ? 1.1 : 1.0, { 280, 138 });
 			const int32 height = filtered ? 210 : 276;
-			const ColorF diffuse = filtered ? ColorF{ 0.58, 0.88, 1.0, opacity } : AlphaF(opacity);
+			const ColorF diffuse = filtered ? ColorF{ 0.58, 0.88, 1.0, opacity } : ColorF{ 1.0, opacity };
 			const ScopedColorAdd2D blue{ 0, 0, filtered ? 0.18 : 0.0 };
 			{
 				const ScopedScissorRect2D clip{ 0, top, 560, height };

@@ -77,7 +77,7 @@ draw -> Graphics2D::Flush() -> target.resolve() [-> target.generateMips()] -> sa
 [Layer2D](../../Siv3D/include/Siv3D/Layer2D.hpp) records premultiplied color
 and source-over alpha on transparent black. For a stored pixel `(C, A)` and
 a straight tint `(T, f)`, the standard texture shader supplies `(f T C, f A)`
-to blending with the default color scopes. Use `AlphaF(f)` for a fade alone.
+to blending with the default color scopes. Use `ColorF{ 1.0, f }` for a fade alone.
 Premultiplying the tint's RGB by `f` would darken the artwork twice.
 Keep the destination's blend at composition so a
 parent layer records coverage and a default scene draw preserves its alpha.

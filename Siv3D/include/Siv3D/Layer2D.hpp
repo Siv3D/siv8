@@ -29,7 +29,7 @@ namespace s3d
 	/// });
 	/// while (System::Update())
 	/// {
-	/// 	layer.draw({ 40, 40 }, AlphaF(0.5));
+	/// 	layer.draw({ 40, 40 }, ColorF{ 1.0, 0.5 });
 	/// }
 	/// @endcode
 	/// @remark 図柄が変わらない間は draw() だけで再利用できます。個々の描画を透過させる場合は
@@ -81,7 +81,7 @@ namespace s3d
 		/// @param paint 左上を原点に 1 座標単位を 1 ピクセルとして描く関数。その場で 1 回呼びます。
 		/// @pre paint の中でこのレイヤーを移動・破棄しないでください。
 		/// @return *this
-		/// @remark 動く図柄には `layer.render(paint).draw(pos, AlphaF(opacity));` と書けます。描画先は毎回再利用します。
+		/// @remark 動く図柄には `layer.render(paint).draw(pos, ColorF{ 1.0, opacity });` と書けます。描画先は毎回再利用します。
 		/// 外側の座標変換、色、クリッピング、カスタムシェーダを一時解除し、半透明の重なりを記録するブレンドで始めます。
 		/// 関数内でブレンドを変更するときはアルファの書き込みが必要です。
 		/// @throws Error 関数内で同じレイヤーを再記録、合成、サイズ変更しようとした場合
@@ -99,8 +99,7 @@ namespace s3d
 		/// @param pos レイヤーの左上の位置
 		/// @param diffuse 描画時に乗算する色。各成分は 0～1 の範囲外でもそのまま使用します。
 		/// @return *this
-		/// @remark 不透明度だけを変えるには `AlphaF(opacity)` を指定します。アルファが 0 のときや、未記録のときは何も描きません。
-		/// 位置だけを渡すときは `layer.draw(Vec2{ 40, 40 });` のように型を明示します。
+		/// @remark 未記録のときは何も描きません。位置だけを渡すときは `layer.draw(Vec2{ 40, 40 });` のように型を明示します。
 		/// 標準シェーダで描き、呼び出し時の座標変換、色、クリッピング、サンプラー、ブレンドを適用します。
 		/// 既定では描画先のアルファを保ち、別の Layer2D の render() 内ではアルファも合成します。
 		/// @throws Error 同じレイヤーの render() 中の場合

@@ -108,7 +108,7 @@ namespace s3d
 	const Layer2D& Layer2D::draw(const Vec2& pos, const ColorF& diffuse) const
 	{
 		const auto& self = layer();
-		if (self.ready && (diffuse.a != 0))
+		if (self.ready)
 		{
 			// Keep the parent's blend so a nested layer also contributes alpha.
 			const detail::ScopedLayerShaders shaders;
