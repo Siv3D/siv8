@@ -1,5 +1,12 @@
 # Repository instructions
 
+## Fresh clones and worktrees
+
+Git ignores the Boost 1.90.0 headers, so fresh clones and worktrees lack them.
+Before the first engine build on macOS or Windows, including tests and standalone
+sample builds, check for `Dependencies/boost_1_90_0/boost/version.hpp`.
+If it is missing, follow [Set up Boost](README.md#set-up-boost). Only the headers are required.
+
 ## Siv3D design priorities
 
 Siv3D is used to create games and other interactive applications in C++. Preserve
@@ -33,7 +40,8 @@ Use this map to locate existing work and choose where new files belong.
 | [app-dev/](app-dev/README.md) | Task guides in `guides/`, [complete games and apps](app-dev/samples/README.md) in `samples/`, and tools for checking and running standalone programs. |
 | [docs/](docs/README.md) | Engine design, implementation, and validation by subject. Unadopted designs belong in the subject's `proposals/`. |
 | [tools/](tools/README.md) | Routine repository validators at the top level, specialized utilities in `testing/`, `benchmarks/`, or `preview/`. |
-| `Siv3D/include/ThirdParty/`, `Siv3D/src/ThirdParty*/`, `Test/ThirdParty/`, `Dependencies/` | Bundled external headers, sources, and dependency packages. |
+| `Siv3D/include/ThirdParty/`, `Siv3D/src/ThirdParty*/`, `Test/ThirdParty/` | Bundled external headers, sources, and dependency packages. |
+| `Dependencies/` | Locally installed [Boost headers](README.md#set-up-boost). The bundled `Siv3D/src/ThirdParty/boost/` contains only a geometry extension. |
 | Root `README.md`, `AGENTS.md`, `TODO.md` | Project introduction, contributor instructions, and unfinished work respectively. |
 
 ## Repository care

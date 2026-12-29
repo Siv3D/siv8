@@ -51,7 +51,7 @@ python3 app-dev/check.py --all-samples --all-guides
 ## 単独作例をビルドして実行
 
 [run.py](run.py) は単独の C++ ファイルか、Markdown の作例を 1 本選び、標準素材付きで起動します。
-Python 3.9 以降と、アプリのウィンドウを開ける環境を使います。
+Python 3.9 以降、[Boost のヘッダ](../README.md#set-up-boost)、アプリのウィンドウを開ける環境が必要です。
 プラットフォームの `Main.cpp` は変更しません。通常のアプリとして動くので、信頼できるコードだけを実行してください。
 
 - **Windows x64** では Visual Studio 2026 の x64 Native Tools Command Prompt または x64 Developer PowerShell で `python` を使います。C++ ビルドツールと Windows SDK が必要です。
