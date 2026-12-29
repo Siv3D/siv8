@@ -170,7 +170,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC-LC（ADTS・M4A）の読み書き、AIFF-C の非圧縮 PCM と MP3 の読み込み、Windows での MP3 保存 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp)・[M4A と ADTS の選択](#開発版で迷いやすい点) | [編集した音を WAV で保存](../Test/Manual/Wave.md#run) |
 | 音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
-| 穴のある図形をグラデーションで塗る、変形に模様を追従させる | [配色と模様の位置を決める](guides/paths.md#配色と模様の位置を決める) | [風にしなる葉と入場券](../Test/Manual/GradientMapping.md) |
+| 穴のある図形をグラデーションで塗る、図形ごとに軸や中心を変える | [配色と模様の位置を決める](guides/paths.md#配色と模様の位置を決める) | [葉と入場券の配色](../Test/Manual/GradientMapping.md) |
+| 変形に模様を追従させる、文字とブラシで UV を共有する | [変形するメッシュの塗り方](guides/paths.md#変形するメッシュの塗り方) | [風にしなる葉と動く光](../Test/Manual/GradientMapping.md) |
 | 文字や穴を含む図柄を変形する | [文字や飾りをまとめて曲げる](guides/paths.md#文字や飾りをまとめて曲げる) | [半券を固定した入場券](../Test/Manual/GradientMapping.md)・[風になびく旗](../Test/Manual/Layer2D.md) |
 | 回転した四角形の角に市松模様のマス目を合わせる | [Pattern::Checker](../Siv3D/include/Siv3D/Pattern/Checker.hpp) の `angle` を四角形の回転角にそろえ、`offset = quad.p0.rotated(-angle) / scale` で角の位置を模様の軸とマス単位に変換する | [図形の移動と描画変換の違い](../Test/Manual/PatternTransforms.md) |
 | 円・長方形・角丸長方形・線分に影を付ける | [`drawShadow()` の共通仕様](../Siv3D/include/Siv3D/RectF.hpp)・[線端の選び方](guides/shadow-and-glow.md#線分の影) | [影だけの描画と本体を重ねた結果](../Test/Manual/Renderer2DShadow.md) |

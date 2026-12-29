@@ -17,7 +17,7 @@
 | **画質判断待ち** | **A3**: `PS_PatternTriangle` 4 サンプルの `Pattern_Skew` 線形分解 | `center ± offset1/2` 化で AIR `dot` `8 -> 6`、DXBC `34 -> 31` slots（temp `4 -> 3`）だが、後段 `frac`/`step` の境界サンプル反転で最大 `33/255` の色差を確認。アニメーション時のちらつき評価が先決 |
 | **画質・効果待ち** | **M1**: `PS_PatternWeave` の `fwidth` 共有 | 既存 `fwidth(uv)` を `Pattern_CheckersFiltered(uv + 0.5, ...)` と共有し AIR `fwidth` `2 -> 1` になるが、`uv + 0.5` の丸め差で最大 `1/255` の差が出る |
 | **負荷根拠待ち** | **B3**: Pattern 背景色 PMA の CPU 前計算 | PS で約 `3` slots 減（A1 の `-1` と一部重複）だが、`PatternParameters` と `ColorMul` 双方の状態追従が `flush()` で必要になり、[payload 契約](../patterns.md#parameter-payload) の生背景色を読む custom PS との互換確認も要る（Metal コンパイラは uniform 計算を前出しし得る） |
-| **初期対象外** | **B4**: `Pattern_UVTransform` の VS 移動 | PS で `2–3` slots 減るが、[PatternParameters.hpp](../../../Siv3D/include/Siv3D/Pattern/PatternParameters.hpp) の「組み込み Pattern PS は `uv` に変換前描画座標を受け取る」公開 custom shader 契約を壊すため派生経路管理が過大 |
+| **初期対象外** | **B4**: `Pattern_UVTransform` の VS 移動 | PS で `2–3` slots 減るが、[カスタムシェーダーとの契約](../../../Siv3D/include/Siv3D/Pattern/PatternParameters.hpp)を保つために別経路が必要。組み込み Pattern PS は `uv` に変換前の描画座標を受け取り、[メッシュの map 指定時](../patterns.md#mesh-coordinates)は元の UV を受け取る |
 | **負荷根拠待ち** | **B5**: MSDF 逆アトラス寸法の定数化 | `GetDimensions` (`resinfo` + div；追加 sample ではない) 除去で DXBC `2–3` slots 減るが、`GlyphCacheManager::updateTexture` の `DynamicTexture` 再生成や複数フォント/絵文字 fallback への厳密な状態追従が必要 |
 
 ## バックエンド・起動時の独立検討項目

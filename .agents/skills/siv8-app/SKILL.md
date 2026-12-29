@@ -36,6 +36,11 @@ description: >-
    [physics guide](../../../app-dev/guides/physics2d.md) for fixed steps and contacts.
    If no aspect ratio is specified, consider 16:9 when it suits the game.
    This makes it easier to use gameplay footage directly in a widescreen trailer.
+   For [editable contours](../../../app-dev/guides/paths.md#閉じた輪郭を塗りつぶす),
+   split curves where features need to move independently. For a
+   [deforming mesh](../../../app-dev/guides/paths.md#変形するメッシュの塗り方),
+   decide which marks follow the shape and which stay in drawing coordinates.
+   Check their alignment at rest and at the strongest bend.
    For [particle effects](../../../app-dev/guides/particle-image.md#作例をゲームに組み込む),
    adapt one self-contained effect to the game's events and clock. Check the
    result at gameplay size over both light and dark backgrounds.

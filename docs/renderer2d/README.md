@@ -41,6 +41,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [TextStyle units and migration](msdf-font.md#textstyle-units-and-migration) |
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md) |
+  [Mesh brush coordinates](patterns.md#mesh-coordinates) |
   [Multi-stop gradients](patterns.md#multi-stop-gradients)
 - **Text** [Rich text, single lines and paragraph layout](text-line.md) |
   [Vertical paragraphs](text-line.md#縦書きの段落) |
@@ -328,8 +329,8 @@ effect on the target hardware.
   for a caller-supplied texture, including a textured mesh. The internal
   shadow atlas cannot be a render target. Keep polygon and mesh
   index counts at 32 bits even when individual indices are 16 bits.
-  `submitShape`, `submitPattern` and `submitTexture` skip zero counts so an
-  empty build leaves shaders, pattern parameters and texture bindings untouched.
+  Skip submission for a zero index count. An empty build must leave shaders,
+  [brush parameters](patterns.md#brushes) and texture bindings untouched.
 - **Mesh subsets**. [Mesh2D](../../Siv3D/src/Siv3D/Mesh2D/SivMesh2D.cpp)
   checks the referenced index range for partial draws of at most 128 triangles
   on a mesh with at least 256 vertices and at least 16 vertices per requested

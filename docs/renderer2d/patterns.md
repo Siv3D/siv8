@@ -1,7 +1,6 @@
 # Procedural 2D patterns
 
-All `Pattern::*` types share one coordinate space, vertex path, and 64-byte
-effect-buffer payload across D3D11
+All `Pattern::*` types share a 64-byte effect-buffer layout across D3D11
 ([2d.hlsl](../../WindowsDesktop/App/engine/shader/d3d11/2d.hlsl)) and Metal
 ([2d.metal](../../macOS/App/engine/shader/metal/2d.metal)). Interactive
 galleries live in [PatternCollection.md](../../Test/Manual/PatternCollection.md),
@@ -15,7 +14,8 @@ Shape fills, frames and lines accept a single `const Brush2D&` for patterns
 and multi-stop gradients. Solid and per-vertex colors retain their direct paths.
 [Brush2D](../../Siv3D/include/Siv3D/Brush2D.hpp) owns either the converted
 pattern parameters or a gradient placement with shared, immutable stops.
-A prepared brush can be passed repeatedly without copying either payload.
+Reusing a prepared brush avoids repeating the pattern conversion or
+rebuilding the stop data.
 Geometry builders use the primary color or placement as the vertex payload.
 Shader selection stays in [draw submission](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawing.hpp).
 
@@ -56,10 +56,10 @@ type and rebuild callers against the new headers.
 
 ### Mesh coordinates
 
-[Mesh2D](../../Siv3D/include/Siv3D/Mesh2D.hpp) can instead anchor a brush to
-the same UVs as a texture. The upload keeps the original UVs and substitutes
-the brush payload for vertex color. Both placements share one write-only
-pass. With a mapping rectangle, the renderer folds the UV-to-rectangle
+[Mesh2D](../../Siv3D/include/Siv3D/Mesh2D.hpp) can anchor a brush to the
+same UVs as a texture. Both brush modes keep the original UVs and replace
+vertex color with the brush payload during the usual vertex upload.
+With a mapping rectangle, the renderer folds the UV-to-rectangle
 transform into the pattern matrix once per draw and selects `VS_Shape`
 to interpolate UVs. No inverse is needed, even for a collapsed axis.
 In this mode a mesh offset moves the geometry and keeps the same UVs.
@@ -71,9 +71,10 @@ For mapped multi-stop ramps, linear projection needs three coefficients.
 Radial distance needs four (two scales and two offsets) on a non-square
 map. Separate vertex entry points leave all four components available and
 share the ordinary ramp PS. Interpolate the radial displacement and
-compute its length in the PS. Switching vertex shaders splits the draw, while the
-same palette still reuses its PS slot 2 snapshot. Within either mode,
-different rectangles, axes and centers can share a draw. See the
+compute its length in the PS. With the same ramp, different rectangles,
+axes or centers can share a draw within each mode. Switching between
+linear and radial UV mapping changes the VS and splits the draw, while
+the [palette snapshot](#multi-stop-gradients) stays reusable. See the
 [mesh checks](../../Test/Test_Mesh2DBrush.cpp) and the moving prints in
 [Night Garden](../../Test/Manual/GradientMapping.md).
 
@@ -143,7 +144,8 @@ pack the transform for `(pos - center) / radius`. Both conversions use
 double precision until writing the matrix. A zero-length axis or zero radius
 maps every position to `(1, 0)`, selecting the last color on either path.
 
-Use the interpolated drawing position to evaluate `saturate(uv.x)` or
+Use the interpolated drawing position or [mesh UV](#mesh-coordinates)
+with the pattern transform to evaluate `saturate(uv.x)` or
 `saturate(length(uv))` per pixel. Clamping at vertices would lose constant
 regions inside triangles that span an endpoint. Interpolating vertex
 distances would also distort circles. This keeps the original tessellation
@@ -162,9 +164,9 @@ within Metal's [inline binding range](README.md#custom-constant-buffers).
 Keep the HLSL array capacity in sync with `GradientRamp::MaxStops`. Metal
 takes a pointer to accommodate short prefixes.
 
-The shared shape builders write placement into the existing four color
-components. The dedicated shader pair passes these as flat data and
-interpolates drawing position and the premultiplied global tint as usual.
+For drawing-space fills the shared shape builders write placement into the
+four color components. The VS passes these as flat data and interpolates
+drawing position and the premultiplied global tint as usual.
 For linear fills the payload is `(kx, ky, bias, 0)`. For radial fills it is
 `(1/r, -cx/r, -cy/r, 1)`. The pixel shader evaluates the coordinate before
 binary search and PMA interpolation. Evaluating a narrow ramp only at the
@@ -177,8 +179,9 @@ The caller's custom shaders and slot are restored together. The
 [command manager](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommandManager.hpp)
 holds one immutable ramp and its snapshot until replacement or reset.
 Reapplying the same snapshot before the next draw cancels the pending
-restore. This allows different axes, centers and even linear and radial
-fills to batch without changing PS slot 1. A draw using the outer binding
+restore. In drawing coordinates, linear and radial fills can share a draw
+even across changes of axis or center. [Mapped meshes](#mesh-coordinates)
+have different VS requirements. A draw using the outer binding
 requires its restoration. A new replay requires fresh bindings. Neither
 case permits reordering translucent shapes. Mutable user buffers retain
 their ordinary snapshot semantics.
@@ -395,6 +398,13 @@ shader selection.
 
 ## Validation
 
+Batching repeated mesh draws still transfers geometry for each call and
+shades overlapping pixels repeatedly. To isolate the cost of [UV mapping](#mesh-coordinates),
+compare identical flat grids with matching brush coordinates. Vary vertex
+count at fixed coverage, then coverage at fixed vertex count. Check
+alignment separately on a bent mesh using a recognizable mark shared by
+the texture and brush.
+
 [Test_Pattern.cpp](../../Test/Test_Pattern.cpp) covers CPU packing, field and
 hash vectors, 64-byte state transitions, PMA and `ColorAdd` composition,
 shape entry points, transforms, clipping and custom shader pairing. It uses
@@ -408,7 +418,7 @@ Repeated frames and draw counts still match exactly. `Halftone` also allows
 one RGB level at antialiased edges on D3D11.
 
 ```sh
-./macOS/run-tests.sh '--test-case=Pattern*'
+./macOS/run-tests.sh '--test-case=Pattern*,GradientRamp.*,Mesh2DBrush.*'
 ```
 
-(Run `--test-case=Pattern*` via `./WindowsDesktop/run-tests.ps1` on Windows.)
+On Windows use `./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=Pattern*,GradientRamp.*,Mesh2DBrush.*'`.
