@@ -19,6 +19,7 @@ namespace s3d
 {
 	/// @brief ZIP アーカイブを読み込みます。
 	/// @remark Store と Deflate、従来の ZipCrypto と WinZip AES に対応します。分割 ZIP は対象外です。
+	/// @remark 中央ディレクトリ末尾の電子署名レコードを読み飛ばします。署名は検証しません。
 	/// @remark 同一インスタンスの並行操作はできません。操作の失敗時は Result の error() で原因を取得できます。
 	class ZIPReader
 	{
@@ -130,9 +131,10 @@ namespace s3d
 
 		/// @anchor zip_directory
 		/// @brief 全件の展開に成功したときだけ新しいディレクトリを公開します。
-		/// @param directory 展開先の新規ディレクトリのパス。信頼できる既存の親ディレクトリの下に指定します。
+		/// @param directory アプリが管理する場所に作成する新規ディレクトリのパス。リソースパスや、シンボリックリンク・ジャンクションを含むパスは指定できません。
 		/// @param options 展開設定
 		/// @return 成功または展開できなかった原因。既存のパスや、リンク、不正な名前、出力先の衝突はエラー
+		/// @remark 必要な親ディレクトリは自動で作成し、展開に失敗しても削除しません。
 		[[nodiscard]]
 		Result<void, ZIPError> extractAll(FilePathView directory, const ZIPDiskOptions& options = {});
 

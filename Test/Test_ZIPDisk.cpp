@@ -86,6 +86,8 @@ TEST_CASE("ZIPDisk.ParentDirectories")
 	const FilePath root = Test::OutputPath(U"zipdisk/parents/");
 	const FilePath archive = (root + U"保存/sub/archive.zip");
 	const FilePath output = (root + U"展開/sub/file.bin");
+	const FilePath all = (root + U"一括/sub/all/");
+	const FilePath selected = (root + U"選択/sub/files/");
 	const Blob original{ "data", 4 };
 	ZIPWriter zip{ archive };
 	REQUIRE(zip);
@@ -95,11 +97,17 @@ TEST_CASE("ZIPDisk.ParentDirectories")
 
 	ZIPReader reader{ archive };
 	REQUIRE(reader);
-	constexpr size_t indices[] = { 0, 1 };
-	CHECK_FALSE(reader.extractAll(root + U"展開/all"));
-	CHECK_FALSE(reader.extractFiles(indices, (root + U"展開/selected")));
-	REQUIRE_FALSE(FileSystem::Exists(root + U"展開"));
+	REQUIRE(reader.extractAll(all));
+	CHECK(Blob{ all + U"a" } == original);
+	CHECK(Blob{ all + U"b" } == original);
+
+	constexpr size_t indices[] = { 1 };
+	REQUIRE(reader.extractFiles(indices, selected));
+	CHECK_FALSE(FileSystem::Exists(selected + U"a"));
+	CHECK(Blob{ selected + U"b" } == original);
+
 	REQUIRE(reader.extractToFile(U"a", output));
+	CHECK_FALSE(reader.extractAll(output + U"/sub/all"));
 	CHECK(Blob{ output } == original);
 }
 
@@ -208,7 +216,8 @@ TEST_CASE("ZIPDisk.EncryptedFiles")
 TEST_CASE("ZIPDisk.Rollback")
 {
 	const FilePath root = Test::OutputPath(U"zipdisk/rollback/");
-	const FilePath target = (root + U"all");
+	const FilePath parent = (root + U"new/");
+	const FilePath target = (parent + U"all");
 	const FilePath previous = (root + U"previous");
 	const Blob original{ "keep", 4 };
 	REQUIRE(original.save(previous));
@@ -217,6 +226,10 @@ TEST_CASE("ZIPDisk.Rollback")
 	REQUIRE(data.size() == 203);
 	data[75] ^= Byte{ 1 }; // CRC mismatch after the first file has been written
 	ZIPReader reader{ MemoryReader{ std::move(data) } };
+	constexpr size_t missing[] = { 0, 2 };
+	CHECK_FALSE(reader.extractFiles(missing, target));
+	CHECK_FALSE(FileSystem::Exists(parent));
+
 	const auto result = reader.extractAll(target);
 	REQUIRE_FALSE(result);
 	CHECK(result.error().code == ZIPErrorCode::CorruptData);
@@ -227,11 +240,10 @@ TEST_CASE("ZIPDisk.Rollback")
 	CHECK(single.error().entryIndex == size_t{ 1 });
 	CHECK(Blob{ previous } == original);
 	CHECK_FALSE(FileSystem::Exists(target));
-	constexpr size_t missing[] = { 0, 2 };
-	CHECK_FALSE(reader.extractFiles(missing, target));
 	constexpr size_t repeated[] = { 0, 0 };
 	CHECK_FALSE(reader.extractFiles(repeated, target));
-	CHECK(FileSystem::DirectoryContents(root).size() == 1);
+	CHECK(FileSystem::IsEmptyDirectory(parent));
+	CHECK(FileSystem::DirectoryContents(root).size() == 2);
 
 	constexpr size_t first[] = { 0 };
 	REQUIRE(reader.extractFiles(first, target));

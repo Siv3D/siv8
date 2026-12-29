@@ -231,7 +231,18 @@ namespace s3d
 			}
 			if (remaining)
 			{
-				return { ZIPErrorCode::CorruptData };
+				// After the last file header, APPNOTE 4.3.13 permits one digital signature.
+				// Check its framing only. Extraction seeks back to the indexed headers.
+				constexpr uint64 SignatureHeader = 6;
+				auto* const source = static_cast<mz_stream*>(&stream);
+				uint32 magic = 0;
+				uint16 length = 0;
+				if ((count == 0) || (remaining < SignatureHeader)
+					|| (mz_stream_read_uint32(source, &magic) != MZ_OK) || (magic != 0x05054B50)
+					|| (mz_stream_read_uint16(source, &length) != MZ_OK) || (remaining != (SignatureHeader + length)))
+				{
+					return { stream.failed ? ZIPErrorCode::IOError : ZIPErrorCode::CorruptData };
+				}
 			}
 			return {};
 		}

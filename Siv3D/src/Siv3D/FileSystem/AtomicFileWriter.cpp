@@ -35,13 +35,13 @@ namespace s3d::detail
 	namespace
 	{
 		[[nodiscard]]
-		static bool PrepareParent(const fs::path& parent, const bool createMissing)
+		static bool PrepareParent(const fs::path& parent)
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
 			fs::path current = parent.root_path();
 			const auto relative = parent.relative_path();
 			// A drive-qualified component can replace the prefix in path::operator/=.
-			if (createMissing && std::any_of(relative.begin(), relative.end(), [](const fs::path& part)
+			if (std::any_of(relative.begin(), relative.end(), [](const fs::path& part)
 				{ return (part.has_root_path() || (part == L"..")); }))
 			{
 				return false;
@@ -50,7 +50,7 @@ namespace s3d::detail
 			{
 				current /= part;
 				DWORD attributes = ::GetFileAttributesW(current.c_str());
-				if ((attributes == INVALID_FILE_ATTRIBUTES) && createMissing)
+				if (attributes == INVALID_FILE_ATTRIBUTES)
 				{
 					const DWORD error = ::GetLastError();
 					if ((error != ERROR_FILE_NOT_FOUND) && (error != ERROR_PATH_NOT_FOUND))
@@ -80,7 +80,7 @@ namespace s3d::detail
 			{
 				return (::close(fd) == 0);
 			}
-			if ((not createMissing) || (errno != ENOENT))
+			if (errno != ENOENT)
 			{
 				return false;
 			}
@@ -115,7 +115,7 @@ namespace s3d::detail
 				const int next = ::openat(fd, part->c_str(), Flags);
 				if (next < 0)
 				{
-					if ((not createMissing) || (errno != ENOENT) || (std::find(part, parent.end(), "..") != parent.end()))
+					if ((errno != ENOENT) || (std::find(part, parent.end(), "..") != parent.end()))
 					{
 						return false;
 					}
@@ -229,7 +229,7 @@ namespace s3d::detail
 		const auto filename = m_target.filename();
 		const auto parent = m_target.parent_path();
 		if (filename.empty() || (filename == ".") || (filename == "..")
-			|| FileSystem::IsResourcePath(path) || (not PrepareParent(parent, (mode != Mode::NewDirectory))))
+			|| FileSystem::IsResourcePath(path) || (not PrepareParent(parent)))
 		{
 			return false;
 		}

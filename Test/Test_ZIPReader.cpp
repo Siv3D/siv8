@@ -228,6 +228,47 @@ TEST_CASE("ZIPReader.ShortReadsAndIOErrors")
 	CHECK(dst == payload);
 }
 
+TEST_CASE("ZIPReader.CentralDirectorySignature")
+{
+	MemoryWriter memory;
+	ZIPWriter writer{ memory };
+	const Blob payload{ "stage", 5 };
+	REQUIRE(writer.add(U"x", payload));
+	REQUIRE(writer.close());
+	const Blob archive = memory.extractBlob();
+
+	// One 47-byte directory entry and a 22-byte end record with no archive comment.
+	REQUIRE(archive.size() >= (47 + 22));
+	REQUIRE(archive[archive.size() - 22 + 12] == Byte{ 47 });
+	const auto withTail = [&archive](const Blob& tail)
+	{
+		Blob data = archive;
+		data.insert((data.end() - 22), tail.begin(), tail.end());
+		data[data.size() - 22 + 12] = static_cast<Byte>(47 + tail.size());
+		return MemoryReader{ std::move(data) };
+	};
+
+	// APPNOTE 4.3.13 record with four opaque bytes. No signature verification.
+	const Blob record{ "PK\x05\x05\x04\0test", 10 };
+	ZIPReader reader;
+	REQUIRE(reader.open(withTail(record), { .maxCentralDirectoryBytes = 57 }));
+	REQUIRE(reader.entries().size() == 1);
+	const auto file = reader.extractToBlob(U"x");
+	REQUIRE(file);
+	CHECK(*file == payload);
+	CheckZIPError(reader.open(withTail(record), { .maxCentralDirectoryBytes = 56 }), ZIPErrorCode::LimitExceeded);
+
+	CheckZIPError(reader.open(withTail(record.take(5))), ZIPErrorCode::CorruptData);
+	CheckZIPError(reader.open(withTail(record.take(9))), ZIPErrorCode::CorruptData);
+	Blob invalid = record;
+	invalid[0] ^= Byte{ 1 };
+	CheckZIPError(reader.open(withTail(invalid)), ZIPErrorCode::CorruptData);
+	Blob duplicate = record;
+	duplicate.append(record);
+	CheckZIPError(reader.open(withTail(duplicate)), ZIPErrorCode::CorruptData);
+	CHECK(reader.entries().isEmpty());
+}
+
 TEST_CASE("ZIPReader.DeclaredSize")
 {
 	MemoryWriter memory;
