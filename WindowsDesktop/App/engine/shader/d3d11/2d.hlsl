@@ -241,8 +241,11 @@ inline float Pattern_CheckersFiltered(const float2 p, const float2 axisIntensity
 	// Each axis has its own footprint under nonuniform transforms.
 	const float2 w = fwidth(p);
 	float2 i = (Pattern_Integral(p + 0.5 * w) - Pattern_Integral(p - 0.5 * w));
+	// A fixed mesh UV samples one cell on that axis. Keep the other axis filtered.
+	const float2 fixedAxis = step(w, float2(0.0f, 0.0f));
+	i += fixedAxis * step(float2(0.5f, 0.5f), frac(p * 0.5f));
 	i *= axisIntensity;
-	i /= w;
+	i /= (w + fixedAxis);
 	return (i.x + i.y - 2.0 * i.x * i.y);
 }
 
@@ -250,7 +253,8 @@ inline float Pattern_CheckersFiltered(const float2 p, const float2 axisIntensity
 // is twice the distance to the nearest centerline. Above one period use the mean.
 inline float Pattern_BandCoverage(float width, float distance2, float footprint)
 {
-	const float inv = 1.0f / min(footprint, 1.0f);
+	// Constant UVs are valid. At a band edge use the symmetric limit of the filter.
+	const float inv = 1.0f / clamp(footprint, 1.0e-12f, 1.0f);
 	const float ramp = 0.5f + 0.5f * (width - distance2) * inv;
 	// A pixel can contain at most one band's width and at most one gap's width.
 	const float lower = saturate(1.0f - (1.0f - width) * inv);
@@ -264,7 +268,7 @@ inline float Pattern_DotCoverage(float2 patternUV, float2 repeat, float radius)
 	// Use the UV Jacobian's norm to keep this circular filter invariant under rotation.
 	const float2 dx = ddx(patternUV);
 	const float2 dy = ddy(patternUV);
-	const float inv = rsqrt(dot(dx, dx) + dot(dy, dy));
+	const float inv = rsqrt(max(dot(dx, dx) + dot(dy, dy), 1.0e-24f));
 	return (smoothstep(-1.0f, 1.0f, (radius - length(repeat)) * inv) * saturate(radius * inv));
 }
 
@@ -571,7 +575,7 @@ inline float Pattern_PixelSize(float2 uv)
 {
 	const float2 dx = ddx(uv);
 	const float2 dy = ddy(uv);
-	return sqrt(0.5f * (dot(dx, dx) + dot(dy, dy)));
+	return sqrt(max(0.5f * (dot(dx, dx) + dot(dy, dy)), 1.0e-24f));
 }
 
 float4 PS_PatternZigzag(PSInput input) : SV_TARGET
@@ -633,7 +637,7 @@ float4 PS_PatternPixelTile(PSInput input) : SV_TARGET
 	const float2 uv = Pattern_UVTransform(input.uv);
 	const float2 fw = fwidth(uv);
 	// Up to two dots per pixel, the footprint can reach at most one neighbor on each side.
-	const float2 span = min(fw, 2.0f);
+	const float2 span = clamp(fw, 1.0e-12f, 2.0f);
 	const float2 local = frac(uv);
 	const float2 before = max(0.5f - local / span, 0.0f);
 	const float2 after = max(0.5f - (1.0f - local) / span, 0.0f);
@@ -857,6 +861,23 @@ GradientRampInput VS_GradientRamp(VSInput input)
 	result.colorPMA = s3d_premultiplyAlpha(g_colorMul);
 	result.drawingPos = input.position;
 	result.placement = input.color;
+	return result;
+}
+
+GradientRampInput VS_GradientRampLinearUV(VSInput input)
+{
+	GradientRampInput result = VS_GradientRamp(input);
+	result.drawingPos = input.uv;
+	return result;
+}
+
+// A rectangular map has independent U and V scales. Interpolate the
+// displacement from the center and evaluate its length only in the PS.
+GradientRampInput VS_GradientRampRadialUV(VSInput input)
+{
+	GradientRampInput result = VS_GradientRamp(input);
+	result.drawingPos = input.uv * input.color.xy + input.color.zw;
+	result.placement = float4(1, 0, 0, 1);
 	return result;
 }
 

@@ -313,10 +313,16 @@ TEST_CASE("Vertex2DBuilder.mesh_offset_preserves_attributes_and_source")
 	const auto original = source;
 	for (const Optional<Float2> offset : { Optional<Float2>{}, Optional<Float2>{ Float2{ 0, 0 } }, Optional<Float2>{ Float2{ -20, 30 } } })
 	for (const bool limit : { false, true })
+	for (const bool brush : { false, true })
 	{
-		CAPTURE(offset, limit);
+		CAPTURE(offset, limit, brush);
+		constexpr Float4 placement{ 4, -2, 1.5f, -0.25f };
 		const auto mesh = Capture([&](const BufferCreatorFunc& allocate)
 		{
+			if (brush)
+			{
+				return Vertex2DBuilder::BuildMesh2D(allocate, source, Triangles, offset, placement);
+			}
 			return Vertex2DBuilder::BuildMesh2D(allocate, source, Triangles, offset);
 		}, limit);
 		CheckIndices(mesh, FlatIndices);
@@ -324,7 +330,7 @@ TEST_CASE("Vertex2DBuilder.mesh_offset_preserves_attributes_and_source")
 		{
 			CHECK(mesh.vertices[i + 1].pos == (original[i].pos + offset.value_or(Float2{ 0, 0 })));
 			CHECK(mesh.vertices[i + 1].tex == original[i].tex);
-			CHECK(mesh.vertices[i + 1].color == original[i].color);
+			CHECK(mesh.vertices[i + 1].color == (brush ? placement : original[i].color));
 			CHECK(source[i].pos == original[i].pos);
 			CHECK(source[i].tex == original[i].tex);
 			CHECK(source[i].color == original[i].color);

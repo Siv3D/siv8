@@ -23,6 +23,8 @@ namespace s3d
 		Pattern2D,
 		FittedRoundDot,
 		GradientRamp,
+		GradientRampLinearUV,
+		GradientRampRadialUV,
 		TextureProcessing,
 
 		Count,

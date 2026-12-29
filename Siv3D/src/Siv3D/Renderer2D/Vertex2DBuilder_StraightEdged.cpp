@@ -931,15 +931,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		uint32 BuildMesh2D(const BufferCreatorFunc& bufferCreator, std::span<const Vertex2D> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset)
+		template <class WriteVertices>
+		static uint32 WriteMesh(const BufferCreatorFunc& bufferCreator, const size_t vertexCount,
+			const std::span<const TriangleIndex> triangleIndices, WriteVertices writeVertices)
 		{
-			if ((vertices.size() > std::numeric_limits<Vertex2D::IndexType>::max())
+			if ((vertexCount > std::numeric_limits<Vertex2D::IndexType>::max())
 				|| (triangleIndices.size() > (std::numeric_limits<uint32>::max() / 3)))
 			{
 				return 0;
 			}
 
-			const Vertex2D::IndexType VertexCount = static_cast<Vertex2D::IndexType>(vertices.size());
+			const Vertex2D::IndexType VertexCount = static_cast<Vertex2D::IndexType>(vertexCount);
 			const uint32 IndexCount = static_cast<uint32>(triangleIndices.size() * 3);
 			auto [pVertex, pIndex, indexOffset] = bufferCreator(VertexCount, IndexCount);
 			if (not pVertex)
@@ -947,7 +949,15 @@ namespace s3d
 				return 0;
 			}
 
-			// 頂点バッファへの書き込み
+			writeVertices(pVertex);
+			CopyIndicesWithOffset(pIndex, triangleIndices, indexOffset);
+			return IndexCount;
+		}
+
+		uint32 BuildMesh2D(const BufferCreatorFunc& bufferCreator, const std::span<const Vertex2D> vertices,
+			const std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset)
+		{
+			return WriteMesh(bufferCreator, vertices.size(), triangleIndices, [&](auto pVertex)
 			{
 				if (offset)
 				{
@@ -962,11 +972,31 @@ namespace s3d
 				{
 					pVertex.copyFrom(vertices);
 				}
-			}
+			});
+		}
 
-			CopyIndicesWithOffset(pIndex, triangleIndices, indexOffset);
-
-			return IndexCount;
+		uint32 BuildMesh2D(const BufferCreatorFunc& bufferCreator, const std::span<const Vertex2D> vertices,
+			const std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Float4& color)
+		{
+			return WriteMesh(bufferCreator, vertices.size(), triangleIndices, [&](auto pVertex)
+			{
+				// UV はそのまま転送し、色の欄にブラシの前景色またはグラデーションの配置を渡す。
+				if (offset)
+				{
+					const Float2 delta = *offset;
+					for (const auto& vertex : vertices)
+					{
+						(pVertex++)->set((vertex.pos + delta), vertex.tex, color);
+					}
+				}
+				else
+				{
+					for (const auto& vertex : vertices)
+					{
+						(pVertex++)->set(vertex.pos, vertex.tex, color);
+					}
+				}
+			});
 		}
 	}
 }

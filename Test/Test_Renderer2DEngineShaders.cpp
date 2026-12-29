@@ -59,6 +59,8 @@ TEST_CASE("Renderer2D.engine_shader_d3d11_entry_points")
 	};
 	check(engine.getVS(EngineVS::FittedRoundDot).getBytecode(), shape, ShaderStage::Vertex, U"VS_FittedRoundDot");
 	check(engine.getVS(EngineVS::GradientRamp).getBytecode(), shape, ShaderStage::Vertex, U"VS_GradientRamp");
+	check(engine.getVS(EngineVS::GradientRampLinearUV).getBytecode(), shape, ShaderStage::Vertex, U"VS_GradientRampLinearUV");
+	check(engine.getVS(EngineVS::GradientRampRadialUV).getBytecode(), shape, ShaderStage::Vertex, U"VS_GradientRampRadialUV");
 	check(engine.getVS(EngineVS::TextureProcessing).getBytecode(), processing, ShaderStage::Vertex, U"VS_TextureProcessing");
 	check(engine.getPS(EnginePS::FittedRoundDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_FittedRoundDot");
 	check(engine.getPS(EnginePS::GradientRamp).getBytecode(), shape, ShaderStage::Pixel, U"PS_GradientRamp");
@@ -84,6 +86,8 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::vsPattern, EngineVS::Pattern2D },
 		{ &Renderer2DEngineShaders::vsFittedRoundDot, EngineVS::FittedRoundDot },
 		{ &Renderer2DEngineShaders::vsGradientRamp, EngineVS::GradientRamp },
+		{ &Renderer2DEngineShaders::vsGradientRampLinearUV, EngineVS::GradientRampLinearUV },
+		{ &Renderer2DEngineShaders::vsGradientRampRadialUV, EngineVS::GradientRampRadialUV },
 	};
 	for (const auto& [member, type] : vertexShaders)
 	{

@@ -692,6 +692,50 @@ namespace s3d
 			submitTexture(indexCount, texture);
 		}
 
+		void addMesh2D(const Brush2D& brush, const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices,
+			const Optional<Float2>& offset, const RectF* map) override
+		{
+			const auto build = [&](const Float4& color)
+			{
+				return Vertex2DBuilder::BuildMesh2D(bufferCreator(), vertices, indices, offset, color);
+			};
+
+			if (not map)
+			{
+				submitBrush(build(brush.vertexData()), brush);
+				return;
+			}
+
+			// 変形前の座標への変換をブラシに合成し、メッシュの大きさによらず 1 回だけ計算する。
+			auto& renderer = backend();
+			const auto& shaders = renderer.m_engineShader;
+			if (const auto* pattern = std::get_if<PatternParameters>(&brush.m_data))
+			{
+				if (const uint32 count = build(pattern->primaryColor))
+				{
+					PatternParameters mapped = *pattern;
+					mapped.uvTransform = (Mat3x2::Scale(map->w, map->h).translated(map->pos) * pattern->uvTransform);
+					Renderer2DDrawSubmission::SubmitPattern<true>(renderer.m_commandManager, shaders,
+						renderer.m_currentCustomShader, count, mapped);
+				}
+				return;
+			}
+
+			const auto& gradient = std::get<Brush2D::Gradient>(brush.m_data);
+			const Float4& p = gradient.placement;
+			const bool radial = (p.w != 0.0f);
+			// 放射では縦横の倍率と中心の 4 成分をすべて使う。線形と放射の区別は VS で行う。
+			const Float4 placement = radial
+				? Float4{ map->w * p.x, map->h * p.x, map->x * p.x + p.y, map->y * p.x + p.z }
+				: Float4{ map->w * p.x, map->h * p.y, map->x * p.x + map->y * p.y + p.z, 0.0f };
+
+			if (const uint32 count = build(placement))
+			{
+				Renderer2DDrawSubmission::SubmitGradientRamp(renderer.m_commandManager, shaders, renderer.m_currentCustomShader,
+					count, gradient.data, (radial ? shaders.vsGradientRampRadialUV : shaders.vsGradientRampLinearUV));
+			}
+		}
+
 		void addShadow(const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill) override
 		{
 			auto& renderer = backend();
@@ -957,7 +1001,8 @@ namespace s3d
 			else
 			{
 				Renderer2DDrawSubmission::SubmitGradientRamp(renderer.m_commandManager, renderer.m_engineShader,
-					renderer.m_currentCustomShader, indexCount, std::get_if<Brush2D::Gradient>(&brush.m_data)->data);
+					renderer.m_currentCustomShader, indexCount, std::get_if<Brush2D::Gradient>(&brush.m_data)->data,
+					renderer.m_engineShader.vsGradientRamp);
 			}
 		}
 

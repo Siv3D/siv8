@@ -43,6 +43,8 @@ namespace s3d
 			m_vertexShaders << MSL{ U"VS_Pattern" };
 			m_vertexShaders << MSL{ U"VS_FittedRoundDot" };
 			m_vertexShaders << MSL{ U"VS_GradientRamp" };
+			m_vertexShaders << MSL{ U"VS_GradientRampLinearUV" };
+			m_vertexShaders << MSL{ U"VS_GradientRampRadialUV" };
 			m_vertexShaders << MSL{ U"VS_TextureProcessing" };
 			
 			if (not m_vertexShaders.all([](const auto& vs) { return static_cast<bool>(vs); })) // もしロードに失敗したシェーダがあれば

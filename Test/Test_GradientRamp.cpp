@@ -225,7 +225,9 @@ TEST_CASE("GradientRamp.restores_custom_shaders_and_slot_two")
 	REQUIRE(vs);
 	REQUIRE(ps);
 	const GradientRamp ramp{ { 0, Palette::Lime }, { 1, Palette::Blue } };
-	const Image image = CaptureRamp({ 32, 8 }, 3, [&]
+	const Mesh2D mesh = Mesh2D::Grid(SizeF{ 8, 8 }, { 1, 1 });
+	const RectF map{ 0, 0, 8, 8 };
+	const Image image = CaptureRamp({ 48, 8 }, 5, [&]
 	{
 		const ScopedVSConstantBuffer2D offset{ 2, ConstantBuffer<Float4>{ Float4{ 4, 0, 0, 0 } } };
 		const ScopedPSConstantBuffer2D tint{ 2, ConstantBuffer<Float4>{ Float4{ 1, 0, 0, 1 } } };
@@ -233,7 +235,9 @@ TEST_CASE("GradientRamp.restores_custom_shaders_and_slot_two")
 		Rect{ 0, 0, 4, 8 }.draw();
 		Rect{ 8, 0, 8, 8 }.draw(ramp.linear({ 8.5, 0 }, { 12.5, 0 }));
 		Rect{ 16, 0, 8, 8 }.draw(ramp.radial({ 16.5, 4.5 }, 4));
-		Rect{ 24, 0, 4, 8 }.draw();
+		mesh.draw({ 24, 0 }, ramp.linear({ 0.5, 0 }, { 4.5, 0 }), map);
+		mesh.draw({ 32, 0 }, ramp.radial({ 0.5, 4.5 }, 4), map);
+		Rect{ 40, 0, 4, 8 }.draw();
 	});
 	CHECK(image[4][2] == Palette::Black);
 	CHECK(image[4][6] == Palette::Red);
@@ -241,6 +245,10 @@ TEST_CASE("GradientRamp.restores_custom_shaders_and_slot_two")
 	CHECK(image[4][14] == Palette::Blue);
 	CHECK(image[4][16] == Palette::Lime);
 	CHECK(image[4][22] == Palette::Blue);
-	CHECK(image[4][26] == Palette::Black);
-	CHECK(image[4][30] == Palette::Red);
+	CHECK(image[4][24] == Palette::Lime);
+	CHECK(image[4][30] == Palette::Blue);
+	CHECK(image[4][32] == Palette::Lime);
+	CHECK(image[4][38] == Palette::Blue);
+	CHECK(image[4][42] == Palette::Black);
+	CHECK(image[4][46] == Palette::Red);
 }

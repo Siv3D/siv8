@@ -651,6 +651,8 @@ namespace s3d
 
 		virtual void addMesh2D(const Texture& texture, std::span<const Vertex2D> vertices, std::span<const TriangleIndex> indices, const Optional<Float2>& offset) = 0;
 
+		virtual void addMesh2D(const Brush2D& brush, std::span<const Vertex2D> vertices, std::span<const TriangleIndex> indices, const Optional<Float2>& offset, const RectF* map) = 0;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	setConstantBuffer

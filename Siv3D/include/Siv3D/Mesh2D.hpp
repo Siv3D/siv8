@@ -12,6 +12,7 @@
 # pragma once
 # include "Common.hpp"
 # include "Array.hpp"
+# include "Brush2D.hpp"
 # include "PredefinedYesNo.hpp"
 # include "Vertex2D.hpp"
 # include "TriangleIndex.hpp"
@@ -259,6 +260,41 @@ namespace s3d
 		/// @param offset 座標のオフセット
 		/// @param texture 描画に使用するテクスチャ
 		void draw(const Vec2& offset, const Texture& texture) const;
+
+		/// @brief 描画座標を基準にブラシで Mesh2D を塗ります。
+		/// @param brush 塗りに使う模様またはグラデーション
+		/// @remark 頂点の位置を変えても模様は描画座標に留まります。変形に追従させるには map を指定します。
+		/// ブラシで塗るときは頂点色を使いません。全体に色や不透明度を掛けるには ScopedColorMul2D を使います。
+		void draw(const Brush2D& brush) const;
+
+		/// @brief 移動後の描画座標を基準にブラシで Mesh2D を塗ります。
+		/// @param offset 座標のオフセット
+		/// @param brush 塗りに使う模様またはグラデーション
+		void draw(const Vec2& offset, const Brush2D& brush) const;
+
+		/// @brief テクスチャと同じ UV を使い、変形に追従する模様やグラデーションで Mesh2D を塗ります。
+		/// @param brush 塗りに使う模様またはグラデーション
+		/// @param map UV の (0, 0) から (1, 1) に対応するブラシの座標範囲
+		/// @remark ブラシの座標は `map.pos + UV * map.size` です。範囲外の UV もそのまま使います。
+		/// 幅や高さを負にするとその軸を反転し、0 にするとその軸の座標を固定します。
+		/// @remark 同じメッシュを重ねて描くと、その都度頂点とインデックスを転送します。
+		/// 図柄が固定なら Layer2D にまとめて draw(layer.getTexture()) で描くと、転送と重ね描きを減らせます。
+		/// 拡大時の細かさはレイヤーの解像度に依存します。
+		/// @code
+		/// Mesh2D paper = Mesh2D::Grid(SizeF{ 320, 160 }, Size{ 12, 4 });
+		/// for (auto& v : paper.vertices)
+		/// {
+		/// 	v.pos.y += (40 * v.tex.x * v.tex.x);
+		/// }
+		/// paper.draw(Pattern::Grid{}, RectF{ 0, 0, 320, 160 });
+		/// @endcode
+		void draw(const Brush2D& brush, const RectF& map) const;
+
+		/// @brief UV に対応するブラシの座標を保ったまま、Mesh2D を移動して塗ります。
+		/// @param offset 座標のオフセット
+		/// @param brush 塗りに使う模様またはグラデーション
+		/// @param map UV の (0, 0) から (1, 1) に対応するブラシの座標範囲
+		void draw(const Vec2& offset, const Brush2D& brush, const RectF& map) const;
 
 		////////////////////////////////////////////////////////////////
 		//

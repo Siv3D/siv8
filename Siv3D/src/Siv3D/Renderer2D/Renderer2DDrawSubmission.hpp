@@ -55,12 +55,12 @@ namespace s3d
 			commands.pushDraw(indexCount);
 		}
 
-		template <class CommandManager, class EngineShader, class CustomShader>
+		template <bool UseUV = false, class CommandManager, class EngineShader, class CustomShader>
 		inline void SubmitPattern(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom, const uint32 indexCount, const PatternParameters& pattern)
 		{
 			if (not custom.vs)
 			{
-				commands.pushEngineVS(shaders.vsPattern);
+				commands.pushEngineVS(UseUV ? shaders.vsShape : shaders.vsPattern);
 			}
 
 			if (not custom.ps)
@@ -75,7 +75,7 @@ namespace s3d
 		// 配置係数を格納した頂点は専用の VS と PS でのみ描く。呼び出し側のシェーダーと PS b2 は復元する。
 		template <class CommandManager, class EngineShader, class CustomShader>
 		inline void SubmitGradientRamp(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
-			const uint32 indexCount, const std::shared_ptr<const Array<Float4>>& data)
+			const uint32 indexCount, const std::shared_ptr<const Array<Float4>>& data, const auto vs)
 		{
 			const uint32 previous = commands.beginGradientRamp(data);
 			const ScopeExit restore{ [&]
@@ -91,7 +91,7 @@ namespace s3d
 				}
 			} };
 
-			commands.pushEngineVS(shaders.vsGradientRamp);
+			commands.pushEngineVS(vs);
 			commands.pushEnginePS(shaders.psGradientRamp);
 			commands.pushDraw(indexCount);
 		}

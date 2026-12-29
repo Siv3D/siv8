@@ -30,7 +30,7 @@ type and rebuild callers against the new headers.
 
 ## Coordinate model
 
-- Patterns live in **common drawing coordinates before `Local * Camera`
+- By default, patterns live in **common drawing coordinates before `Local * Camera`
   transforms** (no implicit per-shape origin). Adjacent shapes in the same
   coordinate space share a continuous pattern: moving a shape's center moves
   geometry *through* the pattern, whereas `Transformer2D` transforms geometry
@@ -52,7 +52,30 @@ type and rebuild callers against the new headers.
   [PatternParameters.ipp](../../Siv3D/include/Siv3D/Pattern/PatternParameters.ipp)
   applies **no RMS scaling** (RMS remains strictly for geometry subdivision and
   line width). Custom VS paired with a built-in pattern PS must forward drawing
-  coordinates in `uv`.
+  coordinates in `uv`, or the original UVs for a mapped mesh.
+
+### Mesh coordinates
+
+[Mesh2D](../../Siv3D/include/Siv3D/Mesh2D.hpp) can instead anchor a brush to
+the same UVs as a texture. The upload keeps the original UVs and substitutes
+the brush payload for vertex color. Both placements share one write-only
+pass. With a mapping rectangle, the renderer folds the UV-to-rectangle
+transform into the pattern matrix once per draw and selects `VS_Shape`
+to interpolate UVs. No inverse is needed, even for a collapsed axis.
+In this mode a mesh offset moves the geometry and keeps the same UVs.
+When one pattern coordinate is constant, the checker uses the parity of
+that cell and still filters the other axis. Band and dot filters use a
+small positive minimum footprint so constant UVs can sample an edge.
+
+For mapped multi-stop ramps, linear projection needs three coefficients.
+Radial distance needs four (two scales and two offsets) on a non-square
+map. Separate vertex entry points leave all four components available and
+share the ordinary ramp PS. Interpolate the radial displacement and
+compute its length in the PS. Switching vertex shaders splits the draw, while the
+same palette still reuses its PS slot 2 snapshot. Within either mode,
+different rectangles, axes and centers can share a draw. See the
+[mesh checks](../../Test/Test_Mesh2DBrush.cpp) and the moving prints in
+[Night Garden](../../Test/Manual/GradientMapping.md).
 
 ## Parameter payload
 

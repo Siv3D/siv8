@@ -27,6 +27,10 @@ namespace s3d
 
 		VertexShader::IDType vsGradientRamp;
 
+		VertexShader::IDType vsGradientRampLinearUV;
+
+		VertexShader::IDType vsGradientRampRadialUV;
+
 		PixelShader::IDType psShape;
 
 		PixelShader::IDType psTexture;
@@ -99,6 +103,8 @@ namespace s3d
 			vsPattern = engineShader.getVS(EngineVS::Pattern2D).id();
 			vsFittedRoundDot = engineShader.getVS(EngineVS::FittedRoundDot).id();
 			vsGradientRamp = engineShader.getVS(EngineVS::GradientRamp).id();
+			vsGradientRampLinearUV = engineShader.getVS(EngineVS::GradientRampLinearUV).id();
+			vsGradientRampRadialUV = engineShader.getVS(EngineVS::GradientRampRadialUV).id();
 			psShape = engineShader.getPS(EnginePS::Shape2D).id();
 			psTexture = engineShader.getPS(EnginePS::Texture2D).id();
 			psLineDot = engineShader.getPS(EnginePS::LineDot).id();

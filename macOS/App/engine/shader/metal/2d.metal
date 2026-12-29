@@ -260,8 +260,11 @@ inline float Pattern_CheckersFiltered(float2 p, float2 axisIntensity)
 	// Each axis has its own footprint under nonuniform transforms.
 	const float2 w = fwidth(p);
 	float2 i = (Pattern_Integral(p + 0.5f * w) - Pattern_Integral(p - 0.5f * w));
+	// A fixed mesh UV samples one cell on that axis. Keep the other axis filtered.
+	const float2 fixedAxis = step(w, float2(0.0f, 0.0f));
+	i += fixedAxis * step(float2(0.5f, 0.5f), fract(p * 0.5f));
 	i *= axisIntensity;
-	i /= w;
+	i /= (w + fixedAxis);
 	return (i.x + i.y - 2.0f * i.x * i.y);
 }
 
@@ -269,7 +272,8 @@ inline float Pattern_CheckersFiltered(float2 p, float2 axisIntensity)
 // is twice the distance to the nearest centerline. Above one period use the mean.
 inline float Pattern_BandCoverage(float width, float distance2, float footprint)
 {
-	const float inv = 1.0f / min(footprint, 1.0f);
+	// Constant UVs are valid. At a band edge use the symmetric limit of the filter.
+	const float inv = 1.0f / clamp(footprint, 1.0e-12f, 1.0f);
 	const float ramp = 0.5f + 0.5f * (width - distance2) * inv;
 	// A pixel can contain at most one band's width and at most one gap's width.
 	const float lower = saturate(1.0f - (1.0f - width) * inv);
@@ -283,7 +287,7 @@ inline float Pattern_DotCoverage(float2 patternUV, float2 repeat, float radius)
 	// Use the UV Jacobian's norm to keep this circular filter invariant under rotation.
 	const float2 dx = dfdx(patternUV);
 	const float2 dy = dfdy(patternUV);
-	const float inv = rsqrt(dot(dx, dx) + dot(dy, dy));
+	const float inv = rsqrt(max(dot(dx, dx) + dot(dy, dy), 1.0e-24f));
 	return (smoothstep(-1.0f, 1.0f, (radius - length(repeat)) * inv) * saturate(radius * inv));
 }
 
@@ -629,7 +633,7 @@ inline float Pattern_PixelSize(float2 uv)
 {
 	const float2 dx = dfdx(uv);
 	const float2 dy = dfdy(uv);
-	return sqrt(0.5f * (dot(dx, dx) + dot(dy, dy)));
+	return sqrt(max(0.5f * (dot(dx, dx) + dot(dy, dy)), 1.0e-24f));
 }
 
 fragment
@@ -700,7 +704,7 @@ float4 PS_PatternPixelTile(PSInput input [[stage_in]],
 	const float2 uv = Pattern_UVTransform(input.uv, c1->g_patternUVTransform);
 	const float2 fw = fwidth(uv);
 	// Up to two dots per pixel, the footprint can reach at most one neighbor on each side.
-	const float2 span = min(fw, 2.0f);
+	const float2 span = clamp(fw, 1.0e-12f, 2.0f);
 	const float2 local = fract(uv);
 	const float2 before = max(0.5f - local / span, 0.0f);
 	const float2 after = max(0.5f - (1.0f - local) / span, 0.0f);
@@ -930,17 +934,45 @@ struct GradientRampInput
 	float4 placement [[flat]];
 };
 
-vertex
-GradientRampInput VS_GradientRamp(uint vertexID [[vertex_id]],
-								constant VSInput* vertices,
-								constant VSConstants2D* c0)
+inline GradientRampInput GradientRampVertex(VSInput input, constant VSConstants2D* c0)
 {
-	const VSInput input = vertices[vertexID];
 	GradientRampInput result;
 	result.position = s3d_positionTransform(input.position, c0->g_transform);
 	result.colorPMA = s3d_premultiplyAlpha(c0->g_colorMul);
 	result.drawingPos = input.position;
 	result.placement = input.color;
+	return result;
+}
+
+vertex
+GradientRampInput VS_GradientRamp(uint vertexID [[vertex_id]],
+								constant VSInput* vertices,
+								constant VSConstants2D* c0)
+{
+	return GradientRampVertex(vertices[vertexID], c0);
+}
+
+vertex
+GradientRampInput VS_GradientRampLinearUV(uint vertexID [[vertex_id]],
+										constant VSInput* vertices,
+										constant VSConstants2D* c0)
+{
+	const VSInput input = vertices[vertexID];
+	GradientRampInput result = GradientRampVertex(input, c0);
+	result.drawingPos = input.uv;
+	return result;
+}
+
+// Interpolate the displacement in radius units before taking the length.
+vertex
+GradientRampInput VS_GradientRampRadialUV(uint vertexID [[vertex_id]],
+										constant VSInput* vertices,
+										constant VSConstants2D* c0)
+{
+	const VSInput input = vertices[vertexID];
+	GradientRampInput result = GradientRampVertex(input, c0);
+	result.drawingPos = input.uv * input.color.xy + input.color.zw;
+	result.placement = float4(1, 0, 0, 1);
 	return result;
 }
 

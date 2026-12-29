@@ -14,7 +14,8 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
 2. Press G. Watch the dark spine and pairs of dots while the wind
    changes direction. Hold Space to pause, C to curl the tips, or R for the
    straight rest pose. Hold Tab to see the matching sections. Hold D to
-   try a built-in dot pattern recorded once in a render texture.
+   try a built-in dot pattern recorded once in a render texture. Hold B
+   to replace the texture with a radial brush whose center moves each frame.
 3. Hold P to see the printed ticket. While holding P, switch its gradient
    with G, hold M for two colors or curl the leaves with C. Release P to
    resume the comparison.
@@ -34,7 +35,10 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
   through a stationary design. The second carries the print with it, even
   when the tip curls. The third fits the central half of the print to each
   row, narrowing the spine near both ends. Try D to see the same effect
-  on the spacing of the dots.
+  on the spacing of the dots. With B held, the first leaf moves across
+  circular bands. On the second the bands bend with the leaf. The third
+  compresses the bands near the tip. Hold B and R together to check that
+  the first two agree at rest.
 - In the ticket preview the three leaves carry the same print at different
   angles and sizes. Switching the ticket gradient leaves the prints alone.
 - The paper bends to the right of the stub. The hole stays open and still.
@@ -346,6 +350,11 @@ void Main()
 
 		title(U"Night Garden").draw(52, 22, paper);
 		const double phase = 0.5 + 0.46 * std::sin(time * Math::HalfPi);
+		Optional<Brush2D> live;
+		if (not gradients && KeyB.pressed())
+		{
+			live = colors.radial({ 0, -20 - 60 * phase }, 45);
+		}
 		if (gradients && not KeyM.pressed())
 		{
 			RoundRect{ 456, 50, 368, 12, 6 }.draw(colors.linear({ 462, 56 }, { 818, 56 }));
@@ -375,7 +384,16 @@ void Main()
 			else
 			{
 				const Transformer2D local{ Mat3x2::Scale(4).translated(x, 550) };
-				moving[i].draw(print);
+				if (live)
+				{
+					// PrintUV maps this rectangle to [0, 1] at rest.
+					if (i == 0) moving[i].draw(*live);
+					else moving[i].draw(*live, RectF{ -48, -100, 96, 100 });
+				}
+				else
+				{
+					moving[i].draw(print);
+				}
 				if (KeyTab.pressed()) Wire(moving[i]);
 			}
 		}
@@ -385,7 +403,7 @@ void Main()
 		}
 		Line{ 56, 650, 1224, 650 }.draw(1, muted.withAlpha(0.4));
 		note(gradients ? U"G    Moving prints       SPACE    Pause       Z    Zero       M    Two colors       TAB    Triangles       P    Ticket       W    Wave"
-			: U"G    Gradients        SPACE    Pause        C    Curl        R    Rest        D    Dots        TAB    Triangles        P    Ticket        W    Wave")
+			: U"G    Gradients    SPACE    Pause    C    Curl    R    Rest    D    Dots    B    Brush    TAB    Triangles    P    Ticket    W    Wave")
 			.drawAt(640, 683, muted);
 	}
 }

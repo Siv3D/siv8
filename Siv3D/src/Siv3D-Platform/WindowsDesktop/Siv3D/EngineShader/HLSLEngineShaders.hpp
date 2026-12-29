@@ -30,6 +30,8 @@ namespace s3d::HLSLEngineShaders
 		{ EngineVS::Pattern2D, U"2d.hlsl", U"VS_Pattern", U"2d_pattern.vs" },
 		{ EngineVS::FittedRoundDot, U"2d.hlsl", U"VS_FittedRoundDot", U"2d_fitted_round_dot.vs" },
 		{ EngineVS::GradientRamp, U"2d.hlsl", U"VS_GradientRamp", U"2d_gradient_ramp.vs" },
+		{ EngineVS::GradientRampLinearUV, U"2d.hlsl", U"VS_GradientRampLinearUV", U"2d_gradient_ramp_linear_uv.vs" },
+		{ EngineVS::GradientRampRadialUV, U"2d.hlsl", U"VS_GradientRampRadialUV", U"2d_gradient_ramp_radial_uv.vs" },
 		{ EngineVS::TextureProcessing, U"texture_processing.hlsl", U"VS_TextureProcessing", U"texture_processing.vs" },
 	};
 

@@ -79,6 +79,14 @@ namespace s3d
 			}
 		}
 
+		static void DrawBrush(const Mesh2D& mesh, const Brush2D& brush, const Optional<Float2>& offset, const RectF* map)
+		{
+			if (mesh.vertices && mesh.indices)
+			{
+				SIV3D_ENGINE(Renderer2D)->addMesh2D(brush, mesh.vertices, mesh.indices, offset, map);
+			}
+		}
+
 		static void DrawTriangleSubset(const Mesh2D& mesh, const size_t startTriangle, const size_t triangleCount, const Optional<Vec2>& offset, const Texture* texture)
 		{
 			const auto indices = GetTriangleSubset(mesh.indices, startTriangle, triangleCount);
@@ -845,6 +853,26 @@ namespace s3d
 	void Mesh2D::draw(const Vec2& offset, const Texture& texture) const
 	{
 		DrawTriangles(vertices, indices, offset, &texture);
+	}
+
+	void Mesh2D::draw(const Brush2D& brush) const
+	{
+		DrawBrush(*this, brush, none, nullptr);
+	}
+
+	void Mesh2D::draw(const Vec2& offset, const Brush2D& brush) const
+	{
+		DrawBrush(*this, brush, Float2{ offset }, nullptr);
+	}
+
+	void Mesh2D::draw(const Brush2D& brush, const RectF& map) const
+	{
+		DrawBrush(*this, brush, none, &map);
+	}
+
+	void Mesh2D::draw(const Vec2& offset, const Brush2D& brush, const RectF& map) const
+	{
+		DrawBrush(*this, brush, Float2{ offset }, &map);
 	}
 
 	////////////////////////////////////////////////////////////////
