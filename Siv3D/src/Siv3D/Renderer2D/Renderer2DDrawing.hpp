@@ -76,10 +76,10 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addTriangle(const Float2(&points)[3], const PatternParameters& pattern) override
+		void addTriangle(const Float2(&points)[3], const Brush2D& brush) override
 		{
-			const auto indexCount = Vertex2DBuilder::BuildTriangle(bufferCreator(), points, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+			const auto indexCount = Vertex2DBuilder::BuildTriangle(bufferCreator(), points, brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addRect(const FloatRect& rect, const Float4& color) override
@@ -94,10 +94,10 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addRect(const FloatRect& rect, const PatternParameters& pattern) override
+		void addRect(const FloatRect& rect, const Brush2D& brush) override
 		{
-			const auto indexCount = Vertex2DBuilder::BuildRect(bufferCreator(), rect, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+			const auto indexCount = Vertex2DBuilder::BuildRect(bufferCreator(), rect, brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addRectFrame(const FloatRect& innerRect, const float thickness,
@@ -107,11 +107,11 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addRectFrame(const FloatRect& innerRect, const float thickness, const PatternParameters& pattern) override
+		void addRectFrame(const FloatRect& innerRect, const float thickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildRectFrame(bufferCreator(),
-				innerRect, thickness, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+				innerRect, thickness, ColorFillDirection::InOut, brush.vertexData(), brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addRectDashedFrame(const FloatRect& innerRect,
@@ -134,10 +134,10 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addQuad(const FloatQuad& quad, const PatternParameters& pattern) override
+		void addQuad(const FloatQuad& quad, const Brush2D& brush) override
 		{
-			const auto indexCount = Vertex2DBuilder::BuildQuad(bufferCreator(), quad, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+			const auto indexCount = Vertex2DBuilder::BuildQuad(bufferCreator(), quad, brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircle(const Float2& center, const float r, const Float4& color0, const Float4& color1, const ColorFillDirection colorType) override
@@ -146,11 +146,11 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addCircle(const Float2& center, const float r, const PatternParameters& pattern) override
+		void addCircle(const Float2& center, const float r, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCircle(bufferCreator(),
-				center, r, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, r, ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircleFrame(const Float2& center, const float rInner, const float thickness,
@@ -161,11 +161,11 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addCircleFrame(const Float2& center, const float rInner, const float thickness, const PatternParameters& pattern) override
+		void addCircleFrame(const Float2& center, const float rInner, const float thickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCircleFrame(bufferCreator(),
-				center, rInner, thickness, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, rInner, thickness, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircleDashedFrame(const Float2& center, const float rInner, const float startAngle, const float thickness,
@@ -185,11 +185,11 @@ namespace s3d
 		}
 
 		void addCirclePie(const Float2& center, const float r, const float startAngle, const float angle,
-			const PatternParameters& pattern) override
+			const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCirclePie(bufferCreator(),
-				center, r, startAngle, angle, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, r, startAngle, angle, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircleArc(const LineCap lineCap, const Float2& center, const float rInner,
@@ -202,12 +202,12 @@ namespace s3d
 		}
 
 		void addCircleArc(const LineCap lineCap, const Float2& center, const float rInner,
-			const float startAngle, const float angle, const float thickness, const PatternParameters& pattern) override
+			const float startAngle, const float angle, const float thickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCircleArc(bufferCreator(),
 				lineCap, center, rInner, startAngle, angle, thickness,
-				ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircleArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float rInner,
@@ -220,12 +220,12 @@ namespace s3d
 		}
 
 		void addCircleArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float rInner,
-			const float startAngle, const float angle, const float thickness, const PatternParameters& pattern) override
+			const float startAngle, const float angle, const float thickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCircleArc(bufferCreator(),
 				startCap, endCap, center, rInner, startAngle, angle, thickness,
-				ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircleTrimmedArc(const Float2& center, const float rInner, const float rOuter,
@@ -244,11 +244,11 @@ namespace s3d
 		}
 
 		void addCircleSegment(const Float2& center, const float r, const float startAngle, const float angle,
-			const PatternParameters& pattern) override
+			const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildCircleSegment(bufferCreator(),
-				center, r, startAngle, angle, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, r, startAngle, angle, brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addCircleCrescent(const Circle& circle, const double openingAngle, const double width, const Float4& color) override
@@ -270,11 +270,11 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addEllipse(const Float2& center, const float a, const float b, const PatternParameters& pattern) override
+		void addEllipse(const Float2& center, const float a, const float b, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildEllipse(bufferCreator(),
-				center, a, b, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, a, b, ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addEllipseFrame(const Float2& center, const float a, const float b,
@@ -286,11 +286,11 @@ namespace s3d
 		}
 
 		void addEllipseFrame(const Float2& center, const float a, const float b,
-			const float innerThickness, const float outerThickness, const PatternParameters& pattern) override
+			const float innerThickness, const float outerThickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildEllipseFrame(bufferCreator(),
-				center, a, b, innerThickness, outerThickness, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, a, b, innerThickness, outerThickness, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addEllipseDashedFrame(const Float2& center, const float a, const float b, const float innerThickness, const float outerThickness,
@@ -309,11 +309,11 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addEllipseRotated(const Float2& center, const float a, const float b, const float rotation, const PatternParameters& pattern) override
+		void addEllipseRotated(const Float2& center, const float a, const float b, const float rotation, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildEllipseRotated(bufferCreator(),
-				center, a, b, rotation, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, a, b, rotation, ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addEllipseFrameRotated(const Float2& center, const float a, const float b, const float rotation,
@@ -325,11 +325,11 @@ namespace s3d
 		}
 
 		void addEllipseFrameRotated(const Float2& center, const float a, const float b, const float rotation,
-			const float innerThickness, const float outerThickness, const PatternParameters& pattern) override
+			const float innerThickness, const float outerThickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildEllipseFrameRotated(bufferCreator(),
-				center, a, b, rotation, innerThickness, outerThickness, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, a, b, rotation, innerThickness, outerThickness, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addEllipsePie(const Float2& center, const float a, const float b,
@@ -341,11 +341,11 @@ namespace s3d
 		}
 
 		void addEllipsePie(const Float2& center, const float a, const float b,
-			const float startAngle, const float angle, const PatternParameters& pattern) override
+			const float startAngle, const float angle, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildEllipsePie(bufferCreator(),
-				center, a, b, startAngle, angle, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, a, b, startAngle, angle, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addEllipseArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float a, const float b,
@@ -359,12 +359,12 @@ namespace s3d
 
 		void addEllipseArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float a, const float b,
 			const float startAngle, const float angle, const float innerThickness, const float outerThickness,
-			const PatternParameters& pattern) override
+			const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildEllipseArc(bufferCreator(),
 				startCap, endCap, center, a, b, startAngle, angle, innerThickness, outerThickness,
-				ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addArcStyled(const LineStyle& style, const Float2& center, const float a, const float b,
@@ -383,11 +383,11 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addSuperEllipse(const Float2& center, const float a, const float b, const float n, const PatternParameters& pattern) override
+		void addSuperEllipse(const Float2& center, const float a, const float b, const float n, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildSuperEllipse(bufferCreator(),
-				center, a, b, n, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				center, a, b, n, ColorFillDirection::InOut, brush.vertexData(), brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addRoundRect(const FloatRect& rect, const float r, const Float4& color) override
@@ -403,10 +403,10 @@ namespace s3d
 			submitShape(indexCount);
 		}
 
-		void addRoundRect(const FloatRect& rect, const float r, const PatternParameters& pattern) override
+		void addRoundRect(const FloatRect& rect, const float r, const Brush2D& brush) override
 		{
-			const auto indexCount = Vertex2DBuilder::BuildRoundRect(bufferCreator(), rect, r, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+			const auto indexCount = Vertex2DBuilder::BuildRoundRect(bufferCreator(), rect, r, brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addRoundRect(const FloatRect& rect, const std::array<float, 4>& radii, const Float4& color) override
@@ -432,11 +432,11 @@ namespace s3d
 		}
 
 		void addRoundRectFrame(const FloatRect& innerRect, const float innerR,
-			const FloatRect& outerRect, const float outerR, const PatternParameters& pattern) override
+			const FloatRect& outerRect, const float outerR, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildRoundRectFrame(bufferCreator(),
-				innerRect, innerR, outerRect, outerR, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				innerRect, innerR, outerRect, outerR, brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addRoundRectFrame(const FloatRect& innerRect, const std::array<float, 4>& innerRadii,
@@ -483,11 +483,11 @@ namespace s3d
 		}
 
 		void addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
-			const Optional<Float2>& offset, const PatternParameters& pattern) override
+			const Optional<Float2>& offset, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(),
-				vertices, triangleIndices, offset, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+				vertices, triangleIndices, offset, brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices,
@@ -498,10 +498,10 @@ namespace s3d
 		}
 
 		void addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices,
-			const PatternParameters& pattern) override
+			const Brush2D& brush) override
 		{
-			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(), vertices, indices, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+			const auto indexCount = Vertex2DBuilder::BuildPolygon(bufferCreator(), vertices, indices, brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
@@ -513,11 +513,11 @@ namespace s3d
 		}
 
 		void addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices,
-			const float s, const float c, const Float2& offset, const PatternParameters& pattern) override
+			const float s, const float c, const Float2& offset, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(bufferCreator(),
-				vertices, triangleIndices, s, c, offset, pattern.primaryColor);
-			submitPattern(indexCount, pattern);
+				vertices, triangleIndices, s, c, offset, brush.vertexData());
+			submitBrush(indexCount, brush);
 		}
 
 		void addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset,
@@ -529,11 +529,11 @@ namespace s3d
 		}
 
 		void addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset,
-			const float thickness, const PatternParameters& pattern) override
+			const float thickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildShape2DFrame(bufferCreator(),
-				vertices, offset, thickness, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				vertices, offset, thickness, brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		bool tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
@@ -551,16 +551,16 @@ namespace s3d
 		}
 
 		bool tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
-			const double innerThickness, const double outerThickness, const PatternParameters& pattern) override
+			const double innerThickness, const double outerThickness, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::TryBuildSmallPolygonFrame(bufferCreator(),
-				points, joinStyle, innerThickness, outerThickness, pattern.primaryColor, rasterScaling());
+				points, joinStyle, innerThickness, outerThickness, brush.vertexData(), rasterScaling());
 			if (not indexCount)
 			{
 				return false;
 			}
 
-			submitPattern(*indexCount, pattern);
+			submitBrush(*indexCount, brush);
 			return true;
 		}
 
@@ -581,11 +581,11 @@ namespace s3d
 		}
 
 		void addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset,
-			const float thickness, const bool inner, const CloseRing closeRing, const PatternParameters& pattern) override
+			const float thickness, const bool inner, const CloseRing closeRing, const Brush2D& brush) override
 		{
 			const auto indexCount = Vertex2DBuilder::BuildLineString(bufferCreator(),
-				startCap, endCap, points, offset, thickness, inner, closeRing, pattern.primaryColor, rasterScaling());
-			submitPattern(indexCount, pattern);
+				startCap, endCap, points, offset, thickness, inner, closeRing, brush.vertexData(), rasterScaling());
+			submitBrush(indexCount, brush);
 		}
 
 		void addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset,
@@ -941,12 +941,23 @@ namespace s3d
 			}
 		}
 
-		void submitPattern(const uint32 indexCount, const PatternParameters& pattern)
+		void submitBrush(const uint32 indexCount, const Brush2D& brush)
 		{
-			if (indexCount)
+			if (not indexCount)
 			{
-				auto& renderer = backend();
-				Renderer2DDrawSubmission::SubmitPattern(renderer.m_commandManager, renderer.m_engineShader, renderer.m_currentCustomShader, indexCount, pattern);
+				return;
+			}
+
+			auto& renderer = backend();
+			if (const auto* pattern = std::get_if<PatternParameters>(&brush.m_data))
+			{
+				Renderer2DDrawSubmission::SubmitPattern(renderer.m_commandManager, renderer.m_engineShader,
+					renderer.m_currentCustomShader, indexCount, *pattern);
+			}
+			else
+			{
+				Renderer2DDrawSubmission::SubmitGradientRamp(renderer.m_commandManager, renderer.m_engineShader,
+					renderer.m_currentCustomShader, indexCount, std::get_if<Brush2D::Gradient>(&brush.m_data)->data);
 			}
 		}
 

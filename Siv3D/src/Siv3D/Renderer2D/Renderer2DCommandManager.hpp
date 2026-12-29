@@ -12,6 +12,7 @@
 # pragma once
 # include <array>
 # include <initializer_list>
+# include <memory>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Graphics.hpp>
@@ -32,6 +33,7 @@ namespace s3d
 	{
 		using CommandType = decltype(Command::type);
 		using TextureIDs = std::array<Texture::IDType, Graphics::TextureSlotCount>;
+		static constexpr uint32 GradientRampSlot = 2;
 
 		struct TextureSlots
 		{
@@ -111,6 +113,30 @@ namespace s3d
 		{
 			m_constantBuffers.restore(stage, slot, previous);
 			updateConstantBufferState();
+		}
+
+		// 配色は不変。直近の一件を保持し、同じ配色なら前の描画後に保留された PS b2 の復元を相殺する。
+		[[nodiscard]]
+		uint32 beginGradientRamp(const std::shared_ptr<const Array<Float4>>& data)
+		{
+			SIV3D_ASSERT(data && not data->isEmpty());
+			if (m_gradientRamp == data)
+			{
+				const uint32 previous = m_constantBuffers.applySaved(ShaderStage::Pixel, GradientRampSlot, m_gradientSnapshot);
+				updateConstantBufferState();
+				return previous;
+			}
+
+			const uint32 previous = beginConstantBufferScope(ShaderStage::Pixel, GradientRampSlot, data->data(), data->size_bytes());
+			m_constantBuffers.release(m_gradientSnapshot);
+			m_gradientSnapshot = m_constantBuffers.save(ShaderStage::Pixel, GradientRampSlot);
+			m_gradientRamp = data;
+			return previous;
+		}
+
+		void endGradientRamp(const uint32 previous) noexcept
+		{
+			endConstantBufferScope(ShaderStage::Pixel, GradientRampSlot, previous);
 		}
 
 		const ConstantBuffer2DCommands& getConstantBuffers() const noexcept { return m_constantBuffers; }
@@ -218,6 +244,12 @@ namespace s3d
 		// 再生済みの参照を解放し、継続中の定数スコープは同じスナップショットから再開する。
 		void resetCommands(const Renderer2DCustomShaders& shaders, const std::initializer_list<Command> initialCommands = {})
 		{
+			if (m_gradientSnapshot)
+			{
+				m_constantBuffers.release(m_gradientSnapshot);
+				m_gradientSnapshot = 0;
+				m_gradientRamp.reset();
+			}
 			m_constantBuffers.reset();
 			m_commands = initialCommands;
 			m_stateTracker.clear();
@@ -248,6 +280,8 @@ namespace s3d
 		Array<Draw> m_draws;
 		Array<uint32> m_proceduralDraws;
 		ConstantBuffer2DCommands m_constantBuffers;
+		std::shared_ptr<const Array<Float4>> m_gradientRamp;
+		uint32 m_gradientSnapshot = 0;
 
 		VertexShader::IDType m_currentVS;
 		PixelShader::IDType m_currentPS;

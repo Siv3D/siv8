@@ -656,11 +656,11 @@ namespace s3d
 		return *this;
 	}
 
-	const RoundRect& RoundRect::draw(const PatternParameters& pattern) const
+	const RoundRect& RoundRect::draw(const Brush2D& brush) const
 	{
 		if (r == 0.0)
 		{
-			rect.draw(pattern);
+			rect.draw(brush);
 		}
 		else
 		{
@@ -669,7 +669,7 @@ namespace s3d
 			SIV3D_ENGINE(Renderer2D)->addRoundRect(
 				FloatRect{ x, y, (x + w), (y + h) },
 				static_cast<float>(radius),
-				pattern
+				brush
 			);
 		}
 
@@ -822,12 +822,12 @@ namespace s3d
 		return *this;
 	}
 
-	const RoundRect& RoundRect::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const RoundRect& RoundRect::drawFrame(const double thickness, const Brush2D& brush) const
 	{
-		return drawFrame((thickness * 0.5), (thickness * 0.5), pattern);
+		return drawFrame((thickness * 0.5), (thickness * 0.5), brush);
 	}
 
-	const RoundRect& RoundRect::drawFrame(const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const RoundRect& RoundRect::drawFrame(const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		if (IsEmpty(rect, innerThickness, outerThickness))
 		{
@@ -841,7 +841,7 @@ namespace s3d
 
 		if ((innerRect.w <= 0.0) || (innerRect.h <= 0.0))
 		{
-			outerRoundRect.draw(pattern);
+			outerRoundRect.draw(brush);
 			return *this;
 		}
 
@@ -852,7 +852,7 @@ namespace s3d
 			static_cast<float>(innerRoundRect.r),
 			FloatRect{ outerRoundRect.rect },
 			static_cast<float>(outerRoundRect.r),
-			pattern
+			brush
 		);
 
 		return *this;

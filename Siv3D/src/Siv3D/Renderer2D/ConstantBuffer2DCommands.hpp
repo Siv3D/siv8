@@ -52,6 +52,15 @@ namespace s3d
 			return snapshot;
 		}
 
+		// 保存値の所有権を残したまま一時的に適用する。戻り値は restore() で戻す。
+		[[nodiscard]]
+		uint32 applySaved(const ShaderStage stage, const uint32 slot, const uint32 snapshot) noexcept
+		{
+			const uint32 previous = save(stage, slot);
+			apply(stage, slot, snapshot);
+			return previous;
+		}
+
 		void restore(const ShaderStage stage, const uint32 slot, const uint32 snapshot) noexcept
 		{
 			apply(stage, slot, snapshot);

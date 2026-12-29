@@ -173,6 +173,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImagePixel.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageProcessing.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\AlphaSampler2D.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\Brush2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SpriteSheetLayout.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SpriteSheet.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Interpolation.ipp" />
@@ -715,6 +716,8 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\PaletteMapper.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageFilter.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ColorGradient.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\GradientRamp.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\Brush2D.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageMask.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ShapeMask.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImage.hpp" />
@@ -2622,6 +2625,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\Vertex2DBuilder_Rounded.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\Vertex2DBuilder_Shadow.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\ShadowTexture.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Renderer2D\SivGradientRamp.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SceneSizeMode\SivSceneSizeMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SceneResolutionMode\SivSceneResolutionMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\FullscreenSceneMode\SivFullscreenSceneMode.cpp" />

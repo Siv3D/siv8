@@ -418,9 +418,9 @@ namespace s3d
 	}
 
 	void DrawSmallPolygonFrameFallback(const std::span<const Vec2> points, const JoinStyle joinStyle,
-		const double innerThickness, const double outerThickness, const PatternParameters& pattern)
+		const double innerThickness, const double outerThickness, const Brush2D& brush)
 	{
-		DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, pattern);
+		DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, brush);
 	}
 
 	void DrawSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
@@ -430,9 +430,9 @@ namespace s3d
 	}
 
 	void DrawSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
-		const double innerThickness, const double outerThickness, const PatternParameters& pattern)
+		const double innerThickness, const double outerThickness, const Brush2D& brush)
 	{
-		DrawPolygon(points, joinStyle, innerThickness, outerThickness, pattern);
+		DrawPolygon(points, joinStyle, innerThickness, outerThickness, brush);
 	}
 
 	namespace
@@ -460,9 +460,9 @@ namespace s3d
 		DrawFallback(points, joinStyle, thickness, color.toFloat4());
 	}
 
-	void DrawClosedLineStringFallback(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const PatternParameters& pattern)
+	void DrawClosedLineStringFallback(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const Brush2D& brush)
 	{
-		DrawFallback(points, joinStyle, thickness, pattern);
+		DrawFallback(points, joinStyle, thickness, brush);
 	}
 
 	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const ColorF& color)
@@ -470,8 +470,8 @@ namespace s3d
 		DrawClosed(points, joinStyle, thickness, color.toFloat4());
 	}
 
-	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const PatternParameters& pattern)
+	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const Brush2D& brush)
 	{
-		DrawClosed(points, joinStyle, thickness, pattern);
+		DrawClosed(points, joinStyle, thickness, brush);
 	}
 }

@@ -154,6 +154,7 @@
 		76E45A65CA184704AB3ADC0E /* Geometry2DConcepts.hpp in Headers */ = {isa = PBXBuildFile; fileRef = BABDF702AED04FE58DFEA5F0 /* Geometry2DConcepts.hpp */; };
 		78488F66412F4B9983BAD8C7 /* SimdFloat4.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 982422B376D849EEBEB93524 /* SimdFloat4.ipp */; };
 		7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */; };
+		895F6748C56E46969A9EB4E0 /* Test_GradientRamp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 70BE93F4483C45A38067BF74 /* Test_GradientRamp.cpp */; };
 		0D87084D31984361935C21EF /* Test_Pentablet.cpp in Sources */ = {isa = PBXBuildFile; fileRef = DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */; };
 		8A12BB00428A4B67B8808E23 /* Test_MetalFrameSynchronization.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1580820B5B10419BAE5DC108 /* Test_MetalFrameSynchronization.cpp */; settings = {COMPILER_FLAGS = "-DNO_S3D_USING -I$(SRCROOT)/../Siv3D/src -I$(SRCROOT)/../Siv3D/src/Siv3D-Platform/macOS -I$(SRCROOT)/../Siv3D/src/ThirdParty"; }; };
 		8BE058AFFF786F7654F81743 /* Test_QuadWarp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */; };
@@ -808,6 +809,8 @@
 		D899F0865E704B1180563500 /* PaletteMapper.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 76A830037CF4435CA1D01BD3 /* PaletteMapper.hpp */; };
 		C872DC2E70724F92AFB1A8B2 /* ImageFilter.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 80F53454C6F0406E93B18D8C /* ImageFilter.hpp */; };
 		CB67180E27104D7D90FB3355 /* ColorGradient.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */; };
+		BE5EB6B6053E4A61A2FAAFB9 /* GradientRamp.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2982B42698CD4143939D5653 /* GradientRamp.hpp */; };
+		FEFA543BB49747768A3E4494 /* Brush2D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 8E574BCF34024AEBA4D0DF95 /* Brush2D.hpp */; };
 		580941BFF74D4211B675249D /* ImageMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */; };
 		7562EE82EB334A45B38DEB15 /* ShapeMask.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 60E1EAF56A144D3EAF1EE039 /* ShapeMask.hpp */; };
 		131E1DFF9DE0457C9803B1A5 /* ParticleImage.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 72115BBD103240CC88515681 /* ParticleImage.hpp */; };
@@ -816,6 +819,7 @@
 		E43E70BD17624B0AA21F2667 /* ParticleImageLight.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1C1AC510F9B04CEB9C1EBF57 /* ParticleImageLight.hpp */; };
 		F90DA0612D1A92180003E1E8 /* ImageProcessing.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */; };
 		CA7685287DFE4839AA73A348 /* AlphaSampler2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */; };
+		2422160862864713AB3BC649 /* Brush2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 34455E33056F46678D845AEC /* Brush2D.ipp */; };
 		E506AB93566347558F0E4E9A /* SpriteSheetLayout.ipp in Headers */ = {isa = PBXBuildFile; fileRef = A5A43FCAED0E4B0B86DB5C09 /* SpriteSheetLayout.ipp */; };
 		C65CC578B2B941F0A38226A4 /* SpriteSheet.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 3ABD90FEACCD4B9FB4F7E921 /* SpriteSheet.ipp */; };
 		F90DA06B2D1A934E0003E1E8 /* MetalTexture.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F90DA0642D1A934E0003E1E8 /* MetalTexture.hpp */; };
@@ -2847,6 +2851,7 @@
 		F9D41CF62C9FCDE900290998 /* Vertex2DBuilder_Rounded.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CF42C9FCDE800290998 /* Vertex2DBuilder_Rounded.cpp */; };
 		DBC255F4E3D441DE9A38A162 /* Vertex2DBuilder_Shadow.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 16BFD83FC972489B8F30DE73 /* Vertex2DBuilder_Shadow.cpp */; };
 		42E26990044A4A24A02D14D1 /* ShadowTexture.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7E03C2FA440A4B83A2C4A634 /* ShadowTexture.cpp */; };
+		F7CCDE8BC39D4036B70FA3BA /* SivGradientRamp.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 63549CF4B5304B01B1447C01 /* SivGradientRamp.cpp */; };
 		4FD9AFE48DDE4F4BAEA8220E /* CRenderer2D.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F2CED203950A4140A580D3D0 /* CRenderer2D.cpp */; };
 		F9D41CF72C9FCDE900290998 /* Vertex2DBuilder_StraightEdged.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9D41CF52C9FCDE800290998 /* Vertex2DBuilder_StraightEdged.cpp */; };
 		F9D41CF92C9FD7F200290998 /* OffsetCircular.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9D41CF82C9FD7F200290998 /* OffsetCircular.hpp */; };
@@ -3521,6 +3526,7 @@
 		16BB937774E643DBA6B83738 /* Mat4x4.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Mat4x4.hpp; sourceTree = "<group>"; };
 		1D304A71C72D4F6B85DBAEF6 /* Test_MetalInternalTexture2D.cpp */ = {isa = PBXFileReference; explicitFileType = sourcecode.cpp.objcpp; fileEncoding = 4; path = Test_MetalInternalTexture2D.cpp; sourceTree = "<group>"; };
 		1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Pattern.cpp; sourceTree = "<group>"; };
+		70BE93F4483C45A38067BF74 /* Test_GradientRamp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_GradientRamp.cpp; sourceTree = "<group>"; };
 		DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Pentablet.cpp; sourceTree = "<group>"; };
 		1F7EDA0CBBD6FD59A5CAC880 /* Test_Mat3x3.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Mat3x3.cpp; sourceTree = "<group>"; };
 		2398C4F19741DF4FC7A7B014 /* Test_QuadWarp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_QuadWarp.cpp; sourceTree = "<group>"; };
@@ -4261,6 +4267,8 @@
 		76A830037CF4435CA1D01BD3 /* PaletteMapper.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PaletteMapper.hpp; sourceTree = "<group>"; };
 		80F53454C6F0406E93B18D8C /* ImageFilter.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageFilter.hpp; sourceTree = "<group>"; };
 		D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ColorGradient.hpp; sourceTree = "<group>"; };
+		2982B42698CD4143939D5653 /* GradientRamp.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GradientRamp.hpp; sourceTree = "<group>"; };
+		8E574BCF34024AEBA4D0DF95 /* Brush2D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Brush2D.hpp; sourceTree = "<group>"; };
 		5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageMask.hpp; sourceTree = "<group>"; };
 		60E1EAF56A144D3EAF1EE039 /* ShapeMask.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ShapeMask.hpp; sourceTree = "<group>"; };
 		72115BBD103240CC88515681 /* ParticleImage.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImage.hpp; sourceTree = "<group>"; };
@@ -4269,6 +4277,7 @@
 		1C1AC510F9B04CEB9C1EBF57 /* ParticleImageLight.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImageLight.hpp; sourceTree = "<group>"; };
 		F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessing.ipp; sourceTree = "<group>"; };
 		CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AlphaSampler2D.ipp; sourceTree = "<group>"; };
+		34455E33056F46678D845AEC /* Brush2D.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Brush2D.ipp; sourceTree = "<group>"; };
 		A5A43FCAED0E4B0B86DB5C09 /* SpriteSheetLayout.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SpriteSheetLayout.ipp; sourceTree = "<group>"; };
 		3ABD90FEACCD4B9FB4F7E921 /* SpriteSheet.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = SpriteSheet.ipp; sourceTree = "<group>"; };
 		F90DA0622D1A934E0003E1E8 /* CTexture_Metal.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CTexture_Metal.hpp; sourceTree = "<group>"; };
@@ -6407,6 +6416,7 @@
 		F9D41CF42C9FCDE800290998 /* Vertex2DBuilder_Rounded.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Vertex2DBuilder_Rounded.cpp; sourceTree = "<group>"; };
 		16BFD83FC972489B8F30DE73 /* Vertex2DBuilder_Shadow.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Vertex2DBuilder_Shadow.cpp; sourceTree = "<group>"; };
 		7E03C2FA440A4B83A2C4A634 /* ShadowTexture.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = ShadowTexture.cpp; sourceTree = "<group>"; };
+		63549CF4B5304B01B1447C01 /* SivGradientRamp.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivGradientRamp.cpp; sourceTree = "<group>"; };
 		F2CED203950A4140A580D3D0 /* CRenderer2D.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CRenderer2D.cpp; sourceTree = "<group>"; };
 		F9D41CF52C9FCDE800290998 /* Vertex2DBuilder_StraightEdged.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Vertex2DBuilder_StraightEdged.cpp; sourceTree = "<group>"; };
 		F9D41CF82C9FD7F200290998 /* OffsetCircular.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OffsetCircular.hpp; sourceTree = "<group>"; };
@@ -7690,6 +7700,7 @@
 				F31C2FF2CDF7975424DC58A8 /* Test_EngineOption.cpp */,
 				FAD9497712514D419F5F252F /* Test_FramePacingPolicy.cpp */,
 				1DF23788EB944FF09F3D88D4 /* Test_Pattern.cpp */,
+				70BE93F4483C45A38067BF74 /* Test_GradientRamp.cpp */,
 				DD3C57FD104D431BA2C7F104 /* Test_Pentablet.cpp */,
 				70D17B3F399D431B9A98A55C /* Test_MSDFFont.cpp */,
 				B68203C06BCC71DC4BE5800E /* Test_DrawableText.cpp */,
@@ -8211,6 +8222,7 @@
 				F90F7A812FACFB7D0077F398 /* ImagePixel.ipp */,
 				F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */,
 				CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */,
+				34455E33056F46678D845AEC /* Brush2D.ipp */,
 				A5A43FCAED0E4B0B86DB5C09 /* SpriteSheetLayout.ipp */,
 				3ABD90FEACCD4B9FB4F7E921 /* SpriteSheet.ipp */,
 				F9070B832B9F175000383E4D /* Indexed.ipp */,
@@ -8642,6 +8654,8 @@
 				76A830037CF4435CA1D01BD3 /* PaletteMapper.hpp */,
 				80F53454C6F0406E93B18D8C /* ImageFilter.hpp */,
 				D9AF901DB36C4EF6B591A309 /* ColorGradient.hpp */,
+				2982B42698CD4143939D5653 /* GradientRamp.hpp */,
+				8E574BCF34024AEBA4D0DF95 /* Brush2D.hpp */,
 				5C67A23EC2AB4160BCA4A878 /* ImageMask.hpp */,
 				60E1EAF56A144D3EAF1EE039 /* ShapeMask.hpp */,
 				72115BBD103240CC88515681 /* ParticleImage.hpp */,
@@ -12581,6 +12595,7 @@
 				F9D41CF42C9FCDE800290998 /* Vertex2DBuilder_Rounded.cpp */,
 				16BFD83FC972489B8F30DE73 /* Vertex2DBuilder_Shadow.cpp */,
 				7E03C2FA440A4B83A2C4A634 /* ShadowTexture.cpp */,
+				63549CF4B5304B01B1447C01 /* SivGradientRamp.cpp */,
 				F2CED203950A4140A580D3D0 /* CRenderer2D.cpp */,
 				F9D41CF52C9FCDE800290998 /* Vertex2DBuilder_StraightEdged.cpp */,
 				F980C47E2C04B3EA00A86B68 /* Vertex2DBuilder.hpp */,
@@ -15691,6 +15706,7 @@
 				F9797E162F629BD400518D26 /* VertexShader.ipp in Headers */,
 				F90DA0612D1A92180003E1E8 /* ImageProcessing.ipp in Headers */,
 				CA7685287DFE4839AA73A348 /* AlphaSampler2D.ipp in Headers */,
+				2422160862864713AB3BC649 /* Brush2D.ipp in Headers */,
 				E506AB93566347558F0E4E9A /* SpriteSheetLayout.ipp in Headers */,
 				C65CC578B2B941F0A38226A4 /* SpriteSheet.ipp in Headers */,
 				F91171292DCBBF67000A22E6 /* GlyphInfo.hpp in Headers */,
@@ -17068,6 +17084,8 @@
 				D899F0865E704B1180563500 /* PaletteMapper.hpp in Headers */,
 				C872DC2E70724F92AFB1A8B2 /* ImageFilter.hpp in Headers */,
 				CB67180E27104D7D90FB3355 /* ColorGradient.hpp in Headers */,
+				BE5EB6B6053E4A61A2FAAFB9 /* GradientRamp.hpp in Headers */,
+				FEFA543BB49747768A3E4494 /* Brush2D.hpp in Headers */,
 				580941BFF74D4211B675249D /* ImageMask.hpp in Headers */,
 				7562EE82EB334A45B38DEB15 /* ShapeMask.hpp in Headers */,
 				131E1DFF9DE0457C9803B1A5 /* ParticleImage.hpp in Headers */,
@@ -17465,6 +17483,7 @@
 				C7A9EF2CE2A6DA58638A8E2D /* Test_EngineOption.cpp in Sources */,
 				E313EEFBD24A46838B224A73 /* Test_FramePacingPolicy.cpp in Sources */,
 				7FDD8DF2077848B08664D6C6 /* Test_Pattern.cpp in Sources */,
+				895F6748C56E46969A9EB4E0 /* Test_GradientRamp.cpp in Sources */,
 				0D87084D31984361935C21EF /* Test_Pentablet.cpp in Sources */,
 				274DAAE4D4F84549B306E8E5 /* Test_MSDFFont.cpp in Sources */,
 				75ABFFAA8FF72060F953EEFF /* Test_DrawableText.cpp in Sources */,
@@ -18309,6 +18328,7 @@
 				F9D41CF62C9FCDE900290998 /* Vertex2DBuilder_Rounded.cpp in Sources */,
 				DBC255F4E3D441DE9A38A162 /* Vertex2DBuilder_Shadow.cpp in Sources */,
 				42E26990044A4A24A02D14D1 /* ShadowTexture.cpp in Sources */,
+				F7CCDE8BC39D4036B70FA3BA /* SivGradientRamp.cpp in Sources */,
 				4FD9AFE48DDE4F4BAEA8220E /* CRenderer2D.cpp in Sources */,
 				F9070DB62B9F175E00383E4D /* SivColorF.cpp in Sources */,
 				F99881772F45A22000C8991D /* ClipboardFactory.cpp in Sources */,

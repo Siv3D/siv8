@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Brush2D.hpp>
 
 namespace s3d
 {
@@ -262,7 +263,7 @@ namespace s3d
 
 		void draw(const Optional<Float2>& offset, const ColorF& color) const;
 
-		void draw(const Optional<Float2>& offset, const PatternParameters& pattern) const;
+		void draw(const Optional<Float2>& offset, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -272,7 +273,7 @@ namespace s3d
 
 		void drawTransformed(double s, double c, const Vec2& pos, const ColorF& color) const;
 
-		void drawTransformed(double s, double c, const Vec2& pos, const PatternParameters& pattern) const;
+		void drawTransformed(double s, double c, const Vec2& pos, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -282,7 +283,7 @@ namespace s3d
 
 		void drawFrame(const Optional<Float2>& offset, double thickness, const ColorF& color) const;
 
-		void drawFrame(const Optional<Float2>& offset, double thickness, const PatternParameters& pattern) const;
+		void drawFrame(const Optional<Float2>& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -292,7 +293,7 @@ namespace s3d
 
 		void drawWireframe(const Optional<Float2>& offset, double thickness, const ColorF& color) const;
 
-		void drawWireframe(const Optional<Float2>& offset, double thickness, const PatternParameters& pattern) const;
+		void drawWireframe(const Optional<Float2>& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//

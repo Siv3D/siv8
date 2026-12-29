@@ -14,6 +14,7 @@
 # include "../Siv3D/src/Siv3D/Renderer2D/IRenderer2D.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include <cstring>
+# include <memory>
 # include <optional>
 
 # if SIV3D_PLATFORM(WINDOWS)
@@ -789,6 +790,94 @@ TEST_CASE("ConstantBuffer.commands_repeated_scopes")
 			// Only the final restoration is needed; none belongs between iterations.
 			CHECK(restores == 1);
 		}
+	}
+}
+
+TEST_CASE("ConstantBuffer.commands_gradient_ramp")
+{
+	using Type = ConstantBufferCommandType;
+	ConstantBufferCommandManager manager;
+	const auto& buffers = manager.getConstantBuffers();
+	const auto& commands = manager.getCommands();
+	const Array<Float4> red{ Float4{ 0, 1, 1, 0 }, Float4{ 1, 0, 0, 1 } };
+	const Array<Float4> green{ Float4{ 0, 1, 1, 0 }, Float4{ 0, 1, 0, 1 } };
+	auto ramp = std::make_shared<const Array<Float4>>(red);
+	const auto draw = [&](const auto& data)
+	{
+		const uint32 previous = manager.beginGradientRamp(data);
+		manager.pushDraw(6);
+		manager.endGradientRamp(previous);
+	};
+	const auto checkRamp = [&](const uint32 index, const Array<Float4>& expected)
+	{
+		const auto& cb = buffers.get(index);
+		CHECK(cb.stage == ShaderStage::Pixel);
+		CHECK(cb.slot == 2);
+		REQUIRE(cb.size == expected.size_bytes());
+		CHECK(std::memcmp(buffers.data(cb), expected.data(), cb.size) == 0);
+	};
+
+	SECTION("Copies share one draw and restore the outer user slot")
+	{
+		const size_t first = commands.size();
+		const Float4 outer{ 0, 0, 1, 1 };
+		const uint32 previous = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, &outer, sizeof(outer));
+		manager.pushDraw(3);
+		const auto copy = ramp;
+		draw(ramp);
+		const uint32 unused = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, nullptr, 0);
+		manager.endConstantBufferScope(ShaderStage::Pixel, 2, unused);
+		for (int32 i = 0; i < 99; ++i) { draw(copy); }
+		manager.pushDraw(9);
+		draw(ramp);
+		manager.endConstantBufferScope(ShaderStage::Pixel, 2, previous);
+		manager.flush();
+
+		constexpr std::array counts{ 3u, 600u, 9u, 6u };
+		REQUIRE(commands.size() == (first + 2 * counts.size() + 1));
+		REQUIRE(buffers.size() == 5);
+		for (size_t i = 0; i < counts.size(); ++i)
+		{
+			const auto& binding = commands[first + 2 * i];
+			const auto& batch = commands[first + 2 * i + 1];
+			REQUIRE(binding.type == Type::SetConstantBuffer);
+			CHECK(binding.index == i);
+			REQUIRE(batch.type == Type::Draw);
+			CHECK(manager.getDraw(batch.index).indexCount == counts[i]);
+		}
+		CHECK(buffers.get(0).size == sizeof(outer));
+		checkRamp(1, red);
+		CHECK(buffers.get(2).snapshot == buffers.get(0).snapshot);
+		CHECK(buffers.get(3).snapshot == buffers.get(1).snapshot);
+		CHECK(buffers.get(4).snapshot == 0);
+	}
+
+	SECTION("Reassignment preserves draw order and reset releases the last ramp")
+	{
+		const std::weak_ptr<const Array<Float4>> original = ramp;
+		{
+			const auto copy = ramp;
+			draw(ramp);
+			ramp = std::make_shared<const Array<Float4>>(green);
+			draw(ramp);
+			draw(copy);
+		}
+		CHECK_FALSE(original.expired());
+		manager.flush();
+		REQUIRE(buffers.size() == 4);
+		checkRamp(0, red);
+		checkRamp(1, green);
+		checkRamp(2, red);
+		CHECK(buffers.get(3).snapshot == 0);
+
+		manager.reset();
+		CHECK(original.expired());
+		CHECK(buffers.size() == 0);
+		draw(ramp);
+		manager.flush();
+		REQUIRE(buffers.size() == 2);
+		checkRamp(0, green);
+		CHECK(buffers.get(1).snapshot == 0);
 	}
 }
 

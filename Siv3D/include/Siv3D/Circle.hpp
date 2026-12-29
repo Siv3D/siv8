@@ -15,6 +15,7 @@
 # include "Anchor.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PointsPerCircle.hpp"
 # include "CurveQuality.hpp"
 # include "CircularDashStyle.hpp"
@@ -25,7 +26,6 @@ namespace s3d
 	struct LineStyle;
 
 	enum class LineCap : uint8;
-	struct PatternParameters;
 	struct TexturedCircle;
 
 	////////////////////////////////////////////////////////////////
@@ -1323,9 +1323,9 @@ namespace s3d
 		const Circle& draw(Arg::left_<ColorF> leftColor, Arg::right_<ColorF> rightColor) const;
 		
 		/// @brief 円を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& draw(const PatternParameters& pattern) const;
+		const Circle& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1363,16 +1363,16 @@ namespace s3d
 
 		/// @brief 円の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Circle& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 円の枠を描きます。
 		/// @param innerThickness 基準の円から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の円から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1436,9 +1436,9 @@ namespace s3d
 		/// @brief 扇形を描きます。
 		/// @param startAngle 扇形の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 扇形の角度（ラジアン）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawPie(double startAngle, double angle, const PatternParameters& pattern) const;
+		const Circle& drawPie(double startAngle, double angle, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1569,10 +1569,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン）
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
 		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
-		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 円の弧を描きます。
 		/// @param lineCap 線端のスタイル
@@ -1580,10 +1580,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン）
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
 		/// @see @ref circle_draw_arc_caps
-		const Circle& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @anchor circle_draw_arc_independent_caps
 		/// @brief 円の弧を描きます。
@@ -1632,10 +1632,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン）
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
 		/// @see @ref circle_draw_arc_independent_caps
-		const Circle& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 指定した線のスタイルで弧を描きます。
 		/// @param style 線のスタイル
@@ -1716,9 +1716,9 @@ namespace s3d
 		/// @brief 弓形を描きます。
 		/// @param arcMidpointAngle 弓形の弧の中心を円の中心から見た角度（ラジアン, 0 時の方向から時計回り）
 		/// @param height 弓形の高さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawSegment(double arcMidpointAngle, double height, const PatternParameters& pattern) const;
+		const Circle& drawSegment(double arcMidpointAngle, double height, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1736,9 +1736,9 @@ namespace s3d
 		/// @brief 弓形を描きます。
 		/// @param startAngle 弓形の弧の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 弓形の弧の角度（ラジアン）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawSegmentFromAngles(double startAngle, double angle, const PatternParameters& pattern) const;
+		const Circle& drawSegmentFromAngles(double startAngle, double angle, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//

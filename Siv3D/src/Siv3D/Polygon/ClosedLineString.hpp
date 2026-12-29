@@ -14,6 +14,7 @@
 # include <Siv3D/Array.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/JoinStyle.hpp>
+# include <Siv3D/Brush2D.hpp>
 
 namespace s3d
 {
@@ -42,17 +43,17 @@ namespace s3d
 	// All inputs are Triangle / Quad vertices without repeated closure points.
 	void DrawClosedLineStringFallback(std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const ColorF& color);
 
-	void DrawClosedLineStringFallback(std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const PatternParameters& pattern);
+	void DrawClosedLineStringFallback(std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const Brush2D& brush);
 
 	void DrawClosedLineString(std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const ColorF& color);
 
-	void DrawClosedLineString(std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const PatternParameters& pattern);
+	void DrawClosedLineString(std::span<const Vec2> points, JoinStyle joinStyle, double thickness, const Brush2D& brush);
 	// Unique Triangle / Quad vertices; widths refer to the original filled region.
 	void DrawSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const ColorF& color);
 
-	void DrawSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern);
+	void DrawSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Brush2D& brush);
 
 	void DrawSmallPolygonFrameFallback(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const ColorF& color);
 
-	void DrawSmallPolygonFrameFallback(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern);
+	void DrawSmallPolygonFrameFallback(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Brush2D& brush);
 }

@@ -918,6 +918,66 @@ float4 PS_PatternRadialGradient(PSInput input [[stage_in]],
 
 ////////////////////////////////////////////////////////////////
 //
+//	Multi-stop gradients
+//
+////////////////////////////////////////////////////////////////
+
+struct GradientRampInput
+{
+	float4 position [[position]];
+	float4 colorPMA;
+	float2 drawingPos;
+	float4 placement [[flat]];
+};
+
+vertex
+GradientRampInput VS_GradientRamp(uint vertexID [[vertex_id]],
+								constant VSInput* vertices,
+								constant VSConstants2D* c0)
+{
+	const VSInput input = vertices[vertexID];
+	GradientRampInput result;
+	result.position = s3d_positionTransform(input.position, c0->g_transform);
+	result.colorPMA = s3d_premultiplyAlpha(c0->g_colorMul);
+	result.drawingPos = input.position;
+	result.placement = input.color;
+	return result;
+}
+
+// Each stop pairs interval bounds (.xy) with a PMA color. The first .z holds the stop count.
+fragment
+float4 PS_GradientRamp(GradientRampInput input [[stage_in]],
+						constant PSConstants2D* c0 [[buffer(0)]],
+						constant float4* stops [[buffer(2)]])
+{
+	const float4 p = input.placement;
+	const float t = saturate((p.w != 0.0f)
+		? length(p.yz + input.drawingPos * p.x)
+		: (p.z + input.drawingPos.x * p.x + input.drawingPos.y * p.y));
+
+	// A single stop uses [0, 1] as its interval and the same color at both ends.
+	uint lo = 0;
+	uint hi = uint(stops[0].z) - 1;
+	while ((hi - lo) > 1)
+	{
+		const uint mid = (lo + hi) / 2;
+		if (stops[2 * mid].x <= t)
+		{
+			lo = mid;
+		}
+		else
+		{
+			hi = mid;
+		}
+	}
+	const float2 bounds = stops[2 * lo].xy;
+	const float u = saturate((t - bounds.x) / (bounds.y - bounds.x));
+	const float4 colorPMA = mix(stops[2 * lo + 1], stops[2 * hi + 1], u);
+	return s3d_textureColor(input.colorPMA, colorPMA, c0);
+}
+
+////////////////////////////////////////////////////////////////
+//
 //	MSDF Font
 //
 ////////////////////////////////////////////////////////////////

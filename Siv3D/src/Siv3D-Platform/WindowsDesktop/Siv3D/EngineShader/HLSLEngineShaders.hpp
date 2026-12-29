@@ -29,6 +29,7 @@ namespace s3d::HLSLEngineShaders
 		{ EngineVS::Shape2D, U"2d.hlsl", U"VS_Shape", U"2d.vs" },
 		{ EngineVS::Pattern2D, U"2d.hlsl", U"VS_Pattern", U"2d_pattern.vs" },
 		{ EngineVS::FittedRoundDot, U"2d.hlsl", U"VS_FittedRoundDot", U"2d_fitted_round_dot.vs" },
+		{ EngineVS::GradientRamp, U"2d.hlsl", U"VS_GradientRamp", U"2d_gradient_ramp.vs" },
 		{ EngineVS::TextureProcessing, U"texture_processing.hlsl", U"VS_TextureProcessing", U"texture_processing.vs" },
 	};
 
@@ -80,6 +81,7 @@ namespace s3d::HLSLEngineShaders
 		{ EnginePS::PatternRadialGradient, U"2d.hlsl", U"PS_PatternRadialGradient", U"2d_pattern_radial_gradient.ps" },
 
 		{ EnginePS::FittedRoundDot, U"2d.hlsl", U"PS_FittedRoundDot", U"2d_fitted_round_dot.ps" },
+		{ EnginePS::GradientRamp, U"2d.hlsl", U"PS_GradientRamp", U"2d_gradient_ramp.ps" },
 
 		{ EnginePS::ProcessingResample, U"texture_processing.hlsl", U"PS_ProcessingResample", U"texture_processing_resample.ps" },
 		{ EnginePS::ProcessingResampleRegion, U"texture_processing.hlsl", U"PS_ProcessingResampleRegion", U"texture_processing_resample_region.ps" },

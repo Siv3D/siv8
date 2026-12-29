@@ -18,7 +18,6 @@
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/ImageDraw.hpp>
 # include <Siv3D/Polygon/PolygonBuffer.hpp>
-# include <Siv3D/Pattern/PatternParameters.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Polygon/ClosedLineString.hpp>
@@ -668,9 +667,9 @@ namespace s3d
 		return *this;
 	}
 
-	const Triangle& Triangle::draw(const PatternParameters& pattern) const
+	const Triangle& Triangle::draw(const Brush2D& brush) const
 	{
-		SIV3D_ENGINE(Renderer2D)->addTriangle({ p0, p1, p2 }, pattern);
+		SIV3D_ENGINE(Renderer2D)->addTriangle({ p0, p1, p2 }, brush);
 		return *this;
 	}
 
@@ -687,10 +686,10 @@ namespace s3d
 		return *this;
 	}
 
-	const Triangle& Triangle::drawFrame(const double thickness, const PatternParameters& pattern, const JoinStyle joinStyle) const
+	const Triangle& Triangle::drawFrame(const double thickness, const Brush2D& brush, const JoinStyle joinStyle) const
 	{
 		const Vec2 points[] = { p0, p1, p2 };
-		DrawClosedLineString(points, joinStyle, thickness, pattern);
+		DrawClosedLineString(points, joinStyle, thickness, brush);
 		return *this;
 	}
 
@@ -701,10 +700,10 @@ namespace s3d
 		return *this;
 	}
 
-	const Triangle& Triangle::drawFrame(const double innerThickness, const double outerThickness, const PatternParameters& pattern, const JoinStyle joinStyle) const
+	const Triangle& Triangle::drawFrame(const double innerThickness, const double outerThickness, const Brush2D& brush, const JoinStyle joinStyle) const
 	{
 		const Vec2 points[] = { p0, p1, p2 };
-		DrawSmallPolygonFrame(points, joinStyle, innerThickness, outerThickness, pattern);
+		DrawSmallPolygonFrame(points, joinStyle, innerThickness, outerThickness, brush);
 		return *this;
 	}
 

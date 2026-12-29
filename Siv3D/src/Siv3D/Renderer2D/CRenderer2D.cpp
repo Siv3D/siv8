@@ -321,9 +321,9 @@ namespace s3d
 		DrawFrame(*this, m_curvePoints, shape, thickness, color);
 	}
 
-	void ISiv3DRenderer2D::addSuperEllipseFrame(const SuperEllipse& shape, const float thickness, const PatternParameters& pattern)
+	void ISiv3DRenderer2D::addSuperEllipseFrame(const SuperEllipse& shape, const float thickness, const Brush2D& brush)
 	{
-		DrawFrame(*this, m_curvePoints, shape, thickness, pattern);
+		DrawFrame(*this, m_curvePoints, shape, thickness, brush);
 	}
 
 	////////////////////////////////////////////////////////////////

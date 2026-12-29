@@ -22,6 +22,7 @@ namespace s3d
 		Shape2D,
 		Pattern2D,
 		FittedRoundDot,
+		GradientRamp,
 		TextureProcessing,
 
 		Count,
@@ -70,6 +71,7 @@ namespace s3d
 		PatternLinearGradient,
 		PatternRadialGradient,
 		FittedRoundDot,
+		GradientRamp,
 		ProcessingResample,
 		ProcessingResampleRegion,
 		ProcessingDownsample,

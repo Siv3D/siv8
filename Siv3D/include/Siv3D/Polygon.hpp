@@ -16,6 +16,7 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "Optional.hpp"
 # include "PointsAndVectors.hpp"
+# include "Brush2D.hpp"
 # include "2DShapes.hpp"
 # include "StringView.hpp"
 # include "TriangleIndex.hpp"
@@ -27,8 +28,6 @@ namespace s3d
 {
 	struct Mat3x2;
 	struct Mesh2D;
-	struct PatternParameters;
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	Polygon
@@ -1164,14 +1163,14 @@ namespace s3d
 		void draw(const Vec2& offset, const ColorF& color = Palette::White) const;
 
 		/// @brief 多角形を描画します。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Polygon& draw(const PatternParameters& pattern) const;
+		const Polygon& draw(const Brush2D& brush) const;
 
 		/// @brief 移動させた位置に多角形を描画します。
 		/// @param offset 座標のオフセット
-		/// @param pattern 塗りつぶしパターン
-		void draw(const Vec2& offset, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void draw(const Vec2& offset, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1195,15 +1194,15 @@ namespace s3d
 		/// @brief 多角形を回転 + 移動して描画します。
 		/// @param angle 回転角度（ラジアン）
 		/// @param pos 位置
-		/// @param pattern 塗りつぶしパターン 
-		void drawTransformed(double angle, const Vec2& pos, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawTransformed(double angle, const Vec2& pos, const Brush2D& brush) const;
 
 		/// @brief 多角形を回転 + 移動して描画します。
 		/// @param s 回転角度のサイン
 		/// @param c 回転角度のコサイン
 		/// @param pos 位置
-		/// @param pattern 塗りつぶしパターン
-		void drawTransformed(double s, double c, const Vec2& pos, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawTransformed(double s, double c, const Vec2& pos, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1225,15 +1224,15 @@ namespace s3d
 
 		/// @brief 多角形の枠を描画します。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Polygon& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Polygon& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 移動させた位置に多角形の枠を描画します。
 		/// @param offset 座標のオフセット
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
-		void drawFrame(const Vec2& offset, double thickness, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawFrame(const Vec2& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1255,15 +1254,15 @@ namespace s3d
 
 		/// @brief 多角形をワイヤフレーム表示で描画します。
 		/// @param thickness ワイヤフレームの太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Polygon& drawWireframe(double thickness, const PatternParameters& pattern) const;
+		const Polygon& drawWireframe(double thickness, const Brush2D& brush) const;
 
 		/// @brief 移動させた位置に多角形をワイヤフレーム表示で描画します。
 		/// @param offset 座標のオフセット
 		/// @param thickness ワイヤフレームの太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
-		void drawWireframe(const Vec2& offset, double thickness, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawWireframe(const Vec2& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//

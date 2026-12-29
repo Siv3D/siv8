@@ -25,6 +25,8 @@ namespace s3d
 
 		VertexShader::IDType vsFittedRoundDot;
 
+		VertexShader::IDType vsGradientRamp;
+
 		PixelShader::IDType psShape;
 
 		PixelShader::IDType psTexture;
@@ -40,6 +42,8 @@ namespace s3d
 		PixelShader::IDType psLineRoundDot;
 
 		PixelShader::IDType psFittedRoundDot;
+
+		PixelShader::IDType psGradientRamp;
 
 		PixelShader::IDType psPatternPolkaDot;
 
@@ -94,6 +98,7 @@ namespace s3d
 			vsShape = engineShader.getVS(EngineVS::Shape2D).id();
 			vsPattern = engineShader.getVS(EngineVS::Pattern2D).id();
 			vsFittedRoundDot = engineShader.getVS(EngineVS::FittedRoundDot).id();
+			vsGradientRamp = engineShader.getVS(EngineVS::GradientRamp).id();
 			psShape = engineShader.getPS(EnginePS::Shape2D).id();
 			psTexture = engineShader.getPS(EnginePS::Texture2D).id();
 			psLineDot = engineShader.getPS(EnginePS::LineDot).id();
@@ -102,6 +107,7 @@ namespace s3d
 			psLineDashDot = engineShader.getPS(EnginePS::LineDashDot).id();
 			psLineRoundDot = engineShader.getPS(EnginePS::LineRoundDot).id();
 			psFittedRoundDot = engineShader.getPS(EnginePS::FittedRoundDot).id();
+			psGradientRamp = engineShader.getPS(EnginePS::GradientRamp).id();
 			psPatternPolkaDot = engineShader.getPS(EnginePS::PatternPolkaDot).id();
 			psPatternStripe = engineShader.getPS(EnginePS::PatternStripe).id();
 			psPatternGrid = engineShader.getPS(EnginePS::PatternGrid).id();

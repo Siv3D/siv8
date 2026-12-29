@@ -15,11 +15,11 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d
 {
-	struct PatternParameters;
 	enum class LinePattern : uint8;
 
 	////////////////////////////////////////////////////////////////
@@ -1877,9 +1877,9 @@ namespace s3d
 		const RectF& draw(Arg::topRight_<ColorF> topRightColor, Arg::bottomLeft_<ColorF> bottomLeftColor) const;
 
 		/// @brief 長方形を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RectF& draw(const PatternParameters& pattern) const;
+		const RectF& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1996,16 +1996,16 @@ namespace s3d
 
 		/// @brief 長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RectF& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const RectF& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 長方形の枠を描きます。
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RectF& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const RectF& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）

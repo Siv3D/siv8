@@ -12,8 +12,38 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommon.hpp"
 # include <algorithm>
+# include <array>
 # include <bit>
+# include <concepts>
 # include <cstddef>
+
+namespace
+{
+	// Passing a pattern directly must not require two implicit user-defined conversions.
+	template <class T>
+	concept DrawablePattern = std::convertible_to<const T&, Brush2D> && requires(const Polygon& polygon, const T& paint)
+	{
+		polygon.draw(paint);
+		polygon.drawFrame(2, paint);
+	};
+
+	template <class... T>
+	constexpr bool DrawablePatterns = (DrawablePattern<T> && ...);
+
+	static_assert(DrawablePatterns<PatternParameters, Pattern::PolkaDot, Pattern::Stripe, Pattern::Grid,
+		Pattern::Checker, Pattern::Triangle, Pattern::HexGrid, Pattern::Halftone, Pattern::Wave,
+		Pattern::Ripple, Pattern::Weave, Pattern::Truchet, Pattern::DashedGrid, Pattern::Burst,
+		Pattern::Zigzag, Pattern::Brick, Pattern::PixelTile, Pattern::Motif, Pattern::Spiral,
+		Pattern::Scales, Pattern::PolarGrid, Pattern::LinearGradient, Pattern::RadialGradient>);
+
+	static_assert(requires(const Rect& rect, const ColorF& color, const std::array<ColorF, 4>& corners)
+	{
+		rect.draw();
+		rect.draw(Palette::White);
+		rect.draw(color);
+		rect.draw(corners);
+	});
+}
 
 TEST_CASE("PatternParameters.packing")
 {

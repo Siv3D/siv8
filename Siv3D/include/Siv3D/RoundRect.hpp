@@ -14,6 +14,7 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "CurveQuality.hpp"
 # include "NamedParameter.hpp"
 # include "PredefinedNamedParameter.hpp"
@@ -21,7 +22,6 @@
 namespace s3d
 {
 	struct LineStyle;
-	struct PatternParameters;
 	struct TexturedRoundRect;
 
 	/// @brief 角丸長方形
@@ -1277,9 +1277,9 @@ namespace s3d
 		const RoundRect& draw(Arg::left_<ColorF> leftColor, Arg::right_<ColorF> rightColor) const;
 
 		/// @brief 角丸長方形を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RoundRect& draw(const PatternParameters& pattern) const;
+		const RoundRect& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1358,16 +1358,16 @@ namespace s3d
 
 		/// @brief 角丸長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RoundRect& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const RoundRect& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 角丸長方形の枠を描きます。
 		/// @param innerThickness 基準の角丸長方形から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の角丸長方形から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RoundRect& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const RoundRect& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 指定した線のスタイルで角丸長方形の枠を描きます。
 		/// @param style 線のスタイル。閉じた枠なので線端の指定は使いません。

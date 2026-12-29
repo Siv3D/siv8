@@ -15,13 +15,12 @@
 # include "PointsAndVectors.hpp"
 # include "LineCap.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d
 {
 	struct LineStyle;
-
-	struct PatternParameters;
 
 	/// @brief 楕円
 	struct Ellipse
@@ -1119,9 +1118,9 @@ namespace s3d
 		const Ellipse& draw(Arg::left_<ColorF> leftColor, Arg::right_<ColorF> rightColor) const;
 
 		/// @brief 楕円を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Ellipse& draw(const PatternParameters& pattern) const;
+		const Ellipse& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1159,16 +1158,16 @@ namespace s3d
 
 		/// @brief 楕円の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Ellipse& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Ellipse& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 楕円の枠を描きます。
 		/// @param innerThickness 基準の楕円から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の楕円から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Ellipse& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Ellipse& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1212,11 +1211,11 @@ namespace s3d
 
 		/// @brief 回転した楕円を描きます。
 		/// @param rotation 中心を基準とする時計回りの回転角（ラジアン）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @see @ref ellipse_draw_rotated
-		/// @remark rotation はパターンの座標には適用しません。
+		/// @remark rotation はブラシの座標には適用しません。
 		/// @return *this
-		const Ellipse& drawRotated(double rotation, const PatternParameters& pattern) const;
+		const Ellipse& drawRotated(double rotation, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1265,21 +1264,21 @@ namespace s3d
 		/// @brief 回転した楕円の枠を描きます。
 		/// @param rotation 中心を基準とする時計回りの回転角（ラジアン）
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @see @ref ellipse_draw_frame_rotated
-		/// @remark rotation はパターンの座標には適用しません。
+		/// @remark rotation はブラシの座標には適用しません。
 		/// @return *this
-		const Ellipse& drawFrameRotated(double rotation, double thickness, const PatternParameters& pattern) const;
+		const Ellipse& drawFrameRotated(double rotation, double thickness, const Brush2D& brush) const;
 
 		/// @brief 回転した楕円の枠を描きます。
 		/// @param rotation 中心を基準とする時計回りの回転角（ラジアン）
 		/// @param innerThickness 基準の楕円から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の楕円から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @see @ref ellipse_draw_frame_rotated
-		/// @remark rotation はパターンの座標には適用しません。
+		/// @remark rotation はブラシの座標には適用しません。
 		/// @return *this
-		const Ellipse& drawFrameRotated(double rotation, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Ellipse& drawFrameRotated(double rotation, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1367,10 +1366,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン、負は反時計回り）
 		/// @param innerThickness 楕円から内側への太さ
 		/// @param outerThickness 楕円から外側への太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @see @ref ellipse_draw_arc
 		/// @return *this
-		const Ellipse& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Ellipse& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 楕円の法線方向に幅を持つ弧を描きます。
 		/// @param lineCap 線端のスタイル
@@ -1413,10 +1412,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン、負は反時計回り）
 		/// @param innerThickness 楕円から内側への太さ
 		/// @param outerThickness 楕円から外側への太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @see @ref ellipse_draw_arc
 		/// @return *this
-		const Ellipse& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Ellipse& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 楕円の法線方向に幅を持つ弧を描きます。
 		/// @param startCap 開始角側の線端
@@ -1463,10 +1462,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン、負は反時計回り）
 		/// @param innerThickness 楕円から内側への太さ
 		/// @param outerThickness 楕円から外側への太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @see @ref ellipse_draw_arc
 		/// @return *this
-		const Ellipse& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Ellipse& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 指定した線のスタイルで弧を描きます。
 		/// @param style 線のスタイル
@@ -1505,9 +1504,9 @@ namespace s3d
 		/// @brief 楕円の扇形を描きます。
 		/// @param startAngle 扇形の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 扇形の角度（ラジアン、正は時計回り、負は反時計回り。絶対値が 2π 以上なら楕円全体）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Ellipse& drawPie(double startAngle, double angle, const PatternParameters& pattern) const;
+		const Ellipse& drawPie(double startAngle, double angle, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//

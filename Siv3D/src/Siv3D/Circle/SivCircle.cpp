@@ -775,12 +775,12 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::draw(const PatternParameters& pattern) const
+	const Circle& Circle::draw(const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addCircle(
 			center,
 			Abs(static_cast<float>(r)),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -830,18 +830,18 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const Circle& Circle::drawFrame(const double thickness, const Brush2D& brush) const
 	{
-		return drawFrame((thickness * 0.5), (thickness * 0.5), pattern);
+		return drawFrame((thickness * 0.5), (thickness * 0.5), brush);
 	}
 
-	const Circle& Circle::drawFrame(const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Circle& Circle::drawFrame(const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addCircleFrame(
 			center,
 			static_cast<float>(Abs(r) - innerThickness),
 			static_cast<float>(innerThickness + outerThickness),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -919,14 +919,14 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::drawPie(const double startAngle, const double angle, const PatternParameters& pattern) const
+	const Circle& Circle::drawPie(const double startAngle, const double angle, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addCirclePie(
 			center,
 			Abs(static_cast<float>(r)),
 			static_cast<float>(startAngle),
 			ClampAngle(angle),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -1075,7 +1075,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::drawArc(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Circle& Circle::drawArc(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addCircleArc(
 			LineCap::Flat,
@@ -1084,13 +1084,13 @@ namespace s3d
 			static_cast<float>(startAngle),
 			ClampAngle(angle),
 			static_cast<float>(innerThickness + outerThickness),
-			pattern
+			brush
 		);
 
 		return *this;
 	}
 
-	const Circle& Circle::drawArc(const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Circle& Circle::drawArc(const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addCircleArc(
 			lineCap,
@@ -1099,7 +1099,7 @@ namespace s3d
 			static_cast<float>(startAngle),
 			ClampAngle(angle),
 			static_cast<float>(innerThickness + outerThickness),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -1158,7 +1158,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Circle& Circle::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addCircleArc(
 			startCap, endCap,
@@ -1167,7 +1167,7 @@ namespace s3d
 			static_cast<float>(startAngle),
 			ClampAngle(angle),
 			static_cast<float>(innerThickness + outerThickness),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -1255,7 +1255,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::drawSegment(const double arcMidpointAngle, const double height, const PatternParameters& pattern) const
+	const Circle& Circle::drawSegment(const double arcMidpointAngle, const double height, const Brush2D& brush) const
 	{
 		if ((height <= 0.0) || (r <= 0.0))
 		{
@@ -1264,7 +1264,7 @@ namespace s3d
 
 		if ((r * 2.0) <= height)
 		{
-			return draw(pattern);
+			return draw(brush);
 		}
 
 		const float arcAngleHalf = std::acos(1.0f - (static_cast<float>(height) / static_cast<float>(r)));
@@ -1274,7 +1274,7 @@ namespace s3d
 			Abs(static_cast<float>(r)),
 			static_cast<float>(arcMidpointAngle - arcAngleHalf),
 			static_cast<float>(arcAngleHalf * 2.0f),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -1310,7 +1310,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Circle& Circle::drawSegmentFromAngles(const double startAngle, const double angle, const PatternParameters& pattern) const
+	const Circle& Circle::drawSegmentFromAngles(const double startAngle, const double angle, const Brush2D& brush) const
 	{
 		if (angle == 0.0)
 		{
@@ -1320,7 +1320,7 @@ namespace s3d
 		// angle が 2π 以上の場合は円全体を描画する
 		if (Math::TwoPi <= Abs(angle))
 		{
-			return draw(pattern);
+			return draw(brush);
 		}
 
 		SIV3D_ENGINE(Renderer2D)->addCircleSegment(
@@ -1328,7 +1328,7 @@ namespace s3d
 			Abs(static_cast<float>(r)),
 			static_cast<float>(startAngle),
 			static_cast<float>(angle),
-			pattern
+			brush
 		);
 
 		return *this;

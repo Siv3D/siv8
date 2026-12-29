@@ -40,7 +40,8 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [MSDF font rendering](msdf-font.md) |
   [TextStyle units and migration](msdf-font.md#textstyle-units-and-migration) |
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
-  [Procedural patterns](patterns.md)
+  [Procedural patterns](patterns.md) |
+  [Multi-stop gradients](patterns.md#multi-stop-gradients)
 - **Text** [Rich text, single lines and paragraph layout](text-line.md) |
   [Vertical paragraphs](text-line.md#縦書きの段落) |
   [Hit testing, selection and text reveal](text-line.md#位置照会と文字送り) |

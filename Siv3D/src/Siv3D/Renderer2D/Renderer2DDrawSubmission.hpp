@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <memory>
 # include <Siv3D/Common.hpp>
 # include <cmath>
 # include <Siv3D/LineStyle.hpp>
@@ -68,6 +69,30 @@ namespace s3d
 			}
 
 			commands.pushPatternParameter(pattern.toFloat4Array());
+			commands.pushDraw(indexCount);
+		}
+
+		// 配置係数を格納した頂点は専用の VS と PS でのみ描く。呼び出し側のシェーダーと PS b2 は復元する。
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void SubmitGradientRamp(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const uint32 indexCount, const std::shared_ptr<const Array<Float4>>& data)
+		{
+			const uint32 previous = commands.beginGradientRamp(data);
+			const ScopeExit restore{ [&]
+			{
+				commands.endGradientRamp(previous);
+				if (custom.vs)
+				{
+					commands.pushCustomVS(*custom.vs);
+				}
+				if (custom.ps)
+				{
+					commands.pushCustomPS(*custom.ps);
+				}
+			} };
+
+			commands.pushEngineVS(shaders.vsGradientRamp);
+			commands.pushEnginePS(shaders.psGradientRamp);
 			commands.pushDraw(indexCount);
 		}
 

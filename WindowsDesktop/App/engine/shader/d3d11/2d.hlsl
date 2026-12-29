@@ -832,6 +832,64 @@ float4 PS_PatternRadialGradient(PSInput input) : SV_TARGET
 
 ////////////////////////////////////////////////////////////////
 //
+//	Multi-stop gradients
+//
+////////////////////////////////////////////////////////////////
+
+// Each stop pairs interval bounds (.xy) with a PMA color. The first .z holds the stop count.
+cbuffer PSGradientRamp : register(b2)
+{
+	float4 g_gradientStops[2 * 128];
+}
+
+struct GradientRampInput
+{
+	float4 position : SV_POSITION;
+	float4 colorPMA : COLOR0;
+	float2 drawingPos : TEXCOORD0;
+	nointerpolation float4 placement : TEXCOORD1;
+};
+
+GradientRampInput VS_GradientRamp(VSInput input)
+{
+	GradientRampInput result;
+	result.position = s3d_positionTransform(input.position, g_transform);
+	result.colorPMA = s3d_premultiplyAlpha(g_colorMul);
+	result.drawingPos = input.position;
+	result.placement = input.color;
+	return result;
+}
+
+float4 PS_GradientRamp(GradientRampInput input) : SV_TARGET
+{
+	const float4 p = input.placement;
+	const float t = saturate((p.w != 0.0f)
+		? length(p.yz + input.drawingPos * p.x)
+		: (p.z + input.drawingPos.x * p.x + input.drawingPos.y * p.y));
+
+	// A single stop uses [0, 1] as its interval and the same color at both ends.
+	uint lo = 0;
+	uint hi = (uint)g_gradientStops[0].z - 1;
+	[loop] while ((hi - lo) > 1)
+	{
+		const uint mid = (lo + hi) / 2;
+		if (g_gradientStops[2 * mid].x <= t)
+		{
+			lo = mid;
+		}
+		else
+		{
+			hi = mid;
+		}
+	}
+	const float2 bounds = g_gradientStops[2 * lo].xy;
+	const float u = saturate((t - bounds.x) / (bounds.y - bounds.x));
+	const float4 colorPMA = lerp(g_gradientStops[2 * lo + 1], g_gradientStops[2 * hi + 1], u);
+	return s3d_textureColor(input.colorPMA, colorPMA);
+}
+
+////////////////////////////////////////////////////////////////
+//
 //	MSDF Font
 //
 ////////////////////////////////////////////////////////////////

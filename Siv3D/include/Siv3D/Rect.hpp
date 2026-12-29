@@ -15,13 +15,13 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PredefinedNamedParameter.hpp"
 # include "RectangularDashStyle.hpp"
 
 namespace s3d
 {
 	struct RectF;
-	struct PatternParameters;
 	enum class LinePattern : uint8;
 	class Texture;
 	struct TextureRegion;
@@ -2138,9 +2138,9 @@ namespace s3d
 		const Rect& draw(Arg::topRight_<ColorF> topRightColor, Arg::bottomLeft_<ColorF> bottomLeftColor) const;
 
 		/// @brief 長方形を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Rect& draw(const PatternParameters& pattern) const;
+		const Rect& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2253,16 +2253,16 @@ namespace s3d
 
 		/// @brief 長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Rect& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Rect& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 長方形の枠を描きます。
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Rect& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Rect& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）

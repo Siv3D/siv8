@@ -379,7 +379,7 @@ namespace s3d
 		return *this;
 	}
 
-	const SuperEllipse& SuperEllipse::draw(const PatternParameters& pattern) const
+	const SuperEllipse& SuperEllipse::draw(const Brush2D& brush) const
 	{
 		if ((axes.x == 0.0) || (axes.y == 0.0) || (n <= 0.0))
 		{
@@ -391,7 +391,7 @@ namespace s3d
 			Abs(static_cast<float>(axes.x)),
 			Abs(static_cast<float>(axes.y)),
 			static_cast<float>(n),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -415,14 +415,14 @@ namespace s3d
 		return *this;
 	}
 
-	const SuperEllipse& SuperEllipse::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const SuperEllipse& SuperEllipse::drawFrame(const double thickness, const Brush2D& brush) const
 	{
 		if ((axes.x == 0.0) || (axes.y == 0.0) || (n <= 0.0) || (thickness <= 0.0))
 		{
 			return *this;
 		}
 
-		SIV3D_ENGINE(Renderer2D)->addSuperEllipseFrame(*this, static_cast<float>(thickness), pattern);
+		SIV3D_ENGINE(Renderer2D)->addSuperEllipseFrame(*this, static_cast<float>(thickness), brush);
 
 		return *this;
 	}

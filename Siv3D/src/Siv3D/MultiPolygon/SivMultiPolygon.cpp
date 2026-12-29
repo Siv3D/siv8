@@ -832,21 +832,21 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::draw(const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::draw(const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.draw(pattern);
+			polygon.draw(brush);
 		}
 
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::draw(const Vec2& offset, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::draw(const Vec2& offset, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.draw(offset, pattern);
+			polygon.draw(offset, brush);
 		}
 
 		return *this;
@@ -878,21 +878,21 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::drawTransformed(const double angle, const Vec2& pos, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::drawTransformed(const double angle, const Vec2& pos, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.drawTransformed(angle, pos, pattern);
+			polygon.drawTransformed(angle, pos, brush);
 		}
 
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::drawTransformed(const double s, const double c, const Vec2& pos, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::drawTransformed(const double s, const double c, const Vec2& pos, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.drawTransformed(s, c, pos, pattern);
+			polygon.drawTransformed(s, c, pos, brush);
 		}
 
 		return *this;
@@ -924,21 +924,21 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::drawFrame(const double thickness, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.drawFrame(thickness, pattern);
+			polygon.drawFrame(thickness, brush);
 		}
 
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::drawFrame(const Vec2& offset, const double thickness, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::drawFrame(const Vec2& offset, const double thickness, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.drawFrame(offset, thickness, pattern);
+			polygon.drawFrame(offset, thickness, brush);
 		}
 
 		return *this;
@@ -970,21 +970,21 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::drawWireframe(const double thickness, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::drawWireframe(const double thickness, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.drawWireframe(thickness, pattern);
+			polygon.drawWireframe(thickness, brush);
 		}
 
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::drawWireframe(const Vec2& offset, const double thickness, const PatternParameters& pattern) const
+	const MultiPolygon& MultiPolygon::drawWireframe(const Vec2& offset, const double thickness, const Brush2D& brush) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
-			polygon.drawWireframe(offset, thickness, pattern);
+			polygon.drawWireframe(offset, thickness, brush);
 		}
 
 		return *this;

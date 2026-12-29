@@ -23,6 +23,7 @@
 # include "../Geometry2D/DashedPath.hpp"
 # include "ColorFillDirection.hpp"
 # include <Siv3D/ShaderStage.hpp>
+# include <Siv3D/Brush2D.hpp>
 
 namespace s3d
 {
@@ -36,7 +37,6 @@ namespace s3d
 	struct Mat3x2;
 	struct Mat3x3;
 	enum class LineCap : uint8;
-	struct PatternParameters;
 	struct Bezier2;
 	struct Bezier3;
 
@@ -113,7 +113,7 @@ namespace s3d
 
 		virtual void addTriangle(const Float2(&points)[3], const Float4(&colors)[3]) = 0;
 
-		virtual void addTriangle(const Float2(&points)[3], const PatternParameters& pattern) = 0;
+		virtual void addTriangle(const Float2(&points)[3], const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -125,7 +125,7 @@ namespace s3d
 
 		virtual void addRect(const FloatRect& rect, const Float4(&colors)[4]) = 0;
 
-		virtual void addRect(const FloatRect& rect, const PatternParameters& pattern) = 0;
+		virtual void addRect(const FloatRect& rect, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -135,7 +135,7 @@ namespace s3d
 
 		virtual void addRectFrame(const FloatRect& innerRect, float thickness, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addRectFrame(const FloatRect& innerRect, float thickness, const PatternParameters& pattern) = 0;
+		virtual void addRectFrame(const FloatRect& innerRect, float thickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -155,7 +155,7 @@ namespace s3d
 
 		virtual void addQuad(const FloatQuad& quad, const Float4(&colors)[4]) = 0;
 
-		virtual void addQuad(const FloatQuad& quad, const PatternParameters& pattern) = 0;
+		virtual void addQuad(const FloatQuad& quad, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -165,7 +165,7 @@ namespace s3d
 
 		virtual void addCircle(const Float2& center, float r, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addCircle(const Float2& center, float r, const PatternParameters& pattern) = 0;
+		virtual void addCircle(const Float2& center, float r, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -175,7 +175,7 @@ namespace s3d
 
 		virtual void addCircleFrame(const Float2& center, float rInner, float thickness, const Float4& innerColor, const Float4& outerColor) = 0;
 
-		virtual void addCircleFrame(const Float2& center, float rInner, float thickness, const PatternParameters& pattern) = 0;
+		virtual void addCircleFrame(const Float2& center, float rInner, float thickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -193,7 +193,7 @@ namespace s3d
 
 		virtual void addCirclePie(const Float2& center, float r, float startAngle, float angle, const Float4& innerColor, const Float4& outerColor) = 0;
 
-		virtual void addCirclePie(const Float2& center, float r, float startAngle, float angle, const PatternParameters& pattern) = 0;
+		virtual void addCirclePie(const Float2& center, float r, float startAngle, float angle, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -203,11 +203,11 @@ namespace s3d
 
 		virtual void addCircleArc(LineCap lineCap, const Float2& center, float rInner, float startAngle, float angle, float thickness, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addCircleArc(LineCap lineCap, const Float2& center, float rInner, float startAngle, float angle, float thickness, const PatternParameters& pattern) = 0;
+		virtual void addCircleArc(LineCap lineCap, const Float2& center, float rInner, float startAngle, float angle, float thickness, const Brush2D& brush) = 0;
 
 		virtual void addCircleArc(LineCap startCap, LineCap endCap, const Float2& center, float rInner, float startAngle, float angle, float thickness, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addCircleArc(LineCap startCap, LineCap endCap, const Float2& center, float rInner, float startAngle, float angle, float thickness, const PatternParameters& pattern) = 0;
+		virtual void addCircleArc(LineCap startCap, LineCap endCap, const Float2& center, float rInner, float startAngle, float angle, float thickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -225,7 +225,7 @@ namespace s3d
 
 		virtual void addCircleSegment(const Float2& center, float r, float startAngle, float angle, const Float4& color) = 0;
 
-		virtual void addCircleSegment(const Float2& center, float r, float startAngle, float angle, const PatternParameters& pattern) = 0;
+		virtual void addCircleSegment(const Float2& center, float r, float startAngle, float angle, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -267,7 +267,7 @@ namespace s3d
 
 		virtual void addEllipse(const Float2& center, float a, float b, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addEllipse(const Float2& center, float a, float b, const PatternParameters& pattern) = 0;
+		virtual void addEllipse(const Float2& center, float a, float b, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -277,7 +277,7 @@ namespace s3d
 
 		virtual void addEllipseFrame(const Float2& center, float a, float b, float innerThickness, float outerThickness, const Float4& innerColor, const Float4& outerColor) = 0;
 
-		virtual void addEllipseFrame(const Float2& center, float a, float b, float innerThickness, float outerThickness, const PatternParameters& pattern) = 0;
+		virtual void addEllipseFrame(const Float2& center, float a, float b, float innerThickness, float outerThickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -295,7 +295,7 @@ namespace s3d
 
 		virtual void addEllipseRotated(const Float2& center, float a, float b, float rotation, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addEllipseRotated(const Float2& center, float a, float b, float rotation, const PatternParameters& pattern) = 0;
+		virtual void addEllipseRotated(const Float2& center, float a, float b, float rotation, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -305,7 +305,7 @@ namespace s3d
 
 		virtual void addEllipseFrameRotated(const Float2& center, float a, float b, float rotation, float innerThickness, float outerThickness, const Float4& innerColor, const Float4& outerColor) = 0;
 
-		virtual void addEllipseFrameRotated(const Float2& center, float a, float b, float rotation, float innerThickness, float outerThickness, const PatternParameters& pattern) = 0;
+		virtual void addEllipseFrameRotated(const Float2& center, float a, float b, float rotation, float innerThickness, float outerThickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -315,7 +315,7 @@ namespace s3d
 
 		virtual void addEllipsePie(const Float2& center, float rx, float ry, float startAngle, float angle, const Float4& innerColor, const Float4& outerColor) = 0;
 
-		virtual void addEllipsePie(const Float2& center, float rx, float ry, float startAngle, float angle, const PatternParameters& pattern) = 0;
+		virtual void addEllipsePie(const Float2& center, float rx, float ry, float startAngle, float angle, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -325,7 +325,7 @@ namespace s3d
 
 		virtual void addEllipseArc(LineCap startCap, LineCap endCap, const Float2& center, float a, float b, float startAngle, float angle, float innerThickness, float outerThickness, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addEllipseArc(LineCap startCap, LineCap endCap, const Float2& center, float a, float b, float startAngle, float angle, float innerThickness, float outerThickness, const PatternParameters& pattern) = 0;
+		virtual void addEllipseArc(LineCap startCap, LineCap endCap, const Float2& center, float a, float b, float startAngle, float angle, float innerThickness, float outerThickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -343,7 +343,7 @@ namespace s3d
 
 		virtual void addSuperEllipse(const Float2& center, float a, float b, float n, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addSuperEllipse(const Float2& center, float a, float b, float n, const PatternParameters& pattern) = 0;
+		virtual void addSuperEllipse(const Float2& center, float a, float b, float n, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -353,7 +353,7 @@ namespace s3d
 
 		void addSuperEllipseFrame(const SuperEllipse& shape, float thickness, const Float4& color);
 
-		void addSuperEllipseFrame(const SuperEllipse& shape, float thickness, const PatternParameters& pattern);
+		void addSuperEllipseFrame(const SuperEllipse& shape, float thickness, const Brush2D& brush);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -365,7 +365,7 @@ namespace s3d
 
 		virtual void addRoundRect(const FloatRect& rect, float r, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addRoundRect(const FloatRect& rect, float r, const PatternParameters& pattern) = 0;
+		virtual void addRoundRect(const FloatRect& rect, float r, const Brush2D& brush) = 0;
 
 		virtual void addRoundRect(const FloatRect& rect, const std::array<float, 4>& radii, const Float4& color) = 0;
 
@@ -379,7 +379,7 @@ namespace s3d
 
 		virtual void addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color0, const Float4& color1, ColorFillDirection colorType) = 0;
 
-		virtual void addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const PatternParameters& pattern) = 0;
+		virtual void addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Brush2D& brush) = 0;
 
 		virtual void addRoundRectFrame(const FloatRect& innerRect, const std::array<float, 4>& innerRadii, const FloatRect& outerRect, const std::array<float, 4>& outerRadii, const Float4& color) = 0;
 
@@ -423,11 +423,11 @@ namespace s3d
 
 		virtual void addPolygon(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Float4& color) = 0;
 
-		virtual void addPolygon(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const PatternParameters& pattern) = 0;
+		virtual void addPolygon(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Brush2D& brush) = 0;
 
 		virtual void addPolygon(std::span<const Float2> vertices, std::span<const Vertex2D::IndexType> indices, const Float4& color) = 0;
 
-		virtual void addPolygon(std::span<const Float2> vertices, std::span<const Vertex2D::IndexType> indices, const PatternParameters& pattern) = 0;
+		virtual void addPolygon(std::span<const Float2> vertices, std::span<const Vertex2D::IndexType> indices, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -437,7 +437,7 @@ namespace s3d
 
 		virtual void addPolygonTransformed(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, float s, float c, const Float2& offset, const Float4& color) = 0;
 
-		virtual void addPolygonTransformed(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, float s, float c, const Float2& offset, const PatternParameters& pattern) = 0;
+		virtual void addPolygonTransformed(std::span<const Float2> vertices, std::span<const TriangleIndex> triangleIndices, float s, float c, const Float2& offset, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -447,7 +447,7 @@ namespace s3d
 
 		virtual void addShape2DFrame(std::span<const Float2> vertices, const Optional<Float2>& offset, float thickness, const Float4& color) = 0;
 
-		virtual void addShape2DFrame(std::span<const Float2> vertices, const Optional<Float2>& offset, float thickness, const PatternParameters& pattern) = 0;
+		virtual void addShape2DFrame(std::span<const Float2> vertices, const Optional<Float2>& offset, float thickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -458,7 +458,7 @@ namespace s3d
 		// Returns false only for unsupported topology, before reserving a buffer.
 		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Float4& color) = 0;
 
-		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const PatternParameters& pattern) = 0;
+		virtual bool tryAddSmallPolygonFrame(std::span<const Vec2> points, JoinStyle joinStyle, double innerThickness, double outerThickness, const Brush2D& brush) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -470,7 +470,7 @@ namespace s3d
 
 		virtual void addLineString(LineCap startCap, LineCap endCap, std::span<const Vec2> points, const Optional<Float2>& offset, float thickness, bool inner, const Float4& colorStart, const Float4& colorEnd) = 0;
 
-		virtual void addLineString(LineCap startCap, LineCap endCap, std::span<const Vec2> points, const Optional<Float2>& offset, float thickness, bool inner, CloseRing closeRing, const PatternParameters& pattern) = 0;
+		virtual void addLineString(LineCap startCap, LineCap endCap, std::span<const Vec2> points, const Optional<Float2>& offset, float thickness, bool inner, CloseRing closeRing, const Brush2D& brush) = 0;
 
 		virtual void addLineString(LineCap startCap, LineCap endCap, std::span<const Vec2> points, const Optional<Float2>& offset, float thickness, bool inner, CloseRing closeRing, std::span<const ColorF> colors) = 0;
 

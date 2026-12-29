@@ -42,6 +42,7 @@ namespace s3d
 			m_vertexShaders << MSL{ U"VS_Shape" };
 			m_vertexShaders << MSL{ U"VS_Pattern" };
 			m_vertexShaders << MSL{ U"VS_FittedRoundDot" };
+			m_vertexShaders << MSL{ U"VS_GradientRamp" };
 			m_vertexShaders << MSL{ U"VS_TextureProcessing" };
 			
 			if (not m_vertexShaders.all([](const auto& vs) { return static_cast<bool>(vs); })) // もしロードに失敗したシェーダがあれば
@@ -92,6 +93,7 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_PatternLinearGradient" };
 			m_pixelShaders << MSL{ U"PS_PatternRadialGradient" };
 			m_pixelShaders << MSL{ U"PS_FittedRoundDot" };
+			m_pixelShaders << MSL{ U"PS_GradientRamp" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResample" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResampleRegion" };
 			m_pixelShaders << MSL{ U"PS_ProcessingDownsample" };

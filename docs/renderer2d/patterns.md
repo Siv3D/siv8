@@ -9,6 +9,25 @@ galleries live in [PatternCollection.md](../../Test/Manual/PatternCollection.md)
 [GradientMapping.md](../../Test/Manual/GradientMapping.md), and
 [Halftone.md](../../Test/Manual/Halftone.md).
 
+## Brushes
+
+Shape fills, frames and lines accept a single `const Brush2D&` for patterns
+and multi-stop gradients. Solid and per-vertex colors retain their direct paths.
+[Brush2D](../../Siv3D/include/Siv3D/Brush2D.hpp) owns either the converted
+pattern parameters or a gradient placement with shared, immutable stops.
+A prepared brush can be passed repeatedly without copying either payload.
+Geometry builders use the primary color or placement as the vertex payload.
+Shader selection stays in [draw submission](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawing.hpp).
+
+The converting constructor accepts any pattern implicitly convertible to
+`PatternParameters` so a direct `draw(Pattern::Grid{})` needs just one
+user-defined conversion. `PatternParameters` remains a constexpr aggregate
+for editing, packing and custom shaders. For repeated draws, convert it to
+a brush once.
+Code naming the old pattern member-function signatures must use the new
+parameter type. Give designated initializers an explicit `PatternParameters`
+type and rebuild callers against the new headers.
+
 ## Coordinate model
 
 - Patterns live in **common drawing coordinates before `Local * Camera`
@@ -107,6 +126,44 @@ regions inside triangles that span an endpoint. Interpolating vertex
 distances would also distort circles. This keeps the original tessellation
 and requires no texture. Changes of axis, center, radius or end color can
 split batches because the effect constants change.
+
+## Multi-stop gradients
+
+[GradientRamp](../../Siv3D/include/Siv3D/GradientRamp.hpp) separates immutable
+stops from the placement returned by `linear()` or `radial()`. Both use the
+same drawing coordinates and zero-size rules as the two-color patterns.
+The prepared data contains a pair of `float4` values per stop. The first
+holds the two adjacent positions in xy and the stop count in z. The second
+holds the premultiplied color. At 128 stops the active prefix is 4096 bytes,
+within Metal's [inline binding range](README.md#custom-constant-buffers).
+Keep the HLSL array capacity in sync with `GradientRamp::MaxStops`. Metal
+takes a pointer to accommodate short prefixes.
+
+The shared shape builders write placement into the existing four color
+components. The dedicated shader pair passes these as flat data and
+interpolates drawing position and the premultiplied global tint as usual.
+For linear fills the payload is `(kx, ky, bias, 0)`. For radial fills it is
+`(1/r, -cx/r, -cy/r, 1)`. The pixel shader evaluates the coordinate before
+binary search and PMA interpolation. Evaluating a narrow ramp only at the
+pixel center can cause subpixel bands to flicker. Precomputing a uniformly
+sampled texture can lose an entire band between samples.
+
+[Submission](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp)
+temporarily binds the shader pair and PS slot 2 after a nonempty build.
+The caller's custom shaders and slot are restored together. The
+[command manager](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommandManager.hpp)
+holds one immutable ramp and its snapshot until replacement or reset.
+Reapplying the same snapshot before the next draw cancels the pending
+restore. This allows different axes, centers and even linear and radial
+fills to batch without changing PS slot 1. A draw using the outer binding
+requires its restoration. A new replay requires fresh bindings. Neither
+case permits reordering translucent shapes. Mutable user buffers retain
+their ordinary snapshot semantics.
+
+Compare the [mapping gallery](../../Test/Manual/GradientMapping.md) with
+[pixel and draw-count tests](../../Test/Test_GradientRamp.cpp). Inspect
+[command records](../../Test/Test_ConstantBuffer.cpp) separately from
+backend page maps, since one map can serve many bindings.
 
 ## Coverage and filtering
 

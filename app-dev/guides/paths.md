@@ -179,7 +179,7 @@ while (System::Update())
 
 ```cpp
 // 準備。同じ軸と配色を使い続けるので一度だけ変換する
-const PatternParameters sky = Pattern::LinearGradient{
+const Brush2D sky = Pattern::LinearGradient{
     { 56, 98 }, { 244, 12 }, Palette::Skyblue, Palette::Orange
 };
 
@@ -192,12 +192,38 @@ polygon.draw(Pattern::RadialGradient{ Cursor::PosF(), 100, ColorF{ 1, 0.8 }, Col
 [`Transformer2D`](../../Siv3D/include/Siv3D/Transformer2D.hpp) で移動すると色も一緒に動きます。
 上の例でマウスを追う光も使う場合は、変換時に `TransformCursor::Yes` を指定します。
 
-中間色を複数置く場合は、[葉と入場券の作例](../../Test/Manual/GradientMapping.md)の M キーのように
-[`ColorGradient`](../../Siv3D/include/Siv3D/ColorGradient.hpp) で画像を作り、`polygon.toMesh2D(uvTransform)` で UV を指定します。
+[`Brush2D`](../../Siv3D/include/Siv3D/Brush2D.hpp) は模様やグラデーションを保存して、
+塗り・枠・線で共有できます。例えば `polygon.draw(sky)` と `circle.drawFrame(4, sky)`
+には同じ位置で同じ色が現れます。一度だけ使う模様は上の光のように直接渡せます。
+単色ならこれまでどおり `polygon.draw(Palette::Skyblue)` と書けます。
+
+中間色の位置を決めたいときは [`GradientRamp`](../../Siv3D/include/Siv3D/GradientRamp.hpp) に
+位置と色を昇順で指定します。例えば中央の緑を 0.6 から 0.8 に変えると、葉では先端寄りに、
+入場券では穴から遠い側に緑が移ります。
+
+```cpp
+// 準備。配色は葉と入場券で共有する
+const GradientRamp ink{
+    { 0.0, ColorF{ U"#6350DF" } },
+    { 0.6, ColorF{ U"#26E1C1" } },
+    { 1.0, ColorF{ U"#FFD253" } },
+};
+
+// 毎フレーム。葉の根元と先端、入場券の穴の中心は描画座標で指定する
+leaf.draw(ink.linear(root, tip));
+ticket.draw(ink.radial(holeCenter, 180));
+```
+
+軸や中心が動く場合は配色の `ink` を使い回し、配置も固定なら `const Brush2D light = ink.radial(holeCenter, 180);`
+まで準備できます。同じ配色の図形を続けて描くと、配色の転送をまとめられます。
+軸長や半径が 0 なら最後の色で塗ります。透明な色を含む場合も、二色の Pattern と同じく
+アルファを乗算してから補間します。画像の生成に使う [`ColorGradient`](../../Siv3D/include/Siv3D/ColorGradient.hpp)
+は RGBA をそのまま補間するため、透明な端の RGB が途中の色にも混ざります。
+
+[葉と入場券の作例](../../Test/Manual/GradientMapping.md)では、G キーで葉脈が曲がる様子を比較できます。
+一度だけ `RenderTexture` に線形グラデーションと葉脈を描き、まとめて葉に貼ります。
 図形全体に画像を収めるなら `polygon.toMesh2D(polygon.boundingRect())`、
 複数の図形にまたがる一枚の絵なら全てに同じ描画座標の `RectF` を渡します。
-透明度が異なる二色の間では、RGBA を補間したあとにアルファを乗算した画像と、
-アルファ乗算後に補間する Pattern で途中の色が変わることがあります。
 
 模様を葉に貼ったまましならせるには、無風時の頂点位置から `tex` を一度決め、同じ頂点の `pos` だけを動かします。
 毎回の位置から `tex` を計算すると葉が模様の上を滑り、左右の縁に毎回画像の両端を合わせると先端で柄が細くなります。

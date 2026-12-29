@@ -1003,14 +1003,14 @@ namespace s3d
 		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, offset, color.toFloat4());
 	}
 
-	void Polygon::PolygonDetail::draw(const Optional<Float2>& offset, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::draw(const Optional<Float2>& offset, const Brush2D& brush) const
 	{
 		if (m_indices.isEmpty())
 		{
 			return;
 		}
 
-		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, offset, pattern);
+		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, offset, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1025,10 +1025,10 @@ namespace s3d
 			static_cast<float>(s), static_cast<float>(c), Float2{ pos }, color.toFloat4());
 	}
 
-	void Polygon::PolygonDetail::drawTransformed(const double s, const  double c, const Vec2& pos, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::drawTransformed(const double s, const  double c, const Vec2& pos, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addPolygonTransformed(m_vertices, m_indices,
-			static_cast<float>(s), static_cast<float>(c), Float2{ pos }, pattern);
+			static_cast<float>(s), static_cast<float>(c), Float2{ pos }, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1060,7 +1060,7 @@ namespace s3d
 		}
 	}
 
-	void Polygon::PolygonDetail::drawFrame(const Optional<Float2>& offset, const double thickness, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::drawFrame(const Optional<Float2>& offset, const double thickness, const Brush2D& brush) const
 	{
 		if (not m_polygon.outer)
 		{
@@ -1071,7 +1071,7 @@ namespace s3d
 			m_polygon.outer, offset,
 			Abs(static_cast<float>(thickness)), false,
 			CloseRing::Yes,
-			pattern);
+			brush);
 
 		for (const auto& inner : m_polygon.inners)
 		{
@@ -1079,7 +1079,7 @@ namespace s3d
 				inner, offset,
 				Abs(static_cast<float>(thickness)), false,
 				CloseRing::Yes,
-				pattern);
+				brush);
 		}
 	}
 
@@ -1115,7 +1115,7 @@ namespace s3d
 		}
 	}
 
-	void Polygon::PolygonDetail::drawWireframe(const Optional<Float2>& offset, const double thickness, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::drawWireframe(const Optional<Float2>& offset, const double thickness, const Brush2D& brush) const
 	{
 		if (m_indices.isEmpty())
 		{
@@ -1134,7 +1134,7 @@ namespace s3d
 				points, offset,
 				Abs(static_cast<float>(thickness)), false,
 				CloseRing::Yes,
-				pattern);
+				brush);
 
 			++pIndex;
 		}

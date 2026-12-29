@@ -15,6 +15,7 @@
 # include "Stroke.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "Array.hpp"
 # include "ArrayAlgorithm.hpp"
 # include "ArrayRandom.hpp"
@@ -2946,9 +2947,9 @@ namespace s3d
 		const LineString& draw(const ColorF& colorStart, const ColorF& colorEnd) const;
 
 		/// @brief 連続する線分を描画します。
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(const PatternParameters& pattern) const;
+		const LineString& draw(const Brush2D& brush) const;
 
 		/// @brief 連続する線分を描画します。
 		/// @param thickness 線の太さ
@@ -2965,9 +2966,9 @@ namespace s3d
 
 		/// @brief 連続する線分を描画します。
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(double thickness, const PatternParameters& pattern) const;
+		const LineString& draw(double thickness, const Brush2D& brush) const;
 
 		/// @brief 連続する線分を描画します。
 		/// @param lineCap 線端の形状
@@ -2987,9 +2988,9 @@ namespace s3d
 		/// @brief 連続する線分を描画します。
 		/// @param lineCap 線端の形状
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(LineCap lineCap, double thickness, const PatternParameters& pattern) const;
+		const LineString& draw(LineCap lineCap, double thickness, const Brush2D& brush) const;
 
 		/// @brief 連続する線分を描画します。
 		/// @param startCap 始点側の線端の形状
@@ -3012,9 +3013,9 @@ namespace s3d
 		/// @param startCap 始点側の線端の形状
 		/// @param endCap 終点側の線端の形状
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(LineCap startCap, LineCap endCap, double thickness, const PatternParameters& pattern) const;
+		const LineString& draw(LineCap startCap, LineCap endCap, double thickness, const Brush2D& brush) const;
 
 		/// @brief 頂点ごとの色で連続する線分を描画します。
 		/// @param colors 頂点ごとの色
@@ -3132,9 +3133,9 @@ namespace s3d
 		const LineString& drawClosed(const ColorF& color = Palette::White) const;
 
 		/// @brief 終点と始点を結んだ連続する線分を描画します。
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& drawClosed(const PatternParameters& pattern) const;
+		const LineString& drawClosed(const Brush2D& brush) const;
 
 		/// @brief 終点と始点を結んだ連続する線分を描画します。
 		/// @param thickness 線の太さ
@@ -3144,9 +3145,9 @@ namespace s3d
 
 		/// @brief 終点と始点を結んだ連続する線分を描画します。
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& drawClosed(double thickness, const PatternParameters& pattern) const;
+		const LineString& drawClosed(double thickness, const Brush2D& brush) const;
 
 		/// @brief 頂点ごとの色で、終点と始点を結んだ連続する線分を描画します。
 		/// @param colors 頂点ごとの色

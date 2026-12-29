@@ -1,33 +1,34 @@
 # Night Garden | Gradient placement and moving prints
 
-Compare two independent decisions. Which point in a palette should color a
-pixel? Which point in a print stays on a moving surface? The leaves use the
-[contour study](Spline2DBuilder.md) with the same shoulder and tip controls.
+Use one [GradientRamp](../../Siv3D/include/Siv3D/GradientRamp.hpp) on leaves
+and tickets, then put the same colors into a print that bends with the leaf.
+The ticket switches between prepared [brushes](../../Siv3D/include/Siv3D/Brush2D.hpp)
+while the moving light uses a new center each frame.
+The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
 
 ## Steps
 
-1. Compare the two-color fills. Hold Z for a zero-length axis and radius.
-   Hold Tab to inspect the triangulation or M to compare six-color textures
-   with vertex colors.
+1. Match the six stops along the top to the linear and radial fills.
+   Watch the moving light in the third column. Hold Z for a zero-length
+   axis and radius, Tab to inspect the triangles or M for two-color patterns.
 2. Press G. Watch the dark spine and pairs of dots while the wind
    changes direction. Hold Space to pause, C to curl the tips, or R for the
    straight rest pose. Hold Tab to see the matching sections. Hold D to
    try a built-in dot pattern recorded once in a render texture.
 3. Hold P to see the printed ticket. While holding P, switch its gradient
-   with G, hold M for six colors or curl the leaves with C. Release P to
+   with G, hold M for two colors or curl the leaves with C. Release P to
    resume the comparison.
 4. Hold W to freeze the current artwork and wave the paper. Release W to
    return to live drawing. Hold Space to pause either motion.
 
 ## Expected results
 
-- The linear fill extends the end colors beyond the axis. The radial
-  fill fans out from the hole in the ticket. The last column adds a moving
-  highlight that fades to transparent over the linear fill. With Z held,
-  each fill shows its final color throughout and the highlight disappears.
-- With M held, vertex colors miss some of the intermediate stops, especially
-  across large triangles on the ticket. The linear texture preserves the
-  diagonal bands. Holes and cutouts stay clear in all three columns.
+- Violet and coral extend beyond the linear axis. The radial fill fans
+  out from the hole in the ticket. The last column tilts the axis and adds
+  a warm highlight that fades to transparent. With Z held, each fill shows
+  its final color throughout and the highlight disappears.
+- The colors flow across triangle boundaries. Holes and cutouts stay clear
+  in all three columns, including when switching to two colors.
 - With R held, the first two prints agree. In motion the first leaf moves
   through a stationary design. The second carries the print with it, even
   when the tip curls. The third fits the central half of the print to each
@@ -60,27 +61,29 @@ namespace
 	}
 
 	// One continuous pattern, including the area outside the leaf at rest.
-	Texture MakePrint(const ColorGradient& colors)
+	RenderTexture MakePrint(const GradientRamp& colors)
 	{
-		Image image{ 960, 1000, Arg::generator0_1 = [&](Vec2 uv)
+		RenderTexture print{ Size{ 960, 1000 }, ColorF{ 1 }, TextureFormat::R8G8B8A8_Unorm, TextureDesc::Mipmap };
+		const ColorF ink{ U"#10304A" }, light{ U"#FFF4BA" };
 		{
-			return colors(1 - uv.y).premultiplied().toColor();
-		} };
-		const Color ink{ U"#10304A" }, light{ U"#FFF4BA" };
-		Line{ 480, 0, 480, 1000 }.paint(image, 13, ink);
-		for (const double side : { -1.0, 1.0 })
-		{
-			for (int32 i = 0; i < 8; ++i)
+			const ScopedRenderTarget2D target{ print };
+			Rect{ print.size() }.draw(colors.linear({ 480, 1000 }, { 480, 0 }));
+			Line{ 480, 0, 480, 1000 }.draw(13, ink);
+			for (const double side : { -1.0, 1.0 })
 			{
-				const double y = 160 + i * 115;
-				Bezier2{ { 480, y }, { 480 + side * 106, y - 116 },
-					{ 480 + side * 460, y - 160 } }.paint(image, 9, ink);
-				Circle{ 480 + side * 68, y - 10, 16 }.paint(image, ink);
-				Circle{ 480 + side * 68, y - 10, 7 }.paint(image, light);
-				Circle{ 480 + side * 130, y - 38, 8 }.paint(image, ink);
+				for (int32 i = 0; i < 8; ++i)
+				{
+					const double y = 160 + i * 115;
+					Bezier2{ { 480, y }, { 480 + side * 106, y - 116 },
+						{ 480 + side * 460, y - 160 } }.draw(9, ink);
+					Circle{ 480 + side * 68, y - 10, 16 }.draw(ink);
+					Circle{ 480 + side * 68, y - 10, 7 }.draw(light);
+					Circle{ 480 + side * 130, y - 38, 8 }.draw(ink);
+				}
 			}
 		}
-		return Texture{ image };
+		print.generateMips();
+		return print;
 	}
 
 	constexpr int32 Steps = 14; // per half, for this shape at up to 4x
@@ -150,45 +153,39 @@ namespace
 		double radius;
 	};
 
-	void DrawGradient(const Swatch& s, int32 column, double phase)
+	void DrawGradient(const Swatch& s, Vec2 offset, int32 column, double phase,
+		const GradientRamp& colors, const GradientRamp& glow)
 	{
+		// The offset moves the polygon. Place the gradient in the same drawing coordinates.
+		const bool two = KeyM.pressed();
 		const bool zero = KeyZ.pressed();
 		const double radius = zero ? 0.0 : s.radius;
 		if (column == 1)
 		{
-			s.shape.draw(Pattern::RadialGradient{ s.center, radius, ColorF{ U"#FFF08B" }, ColorF{ U"#E34370" } });
+			const Vec2 center = offset + s.center;
+			const Brush2D brush = two
+				? Pattern::RadialGradient{ center, radius, ColorF{ U"#FFF08B" }, ColorF{ U"#E34370" } }
+				: colors.radial(center, radius);
+			s.shape.draw(offset, brush);
 			return;
 		}
 
-		s.shape.draw(Pattern::LinearGradient{ s.start, zero ? s.start : s.end,
-			ColorF{ U"#6350DF" }, ColorF{ U"#26E1C1" } });
+		const Vec2 start = offset + s.start;
+		const Vec2 axis = s.end - s.start;
+		const double tilt = (column == 2) ? (phase - 0.5) * 0.45 : 0.0;
+		const Vec2 end = zero ? start : offset + s.end + Vec2{ -axis.y, axis.x } * tilt;
+		const Brush2D base = two
+			? Pattern::LinearGradient{ start, end, ColorF{ U"#6350DF" }, ColorF{ U"#26E1C1" } }
+			: colors.linear(start, end);
+		s.shape.draw(offset, base);
 		if (column == 2)
 		{
-			const Vec2 light = s.start.lerp(s.end, phase);
-			s.shape.draw(Pattern::RadialGradient{ light, radius * 0.65, ColorF{ 1, 0.97, 0.66 }, ColorF{ 0, 0 } });
+			const Vec2 light = start.lerp(end, phase);
+			const Brush2D highlight = two
+				? Pattern::RadialGradient{ light, radius * 0.65, ColorF{ 1, 0.97, 0.66 }, ColorF{ 0, 0 } }
+				: glow.radial(light, radius * 0.65);
+			s.shape.draw(offset, highlight);
 		}
-	}
-
-	// The optional six-color comparison uses the same shapes and axes.
-	constexpr int32 Samples = 512;
-
-	Trio PrepareGradients(const Swatch& s, const ColorGradient& colors)
-	{
-		const auto& [shape, from, to, center, radius] = s;
-		// Map the two ends to the first and last texel centers. Leave
-		// the projection unclamped until the sampler sees each pixel.
-		const Vec2 d = to - from;
-		const Vec2 k = d * ((Samples - 1.0) / Samples / d.lengthSq());
-		const Mat3x2 uv{ static_cast<float>(k.x), 0, static_cast<float>(k.y), 0,
-			static_cast<float>(0.5 / Samples - from.dot(k)), 0.5f };
-		Mesh2D colored = shape.toMesh2D();
-		for (auto& v : colored.vertices)
-		{
-			const double t = (Vec2{ v.pos } - from).dot(d) / d.lengthSq();
-			v.color = colors(t).toFloat4();
-		}
-		const RectF square{ center.x - radius, center.y - radius, 2 * radius, 2 * radius };
-		return { std::move(colored), shape.toMesh2D(uv), shape.toMesh2D(square) };
 	}
 
 	void Wire(const Mesh2D& mesh)
@@ -211,12 +208,17 @@ void Main()
 	const ColorF paper{ U"#FFF3D8" }, gold{ U"#FFBE76" }, muted{ U"#9CBBC3" };
 	const Font title{ 46, Typeface::ChangaOne_Italic }, label{ 24, Typeface::Bold };
 	const Font note{ 17, Typeface::Medium }, headline{ 94, Typeface::ChangaOne_Italic };
-	const ColorGradient colors{
+	const ColorGradient::Stop stops[]{
 		{ 0, ColorF{ U"#8663FF" } }, { 0.26, ColorF{ U"#279FCE" } },
 		{ 0.52, ColorF{ U"#3CE3AD" } }, { 0.69, ColorF{ U"#E4F77D" } },
 		{ 0.81, ColorF{ U"#FFD253" } }, { 1, ColorF{ U"#FF725B" } }
 	};
-	const Texture veins = MakePrint(colors);
+	const GradientRamp colors{ stops };
+	const GradientRamp glow{
+		{ 0, ColorF{ 1, 1, 0.9, 0.96 } }, { 0.36, ColorF{ 1, 0.86, 0.34, 0.57 } },
+		{ 1, ColorF{ 1, 0.39, 0.24, 0 } }
+	};
+	const RenderTexture veins = MakePrint(colors);
 	const RenderTexture dots{ Size{ 384, 400 }, ColorF{ 1 } };
 	{
 		const ScopedRenderTarget2D target{ dots };
@@ -228,22 +230,23 @@ void Main()
 	const Points bent = SampleLeaf(Leaf(18, 0));
 	const Points curled = SampleLeaf(Leaf(0, 12));
 	Trio moving = PreparePrints(base);
-	const Texture ramp{ Image{ Samples, 1, Arg::generator = [&](int32 x, int32)
-	{
-		return colors(x / (Samples - 1.0)).premultiplied().toColor();
-	} }, TextureDesc::NoMipmap };
-	const Texture radial{ Image{ Samples, Arg::generator0_1 = [&](Vec2 uv)
-	{
-		return colors(2 * uv.distanceFrom({ 0.5, 0.5 })).premultiplied().toColor();
-	} } };
-	const Swatch leaf{ Leaf(0, 12).toPolygon(0.125), { -12, -10 }, { 10, -90 }, { -9, -64 }, 63 };
+	constexpr double scale = 2.7;
+	const Swatch leaf{ Leaf(0, 12).toPolygon(0.125).scaledFromOrigin(scale),
+		Vec2{ -12, -10 } * scale, Vec2{ 10, -90 } * scale, Vec2{ -9, -64 } * scale, 63 * scale };
 	const Swatch ticket{ Ticket(), { 56, 98 }, { 244, 12 }, { 47, 49 }, 245 };
-	const auto leafMeshes = PrepareGradients(leaf, colors);
-	const auto ticketMeshes = PrepareGradients(ticket, colors);
+	struct TicketBrushes { Brush2D linear, radial; };
+	const TicketBrushes garden{
+		colors.linear(ticket.start, ticket.end),
+		colors.radial(ticket.center, ticket.radius)
+	};
+	const ColorF sky{ U"#38B4E7" };
+	const TicketBrushes skyAndGold{
+		Pattern::LinearGradient{ ticket.start, ticket.end, sky, gold },
+		Pattern::RadialGradient{ ticket.center, ticket.radius, sky, gold }
+	};
 
 	const StringView prints[]{ U"Stationary print", U"Follows the leaf", U"Fits each row" };
 	const StringView fills[]{ U"Linear", U"Radial", U"Linear + soft light" };
-	const StringView textures[]{ U"Vertex colors", U"Linear texture", U"Radial texture" };
 	bool gradients = true;
 
 	const auto drawTicket = [&](const Texture& print)
@@ -251,17 +254,8 @@ void Main()
 		const ColorF ink{ U"#0B1D2B" };
 		{
 			const Transformer2D local{ Mat3x2::Scale(3.8).translated(70, 150) };
-			if (KeyM.pressed())
-			{
-				if (gradients) ticketMeshes[2].draw(radial);
-				else ticketMeshes[1].draw(ramp);
-			}
-			else
-			{
-				const ColorF sky{ U"#38B4E7" };
-				if (gradients) ticket.shape.draw(Pattern::RadialGradient{ ticket.center, ticket.radius, sky, gold });
-				else ticket.shape.draw(Pattern::LinearGradient{ ticket.start, ticket.end, sky, gold });
-			}
+			const auto& brushes = KeyM.pressed() ? skyAndGold : garden;
+			ticket.shape.draw(gradients ? brushes.radial : brushes.linear);
 			Circle{ 47, 49, 21 }.drawFrame(0.5, ink);
 		}
 		Line{ 383, 162, 383, 529 }.draw(LineStyle::Dashed, 2, ink);
@@ -350,25 +344,32 @@ void Main()
 		}
 
 		title(U"Night Garden").draw(52, 22, paper);
-		const bool multi = KeyM.pressed();
 		const double phase = 0.5 + 0.46 * std::sin(time * Math::HalfPi);
-		note(gradients ? (multi ? U"SIX COLORS" : U"TWO COLORS") : U"PRINTS IN MOTION").drawAt(1114, 56, gold);
+		if (gradients && not KeyM.pressed())
+		{
+			RoundRect{ 456, 50, 368, 12, 6 }.draw(colors.linear({ 462, 56 }, { 818, 56 }));
+			for (const auto& stop : stops)
+			{
+				const Circle point{ 462 + 356 * stop.position, 56, 8 };
+				point.draw(stop.color);
+				point.drawFrame(1.5, paper);
+			}
+		}
+		note(gradients ? (KeyM.pressed() ? U"TWO COLORS" : U"SIX COLORS") : U"PRINTS IN MOTION").drawAt(1114, 56, gold);
 		Line{ 56, 104, 1224, 104 }.draw(1, muted.withAlpha(0.4));
 		for (int32 i = 0; i < 3; ++i)
 		{
 			const double x = 232 + 408 * i;
 			if (gradients)
 			{
-				const auto draw = [&](const Swatch& s, const Mesh2D& mesh, double scale, double px, double py)
+				const Vec2 root{ x, 404 }, corner{ x - 150, 444 };
+				DrawGradient(leaf, root, i, phase, colors, glow);
+				DrawGradient(ticket, corner, i, phase, colors, glow);
+				if (KeyTab.pressed())
 				{
-					const Transformer2D local{ Mat3x2::Scale(scale).translated(px, py) };
-					if (not multi) DrawGradient(s, i, phase);
-					else if (i == 0) mesh.draw();
-					else mesh.draw(i == 1 ? ramp : radial);
-					if (KeyTab.pressed()) Wire(mesh);
-				};
-				draw(leaf, leafMeshes[i], 2.7, x, 404);
-				draw(ticket, ticketMeshes[i], 1, x - 150, 444);
+					leaf.shape.drawWireframe(root, 0.8, ColorF{ 1, 0.3 });
+					ticket.shape.drawWireframe(corner, 0.45, ColorF{ 1, 0.3 });
+				}
 			}
 			else
 			{
@@ -376,10 +377,13 @@ void Main()
 				moving[i].draw(print);
 				if (KeyTab.pressed()) Wire(moving[i]);
 			}
-			label(gradients ? (multi ? textures[i] : fills[i]) : prints[i]).drawAt(x, 608, paper);
+		}
+		for (int32 i = 0; i < 3; ++i)
+		{
+			label(gradients ? fills[i] : prints[i]).drawAt(232 + 408 * i, 608, paper);
 		}
 		Line{ 56, 650, 1224, 650 }.draw(1, muted.withAlpha(0.4));
-		note(gradients ? U"G    Moving prints       SPACE    Pause       Z    Zero       M    Six colors       TAB    Triangles       P    Ticket       W    Wave"
+		note(gradients ? U"G    Moving prints       SPACE    Pause       Z    Zero       M    Two colors       TAB    Triangles       P    Ticket       W    Wave"
 			: U"G    Gradients        SPACE    Pause        C    Curl        R    Rest        D    Dots        TAB    Triangles        P    Ticket        W    Wave")
 			.drawAt(640, 683, muted);
 	}

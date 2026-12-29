@@ -21,7 +21,6 @@
 # include <Siv3D/TexturedQuad.hpp>
 # include <Siv3D/ImageDraw.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
-# include <Siv3D/Pattern/PatternParameters.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -623,9 +622,9 @@ namespace s3d
 		return *this;
 	}
 
-	const Rect& Rect::draw(const PatternParameters& pattern) const
+	const Rect& Rect::draw(const Brush2D& brush) const
 	{
-		SIV3D_ENGINE(Renderer2D)->addRect(FloatRect{ x, y, (x + w), (y + h) }, pattern);
+		SIV3D_ENGINE(Renderer2D)->addRect(FloatRect{ x, y, (x + w), (y + h) }, brush);
 		return *this;
 	}
 
@@ -769,12 +768,12 @@ namespace s3d
 		return *this;
 	}
 
-	const Rect& Rect::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const Rect& Rect::drawFrame(const double thickness, const Brush2D& brush) const
 	{
-		return drawFrame((thickness * 0.5), (thickness * 0.5), pattern);
+		return drawFrame((thickness * 0.5), (thickness * 0.5), brush);
 	}
 
-	const Rect& Rect::drawFrame(const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Rect& Rect::drawFrame(const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		if (IsInvalidRectFrame(*this, innerThickness, outerThickness))
 		{
@@ -783,14 +782,14 @@ namespace s3d
 
 		if (IsFilledRect(*this, innerThickness))
 		{
-			stretched(outerThickness).draw(pattern);
+			stretched(outerThickness).draw(brush);
 			return *this;
 		}
 
 		SIV3D_ENGINE(Renderer2D)->addRectFrame(
 			FloatRect{ (x + innerThickness), (y + innerThickness), (x + w - innerThickness), (y + h - innerThickness) },
 			static_cast<float>(innerThickness + outerThickness),
-			pattern);
+			brush);
 
 		return *this;
 	}
