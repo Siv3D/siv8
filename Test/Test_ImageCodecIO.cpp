@@ -150,3 +150,51 @@ TEST_CASE("ImageCodecIO.SVG.embedded")
 	CHECK(reader->getPos() == 4);
 	CHECK(SVGDecoder{}.decode(std::move(reader), {}, PremultiplyAlpha::No).size() == info->size);
 }
+
+TEST_CASE("ImageCodecIO.SVG.reload_shared_document")
+{
+	SVG svg = SVG::Parse(U"<svg width='3' height='2'/>");
+	const SVG copy = svg;
+	REQUIRE(copy.size() == Size{ 3, 2 });
+
+	SECTION("missing file")
+	{
+		CHECK_FALSE(svg.load(Test::OutputPath(U"svg/missing.svg")));
+	}
+	SECTION("empty file")
+	{
+		const auto path = Test::OutputPath(U"svg/empty.svg");
+		REQUIRE(Blob{}.save(path));
+		CHECK_FALSE(svg.load(path));
+	}
+	SECTION("null reader") { CHECK_FALSE(svg.load(std::unique_ptr<IReader>{})); }
+	SECTION("closed reader") { CHECK_FALSE(svg.load(MemoryViewReader{})); }
+	SECTION("empty reader") { CHECK_FALSE(svg.load(MemoryViewReader{ "", 0 })); }
+	SECTION("reader at end")
+	{
+		MemoryViewReader reader{ "<svg/>", 6 };
+		REQUIRE(reader.setPos(reader.size()) == reader.size());
+		CHECK_FALSE(svg.load(std::move(reader)));
+	}
+	SECTION("incomplete read with a valid SVG prefix")
+	{
+		const Blob bytes{ "<svg/> ", 7 };
+		CHECK_FALSE(svg.load(Test::ChunkedReader{ bytes, 6 }));
+	}
+	SECTION("invalid document in reader") { CHECK_FALSE(svg.load(MemoryViewReader{ "text", 4 })); }
+	SECTION("invalid source") { CHECK_FALSE(svg.parse(U"not an SVG")); }
+	SECTION("empty source") { CHECK_FALSE(svg.parse(std::string{})); }
+
+	CHECK(svg.isEmpty());
+	CHECK(copy.isEmpty());
+	CHECK(copy.size() == Size{ 0, 0 });
+	CHECK(copy.render().isEmpty());
+
+	Test::ChunkedReader reader{ "PACK<svg width='2' height='1'><rect width='2' height='1' fill='red'/></svg>" };
+	REQUIRE(reader.setPos(4) == 4);
+	REQUIRE(svg.load(std::move(reader)));
+	CHECK(copy.size() == Size{ 2, 1 });
+	CHECK(copy.render() == Image{ 2, 1, Palette::Red });
+	svg.clear();
+	CHECK(copy.isEmpty());
+}

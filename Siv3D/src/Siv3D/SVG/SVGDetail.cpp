@@ -19,11 +19,16 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool SVG::SVGDetail::parse(const std::string& source)
+	bool SVG::SVGDetail::parse(const std::span<const Byte> source)
 	{
 		clear();
 
-		m_document = lunasvg::Document::loadFromData(source);
+		if (source.empty())
+		{
+			return false;
+		}
+
+		m_document = lunasvg::Document::loadFromData(reinterpret_cast<const char*>(source.data()), source.size());
 
 		return static_cast<bool>(m_document);
 	}
