@@ -750,7 +750,7 @@
 		F9070ED22B9F1C8900383E4D /* cocoa_init.m in Sources */ = {isa = PBXBuildFile; fileRef = F9070E942B9F1C8900383E4D /* cocoa_init.m */; settings = {COMPILER_FLAGS = "-Wno-unused-parameter"; }; };
 		F9070ED32B9F1C8900383E4D /* cocoa_joystick.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070E952B9F1C8900383E4D /* cocoa_joystick.h */; };
 		F9070ED42B9F1C8900383E4D /* cocoa_joystick.m in Sources */ = {isa = PBXBuildFile; fileRef = F9070E962B9F1C8900383E4D /* cocoa_joystick.m */; settings = {COMPILER_FLAGS = "-Wno-unused-parameter"; }; };
-		F9070ED52B9F1C8900383E4D /* cocoa_monitor.m in Sources */ = {isa = PBXBuildFile; fileRef = F9070E972B9F1C8900383E4D /* cocoa_monitor.m */; settings = {COMPILER_FLAGS = "-Wno-unused-parameter"; }; };
+		F9070ED52B9F1C8900383E4D /* cocoa_monitor.m in Sources */ = {isa = PBXBuildFile; fileRef = F9070E972B9F1C8900383E4D /* cocoa_monitor.m */; settings = {COMPILER_FLAGS = "-Wno-unused-parameter -Wno-conditional-uninitialized"; }; };
 		F9070ED62B9F1C8900383E4D /* cocoa_platform.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070E982B9F1C8900383E4D /* cocoa_platform.h */; };
 		F9070ED72B9F1C8900383E4D /* macos_time.c in Sources */ = {isa = PBXBuildFile; fileRef = F9070E992B9F1C8900383E4D /* macos_time.c */; };
 		F9070ED82B9F1C8900383E4D /* macos_time.h in Headers */ = {isa = PBXBuildFile; fileRef = F9070E9A2B9F1C8900383E4D /* macos_time.h */; };
@@ -2570,7 +2570,7 @@
 		F99881B62F55882C00C8991D /* serial.h in Headers */ = {isa = PBXBuildFile; fileRef = F99881B22F55882C00C8991D /* serial.h */; };
 		F99881B72F55882C00C8991D /* v8stdint.h in Headers */ = {isa = PBXBuildFile; fileRef = F99881B42F55882C00C8991D /* v8stdint.h */; };
 		F99881B92F55882C00C8991D /* unix.h in Headers */ = {isa = PBXBuildFile; fileRef = F99881AD2F55882C00C8991D /* unix.h */; };
-		F99881BA2F55882C00C8991D /* unix.cc in Sources */ = {isa = PBXBuildFile; fileRef = F99881AE2F55882C00C8991D /* unix.cc */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32"; }; };
+		F99881BA2F55882C00C8991D /* unix.cc in Sources */ = {isa = PBXBuildFile; fileRef = F99881AE2F55882C00C8991D /* unix.cc */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-conditional-uninitialized"; }; };
 		F99881BB2F55882C00C8991D /* serial.cc in Sources */ = {isa = PBXBuildFile; fileRef = F99881B32F55882C00C8991D /* serial.cc */; };
 		F99881BF2F56CA5400C8991D /* DriveInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99881BD2F56CA5400C8991D /* DriveInfo.hpp */; };
 		F99881C02F56CA5400C8991D /* DriveType.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99881BE2F56CA5400C8991D /* DriveType.hpp */; };
