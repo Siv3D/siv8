@@ -31,9 +31,6 @@ namespace s3d
 		/// @brief 指定チャンネル数の入力でエンコード可能なサンプルレート一覧を返します。
 		static Array<uint32> GetAvailableSampleRates(uint32 channels = 2) noexcept;
 
-		/// @brief 指定したサンプルレート・チャンネル数の入力がサポートされているかを返します。
-		static bool IsSampleRateSupported(uint32 sampleRate, uint32 channels = 2) noexcept;
-
 	private:
 
 		static CA::AudioQuality ToAudioQuality(AACQuality quality) noexcept;

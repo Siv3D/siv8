@@ -163,6 +163,12 @@ input on the current host. The platform encoders do not resample the input.
 
 Keep initial capability discovery inside the platform error handler. On
 Windows it must also run in an MTA. A failed first query must allow a retry.
+On macOS, the [cached capabilities](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/MediaTranscoder/Transcoder/CACommon.mm)
+only need to confirm that the requested sample rate and channel count have
+at least one nonzero bit rate. For both ADTS and M4A, choose the
+[AAC bit rate](../../Siv3D/src/Siv3D-Platform/macOS/Siv3D/MediaTranscoder/Transcoder/AACEncoder_CA.mm)
+from the ranges applicable to the actual converter.
+
 Publish a [staged file](../../Siv3D/src/Siv3D/FileSystem/AtomicFileWriter.hpp)
 only after the encoder has drained and the output has closed successfully.
 A caller-supplied writer can retain a partial stream on failure.

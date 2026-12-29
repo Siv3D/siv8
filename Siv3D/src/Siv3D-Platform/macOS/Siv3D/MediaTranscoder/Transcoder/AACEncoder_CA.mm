@@ -97,12 +97,7 @@ namespace s3d
 			}
 		}
 
-		static void ConfigureAACConverter(
-			AudioConverterRef converter,
-			const uint32,
-			const uint32,
-			const CA::AudioQuality quality,
-			const Array<CA::AudioEncoderCapability>&)
+		static void ConfigureAACConverter(AudioConverterRef converter, const CA::AudioQuality quality)
 		{
 			const Array<AudioValueRange> applicableRanges = GetApplicableEncodeBitRateRanges(converter);
 			const uint32 selectedBitRate = ChooseBitRateFromRanges(applicableRanges, quality);
@@ -183,11 +178,6 @@ namespace s3d
 	Array<uint32> AACEncoder_CA::GetAvailableSampleRates(const uint32 channels) noexcept
 	{
 		return CA::GetAvailableSampleRates(Codec(), channels);
-	}
-
-	bool AACEncoder_CA::IsSampleRateSupported(const uint32 sampleRate, const uint32 channels) noexcept
-	{
-		return CA::IsSampleRateSupported(Codec(), sampleRate, channels);
 	}
 
 	CA::AudioQuality AACEncoder_CA::ToAudioQuality(const AACQuality quality) noexcept

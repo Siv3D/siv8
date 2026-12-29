@@ -76,11 +76,6 @@ namespace s3d
 			AudioConverterRef m_converter = nullptr;
 		};
 
-		struct AudioEncodingProfile
-		{
-			uint32 bitRate = 0;
-		};
-
 		struct InputSource
 		{
 			const StereoSampleFloat32* wave = nullptr;
@@ -276,40 +271,6 @@ namespace s3d
 			return format;
 		}
 
-		static Array<AudioEncodingProfile> GetEncodingProfiles(const Array<CA::AudioEncoderCapability>& capabilities, const uint32 sampleRate, const uint32 channels)
-		{
-			Array<AudioEncodingProfile> profiles;
-
-			for (const auto& capability : capabilities)
-			{
-				if ((capability.sampleRate == sampleRate)
-					&& (capability.channels == channels)
-					&& (capability.bitRate != 0)
-					&& ([&]()
-					{
-						for (const auto& profile : profiles)
-						{
-							if (profile.bitRate == capability.bitRate)
-							{
-								return false;
-							}
-						}
-
-						return true;
-					})())
-				{
-					profiles << AudioEncodingProfile{ capability.bitRate };
-				}
-			}
-
-			profiles.sort_by([](const AudioEncodingProfile& a, const AudioEncodingProfile& b)
-			{
-				return a.bitRate < b.bitRate;
-			});
-			return profiles;
-		}
-
-
 		static Optional<uint32> GetConfiguredEncodeBitRate(AudioConverterRef converter)
 		{
 			if (converter == nullptr)
@@ -333,7 +294,6 @@ namespace s3d
 			return static_cast<uint32>(bitRate);
 		}
 
-
 		static AudioConverterHolder CreateConfiguredAudioConverter(
 			const CA::AudioEncoderCodecConfig& codec,
 			const Array<CA::AudioEncoderCapability>& capabilities,
@@ -346,8 +306,10 @@ namespace s3d
 				throw Error{ "Audio encoder supports only mono or stereo." };
 			}
 
-			const Array<AudioEncodingProfile> profiles = GetEncodingProfiles(capabilities, sampleRate, channels);
-			if (profiles.isEmpty())
+			if (capabilities.none([=](const CA::AudioEncoderCapability& capability)
+				{
+					return ((capability.sampleRate == sampleRate) && (capability.channels == channels) && (capability.bitRate != 0));
+				}))
 			{
 				throw Error{ fmt::format(
 					"Audio encoder does not support sampleRate={} Hz, channels={} (codec={}).",
@@ -355,7 +317,6 @@ namespace s3d
 					channels,
 					codec.name) };
 			}
-
 
 			const Array<AudioClassDescription> encoderDescriptions = CA::GetEncoderDescriptions(codec.outputFormatID);
 			if (encoderDescriptions.isEmpty())
@@ -378,7 +339,7 @@ namespace s3d
 
 			if (codec.configureConverter)
 			{
-				codec.configureConverter(converter.get(), sampleRate, channels, quality, capabilities);
+				codec.configureConverter(converter.get(), quality);
 			}
 
 			return converter;
@@ -706,37 +667,6 @@ namespace s3d
 			{
 				LOG_FAIL(fmt::format("{} GetAvailableSampleRates(): unknown error", codec.name));
 				return {};
-			}
-		}
-
-		bool IsSampleRateSupported(const AudioEncoderCodecConfig& codec, const uint32 sampleRate, const uint32 channels) noexcept
-		{
-			try
-			{
-				for (const auto& capability : codec.getCapabilities())
-				{
-					if ((capability.sampleRate == sampleRate) && (capability.channels == channels))
-					{
-						return true;
-					}
-				}
-
-				return false;
-			}
-			catch (const Error& e)
-			{
-				LOG_FAIL(fmt::format("{} IsSampleRateSupported(): {}", codec.name, e.messageUTF8()));
-				return false;
-			}
-			catch (const std::exception& e)
-			{
-				LOG_FAIL(fmt::format("{} IsSampleRateSupported(): {}", codec.name, e.what()));
-				return false;
-			}
-			catch (...)
-			{
-				LOG_FAIL(fmt::format("{} IsSampleRateSupported(): unknown error", codec.name));
-				return false;
 			}
 		}
 	}

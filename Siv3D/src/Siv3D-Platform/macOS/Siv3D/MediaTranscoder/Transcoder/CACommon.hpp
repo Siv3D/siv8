@@ -48,7 +48,7 @@ namespace s3d
 
 			// 各操作の例外処理内で初回の対応形式の列挙を行う。
 			const Array<AudioEncoderCapability>& (*getCapabilities)() = nullptr;
-			void (*configureConverter)(AudioConverterRef converter, uint32 sampleRate, uint32 channels, AudioQuality quality, const Array<AudioEncoderCapability>& capabilities) = nullptr;
+			void (*configureConverter)(AudioConverterRef converter, AudioQuality quality) = nullptr;
 			void (*writePacket)(IWriter& writer, uint32 sampleRate, uint32 channels, const void* data, uint32 sizeBytes, const AudioStreamPacketDescription* packetDesc) = nullptr;
 		};
 
@@ -64,7 +64,5 @@ namespace s3d
 			AudioQuality quality, size_t inputChunkFrames, Optional<uint32>* leadingFrames = nullptr) noexcept;
 
 		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, uint32 channels) noexcept;
-
-		bool IsSampleRateSupported(const AudioEncoderCodecConfig& codec, uint32 sampleRate, uint32 channels) noexcept;
 	}
 }
