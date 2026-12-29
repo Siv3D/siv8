@@ -449,6 +449,8 @@ TEST_CASE("StringView.algorithms_and_random")
 	CHECK((StringView{ U"dcab" }.rsorted()) == (U"dcba"));
 	CHECK((StringView{ U"acbd" }.sorted_by([](char32 a, char32 b) { return a > b; })) == (U"dcba"));
 	CHECK_THROWS_AS((void) StringView{ U"ba" }.sorted_by([](char32, char32) -> bool { throw std::runtime_error("cmp"); }), std::runtime_error);
+	CHECK(StringView{}.stable_uniqued().isEmpty());
+	CHECK((StringView{ U"ああいあう", 4 }.stable_uniqued()) == (U"あい"));
 	CHECK((StringView{ U"abracadabra" }.stable_uniqued()) == (U"abrcd"));
 	CHECK((StringView{ U"abracadabra" }.sorted_and_uniqued()) == (U"abcdr"));
 	CHECK((StringView{ U"aaabbbccaa" }.uniqued_consecutive()) == (U"abca"));

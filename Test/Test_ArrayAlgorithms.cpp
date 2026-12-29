@@ -21,13 +21,17 @@ namespace
 {
 	struct ArrayAdlHash
 	{
-		int32 value;
+		int32 key;
+		String label;
 
-		friend bool operator ==(const ArrayAdlHash&, const ArrayAdlHash&) = default;
+		friend bool operator ==(const ArrayAdlHash& a, const ArrayAdlHash& b) noexcept
+		{
+			return (a.key == b.key);
+		}
 
 		friend size_t hash_value(const ArrayAdlHash& v) noexcept
 		{
-			return static_cast<size_t>(v.value);
+			return static_cast<size_t>(v.key);
 		}
 	};
 
@@ -324,8 +328,16 @@ TEST_CASE("Array.OrderUniqueGroupingAndMemberPointers")
 	Array<int32> uc{ 1, 1, 2, 2, 1, 1 };
 	uc.unique_consecutive();
 	CHECK((uc) == (Array<int32>{ 1, 2, 1 }));
-	CHECK((Array<ArrayAdlHash>{ { 2 }, { 1 }, { 2 } }.stable_unique().map(&ArrayAdlHash::value)) == (Array<int32>{ 2, 1 }));
 	CHECK_THROWS_AS((void)(Array<ArrayThrowingEquality>{ { 1 }, { 1 } }.uniqued_consecutive()), std::runtime_error);
+
+	// Equal keys can have different labels. Keep the first record for each key.
+	Array<ArrayAdlHash> entries{ { 2, U"A" }, { 2, U"B" }, { 1, U"C" }, { 2, U"D" }, { 3, U"E" }, { 1, U"F" } };
+	const Array<String> labels{ U"A", U"C", U"E" };
+	CHECK((entries.stable_uniqued().map(&ArrayAdlHash::label)) == (labels));
+	CHECK((entries.size()) == (size_t{ 6 }));
+	entries.stable_unique();
+	CHECK((entries.map(&ArrayAdlHash::key)) == (Array<int32>{ 2, 1, 3 }));
+	CHECK((entries.map(&ArrayAdlHash::label)) == (labels));
 
 	Array<ArrayVoidAssignmentKey> keys;
 	for (const int32 id : { 2, 1, 2 }) { keys.emplace_back(id); }

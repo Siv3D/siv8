@@ -13,30 +13,6 @@
 
 namespace s3d
 {
-	namespace detail
-	{
-		template <class Type>
-		class ArrayStableUniqueHelper
-		{
-		public:
-
-			[[nodiscard]]
-			bool operator()(const Type& value)
-			{
-				return m_set.insert(value).second;
-			}
-
-			void reserve(size_t n)
-			{
-				m_set.reserve(n);
-			}
-
-		private:
-
-			HashSet<Type> m_set;
-		};
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	stable_unique, stable_uniqued
@@ -47,11 +23,25 @@ namespace s3d
 	constexpr Array<Type, Allocator>& Array<Type, Allocator>::stable_unique() &
 		requires detail::ArrayStableUniqueElement<value_type>
 	{
-		detail::ArrayStableUniqueHelper<value_type> pred;
-		pred.reserve(m_container.size());
+		HashSet<value_type> seen;
+		seen.reserve(m_container.size());
 
-		const auto removed = std::ranges::remove_if(m_container, [&pred](const value_type& v) { return (not pred(v)); });
-		m_container.erase(removed.begin(), removed.end());
+		auto write = m_container.begin();
+
+		for (auto read = m_container.begin(); read != m_container.end(); ++read)
+		{
+			if (seen.insert(*read).second)
+			{
+				if (write != read)
+				{
+					*write = std::move(*read);
+				}
+
+				++write;
+			}
+		}
+
+		m_container.erase(write, m_container.end());
 		return *this;
 	}
 
@@ -69,10 +59,17 @@ namespace s3d
 		Array result(m_container.get_allocator());
 		result.reserve(m_container.size());
 
-		detail::ArrayStableUniqueHelper<value_type> pred;
-		pred.reserve(m_container.size());
+		HashSet<value_type> seen;
+		seen.reserve(m_container.size());
 
-		std::ranges::copy_if(m_container, std::back_inserter(result), std::ref(pred));
+		for (const auto& value : m_container)
+		{
+			if (seen.insert(value).second)
+			{
+				result.push_back(value);
+			}
+		}
+
 		return result;
 	}
 
