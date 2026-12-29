@@ -1,4 +1,5 @@
 # include <Siv3D.hpp>
+# include "Capture.hpp"
 # include "Dive.hpp"
 # include "Rally.hpp"
 # include "Rhythm.hpp"
@@ -118,18 +119,16 @@ void Main()
 			}
 		}
 	}
-	size_t page = 0;
-	while (System::Update())
+	CapturePages(sheets.size(), scenes.size(), [&](const size_t page)
 	{
 		if (page >= sheets.size())
 		{
-			if ((page - sheets.size()) >= scenes.size()) { break; }
-			const auto scene = scenes[page++ - sheets.size()];
+			const auto scene = scenes[page - sheets.size()];
 			Scene::Configure(SceneConfig::Fixed({ Width, scene[U"height"].get<int32>() }));
 			DrawExample(scene[U"name"].getString(), fonts);
-			continue;
+			return;
 		}
-		const auto& sheet = sheets[page++];
+		const auto& sheet = sheets[page];
 		Scene::Configure(SceneConfig::Fixed({ Width, RowHeight * static_cast<int32>(sheet.size()) }));
 
 		int32 y = 0;
@@ -139,5 +138,5 @@ void Main()
 			DrawRow(label, specimen);
 			y += RowHeight;
 		}
-	}
+	});
 }

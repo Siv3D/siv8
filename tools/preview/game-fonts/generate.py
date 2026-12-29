@@ -18,6 +18,9 @@ HERE = Path(__file__).resolve().parent
 APP_DEV = HERE.parents[2] / "app-dev"
 DEFAULT_CACHE = Path(tempfile.gettempdir()) / "siv8-game-fonts"
 
+sys.path.insert(0, str(APP_DEV))
+from run import verify_png
+
 
 def verify_file(path, url, expected, offline):
     cached = path.is_file()
@@ -90,22 +93,18 @@ def capture(work, source, data, heights, scenes):
     heights = {**heights, **scenes}
     pages = work / "pages.json"
     pages.write_text(json.dumps(data), encoding="utf-8")
-    frames = ",".join(map(str, range(len(heights))))
     build = work / "build"
     subprocess.run([
         sys.executable, APP_DEV / "run.py", HERE / source, "--output", build,
-        "--fixed-fps", "60", "--capture", frames, "--timeout", "180", "--", pages,
+        "--timeout", "180", "--", pages,
     ], check=True)
-    captures = build / "siv8-capture"
-    result = json.loads((captures / "result.json").read_text(encoding="utf-8-sig"))
-    if len(result["captures"]) != len(heights):
+    if len(list(build.glob("page-*.png"))) != len(heights):
         raise ValueError("Incomplete set of captures")
     images = {}
     for i, (name, height) in enumerate(heights.items()):
-        frame = result["captures"][i]
-        if (frame["frame"], frame["width"], frame["height"]) != (i, 1440, height):
-            raise ValueError(f"Unexpected capture for {name}: {frame}")
-        images[name + ".png"] = captures / frame["file"]
+        image = build / f"page-{i}.png"
+        verify_png(image, (1440, height))
+        images[name + ".png"] = image
     return images
 
 

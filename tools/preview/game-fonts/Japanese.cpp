@@ -1,6 +1,7 @@
 # include <Siv3D.hpp>
 # include "Bakery.hpp"
 # include "Cafe.hpp"
+# include "Capture.hpp"
 # include "Chalkboard.hpp"
 # include "Combat.hpp"
 # include "Departures.hpp"
@@ -244,8 +245,7 @@ void Main()
 
 	Window::Resize(960, 768);
 	const JSON scenes = input[U"scenes"];
-	size_t page = 0;
-	while (System::Update())
+	CapturePages(sheets.size(), scenes.size(), [&](const size_t page)
 	{
 		if (page < sheets.size())
 		{
@@ -259,13 +259,11 @@ void Main()
 				y += RowHeight;
 			}
 		}
-		else if (page < (sheets.size() + scenes.size()))
+		else
 		{
 			const auto scene = scenes[page - sheets.size()];
 			Scene::Configure(SceneConfig::Fixed({ Width, scene[U"height"].get<int32>() }));
 			DrawExample(scene[U"name"].getString(), cast, sheets[0], label);
 		}
-		else { break; }
-		++page;
-	}
+	});
 }
