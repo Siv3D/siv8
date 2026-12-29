@@ -312,6 +312,7 @@ namespace s3d
 			append("Accept-Encoding: identity");
 			if (not read)
 			{
+				// 417 応答後に libcurl が要求を再送しないよう、Expect: 100-continue の自動付与を抑える。
 				append("Expect:");
 				if (not hasType)
 				{

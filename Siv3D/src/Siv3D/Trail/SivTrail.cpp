@@ -211,6 +211,7 @@ namespace s3d
 		}
 
 		// Expiry is chronological. Only the oldest remaining bounds can be loose.
+		// Leave them conservative until rebuildBounds() to avoid rescanning live points on every expiry.
 		size_t expired = (previousSize - m_size);
 		if (expired)
 		{

@@ -36,6 +36,7 @@ namespace s3d
 			return (std::memcmp(bytes, "fLaC", 4) == 0);
 		}
 
+		// 音声情報の取得は STREAMINFO までで済ませ、後続の大きなカバー画像などを読み込まない。
 		[[nodiscard]]
 		static Optional<StreamInfo> ReadStreamInfo(detail::AudioReaderCursor& cursor, Header& header)
 		{

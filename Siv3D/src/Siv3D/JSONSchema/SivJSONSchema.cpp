@@ -303,6 +303,8 @@ namespace s3d
 				}
 			}
 
+			// jsoncons can compile invalid constraints such as "multipleOf": 0.
+			// Validate against the meta-schema first to report their location.
 			Optional<JSONSchemaError> invalid;
 			MetaSchema(version).validate(source, [&](const js::validation_message& message)
 			{

@@ -102,6 +102,7 @@ namespace s3d
 			{
 				SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::WindowDeactivated);
 			}];
+			// Avoid leaving Main() waiting for a modal response while the game window is minimized.
 			id minimize = [center addObserverForName:NSWindowDidMiniaturizeNotification object:owner queue:nil
 				usingBlock:^(NSNotification*) { [NSApp stopModalWithCode:NSModalResponseAbort]; }];
 

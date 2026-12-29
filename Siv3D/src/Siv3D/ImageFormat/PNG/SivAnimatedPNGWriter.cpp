@@ -114,6 +114,8 @@ namespace s3d
 					delay.numerator, delay.denominator);
 				if (result == ErrorCode::None_)
 				{
+					// 分数への丸め誤差は、表示時間が 0 秒のコマを飛ばして後続のコマで補う。
+					// duration() には実際に記録した時間だけを補償加算する。
 					const double emitted = (static_cast<double>(delay.numerator) / delay.denominator);
 					m_remainder += (seconds - emitted);
 					m_clock.add(emitted);
