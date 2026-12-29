@@ -11,7 +11,7 @@
 
 # pragma once
 # include <span>
-# include <Siv3D/Array.hpp>
+# include <boost/container/small_vector.hpp>
 # include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ReadingDirection.hpp>
@@ -101,7 +101,7 @@ namespace s3d
 		void drawGlyph(Face& face, GlyphIndex glyphIndex, int32 index, TextRange source, Vec2 origin, double top, double bottom);
 
 		Face m_primary;
-		Array<Face> m_fallbacks;
+		boost::container::small_vector<Face, 2> m_fallbacks;
 		const TextStyle& m_style;
 		const ITextEffect& m_effect;
 		double m_size;
