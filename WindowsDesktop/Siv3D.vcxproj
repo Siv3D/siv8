@@ -1456,6 +1456,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextHardBreak.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\WaveProcessing\AudioResampler.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\IWebSocket.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\WebSocketState.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\WebSocketTransport.hpp" />
@@ -2750,6 +2751,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Vector4D\SivVector4D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\VertexNormalWeighting\SivVertexNormalWeighting.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\VertexShader\SivVertexShader.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\AudioResampler.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\SivWaveProcessing.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWave.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWaveView.cpp" />

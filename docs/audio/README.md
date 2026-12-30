@@ -29,16 +29,26 @@ Cache waveform peaks until the source or display width changes. Cache a
 separate envelope for a meter whose time resolution stays fixed across zoom
 levels. Both analyses can reuse their destination arrays.
 
-[Resampling](../../Siv3D/src/Siv3D/WaveProcessing/SivWaveProcessing.cpp)
-uses one filter per channel for the whole selection. Feed zeros past the end
-to recover the delayed output and stop at the calculated frame count. A live
-stream must keep filter state across callbacks. Calling the offline function
-for each block would repeatedly introduce edges and round each block separately.
-See the [length and signal tests](../../Test/Test_WaveResample.cpp) and
+[Offline resampling](../../Siv3D/src/Siv3D/WaveProcessing/SivWaveProcessing.cpp)
+and the internal [streaming converter](../../Siv3D/src/Siv3D/WaveProcessing/AudioResampler.hpp)
+share the stereo filters and output length calculation. Run conversion on the
+decoding side. The first output may need several input blocks. Measure readiness
+in available output frames and keep the decoder's read-ahead position separate
+from the position delivered to the consumer.
+
+For a continuous loop, rewind the reader and keep the converter running.
+Report `End` only on the final pass so the filter tail drains once and the
+length rounds once over the entire input. Rounding each 1,000-frame pass
+from 44.1 to 48 kHz would lose 64 frames over 147 passes. A reset discards
+the filter history and pending output, so restarting at a source frame may
+differ from trimming an already converted wave.
+See the [streaming tests](../../Test/Test_AudioResampler.cpp),
+[offline signal tests](../../Test/Test_WaveResample.cpp) and
 [r8brain and PFFFT update notes](../development/third-party.md#r8brain-free-src-and-pffft).
 
-The [miniaudio tests](../../Test/Test_Miniaudio.cpp) exercise the buffer
-boundary without opening physical devices. Keep the owning wave alive and
+The [miniaudio tests](../../Test/Test_Miniaudio.cpp) use the null backend
+for device lifecycle checks. Check sample values in memory independently
+of callback timing. Keep the owning wave alive and
 its samples stable until the last playback reference is released. For capture,
 write to a preallocated ring in the callback and drain it on the consumer
 thread. Limit a read to available frames because the miniaudio data source

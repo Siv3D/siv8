@@ -2517,6 +2517,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\CWindow.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Window</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\WaveProcessing\AudioResampler.hpp">
+      <Filter>src\Siv3D\WaveProcessing</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\IWebSocket.hpp">
       <Filter>src\Siv3D\WebSocket</Filter>
     </ClInclude>
@@ -9901,6 +9904,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\WAVSaveFormat\SivWAVSaveFormat.cpp">
       <Filter>src\Siv3D\WAVSaveFormat</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\AudioResampler.cpp">
+      <Filter>src\Siv3D\WaveProcessing</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\SivWaveProcessing.cpp">
       <Filter>src\Siv3D\WaveProcessing</Filter>
