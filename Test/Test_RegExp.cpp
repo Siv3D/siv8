@@ -9,9 +9,20 @@
 //
 //-----------------------------------------------
 
+# include <concepts>
 # include <stdexcept>
 # include <utility>
 # include "Siv3DTest.hpp"
+
+namespace
+{
+	template <class T>
+	concept HasTemporaryBegin = requires { std::declval<T&&>().begin(); };
+
+	static_assert(std::same_as<decltype(std::declval<const MatchResults&>()[0]), const StringView&>);
+	static_assert(std::same_as<decltype(std::declval<MatchResults&&>()[0]), StringView>);
+	static_assert(not HasTemporaryBegin<MatchResults>);
+}
 
 TEST_CASE("RegExp.match_search_and_full_match")
 {
@@ -22,6 +33,8 @@ TEST_CASE("RegExp.match_search_and_full_match")
 	const auto found = pattern.search(U"ab");
 	REQUIRE(found.size() == 1);
 	CHECK(found[0] == U"b");
+	const auto& view = pattern.search(U"ab")[0];
+	CHECK(view == U"b");
 	CHECK(pattern.search(U"aa").isEmpty());
 	CHECK(pattern.fullMatch(U"b"));
 	CHECK_FALSE(pattern.fullMatch(U"ba"));
