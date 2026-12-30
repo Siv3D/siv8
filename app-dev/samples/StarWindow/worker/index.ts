@@ -45,9 +45,12 @@ function validCommand(value: unknown): value is Command {
     && Number.isInteger(cell) && cell >= 0 && cell < 16;
 }
 
-export function parseCommand(message: string): Command | null {
+// 退出は手番や未確認の着手にかかわらず、送信した席だけが要求できる。
+export function parseCommand(message: string): Command | { type: "leave" } | null {
   try {
     const value: unknown = JSON.parse(message);
+    if (value && typeof value === "object" && "type" in value
+      && value.type === "leave" && Object.keys(value).length === 1) return { type: "leave" };
     return validCommand(value) ? value : null;
   } catch {
     return null;
@@ -116,6 +119,18 @@ interface RoomData {
   game: Game;
   expires: number;
   deadline: number;
+  reconnectBy?: number;
+}
+
+type Limit = "invite" | "room" | "rematch" | "reconnect";
+
+// 復帰を待つ間も元の期限を保持する。先に到来する期限を通知とアラームの両方に使う。
+function timeout(room: RoomData): { limit: Limit; at: number } {
+  if (room.reconnectBy !== undefined && room.reconnectBy < room.expires) {
+    return { limit: "reconnect", at: room.reconnectBy };
+  }
+  const limit = !room.tickets.B ? "invite" : room.expires < room.deadline ? "rematch" : "room";
+  return { limit, at: room.expires };
 }
 
 interface Connection {
@@ -130,6 +145,11 @@ export class Room implements DurableObject {
   // SQLite の同期 KV で読み取りから書き込みまでを一続きに行う。
   #load(): RoomData | undefined {
     return this.ctx.storage.kv.get<RoomData>("room");
+  }
+
+  #save(room: RoomData): Promise<void> {
+    this.ctx.storage.kv.put("room", room);
+    return this.ctx.storage.setAlarm(timeout(room).at);
   }
 
   // 切断しても席は空けず、参加券を再発行しない。
@@ -147,17 +167,19 @@ export class Room implements DurableObject {
       };
     } else {
       if (!room) return error("not_found", 404);
-      if (now >= room.expires) return error("expired", 410);
+      if (now >= timeout(room).at) return error("expired", 410);
       if (room.tickets.B) return error("full", 409);
       room.tickets.B = ticket;
       room.expires = room.deadline;
+      // 参加券の発行後、どちらかが接続できないときも長時間待たせない。
+      room.reconnectBy = now + minute;
     }
-    this.ctx.storage.kv.put("room", room);
-    await this.ctx.storage.setAlarm(room.expires);
+    await this.#save(room);
+    if (seat === "B") this.#notify(room);
     return Response.json({ roomId: code, code, seat, ticket }, { headers: noStore });
   }
 
-  fetch(request: Request): Response | Promise<Response> {
+  async fetch(request: Request): Promise<Response> {
     if (request.method === "POST") {
       const [, seat, code] = new URL(request.url).pathname.split("/");
       if (seat !== "A" && seat !== "B") return error("invalid", 400);
@@ -167,7 +189,7 @@ export class Room implements DurableObject {
 
     const room = this.#load();
     if (!room) return error("not_found", 404);
-    if (Date.now() >= room.expires) return error("expired", 410);
+    if (Date.now() >= timeout(room).at) return error("expired", 410);
     const ticket = request.headers.get("X-Room-Ticket");
     const seat = ticket === room.tickets.A ? "A" : ticket === room.tickets.B ? "B" : null;
     if (!ticket || !seat) return error("unauthorized", 401);
@@ -176,7 +198,11 @@ export class Room implements DurableObject {
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, [seat]);
     server.serializeAttachment({ seat, recent: [], strikes: 0 } satisfies Connection);
-    this.#notify(room.game);
+    if (room.reconnectBy !== undefined && this.#socket(other(seat))) {
+      delete room.reconnectBy;
+      await this.#save(room);
+    }
+    this.#notify(room);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -185,11 +211,15 @@ export class Room implements DurableObject {
     return this.ctx.getWebSockets(seat).find(ws => ws.readyState === WebSocket.OPEN);
   }
 
-  #notify(game: Game, target?: WebSocket, error?: string): void {
+  #notify(room: RoomData, options: { target?: WebSocket; error?: string; end?: Limit | "left" } = {}): void {
+    const { target, error, end } = options;
     const a = this.#socket("A");
     const b = this.#socket("B");
-    const { starter, ...state } = game;
-    const message = JSON.stringify({ type: "state", ...state, connected: [!!a, !!b], error });
+    const { starter, ...state } = room.game;
+    const { limit, at } = timeout(room);
+    const connected = end ? [false, false] : [!!a, !!b];
+    const remainingMs = end ? 0 : Math.max(0, at - Date.now());
+    const message = JSON.stringify({ type: "state", ...state, connected, limit, remainingMs, end, error });
     if (target) {
       target.send(message);
     } else {
@@ -198,14 +228,27 @@ export class Room implements DurableObject {
     }
   }
 
+  // 最後の盤面と終了理由を送ってから閉じる。切断イベントで復帰待ちに戻さない。
+  async #end(room: RoomData, reason: Limit | "left"): Promise<void> {
+    this.#notify(room, { end: reason });
+    const code = reason === "left" ? 4004 : reason === "reconnect" ? 4005 : 4002;
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws.readyState === WebSocket.OPEN) ws.close(code, code === 4002 ? "expired" : reason);
+    }
+    // この互換日付の SQLite 版では、アラームも同時に取り消される。
+    await this.ctx.storage.deleteAll();
+  }
+
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (ws.readyState !== WebSocket.OPEN) return;
     const now = Date.now();
     const room = this.#load();
-    if (!room || now >= room.expires) {
+    if (!room) {
       ws.close(4002, "expired");
       return;
     }
+    const { at, limit } = timeout(room);
+    if (now >= at) return this.#end(room, limit);
 
     const session: Connection = ws.deserializeAttachment();
     session.recent = session.recent.filter(time => now - time < 1000);
@@ -223,16 +266,16 @@ export class Room implements DurableObject {
     }
 
     const command = typeof message === "string" ? parseCommand(message) : null;
+    if (command?.type === "leave") return this.#end(room, "left");
     const game = room.game;
     const next = command ? play(game, session.seat, command) : "invalid";
-    const other = session.seat === "A" ? "B" : "A";
-    if (next !== game && command && !this.#socket(other)) {
+    if (next !== game && command && !this.#socket(other(session.seat))) {
       ws.serializeAttachment(session);
-      this.#notify(game, ws, "waiting");
+      this.#notify(room, { target: ws, error: "waiting" });
       return;
     }
     if (typeof next === "string") {
-      this.#notify(game, ws, next);
+      this.#notify(room, { target: ws, error: next });
       if (++session.strikes >= 3) {
         ws.close(4003, "invalid");
         return;
@@ -243,7 +286,7 @@ export class Room implements DurableObject {
     session.strikes = 0;
     ws.serializeAttachment(session);
     if (next === game) {
-      this.#notify(game, ws);
+      this.#notify(room, { target: ws });
       return;
     }
 
@@ -251,39 +294,44 @@ export class Room implements DurableObject {
     room.game = next;
     if (game.winner !== next.winner) {
       room.expires = next.winner ? Math.min(now + 5 * minute, room.deadline) : room.deadline;
+      await this.#save(room);
+    } else {
+      this.ctx.storage.kv.put("room", room);
     }
-    this.ctx.storage.kv.put("room", room);
-    if (game.winner !== next.winner) await this.ctx.storage.setAlarm(room.expires);
-    this.#notify(next);
+    this.#notify(room);
   }
 
-  webSocketClose(ws: WebSocket, code: number): void {
+  webSocketClose(ws: WebSocket, code: number): Promise<void> {
     if (code !== 1006 && ws.readyState !== WebSocket.CLOSED) ws.close();
-    this.#disconnected(ws);
+    return this.#disconnected(ws);
   }
 
-  webSocketError(ws: WebSocket): void {
-    this.#disconnected(ws);
+  webSocketError(ws: WebSocket): Promise<void> {
+    return this.#disconnected(ws);
   }
 
-  #disconnected(ws: WebSocket): void {
+  async #disconnected(ws: WebSocket): Promise<void> {
     const session: Connection = ws.deserializeAttachment();
     if (this.#socket(session.seat)) return; // 置換前の接続からの通知
     const room = this.#load();
-    if (room && Date.now() < room.expires) this.#notify(room.game);
+    if (!room?.tickets.B || room.reconnectBy !== undefined) return;
+    const now = Date.now();
+    if (now >= room.expires) return this.#end(room, timeout(room).limit);
+    room.reconnectBy = now + minute;
+    await this.#save(room);
+    this.#notify(room);
   }
 
   async alarm(): Promise<void> {
     const room = this.#load();
+    if (!room) return;
+    const { limit, at } = timeout(room);
     // 入室や再戦直前に発火した古いアラームでは削除しない。
-    if (room && Date.now() < room.expires) {
-      await this.ctx.storage.setAlarm(room.expires);
+    if (Date.now() < at) {
+      await this.ctx.storage.setAlarm(at);
       return;
     }
-    for (const ws of this.ctx.getWebSockets()) {
-      if (ws.readyState === WebSocket.OPEN) ws.close(4002, "expired");
-    }
-    await this.ctx.storage.deleteAll();
+    await this.#end(room, limit);
   }
 }
 

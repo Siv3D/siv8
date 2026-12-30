@@ -1,6 +1,6 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
-import { newGame, parseCommand, play, type Command, type Game, type Seat } from "../index";
+import { newGame, parseCommand, play, Room, type Command, type Game, type Seat } from "../index";
 
 function accept(game: Game, seat: Seat, command: Command): Game {
   const before = structuredClone(game);
@@ -26,17 +26,19 @@ function replay(cells: number[]): Game {
   return game;
 }
 
-test("commands require an integer id, base revision and valid cell", () => {
+test("moves and votes require integer ids and revisions, leave accepts no parameters", () => {
   const move = { type: "move", id: 1, base: 0, cell: 15 };
   const rematch = { type: "rematch", id: 2, base: 16 };
   assert.deepEqual(parseCommand(JSON.stringify(move)), move);
   assert.deepEqual(parseCommand(JSON.stringify(rematch)), rematch);
+  assert.deepEqual(parseCommand('{"type":"leave"}'), { type: "leave" });
   assert.equal(parseCommand("{"), null);
   for (const invalid of [
     null, [], {}, { ...move, type: "reset" }, { ...move, id: 0 }, { ...move, id: 1.5 },
     { ...move, base: -1 }, { ...move, base: "0" }, { ...move, cell: -1 },
     { ...move, id: Number.MAX_SAFE_INTEGER + 1 }, { ...move, seat: "B" }, { ...rematch, cell: 0 },
     { ...move, cell: 16 }, { ...move, cell: 0.5 }, { ...move, cell: null },
+    { type: "leave", seat: "A" }, { type: "leave", id: 1, base: 0 },
   ]) {
     assert.equal(parseCommand(JSON.stringify(invalid)), null);
   }
@@ -96,4 +98,58 @@ test("both seats must request a rematch, ids continue and the starter alternates
   const next = accept(waiting, "B", { type: "rematch", id: 4, base: 7 });
   assert.deepEqual(next, { ...newGame(), starter: "B", turn: "B", revision: 8, ack: [5, 4] });
   assert.equal(play(next, "A", vote), next);
+});
+
+test("a lost connection cannot extend a room or rematch deadline", async t => {
+  const won = replay([0, 12, 1, 14, 4, 10, 5]);
+  let now = 0;
+  t.mock.method(Date, "now", () => now);
+  // Start with an existing room and a single connected peer. Advance to each
+  // actual alarm instead of sleeping or shortening the live Worker's deadlines.
+  for (const [game, expires, deadline, wait, reason] of [
+    [newGame(), 120_000, 120_000, 60_000, "reconnect"],
+    [newGame(), 15_000, 15_000, 15_000, "room"],
+    [won, 15_000, 120_000, 15_000, "rematch"],
+  ] as const) {
+    now = 0;
+    let stored: unknown = { tickets: { A: "a", B: "b" }, game, expires, deadline };
+    let alarmAt = 0;
+    const messages: { end?: string; limit: string; remainingMs: number; board: string; winner: Game["winner"] }[] = [];
+    const peer = {
+      readyState: WebSocket.OPEN,
+      send(text: string) { messages.push(JSON.parse(text)); },
+      close: t.mock.fn(),
+    };
+    const room = new Room({
+      storage: {
+        kv: {
+          get: () => structuredClone(stored),
+          put: (_: string, value: unknown) => { stored = structuredClone(value); },
+        },
+        setAlarm: async (at: number) => { alarmAt = at; },
+        deleteAll: async () => { stored = undefined; },
+      },
+      getWebSockets: (seat?: Seat) => seat === "B" ? [] : [peer],
+    } as unknown as DurableObjectState);
+    const lost = { deserializeAttachment: () => ({ seat: "B" }) } as unknown as WebSocket;
+    await room.webSocketClose(lost, 1006);
+    assert.equal(alarmAt, wait);
+    assert.equal(messages[0].limit, reason);
+    assert.equal(messages[0].remainingMs, wait);
+    assert.equal(messages[0].end, undefined);
+
+    now = wait - 1;
+    await room.webSocketError(lost);
+    await room.alarm(); // A stale alarm must not close the room or restart the countdown.
+    assert.equal(alarmAt, wait);
+    assert.equal(peer.close.mock.callCount(), 0);
+    now = wait;
+    await room.alarm();
+    assert.equal(messages[1].end, reason);
+    assert.equal(messages[1].remainingMs, 0);
+    assert.equal(messages[1].board, game.board);
+    assert.equal(messages[1].winner, game.winner);
+    assert.equal(peer.close.mock.calls[0].arguments[0], reason === "reconnect" ? 4005 : 4002);
+    assert.equal(stored, undefined);
+  }
 });
