@@ -50,6 +50,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool seekFrame(uint64 frame);
 
+		// 巻き戻し後を含め、最大 maxFrames だけ読み飛ばす。成功時は positionFrames() で到達を確認する。
+		[[nodiscard]]
+		bool seekTowards(uint64 frame, uint64 maxFrames);
+
 		// 元の入力位置へ戻し、ヘッダから復号状態を作り直す。
 		[[nodiscard]]
 		bool rewind();

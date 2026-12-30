@@ -175,6 +175,60 @@ TEST_CASE("AudioStreamWorker.error_does_not_block_other_streams")
 	CHECK_FALSE(worker.attach(broken));
 }
 
+TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
+{
+	using Playback = s3d::detail::AudioPlayback;
+	const Blob bytes = Wave{ Array<StereoSampleFloat32>(8209, StereoSampleFloat32{ 0.25f, -0.5f }) }.encodeOggVorbis();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == 8209);
+	const auto music = Stream::Open(std::make_unique<MemoryReader>(bytes), AudioFormat::OggVorbis, 9000);
+	REQUIRE(music);
+	REQUIRE(music->prefetch(9000) == decoded.size());
+	REQUIRE(music->status() == Status::End);
+
+	// ワーカーの最初の読み取りを止め、長いシークと別の音源の補充を同じ巡回にそろえる。
+	const auto makeGate = [] { return std::make_unique<Test::GatedAudioReader>(Wave{ 1 }.encodeWAV()); };
+	auto first = makeGate();
+	auto second = makeGate();
+	auto* const a = first.get();
+	auto* const b = second.get();
+	const auto before = Stream::Open(std::move(first), AudioFormat::WAV, 1);
+	const auto after = Stream::Open(std::move(second), AudioFormat::WAV, 1);
+	REQUIRE(before);
+	REQUIRE(after);
+	a->armed = b->armed = true;
+	Worker worker{ 3, 127 };
+	REQUIRE(worker.attach(before));
+	REQUIRE(a->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	REQUIRE(worker.attach(music));
+	REQUIRE(worker.attach(after));
+	Playback playback{ 1, 3 };
+	const auto id = playback.queueStream(music);
+	REQUIRE(id);
+	REQUIRE(playback.queueGain(*id, 0, 0, 4));
+	REQUIRE(playback.queueSeek(*id, 7217));
+	playback.submit();
+	std::array<float, 4> output{};
+	playback.render(output.data(), 2);
+	a->resume.set_value();
+
+	// 1 回の移動で全区間を読み飛ばすと、ここで先に Ready になってしまう。
+	REQUIRE(b->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	CHECK(worker.readiness(*music, 1) == Readiness::Buffering);
+	playback.render(output.data(), 2);
+	CHECK(output == std::array<float, 4>{});
+	REQUIRE(playback.snapshot(*id));
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
+	b->resume.set_value();
+	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*music, 2); }));
+	playback.render(output.data(), 2);
+	CHECK(output == std::array<float, 4>{ decoded[7217].left, decoded[7217].right,
+		(decoded[7218].left * 0.75f), (decoded[7218].right * 0.75f) });
+	CHECK(playback.snapshot(*id)->elapsedFrames == 2);
+	CHECK(playback.snapshot(*id)->sourceFrame == 7219);
+	CHECK(music->underrunFrames() == 0);
+}
+
 TEST_CASE("AudioStreamWorker.registration_during_io_and_shutdown")
 {
 	const Blob bytes = Wave{ 20 }.encodeWAV(WAVSaveFormat::Float32Stereo);

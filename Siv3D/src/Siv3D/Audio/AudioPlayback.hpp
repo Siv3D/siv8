@@ -45,6 +45,14 @@ namespace s3d::detail
 		[[nodiscard]]
 		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f) noexcept;
 
+		// 次の合成ブロックで原音フレームへ移動する。一時停止と累積時間を維持する。
+		[[nodiscard]]
+		bool queueSeek(VoiceID id, uint64 sourceFrame) noexcept;
+
+		// 先頭に戻し、一時停止と累積時間を解除する。ゲイン・ミュート・停止予約は維持する。
+		[[nodiscard]]
+		bool queueRestart(VoiceID id) noexcept;
+
 		// 一時停止は再生位置とフェードを保持する。ミュート中は両方を進める。
 		[[nodiscard]]
 		bool queuePause(VoiceID id, uint64 frame = 0) noexcept;
@@ -126,6 +134,8 @@ namespace s3d::detail
 		enum class Operation : uint8
 		{
 			Play,
+			Seek,
+			Restart,
 			Pause,
 			Resume,
 			Mute,

@@ -279,6 +279,11 @@ namespace s3d
 
 	bool detail::OggVorbisReader::seekFrame(const uint64 frame)
 	{
+		return seekTowards(frame, frame);
+	}
+
+	bool detail::OggVorbisReader::seekTowards(const uint64 frame, const uint64 maxFrames)
+	{
 		if (m_decoder->status == AudioReadStatus::Error)
 		{
 			return false;
@@ -295,8 +300,10 @@ namespace s3d
 			}
 		}
 
-		const auto result = m_decoder->read(static_cast<size_t>(frame - m_decoder->position), nullptr);
-		return ((result.status != AudioReadStatus::Error) && (m_decoder->position == frame));
+		const uint64 count = Min((frame - m_decoder->position), maxFrames);
+		const auto result = m_decoder->read(static_cast<size_t>(count), nullptr);
+		return ((result.status != AudioReadStatus::Error)
+			&& ((result.status != AudioReadStatus::End) || (m_decoder->position == frame)));
 	}
 
 	bool detail::OggVorbisReader::rewind()

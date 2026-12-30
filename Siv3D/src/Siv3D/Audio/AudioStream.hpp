@@ -11,6 +11,7 @@
 
 # pragma once
 # include <atomic>
+# include <limits>
 # include <memory>
 # include <span>
 # include <Siv3D/AudioFormat.hpp>
@@ -90,6 +91,8 @@ namespace s3d::detail
 
 		struct Decoder;
 
+		enum class SeekResult : uint8 { Pending, Complete, Failed };
+
 		// 末尾の PCM と終端を同じスナップショットで受け取る。
 		struct Publication
 		{
@@ -106,6 +109,12 @@ namespace s3d::detail
 		std::atomic<uint64> m_position{ 0 };
 		std::atomic<uint64> m_underruns{ 0 };
 
+		// 合成側が移動先を上書きし、復号側が処理中の印と交換する。
+		// 補充完了時に次の要求があればそのまま残す。同じ位置の再要求も区別する。
+		static constexpr uint64 NoSeek = std::numeric_limits<uint64>::max();
+		static constexpr uint64 Seeking = (NoSeek - 1);
+		std::atomic<uint64> m_seek{ NoSeek };
+
 		// ゲーム側のみ。複数の再生から同じ読み取り位置を使わせない。
 		bool m_reserved = false;
 		bool m_attached = false;
@@ -114,6 +123,26 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		size_t available(size_t read, size_t write) const noexcept;
+
+		[[nodiscard]]
+		bool canSeek(uint64 sourceFrame) const noexcept;
+
+		void requestSeek(uint64 sourceFrame, bool exitLoop = false) noexcept;
+
+		[[nodiscard]]
+		bool seekPending() const noexcept
+		{
+			return (m_seek.load(std::memory_order_acquire) != NoSeek);
+		}
+
+		[[nodiscard]]
+		SeekResult resetDecoder(uint64 sourceFrame, uint64 maxSkip) noexcept;
+
+		[[nodiscard]]
+		uint32 prefetchSeek(uint32 maxFrames, uint64 maxSkip) noexcept;
+
+		[[nodiscard]]
+		uint32 fill(uint32 maxFrames) noexcept;
 
 		// 合成側専用。最大 2 区間を直接加算し、終端まで消費したら true を返す。
 		[[nodiscard]]

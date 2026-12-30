@@ -330,18 +330,9 @@ namespace
 		return result;
 	}
 
-	// 先読みの補充量と合成ブロックの境界をずらし、ループ時は指定フレームで再生を止める。
-	void CheckAgainstWave(const std::shared_ptr<Stream>& stream, const WaveView expected, const bool loop = false)
+	// 先読みの補充量と合成ブロックの境界をずらして比較する。
+	void CheckOutput(Playback& playback, const std::shared_ptr<Stream>& stream, const WaveView expected)
 	{
-		Playback playback{ 1, 2 };
-		const auto id = playback.queueStream(stream);
-		REQUIRE(id);
-		if (loop)
-		{
-			REQUIRE(playback.queueStop(*id, expected.size()));
-		}
-		playback.submit();
-
 		constexpr uint32 Chunks[] = { 1, 127, 64, 257, 3, 251 };
 		Array<float> output(2 * expected.size());
 		size_t pos = 0;
@@ -354,8 +345,6 @@ namespace
 			playback.render(output.data() + 2 * pos, n);
 			pos += n;
 		}
-		CHECK(stream->status() == (loop ? Status::Data : Status::End));
-		CHECK_FALSE(playback.contains(*id));
 		CHECK(stream->positionFrames() == expected.size());
 		CHECK(stream->underrunFrames() == 0);
 		for (size_t i = 0; i < expected.size(); ++i)
@@ -367,6 +356,21 @@ namespace
 				FAIL("Stream output differs from offline PCM");
 			}
 		}
+	}
+
+	void CheckAgainstWave(const std::shared_ptr<Stream>& stream, const WaveView expected, const bool loop = false)
+	{
+		Playback playback{ 1, 2 };
+		const auto id = playback.queueStream(stream);
+		REQUIRE(id);
+		if (loop)
+		{
+			REQUIRE(playback.queueStop(*id, expected.size()));
+		}
+		playback.submit();
+		CheckOutput(playback, stream, expected);
+		CHECK(stream->status() == (loop ? Status::Data : Status::End));
+		CHECK_FALSE(playback.contains(*id));
 	}
 }
 
@@ -577,6 +581,176 @@ TEST_CASE("AudioStream.resample_and_seek_discard_history")
 	REQUIRE(decoded.size() == wave.size());
 	const Wave expected = WaveProcessing::Resample(decoded, 48'000);
 	CheckAgainstWave(aiff, expected);
+}
+
+TEST_CASE("AudioStream.live_seek_resampled_vorbis")
+{
+	const Blob bytes = Signal(8193, 44'100).encodeOggVorbis();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == 8193);
+	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 9000);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(9000) > 0);
+	REQUIRE(stream->status() == Status::End);
+	Playback playback{ 1, 1 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	playback.submit();
+	(void) Render<257>(playback);
+
+	// 先読みは終端まで完了済み。シーク中は残りの PCM を使わず、補充後は原音から変換し直す。
+	REQUIRE(playback.queueSeek(*id, 1001));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{});
+	REQUIRE(playback.snapshot(*id));
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
+	CHECK(playback.snapshot(*id)->sourceFrame == 1001);
+	CHECK(playback.snapshot(*id)->elapsedFrames == 257);
+	CHECK(stream->underrunFrames() == 0);
+	const Wave suffix = WaveProcessing::Resample(decoded.subview(1001), 48'000);
+	CheckOutput(playback, stream, suffix);
+	const auto ended = playback.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == Playback::VoiceState::Ended);
+	CHECK(ended->elapsedFrames == (257 + suffix.size()));
+	CHECK(ended->sourceFrame == decoded.size());
+}
+
+TEST_CASE("AudioStream.live_seek_paused_then_restart_loop")
+{
+	const Wave wave = Signal(7);
+	const auto stream = OpenWAV(wave, 8, AudioLoop{ 1, 4 });
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(8) == 8);
+	Playback playback{ 1, 4 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(playback.queuePause(*id, 2));
+	playback.submit();
+	(void) Render<3>(playback);
+	REQUIRE(stream->prefetch(2) == 2);
+
+	// 同じバッチでシークの後に出したループ解除を、復号側での初期化で失わない。
+	REQUIRE(playback.queueMute(*id, true));
+	REQUIRE(playback.queueSeek(*id, 3));
+	REQUIRE(playback.queueExitLoop(*id));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	REQUIRE(playback.snapshot(*id));
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
+	REQUIRE(stream->prefetch(8) == 4);
+	CHECK(stream->status() == Status::End);
+	CHECK(Render<2>(playback) == std::array<float, 4>{});
+	const auto paused = playback.snapshot(*id);
+	REQUIRE(paused);
+	CHECK(paused->state == Playback::VoiceState::Paused);
+	CHECK(paused->muted);
+	CHECK(paused->sourceFrame == 3);
+	CHECK(paused->elapsedFrames == 2);
+
+	REQUIRE(playback.queueRestart(*id));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK(playback.snapshot(*id)->muted);
+	REQUIRE(stream->prefetch(8) == 8);
+	REQUIRE(playback.queueMute(*id, false));
+	playback.submit();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ wave[0].left, wave[0].right, wave[1].left, wave[1].right,
+		wave[2].left, wave[2].right, wave[3].left, wave[3].right, wave[1].left, wave[1].right });
+	const auto restarted = playback.snapshot(*id);
+	REQUIRE(restarted);
+	CHECK(restarted->state == Playback::VoiceState::Playing);
+	CHECK(restarted->elapsedFrames == 5);
+	CHECK(restarted->sourceFrame == 2);
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioStream.live_seek_replaces_pending_target_and_expires_pause")
+{
+	const Wave wave = Signal(9);
+	const auto stream = OpenWAV(wave, 4);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(4) == 4);
+	Playback playback{ 1, 5 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(playback.queueSeek(*id, 6));
+	REQUIRE(playback.queueSeek(*id, 4));
+	REQUIRE(playback.queuePause(*id, 1));
+	REQUIRE(playback.queueResume(*id, 2));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{});
+
+	// シーク中に終了した一時停止区間は、次の予約を妨げない。
+	REQUIRE(playback.queuePause(*id, 3));
+	REQUIRE(playback.queueStop(*id, 5));
+	playback.submit();
+	REQUIRE(stream->prefetch(4) == 4);
+	CHECK(Render<3>(playback) == std::array<float, 6>{ wave[4].left, wave[4].right, 0, 0, 0, 0 });
+	const auto stopped = playback.snapshot(*id);
+	REQUIRE(stopped);
+	CHECK(stopped->state == Playback::VoiceState::Stopped);
+	CHECK(stopped->sourceFrame == 5);
+	CHECK(stopped->elapsedFrames == 1);
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioStream.live_seek_to_end_of_implicit_loop")
+{
+	const Wave wave = Signal(257);
+	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::OggVorbis })
+	{
+		CAPTURE(format);
+		const Blob bytes = ((format == AudioFormat::WAV) ? wave.encodeWAV()
+			: (format == AudioFormat::AIFF) ? wave.encodeAIFF() : wave.encodeOggVorbis());
+		const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), format, 8, AudioLoop{ 3 });
+		REQUIRE(stream);
+		REQUIRE(stream->prefetch(8) == 8);
+		Playback playback{ 1, 1 };
+		const auto id = playback.queueStream(stream);
+		REQUIRE(id);
+		playback.submit();
+		(void) Render<1>(playback);
+		if (format != AudioFormat::OggVorbis)
+		{
+			CHECK_FALSE(playback.queueSeek(*id, wave.size() + 1));
+		}
+		REQUIRE(playback.queueSeek(*id, wave.size()));
+		playback.submit();
+		CHECK(Render<1>(playback) == std::array<float, 2>{});
+		CHECK(stream->prefetch(8) == 0);
+		CHECK(stream->status() == Status::End);
+		CHECK(Render<1>(playback) == std::array<float, 2>{});
+		const auto ended = playback.snapshot(*id);
+		REQUIRE(ended);
+		CHECK(ended->state == Playback::VoiceState::Ended);
+		CHECK(ended->sourceFrame == wave.size());
+		CHECK(ended->elapsedFrames == 1);
+	}
+}
+
+TEST_CASE("AudioStream.live_seek_beyond_unknown_end")
+{
+	const Blob bytes = Signal(257).encodeOggVorbis();
+	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 8);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(8) == 8);
+	Playback playback{ 1, 1 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	playback.submit();
+	(void) Render<2>(playback);
+	REQUIRE(playback.queueSeek(*id, 258));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK(stream->prefetch(8) == 0);
+	CHECK(stream->status() == Status::Error);
+	CHECK(stream->bufferedFrames() == 0);
+	CHECK(Render<8>(playback) == std::array<float, 16>{});
+	CHECK_FALSE(playback.contains(*id));
+	REQUIRE(playback.snapshot(*id));
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Failed);
+	CHECK(playback.snapshot(*id)->elapsedFrames == 2);
 }
 
 TEST_CASE("AudioStream.loop_preserves_fractional_position")

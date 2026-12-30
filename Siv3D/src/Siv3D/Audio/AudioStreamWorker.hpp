@@ -15,6 +15,7 @@
 # include <mutex>
 # include <thread>
 # include <Siv3D/Array.hpp>
+# include <Siv3D/Optional.hpp>
 
 namespace s3d::detail
 {
@@ -41,7 +42,7 @@ namespace s3d::detail
 
 		// 登録中はこのワーカーだけが prefetch() を呼ぶ。
 		[[nodiscard]]
-		bool attach(const std::shared_ptr<AudioStream>& stream);
+		bool attach(const std::shared_ptr<AudioStream>& stream, Optional<uint64> sourceFrame = none);
 
 		// 再生前に 1 フレーム以上を確認する。必要量はバッファ容量または音源の終端まで。
 		// Empty は終端まで消費済み。Retiring は解除手続き中で、まだシークできない。

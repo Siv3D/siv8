@@ -143,7 +143,7 @@ TEST_CASE("AudioPlayback.shared_owner_survives_until_last_completion")
 
 TEST_CASE("AudioPlayback.stale_commands_precede_reuse")
 {
-	Playback playback{ 1, 4 };
+	Playback playback{ 1, 6 };
 	auto source = Sample();
 	const std::weak_ptr<const Wave> weak = source;
 	const auto first = playback.queuePlay(source);
@@ -153,6 +153,8 @@ TEST_CASE("AudioPlayback.stale_commands_precede_reuse")
 	REQUIRE(playback.queueStop(*first));
 	REQUIRE(playback.queueGain(*first, 0, 0, 0));
 	REQUIRE(playback.queueExitLoop(*first));
+	REQUIRE(playback.queueSeek(*first, 1));
+	REQUIRE(playback.queueRestart(*first));
 	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, -1 });
 	CHECK_FALSE(playback.contains(*first));
 
@@ -163,7 +165,7 @@ TEST_CASE("AudioPlayback.stale_commands_precede_reuse")
 	CHECK_FALSE(playback.queueGain(*first, 1, 2, 2));
 	playback.submit();
 	CHECK(Render<2>(playback) == std::array<float, 4>{ 0.25f, 0.75f, 0.25f, 0.75f });
-	CHECK(playback.rejectedCommands() == 3);
+	CHECK(playback.rejectedCommands() == 5);
 	CHECK_FALSE(playback.contains(*second));
 }
 
@@ -473,5 +475,107 @@ TEST_CASE("AudioPlayback.resume_and_schedule_next_pause")
 	REQUIRE(playback.snapshot(*id));
 	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Paused);
 	CHECK(playback.snapshot(*id)->elapsedFrames == 3);
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.seek_restores_finite_loop_and_skips_to_outro")
+{
+	Playback playback{ 1, 2 };
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 } });
+	const auto id = playback.queuePlay(source, { 2, 1, AudioLoop{ 1, 3, 1 } });
+	REQUIRE(id);
+	REQUIRE(playback.queueSeek(*id, 2));
+	playback.submit();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 0, 0, 0, 0, 3, 0, 2, 0, 3, 0 });
+
+	// 反復を使い切った後も、区間内へ戻ると再び 1 回折り返す。
+	REQUIRE(playback.queueSeek(*id, 2));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 3, 0, 2, 0 });
+	REQUIRE(playback.queueSeek(*id, 3));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 4, 0, 5, 0, 0, 0 });
+	const auto ended = playback.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == Playback::VoiceState::Ended);
+	CHECK(ended->elapsedFrames == 7);
+	CHECK(ended->sourceFrame == source->size());
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.seek_while_paused_then_restart_and_replay")
+{
+	using State = Playback::VoiceState;
+	Playback playback{ 1, 4 };
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, -1 }, { 2, -2 }, { 3, -3 } });
+	const auto id = playback.queuePlay(source, { 0, 1, AudioLoop{ 1, 2 } });
+	REQUIRE(id);
+	REQUIRE(playback.queueGain(*id, 0.5f, 0, 4));
+	REQUIRE(playback.queuePause(*id, 2));
+	REQUIRE(playback.queueStop(*id, 9));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 1, -1, 1.75f, -1.75f });
+	REQUIRE(playback.queueMute(*id, true));
+	REQUIRE(playback.queueSeek(*id, 2));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{});
+	const auto paused = playback.snapshot(*id);
+	REQUIRE(paused);
+	CHECK(paused->state == State::Paused);
+	CHECK(paused->muted);
+	CHECK(paused->sourceFrame == 2);
+	CHECK(paused->elapsedFrames == 2);
+
+	// 先頭から再生すると一時停止が解ける。ミュート、途中のフェード、停止予約は維持する。
+	REQUIRE(playback.queueRestart(*id));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	const auto restarted = playback.snapshot(*id);
+	REQUIRE(restarted);
+	CHECK(restarted->state == State::Playing);
+	CHECK(restarted->muted);
+	CHECK(restarted->sourceFrame == 1);
+	CHECK(restarted->elapsedFrames == 1);
+	REQUIRE(playback.queueMute(*id, false));
+	playback.submit();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 1.25f, -1.25f, 1, -1, 1, -1, 1, -1, 0, 0 });
+	const auto stopped = playback.snapshot(*id);
+	REQUIRE(stopped);
+	CHECK(stopped->state == State::Stopped);
+	CHECK(stopped->elapsedFrames == 5);
+	playback.collect();
+	const auto next = playback.queuePlay(source);
+	REQUIRE(next);
+	CHECK(*next != *id);
+	CHECK_FALSE(playback.queueRestart(*id));
+	CHECK_FALSE(playback.queueSeek(*id, 0));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 1, -1, 2, -2, 3, -3 });
+	CHECK_FALSE(playback.contains(*next));
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.seek_bounds_and_discard")
+{
+	Playback playback{ 1, 1 };
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, 0 }, { 0, 1 }, { 1, 1 } });
+	const auto id = playback.queuePlay(source, { 0, 1, AudioLoop{} });
+	REQUIRE(id);
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, 0 });
+	CHECK_FALSE(playback.queueSeek(*id, (source->size() + 1)));
+	REQUIRE(playback.queueSeek(*id, 0));
+	CHECK_FALSE(playback.queueRestart(*id));
+	playback.discard();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 1 });
+	REQUIRE(playback.queueSeek(*id, source->size()));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	const auto ended = playback.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == Playback::VoiceState::Ended);
+	CHECK(ended->elapsedFrames == 2);
+	CHECK(ended->sourceFrame == source->size());
+	CHECK_FALSE(playback.contains(*id));
 	CHECK(playback.rejectedCommands() == 0);
 }

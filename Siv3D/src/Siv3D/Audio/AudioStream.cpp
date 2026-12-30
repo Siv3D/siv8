@@ -23,6 +23,7 @@ namespace s3d::detail
 	{
 		std::variant<PCMReader, OggVorbisReader> reader;
 		const uint32 sampleRate;
+		const Optional<uint64> frameCount;
 		AudioResampler converter;
 		const AudioLoop loop;
 		Optional<uint64> remaining;
@@ -30,9 +31,9 @@ namespace s3d::detail
 		std::atomic<bool> exitRequested{ false };
 
 		// シーク以降の連続した入力を原音位置へ戻す。全長不明の音源も最初の境界で区間長が分かる。
-		uint64 origin = 0;
+		std::atomic<uint64> origin{ 0 };
 		uint64 jumps = 0;
-		uint64 finalFrame = 0; // End の公開後だけ参照
+		std::atomic<uint64> finalFrame{ 0 };
 		std::atomic<uint64> loopLength{ 0 };
 		std::atomic<uint64> publishedJumps{ 0 };
 
@@ -47,6 +48,7 @@ namespace s3d::detail
 		Decoder(Reader&& input, const Optional<AudioLoop> repeat)
 			: reader{ std::move(input) }
 			, sampleRate{ std::get<Reader>(reader).info().sampleRate }
+			, frameCount{ std::get<Reader>(reader).info().frameCount }
 			, converter{ sampleRate, AudioMixer::SampleRate }
 			, loop{ repeat.value_or(AudioLoop{ 0, none, 0 }) }
 			, remaining{ loop.repeats }
@@ -58,24 +60,34 @@ namespace s3d::detail
 		}
 
 		[[nodiscard]]
-		bool seek(const uint64 frame)
+		SeekResult seek(const uint64 frame, const uint64 maxSkip)
 		{
-			if (not std::visit([&](auto& input) { return input.seekFrame(frame); }, reader))
+			if (auto* vorbis = std::get_if<OggVorbisReader>(&reader))
 			{
-				return false;
+				if (not vorbis->seekTowards(frame, maxSkip))
+				{
+					return SeekResult::Failed;
+				}
+				if (vorbis->positionFrames() != frame)
+				{
+					return SeekResult::Pending;
+				}
+			}
+			else if (not std::get<PCMReader>(reader).seekFrame(frame))
+			{
+				return SeekResult::Failed;
 			}
 
 			converter.reset();
 			cache.clear();
 			cacheOffset = 0;
 			jumpPending = false;
-			exitRequested.store(false, std::memory_order_relaxed);
 			remaining = ((loop.end && (*loop.end <= frame)) ? Optional<uint64>{ 0 } : loop.repeats);
-			origin = frame;
+			origin.store(frame, std::memory_order_relaxed);
 			jumps = 0;
 			loopLength.store(0, std::memory_order_relaxed);
 			publishedJumps.store(0, std::memory_order_relaxed);
-			return true;
+			return SeekResult::Complete;
 		}
 
 		[[nodiscard]]
@@ -156,7 +168,8 @@ namespace s3d::detail
 					{
 						return{ 0, AudioReadStatus::Error };
 					}
-					if (position == 0)
+					// 末尾へのシークでは、終端を省略したループも折り返さない。
+					if ((not block.frames) && (not jumps) && (position == origin.load(std::memory_order_relaxed)))
 					{
 						return block;
 					}
@@ -229,14 +242,14 @@ namespace s3d::detail
 		const uint64 position = positionFrames();
 		const auto published = m_published.load(std::memory_order_acquire);
 		const auto& decoder = *m_decoder;
-		if ((published.status == AudioReadStatus::End) && (position == decoder.converter.positionFrames()))
+		if ((published.status == AudioReadStatus::End) && ((position % m_size) == published.write))
 		{
-			return decoder.finalFrame;
+			return decoder.finalFrame.load(std::memory_order_relaxed);
 		}
 
 		// 各周の変換後の長さを丸めず、累積消費数を一度だけ原音レートに換算する。
 		constexpr uint32 Rate = AudioMixer::SampleRate;
-		const uint64 linear = (decoder.origin + (position / Rate) * decoder.sampleRate
+		const uint64 linear = (decoder.origin.load(std::memory_order_relaxed) + (position / Rate) * decoder.sampleRate
 			+ (position % Rate) * decoder.sampleRate / Rate);
 		const uint64 length = decoder.loopLength.load(std::memory_order_relaxed);
 		if ((not length) || (linear < decoder.loop.begin))
@@ -262,7 +275,47 @@ namespace s3d::detail
 		return static_cast<uint32>(available(read, m_published.load(std::memory_order_relaxed).write));
 	}
 
+	bool AudioStream::canSeek(const uint64 sourceFrame) const noexcept
+	{
+		return ((sourceFrame < Seeking) && ((not m_decoder->frameCount) || (sourceFrame <= *m_decoder->frameCount)));
+	}
+
+	void AudioStream::requestSeek(const uint64 sourceFrame, const bool exitLoop) noexcept
+	{
+		m_decoder->exitRequested.store(exitLoop, std::memory_order_relaxed);
+		m_seek.store(sourceFrame, std::memory_order_release);
+	}
+
 	uint32 AudioStream::prefetch(const uint32 maxFrames) noexcept
+	{
+		return ((maxFrames && seekPending()) ? prefetchSeek(maxFrames, NoSeek) : fill(maxFrames));
+	}
+
+	uint32 AudioStream::prefetchSeek(const uint32 maxFrames, const uint64 maxSkip) noexcept
+	{
+		// 先読み済みの末尾や満杯のリングからも移動する。移動先の最初の補充まで合成を待たせる。
+		const uint64 target = m_seek.exchange(Seeking, std::memory_order_acq_rel);
+		uint32 written = 0;
+		const auto result = resetDecoder(target, maxSkip);
+		if (result == SeekResult::Complete)
+		{
+			written = fill(maxFrames);
+		}
+		else if (result == SeekResult::Failed)
+		{
+			// 再生中の移動に失敗した場合、移動前の PCM は再生しない。
+			m_position.store(0, std::memory_order_relaxed);
+			m_published.store({ 0, AudioReadStatus::Error }, std::memory_order_release);
+		}
+
+		// 長い読み飛ばしは次の巡回で続ける。処理中に新しい要求が届いたら、そちらを優先する。
+		uint64 expected = Seeking;
+		const uint64 next = ((result == SeekResult::Pending) ? target : NoSeek);
+		m_seek.compare_exchange_strong(expected, next, std::memory_order_release, std::memory_order_relaxed);
+		return written;
+	}
+
+	uint32 AudioStream::fill(const uint32 maxFrames) noexcept
 	{
 		auto published = m_published.load(std::memory_order_relaxed);
 		const size_t read = (positionFrames() % m_size);
@@ -281,7 +334,8 @@ namespace s3d::detail
 				published.status = result.status;
 				if (result.status == AudioReadStatus::End)
 				{
-					m_decoder->finalFrame = std::visit([](const auto& input) { return input.positionFrames(); }, m_decoder->reader);
+					const uint64 end = std::visit([](const auto& input) { return input.positionFrames(); }, m_decoder->reader);
+					m_decoder->finalFrame.store(end, std::memory_order_relaxed);
 				}
 				const size_t next = (published.write + result.frames);
 				published.write = static_cast<uint32>((next == m_size) ? 0 : next);
@@ -309,31 +363,41 @@ namespace s3d::detail
 		{
 			return false;
 		}
-		const auto* pcm = std::get_if<PCMReader>(&m_decoder->reader);
-		if (pcm && (*pcm->info().frameCount < sourceFrame))
+		if (not canSeek(sourceFrame))
 		{
 			return false;
 		}
 
-		try
+		m_seek.store(NoSeek, std::memory_order_relaxed);
+		m_decoder->exitRequested.store(false, std::memory_order_relaxed);
+		if (resetDecoder(sourceFrame, sourceFrame) == SeekResult::Complete)
 		{
-			if (m_decoder->seek(sourceFrame))
-			{
-				m_position.store(0, std::memory_order_relaxed);
-				m_underruns.store(0, std::memory_order_relaxed);
-				m_published.store({}, std::memory_order_release);
-				return true;
-			}
+			return true;
 		}
-		catch (...)
-		{
-			// シーク途中の例外でも入力位置は既に変わっている可能性がある。
-		}
-
 		auto published = m_published.load(std::memory_order_relaxed);
 		published.status = AudioReadStatus::Error;
 		m_published.store(published, std::memory_order_release);
 		return false;
+	}
+
+	AudioStream::SeekResult AudioStream::resetDecoder(const uint64 sourceFrame, const uint64 maxSkip) noexcept
+	{
+		try
+		{
+			const auto result = m_decoder->seek(sourceFrame, maxSkip);
+			if (result == SeekResult::Complete)
+			{
+				m_position.store(0, std::memory_order_relaxed);
+				m_underruns.store(0, std::memory_order_relaxed);
+				m_published.store({}, std::memory_order_release);
+			}
+			return result;
+		}
+		catch (...)
+		{
+			// シーク途中の例外でも入力位置は既に変わっている可能性がある。
+			return SeekResult::Failed;
+		}
 	}
 
 	bool AudioStream::consume(const size_t frames, const FunctionRef<void(std::span<const StereoSampleFloat32>)> mix) noexcept

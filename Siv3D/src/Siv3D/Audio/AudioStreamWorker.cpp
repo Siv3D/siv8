@@ -38,9 +38,10 @@ namespace s3d::detail
 		}
 	}
 
-	bool AudioStreamWorker::attach(const std::shared_ptr<AudioStream>& stream)
+	bool AudioStreamWorker::attach(const std::shared_ptr<AudioStream>& stream, const Optional<uint64> sourceFrame)
 	{
-		if ((not stream) || stream->m_attached || (not m_batchFrames) || (stream->status() == AudioReadStatus::Error))
+		if ((not stream) || stream->m_attached || (not m_batchFrames) || (stream->status() == AudioReadStatus::Error)
+			|| (sourceFrame && (stream->m_reserved || (not stream->canSeek(*sourceFrame)))))
 		{
 			return false;
 		}
@@ -50,6 +51,10 @@ namespace s3d::detail
 		{
 			if (not slot.stream)
 			{
+				if (sourceFrame)
+				{
+					stream->requestSeek(*sourceFrame);
+				}
 				// 引き継いだ PCM を含め、折り返しに依存しない累積出力位置を管理する。
 				const uint64 read = stream->positionFrames();
 				const size_t write = stream->m_published.load(std::memory_order_relaxed).write;
@@ -72,6 +77,10 @@ namespace s3d::detail
 				if (slot.retiring)
 				{
 					return Readiness::Retiring;
+				}
+				if (stream.seekPending())
+				{
+					return Readiness::Buffering;
 				}
 				const auto status = stream.status();
 				if (status == AudioReadStatus::Error)
@@ -134,12 +143,18 @@ namespace s3d::detail
 			bool poll = false;
 			for (auto& slot : m_slots)
 			{
-				if ((not slot.stream) || slot.retiring || (slot.stream->status() != AudioReadStatus::Data))
+				if ((not slot.stream) || slot.retiring)
 				{
 					continue;
 				}
+				// 全曲を先読み済みでも、合成側からのシーク要求を受け付ける。
 				poll = true;
-				const uint32 buffered = slot.stream->bufferedFrames();
+				const bool seeking = slot.stream->seekPending();
+				if ((not seeking) && (slot.stream->status() != AudioReadStatus::Data))
+				{
+					continue;
+				}
+				const uint32 buffered = (seeking ? 0 : slot.stream->bufferedFrames());
 				if (buffered == slot.stream->capacity())
 				{
 					continue;
@@ -159,8 +174,14 @@ namespace s3d::detail
 			{
 				next->round = round;
 				m_active = next->stream.get();
+				// written を初期化した回だけシークを処理する。通常の補充中に届いた要求は次の巡回に回す。
+				const bool seeking = m_active->seekPending();
+				if (seeking)
+				{
+					next->written = 0;
+				}
 				lock.unlock();
-				const uint32 written = m_active->prefetch(m_batchFrames);
+				const uint32 written = (seeking ? m_active->prefetchSeek(m_batchFrames, m_batchFrames) : m_active->fill(m_batchFrames));
 				lock.lock();
 				next->written += written;
 				m_active = nullptr;
@@ -175,7 +196,7 @@ namespace s3d::detail
 			}
 			else if (poll)
 			{
-				// 合成側からの通知を不要にする。全て満杯の間だけ空きを定期的に確認する。
+				// 合成側からの通知を不要にする。補充待ちの間は空きとシークを定期的に確認する。
 				m_changed.wait_for(lock, std::chrono::milliseconds{ 2 });
 			}
 			else

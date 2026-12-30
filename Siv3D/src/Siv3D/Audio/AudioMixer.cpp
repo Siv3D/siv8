@@ -57,12 +57,10 @@ namespace s3d::detail
 		const auto id = static_cast<VoiceID>(++m_lastID);
 		const uint64 start = playback.startFrame;
 		Voice voice{ id, source, start, { playback.gain, playback.gain }, progress };
-		if (playback.loop && (playback.loop->repeats != 0))
+		if (playback.loop)
 		{
-			const auto& loop = *playback.loop;
-			voice.loopBegin = static_cast<size_t>(loop.begin);
-			voice.boundary = static_cast<size_t>(loop.end.value_or(source.size()));
-			voice.repeats = loop.repeats;
+			voice.loop = *playback.loop;
+			voice.setCursor(0);
 		}
 		m_voices.push_back(voice);
 		return id;
@@ -149,6 +147,40 @@ namespace s3d::detail
 		return true;
 	}
 
+	bool AudioMixer::seek(const VoiceID id, const uint64 sourceFrame, const bool restart) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if (it == m_voices.end())
+		{
+			return false;
+		}
+		if (it->stream)
+		{
+			if (not it->stream->canSeek(sourceFrame))
+			{
+				return false;
+			}
+			// 同じバッチ内の再移動・ループ解除を反映してから、最後の要求だけを復号側へ渡す。
+			it->submitSeek = true;
+			it->exitAfterSeek = false;
+			it->seekTarget = sourceFrame;
+		}
+		else
+		{
+			if (it->source.size() < sourceFrame)
+			{
+				return false;
+			}
+			it->setCursor(static_cast<size_t>(sourceFrame));
+		}
+		if (restart)
+		{
+			it->elapsed = 0;
+			it->pauseAt = it->resumeAt = Voice::Never;
+		}
+		return true;
+	}
+
 	bool AudioMixer::exitLoop(const VoiceID id) noexcept
 	{
 		const auto it = std::ranges::find(m_voices, id, &Voice::id);
@@ -157,7 +189,11 @@ namespace s3d::detail
 			return false;
 		}
 
-		if (it->stream)
+		if (it->submitSeek)
+		{
+			it->exitAfterSeek = true;
+		}
+		else if (it->stream)
 		{
 			it->stream->requestLoopExit();
 		}
@@ -188,6 +224,17 @@ namespace s3d::detail
 		return interpolate(frame);
 	}
 
+	void AudioMixer::Gain::hold(const uint64 beginFrame, const uint64 endFrame) noexcept
+	{
+		const uint64 first = Max(beginFrame, begin);
+		if ((first < end) && (first < endFrame))
+		{
+			const uint64 duration = (endFrame - first);
+			begin += duration;
+			end += duration;
+		}
+	}
+
 	bool AudioMixer::setGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
 	{
 		const auto it = std::ranges::find(m_voices, id, &Voice::id);
@@ -216,6 +263,14 @@ namespace s3d::detail
 		const double step = ((begin == end) ? 0.0 : ((static_cast<double>(target) - from) / static_cast<double>(end - begin)));
 		gain = { from, target, begin, end, step };
 		return true;
+	}
+
+	void AudioMixer::Voice::setCursor(const size_t frame) noexcept
+	{
+		cursor = frame;
+		const auto loopEnd = static_cast<size_t>(loop.end.value_or(source.size()));
+		repeats = ((frame < loopEnd) ? loop.repeats : Optional<uint64>{ 0 });
+		boundary = ((repeats == 0) ? source.size() : loopEnd);
 	}
 
 	uint64 AudioMixer::Voice::pausedBetween(const uint64 begin, const uint64 end) const noexcept
@@ -279,7 +334,7 @@ namespace s3d::detail
 			// ブロック終端で折り返す場合は次回の合成までループ解除を受け付ける。
 			if (cursor == boundary)
 			{
-				cursor = loopBegin;
+				cursor = static_cast<size_t>(loop.begin);
 				if (repeats && (--*repeats == 0))
 				{
 					boundary = source.size();
@@ -311,6 +366,39 @@ namespace s3d::detail
 		{
 			pauseAt = resumeAt = Never;
 		}
+		if (seekTarget != Never)
+		{
+			if (submitSeek)
+			{
+				stream->requestSeek(seekTarget, exitAfterSeek);
+				submitSeek = false;
+			}
+			// 復号側が新しい位置の PCM を公開するまで、古いリングには触れない。
+			if (stream->seekPending())
+			{
+				gain.hold(first, end);
+				if (resumeAt <= end)
+				{
+					pauseAt = resumeAt = Never;
+				}
+				return VoiceState::Seeking;
+			}
+			const auto status = stream->status();
+			if ((status != AudioReadStatus::Data) && (stream->bufferedFrames() == 0))
+			{
+				if (status == AudioReadStatus::Error)
+				{
+					return VoiceState::Failed;
+				}
+				seekTarget = Never;
+				return VoiceState::Ended;
+			}
+			seekTarget = Never;
+		}
+		if ((not stream) && (cursor == source.size()) && (repeats == 0))
+		{
+			return VoiceState::Ended;
+		}
 		if (end <= start)
 		{
 			return VoiceState::Scheduled;
@@ -329,12 +417,7 @@ namespace s3d::detail
 			}
 		}
 		// 開始予約までの待ち時間は進め、進行中のフェードだけを一時停止分だけ後ろにずらす。
-		if ((Max(first, pauseAt) < gain.end) && (gain.begin != gain.end))
-		{
-			const uint64 hold = pausedBetween(Max(first, gain.begin), end);
-			gain.begin += hold;
-			gain.end += hold;
-		}
+		gain.hold(Max(first, pauseAt), Min(end, resumeAt));
 		if (end < resumeAt)
 		{
 			return VoiceState::Paused;
@@ -348,8 +431,8 @@ namespace s3d::detail
 	{
 		if (progress)
 		{
-			const uint64 position = (stream ? stream->sourcePositionFrames()
-				: (((cursor == boundary) && (repeats != 0)) ? loopBegin : cursor));
+			const uint64 position = (stream ? ((seekTarget == Never) ? stream->sourcePositionFrames() : seekTarget)
+				: (((cursor == boundary) && (repeats != 0)) ? loop.begin : cursor));
 			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position });
 			if ((state == VoiceState::Ended) || (state == VoiceState::Stopped) || (state == VoiceState::Failed))
 			{

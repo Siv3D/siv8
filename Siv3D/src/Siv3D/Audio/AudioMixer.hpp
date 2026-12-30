@@ -32,7 +32,7 @@ namespace s3d::detail
 
 		enum class VoiceState : uint8
 		{
-			Pending, Scheduled, Playing, Paused, Starved, Ended, Stopped, Failed,
+			Pending, Scheduled, Playing, Paused, Seeking, Starved, Ended, Stopped, Failed,
 		};
 
 		struct Snapshot
@@ -40,8 +40,8 @@ namespace s3d::detail
 			VoiceState state = VoiceState::Pending;
 			bool muted = false;
 			uint32 sourceSampleRate = SampleRate;
-			uint64 elapsedFrames = 0; // この再生で消費した 48 kHz の PCM フレーム数
-			uint64 sourceFrame = 0; // 次の原音フレーム。自然終了時は原音の終端
+			uint64 elapsedFrames = 0; // 再生開始または再スタートから消費した 48 kHz の PCM フレーム数
+			uint64 sourceFrame = 0; // 次の原音フレーム。Seeking は要求位置、自然終了時は原音の終端
 		};
 
 		// 書き手、読み手、受け渡し用の 3 面。合成側は読み取り完了を待たない。
@@ -112,6 +112,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool mute(VoiceID id, bool muted) noexcept;
 
+		// 現在のブロックの先頭で原音位置を変更する。再スタート時は一時停止と累積時間もリセットする。
+		[[nodiscard]]
+		bool seek(VoiceID id, uint64 sourceFrame, bool restart = false) noexcept;
+
 		// 次の折り返しを行わず末尾まで再生する。ストリームでは先読み済みの音を維持する。
 		[[nodiscard]]
 		bool exitLoop(VoiceID id) noexcept;
@@ -149,6 +153,8 @@ namespace s3d::detail
 
 			[[nodiscard]]
 			float at(uint64 frame) const noexcept;
+
+			void hold(uint64 beginFrame, uint64 endFrame) noexcept;
 		};
 
 		struct Voice
@@ -166,10 +172,15 @@ namespace s3d::detail
 			uint64 resumeAt = Never;
 			uint64 elapsed = 0;
 			bool muted = false;
+			bool submitSeek = false;
+			bool exitAfterSeek = false;
+			uint64 seekTarget = Never;
 			size_t cursor = 0;
-			size_t loopBegin = 0;
+			AudioLoop loop{ 0, none, 0 };
 			size_t boundary = source.size();
 			Optional<uint64> repeats = 0;
+
+			void setCursor(size_t frame) noexcept;
 
 			[[nodiscard]]
 			uint64 pausedBetween(uint64 begin, uint64 end) const noexcept;

@@ -261,6 +261,29 @@ TEST_CASE("OggVorbisReader.loop_checkpoint")
 	CHECK_FALSE(reader->seekFrame(0));
 }
 
+TEST_CASE("OggVorbisReader.bounded_seek")
+{
+	const Blob bytes = MakeVorbis(8195);
+	const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(expected.size() == 8195);
+	auto reader = VorbisReader::Open(std::make_unique<MemoryReader>(bytes));
+	REQUIRE(reader);
+	REQUIRE(reader->seekFrame(8195));
+	// 巻き戻し後も 1 回の読み飛ばし量を制限する。途中で移動先を変更できる。
+	REQUIRE(reader->seekTowards(7801, 1024));
+	CHECK(reader->positionFrames() == 1024);
+	REQUIRE(reader->seekTowards(7801, 1024));
+	CHECK(reader->positionFrames() == 2048);
+	REQUIRE(reader->seekTowards(2301, 1024));
+	CHECK(reader->positionFrames() == 2301);
+	Wave dst{ 129 };
+	REQUIRE(reader->readFrames(dst).frames == dst.size());
+	CHECK(std::ranges::equal(dst, expected.subspan(2301, dst.size())));
+	REQUIRE(reader->seekFrame(8192));
+	CHECK_FALSE(reader->seekTowards(8196, 3));
+	CHECK(reader->positionFrames() == 8195);
+}
+
 TEST_CASE("OggVorbisReader.seek_across_continued_audio_packets")
 {
 	const Blob bytes = MakeContinuedMono(false, true);

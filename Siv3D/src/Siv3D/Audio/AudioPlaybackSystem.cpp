@@ -60,7 +60,7 @@ namespace s3d::detail
 		return m_device.prepare();
 	}
 
-	bool AudioPlaybackSystem::prepareStream(const std::shared_ptr<AudioStream>& stream)
+	bool AudioPlaybackSystem::prepareStream(const std::shared_ptr<AudioStream>& stream, const Optional<uint64> sourceFrame)
 	{
 		if ((not stream) || (not m_config.maxStreams) || (state() == AudioDevice::State::Unavailable))
 		{
@@ -73,7 +73,7 @@ namespace s3d::detail
 			m_worker = std::make_unique<AudioStreamWorker>(m_config.maxStreams);
 		}
 
-		if (not m_worker->attach(stream))
+		if (not m_worker->attach(stream, sourceFrame))
 		{
 			return false;
 		}
@@ -130,6 +130,16 @@ namespace s3d::detail
 			it->voice = player->queueStream(stream, startFrame, gain);
 		}
 		return it->voice;
+	}
+
+	bool AudioPlaybackSystem::queueSeek(const VoiceID id, const uint64 sourceFrame) noexcept
+	{
+		return (m_playback && m_playback->queueSeek(id, sourceFrame));
+	}
+
+	bool AudioPlaybackSystem::queueRestart(const VoiceID id) noexcept
+	{
+		return (m_playback && m_playback->queueRestart(id));
 	}
 
 	bool AudioPlaybackSystem::queuePause(const VoiceID id, const uint64 frame) noexcept

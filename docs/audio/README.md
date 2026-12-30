@@ -100,7 +100,7 @@ operations on the same thread.
 3. Both platform frame loops call `CAudio::update()` to release finished
    voices and detach streams. A dropped preparation is reclaimed when the
    worker is its only owner. An in-flight read can leave a stream
-   `Retiring` across frames. Wait for `Unregistered` before seeking or
+   `Retiring` across frames. Wait for `Unregistered` before preparing again or
    releasing storage borrowed by the reader. A stop preserves unread PCM.
 
 See the [playback system tests](../../Test/Test_AudioPlaybackSystem.cpp).
@@ -148,16 +148,40 @@ can miss intermediate states without delaying the callback.
 
 - `Pending` includes unsubmitted reservations. `Scheduled` means the mixer
   has accepted the play and has yet to mix its first frame. Active voices
-  report `Playing`, `Paused` or `Starved`, with a separate mute flag.
-- `elapsedFrames` counts the 48 kHz frames consumed by this play, including
-  repeats and excluding pauses and buffer underruns. `sourceFrame` gives
-  the next position at `sourceSampleRate`, including seeks and loop jumps.
-  Convert the cumulative frame count once and round down. At natural end
-  report the actual source length, even when conversion rounded the duration.
+  report `Playing`, `Paused`, `Seeking` or `Starved`, with a separate mute flag.
+- `elapsedFrames` counts the 48 kHz frames consumed since play or restart,
+  including repeats and excluding pauses, seek waits and buffer underruns.
+  `sourceFrame` gives the next position at `sourceSampleRate`, or the
+  requested position while seeking. Convert the cumulative consumption
+  since the last seek once and round down. At natural end report the actual
+  source length, even when conversion rounded the duration.
 - `Ended`, `Stopped` and `Failed` retain the last position after collection.
   A discarded play reports `Stopped`. Once the slot is reused the old ID
-  returns `none`. To replay a stopped stream from the beginning, wait for
-  `Unregistered` and seek to frame zero before preparing it again.
+  returns `none`.
+
+### Seeking, restarting and replaying
+
+Use `queueSeek(id, sourceFrame)` for a scrubber. It preserves the pause
+and elapsed time. Use `queueRestart(id)` to return to the beginning, clear
+the pause interval and reset elapsed time. Both apply at the next mixer
+block, keep the same ID, gain, mute and scheduled start and stop, and
+restore the original repeat policy. Seeking into the outro skips the loop.
+Seeking exactly to EOF ends the voice, even with an implicit loop end.
+
+Resident waves can mix immediately from the new cursor. A stream stays
+silent in `Seeking` until the decoder resets its conversion history and
+publishes the first refill. Hold the fade during this wait. A newer target
+supersedes unfinished work. Use `snapshot()` for the voice and `readiness()`
+for preparation. Individual decoder counters can change during a reset.
+Known out-of-range positions are rejected before queuing. For Vorbis the
+worker can discover an invalid target only after decoding. A failed live
+seek discards old PCM and ends the voice as `Failed`.
+
+After stop or natural end, reserve a fresh ID. For a stream, wait for
+`Unregistered`, call `prepareStream(stream, 0)` for a replay or supply
+another source frame, then wait for `Ready` before `queueStream()`. Omitting
+the position retains the cursor, including unread PCM or an outstanding
+seek. For a synchronized start, prepare all positions in advance.
 
 ## Streaming playback
 
@@ -173,6 +197,7 @@ common start. A nonempty track buffered to EOF can start below the target.
 Check `status()` for failure or an empty track. Size the buffer to cover
 the callback, refill interval and variable I/O latency. The worker gives
 each stream one batch per round, starting with the least buffered audio.
+Long Vorbis seeks also yield between batches of skipped source frames.
 A blocked read delays other refills on the same worker. Keep worker
 operations off the audio callback, including readiness checks and teardown.
 See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
@@ -187,9 +212,9 @@ audio but can shift it relative to other tracks.
 
 For manual worker management, `detach()` waits for an in-flight read
 and `tryDetach()` retires the stream without waiting. Retry the latter
-on the game thread until it succeeds. Detach and collect before seeking.
-A successful seek clears the ring, conversion history and counters, and
-restores the original repeat policy. Seeking into the outro skips the loop.
+on the game thread until it succeeds. Detach and collect before calling
+the synchronous `AudioStream::seekFrame()`. With manual decoding, keep
+calling `prefetch()` to service a live seek even at EOF or with a full ring.
 A failed seek that moved the decoder requires reopening the stream.
 
 ### Loop boundaries

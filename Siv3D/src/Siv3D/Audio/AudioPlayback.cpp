@@ -76,7 +76,7 @@ namespace s3d::detail
 
 	Optional<AudioPlayback::VoiceID> AudioPlayback::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame, const float gain) noexcept
 	{
-		if ((not stream) || stream->m_reserved)
+		if ((not stream) || stream->m_reserved || stream->seekPending())
 		{
 			return none;
 		}
@@ -122,6 +122,25 @@ namespace s3d::detail
 		}
 
 		return none;
+	}
+
+	bool AudioPlayback::queueSeek(const VoiceID id, const uint64 sourceFrame) noexcept
+	{
+		if (not contains(id))
+		{
+			return false;
+		}
+		const auto& slot = m_slots[id.slot];
+		if (slot.stream ? (not slot.stream->canSeek(sourceFrame)) : (slot.source->size() < sourceFrame))
+		{
+			return false;
+		}
+		return enqueue({ Operation::Seek, id.slot, sourceFrame });
+	}
+
+	bool AudioPlayback::queueRestart(const VoiceID id) noexcept
+	{
+		return (contains(id) && enqueue({ Operation::Restart, id.slot, 0 }));
 	}
 
 	bool AudioPlayback::queuePause(const VoiceID id, const uint64 frame) noexcept
@@ -225,6 +244,9 @@ namespace s3d::detail
 				return false;
 			}
 			return true;
+		case Operation::Seek:
+		case Operation::Restart:
+			return m_mixer.seek(slot.voice, command.begin, (command.op == Operation::Restart));
 		case Operation::Pause:
 			return m_mixer.pause(slot.voice, begin);
 		case Operation::Resume:
