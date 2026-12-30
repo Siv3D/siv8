@@ -97,6 +97,7 @@
 [Emoji](../../Siv3D/src/Siv3D/Emoji/CEmoji.cpp) と [Font](../../Siv3D/src/Siv3D/Font/FontFace.cpp) は [同じ描画処理](../../Siv3D/src/Siv3D/Font/GlyphRenderer/BitmapGlyphRenderer.cpp)を使う。描画用の OpenType フォントは設計単位のまま使い、画像ごとの倍率と上下反転を [harfbuzz-raster](../development/third-party.md#harfbuzz) に指定する。
 
 - `Emoji` の字形形成で使うのは字形番号だけなので、同梱フォントを読み取り専用でマップし、描画用フォントで形成する。直近の 16 コードポイント以内の成功結果を入力列とともに保持する。長い列も全体を形成する。単体でも ZWJ やタグ文字の字形番号は文字マップの値と異なる場合がある。
+- [`Emoji::CreateImages()` と `CreateSilhouetteImages()`](../../Siv3D/include/Siv3D/Emoji.hpp) は単体用のバッファで各列を順に形成し、得られた字形番号を `Array::parallel_map()` で画像に変換する。読み取り専用のフェイスを共有し、描画状態は画像ごとに分ける。[単体生成との時間比較](text-rendering-baseline.md#絵文字とアイコンの生成)を参照。
 - `Font` は送りと縦原点も必要になる。形成用の hb-ft と描画用の OpenType フォントでフェイスと可変軸を共有し、倍率は独立に設定する。
 - 単体の絵文字は正方形の中で送りを中央に置き、ディセンダーからベースラインを決め、原点を整数画素に丸める。乗算済み BGRA を RGBA に変換し、白いシルエットでは全成分に同じアルファ値を入れる。
 - フォントの字形は左右非対称でも欠けないよう、字形の範囲を外側の整数画素に広げて左端と上端を求める。送りは FreeType の値を使う。空白には画像がなくても送りがある。

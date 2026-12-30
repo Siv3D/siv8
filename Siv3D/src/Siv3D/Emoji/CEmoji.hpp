@@ -33,6 +33,8 @@ namespace s3d
 
 		Image renderSilhouette(GlyphIndex glyphIndex, int32 size) override;
 
+		Array<Image> renderBatch(std::span<const StringView> emojis, int32 size, bool silhouette) override;
+
 	private:
 
 		// HarfBuzz が参照するマップは描画用フォントより長く保持する。

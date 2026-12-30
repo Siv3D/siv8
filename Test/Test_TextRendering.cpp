@@ -67,7 +67,8 @@ namespace
 	void MeasurePair(const size_t n, const size_t batch, const char* nameA, const auto& a, const char* nameB, const auto& b)
 	{
 		Samples first{}, second{};
-		double sumA = a(), sumB = b();
+		double sumA = static_cast<double>(a());
+		double sumB = static_cast<double>(b());
 		for (size_t i = 0; i < first.size(); ++i)
 		{
 			if ((i % 2) == 0)
@@ -1033,7 +1034,13 @@ TEST_CASE("TextRendering.emoji_benchmark", "[.benchmark]")
 {
 	constexpr StringView apple = U"🍎";
 	constexpr StringView astronaut = U"👩🏽‍🚀";
-	constexpr StringView icons[]{ apple, U"😀", astronaut, U"🇯🇵", U"⚽", U"🔥", U"🌴", U"👍🏽" };
+	constexpr size_t ShortCount = 8;
+	constexpr StringView icons[]{
+		apple, U"😀", astronaut, U"🇯🇵", U"⚽", U"🔥", U"🌴", U"👍🏽",
+		U"🐈", U"🌈", U"🐧", U"🍕", U"🚲", U"🌻", U"🎨", U"💡",
+		U"💻", U"🦊", U"🍣", U"🎉", U"🧑‍🚒", U"🇺🇦", U"🍉", U"🚀",
+		U"☕", U"🐬", U"🎸", U"🍩", U"🎈", U"🗻", U"🥑", U"🚗"
+	};
 	for (const auto icon : icons)
 	{
 		REQUIRE(Emoji::HasGlyph(icon));
@@ -1042,7 +1049,17 @@ TEST_CASE("TextRendering.emoji_benchmark", "[.benchmark]")
 	size_t i = 0;
 	Measure("emoji-index", 1, [&] { return Emoji::GetGlyphIndex(apple); }, 4096);
 	Measure("emoji-index-zwj", 1, [&] { return Emoji::GetGlyphIndex(astronaut); }, 4096);
-	Measure("emoji-index-mixed", 1, [&] { return Emoji::GetGlyphIndex(icons[i++ % std::size(icons)]); }, 4096);
+	Measure("emoji-index-mixed", 1, [&] { return Emoji::GetGlyphIndex(icons[i++ % ShortCount]); }, 4096);
+
+	const auto countPixels = [](const Array<Image>& images)
+	{
+		size_t pixels = 0;
+		for (const auto& image : images)
+		{
+			pixels += image.pixelCount();
+		}
+		return pixels;
+	};
 
 	for (const int32 size : { 32, Emoji::DefaultSize, 512 })
 	{
@@ -1050,15 +1067,33 @@ TEST_CASE("TextRendering.emoji_benchmark", "[.benchmark]")
 		const size_t batch = ((size <= Emoji::DefaultSize) ? 8 : 1);
 		Measure("emoji-color", 1, [&] { return Emoji::CreateImage(apple, size).pixelCount(); }, batch);
 		Measure("emoji-silhouette", 1, [&] { return Emoji::CreateSilhouetteImage(apple, size).pixelCount(); }, batch);
-		Measure("emoji-color-mixed", std::size(icons), [&]
+		// Keep all outputs alive for both paths. Each pass ends on a different glyph from the next start.
+		for (const size_t n : { ShortCount, std::size(icons) })
 		{
-			size_t pixels = 0;
-			for (const auto icon : icons)
+			if ((size > Emoji::DefaultSize) && (n > ShortCount))
 			{
-				pixels += Emoji::CreateImage(icon, size).pixelCount();
+				continue;
 			}
-			return pixels;
-		});
+			const auto inputs = std::span{ icons }.first(n);
+			{
+				const auto images = Emoji::CreateImages(inputs, size);
+				REQUIRE(images.size() == n);
+				for (size_t j = 0; j < n; ++j)
+				{
+					REQUIRE(images[j].size() == Size{ size, size });
+					REQUIRE(images[j] == Emoji::CreateImage(inputs[j], size));
+				}
+			}
+			MeasurePair(n, 1, "emoji-color-mixed", [&]
+			{
+				Array<Image> images(n);
+				for (size_t j = 0; j < n; ++j)
+				{
+					images[j] = Emoji::CreateImage(inputs[j], size);
+				}
+				return countPixels(images);
+			}, "emoji-color-batch", [&] { return countPixels(Emoji::CreateImages(inputs, size)); });
+		}
 	}
 }
 

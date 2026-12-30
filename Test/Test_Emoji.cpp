@@ -92,3 +92,43 @@ TEST_CASE("Emoji.composed_glyphs")
 	CHECK(Emoji::CreateImageByGlyphIndex(space, 31).isEmpty());
 	CHECK(Emoji::CreateImageByGlyphIndex(Emoji::GetGlyphIndex(flag), side) == image);
 }
+
+TEST_CASE("Emoji.create_images")
+{
+	CHECK(Emoji::CreateImages({}).isEmpty());
+	CHECK(Emoji::CreateSilhouetteImages({}).isEmpty());
+
+	constexpr StringView single[]{ U"🍎" };
+	const auto one = Emoji::CreateImages(single);
+	REQUIRE(one.size() == 1);
+	CHECK(one.front().size() == Emoji::ImageSize);
+	CHECK(one.front() == Emoji::CreateImage(single[0]));
+
+	// Include an empty input, multiple glyphs and a glyph without color paint among valid sequences.
+	constexpr StringView emojis[]{
+		U"🍎", U"👩🏽‍🚀", U"", U"🇺🇦", U"😀", U"🍎🍊", U"⚽", U"🔥", U"🌴", U" ", U"👍🏽", U"🐈", U"🚲", U"🍎"
+	};
+	constexpr int32 side = 93;
+	auto colors = Emoji::CreateImages(emojis, side);
+	const auto masks = Emoji::CreateSilhouetteImages(emojis, side);
+	REQUIRE(colors.size() == std::size(emojis));
+	REQUIRE(masks.size() == std::size(emojis));
+	for (size_t i = 0; i < colors.size(); ++i)
+	{
+		CAPTURE(i);
+		CHECK(colors[i] == Emoji::CreateImage(emojis[i], side));
+		CHECK(masks[i] == Emoji::CreateSilhouetteImage(emojis[i], side));
+	}
+
+	colors.front().fill(Color{ 0, 0 });
+	CHECK(colors.back() != colors.front());
+	CHECK(colors.back() == Emoji::CreateImage(emojis[0], side));
+
+	for (const int32 size : { 0, -1, (Image::MaxWidth + 1) })
+	{
+		CAPTURE(size);
+		const Array<Image> emptyImages(std::size(emojis));
+		CHECK(Emoji::CreateImages(emojis, size) == emptyImages);
+		CHECK(Emoji::CreateSilhouetteImages(emojis, size) == emptyImages);
+	}
+}

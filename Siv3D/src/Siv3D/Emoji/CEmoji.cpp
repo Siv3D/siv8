@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "CEmoji.hpp"
+# include <Siv3D/ArrayParallel.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/Font/TypefaceUtility.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -190,5 +191,38 @@ namespace s3d
 		}
 
 		return m_renderer->renderEmoji(glyphIndex, size, true);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	renderBatch
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<Image> CEmoji::renderBatch(const std::span<const StringView> emojis, const int32 size, const bool silhouette)
+	{
+		if ((not m_renderer) || (size <= 0) || (Min(Image::MaxWidth, Image::MaxHeight) < size))
+		{
+			return Array<Image>(emojis.size());
+		}
+
+		// 字形形成は通常のバッファで済ませてから、読み取り専用のフェイスを共有して描画する。
+		Array<GlyphIndex> glyphs(Arg::reserve = emojis.size());
+		for (const auto emoji : emojis)
+		{
+			glyphs.push_back(getGlyphIndex(emoji));
+		}
+
+		auto* face = ::hb_font_get_face(m_renderer->getFont());
+		return glyphs.parallel_map([=](const GlyphIndex glyph) -> Image
+		{
+			if (glyph == GlyphIndexNotdef)
+			{
+				return{};
+			}
+
+			auto renderer = COLRv1Renderer::Create(face);
+			return (renderer ? renderer->renderEmoji(glyph, size, silhouette) : Image{});
+		});
 	}
 }
