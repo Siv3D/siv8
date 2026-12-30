@@ -59,12 +59,14 @@ namespace s3d::detail
 			if (frame != m_position)
 			{
 				const int64 pos = (m_dataStart + static_cast<int64>(frame * m_bytesPerFrame));
+				// 読み取りと同様、入力位置を変更した後で例外が発生しても再利用しない。
+				m_failed = true;
 				if (m_reader->setPos(pos) != pos)
 				{
-					m_failed = true;
 					return false;
 				}
 
+				m_failed = false;
 				m_position = frame;
 			}
 
@@ -80,13 +82,17 @@ namespace s3d::detail
 			}
 
 			const size_t count = Min(dst.size(), static_cast<size_t>(*m_info.frameCount - m_position));
-			if (count && (not (this->*m_read)(dst.first(count))))
+			if (count)
 			{
 				m_failed = true;
-				return{ 0, AudioReadStatus::Error };
+				if (not (this->*m_read)(dst.first(count)))
+				{
+					return{ 0, AudioReadStatus::Error };
+				}
+				m_failed = false;
+				m_position += count;
 			}
 
-			m_position += count;
 			return{ count, ((m_position == *m_info.frameCount) ? AudioReadStatus::End : AudioReadStatus::Data) };
 		}
 

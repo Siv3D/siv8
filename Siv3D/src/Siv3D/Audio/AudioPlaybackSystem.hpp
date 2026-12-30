@@ -26,6 +26,8 @@ namespace s3d::detail
 		using Snapshot = AudioMixer::Snapshot;
 
 		using VoiceID = AudioPlayback::VoiceID;
+		using Track = AudioPlayback::Track;
+		using FadeOutAction = AudioPlayback::FadeOutAction;
 		using Readiness = AudioStreamWorker::Readiness;
 		using Clock = std::chrono::steady_clock;
 
@@ -73,6 +75,14 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f);
+
+		// すべてのストリームの先読みが揃ってから一括予約する。失敗時は準備中の音源も予約済みの音も維持する。
+		[[nodiscard]]
+		bool queueSynchronized(std::span<const Track> tracks, uint64 startFrame, std::span<VoiceID> ids);
+
+		[[nodiscard]]
+		bool queueCrossfade(VoiceID outgoing, VoiceID incoming, uint64 begin, uint64 end,
+			float targetGain = 1.0f, FadeOutAction action = FadeOutAction::KeepPlaying) noexcept;
 
 		// 次の合成ブロックで原音フレームへ移動する。一時停止と累積時間を維持する。
 		[[nodiscard]]
@@ -150,6 +160,9 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		AudioPlayback* ensurePlayback();
+
+		[[nodiscard]]
+		Registration* availableStream(const AudioStream& stream);
 
 		void collect();
 	};

@@ -144,6 +144,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		uint32 fill(uint32 maxFrames) noexcept;
 
+		// 同期再生で全音源が揃う区間を決める。終端は他の音源を待たせない。
+		[[nodiscard]]
+		uint32 limitSynchronizedFrames(uint32 requested) noexcept;
+
 		// 合成側専用。最大 2 区間を直接加算し、終端まで消費したら true を返す。
 		[[nodiscard]]
 		bool consume(size_t frames, FunctionRef<void(std::span<const StereoSampleFloat32>)> mix) noexcept;

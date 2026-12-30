@@ -45,36 +45,35 @@ namespace s3d::detail
 		return (std::ranges::find(m_voices, id, &Voice::id) != m_voices.end());
 	}
 
+	bool AudioMixer::ValidWave(const WaveView source, const Optional<AudioLoop>& loop) noexcept
+	{
+		return ((not source.empty()) && (source.sampleRate() == SampleRate) && ((not loop) || loop->isValid(source.size())));
+	}
+
 	AudioMixer::VoiceID AudioMixer::play(const WaveView source, const Playback playback, Progress* const progress) noexcept
 	{
-		if (source.empty() || (source.sampleRate() != SampleRate)
-			|| (playback.loop && (not playback.loop->isValid(source.size())))
-			|| (playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
+		if (not ValidWave(source, playback.loop))
 		{
 			return VoiceID::Invalid;
 		}
+		return addVoice(source, nullptr, playback, progress, 0);
+	}
 
+	AudioMixer::VoiceID AudioMixer::addVoice(const WaveView source, AudioStream* const stream, const Playback playback,
+		Progress* const progress, const uint64 syncGroup) noexcept
+	{
+		if ((playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
+		{
+			return VoiceID::Invalid;
+		}
 		const auto id = static_cast<VoiceID>(++m_lastID);
-		const uint64 start = playback.startFrame;
-		Voice voice{ id, source, start, { playback.gain, playback.gain }, progress };
+		Voice voice{ id, source, playback.startFrame, { playback.gain, playback.gain }, progress, stream, syncGroup };
 		if (playback.loop)
 		{
 			voice.loop = *playback.loop;
 			voice.setCursor(0);
 		}
 		m_voices.push_back(voice);
-		return id;
-	}
-
-	AudioMixer::VoiceID AudioMixer::playStream(AudioStream& stream, const uint64 start, const float gain, Progress* const progress) noexcept
-	{
-		if ((start < m_position) || (m_voices.size() == m_maxVoices))
-		{
-			return VoiceID::Invalid;
-		}
-
-		const auto id = static_cast<VoiceID>(++m_lastID);
-		m_voices.push_back(Voice{ id, {}, start, { gain, gain }, progress, &stream });
 		return id;
 	}
 
@@ -86,6 +85,12 @@ namespace s3d::detail
 			return false;
 		}
 
+		stopVoice(it, frame);
+		return true;
+	}
+
+	void AudioMixer::stopVoice(const Array<Voice>::iterator it, const uint64 frame) noexcept
+	{
 		if ((frame == m_position) || (frame <= it->start))
 		{
 			it->publish(VoiceState::Stopped);
@@ -95,7 +100,6 @@ namespace s3d::detail
 		{
 			it->stop = Min(it->stop, frame);
 		}
-		return true;
 	}
 
 	bool AudioMixer::pause(const VoiceID id, const uint64 frame) noexcept
@@ -173,6 +177,7 @@ namespace s3d::detail
 			}
 			it->setCursor(static_cast<size_t>(sourceFrame));
 		}
+		it->detached = true;
 		if (restart)
 		{
 			it->elapsed = 0;
@@ -235,34 +240,94 @@ namespace s3d::detail
 		}
 	}
 
-	bool AudioMixer::setGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
+	Optional<AudioMixer::Gain> AudioMixer::Voice::planGain(const float target, const uint64 now, const uint64 begin, const uint64 end) const noexcept
 	{
-		const auto it = std::ranges::find(m_voices, id, &Voice::id);
-		if ((it == m_voices.end()) || (begin < m_position) || (begin < it->start)
-			|| (it->stop <= begin) || (end < begin))
+		if ((begin < now) || (begin < start) || (stop <= begin) || (end < begin)
+			|| ((now < gain.end) && (begin != now)))
 		{
-			return false;
+			return none;
 		}
 
-		if ((not it->stream) && (it->repeats == 0))
+		if ((not stream) && (repeats == 0))
 		{
-			const uint64 first = Max(it->start, m_position);
-			if ((it->boundary - it->cursor) <= (begin - first - it->pausedBetween(first, begin)))
+			const uint64 first = Max(start, now);
+			if ((boundary - cursor) <= (begin - first - pausedBetween(first, begin)))
 			{
-				return false;
+				return none;
 			}
 		}
 
-		auto& gain = it->gain;
-		if ((m_position < gain.end) && (begin != m_position))
+		const float from = gain.at(now);
+		const double step = ((begin == end) ? 0.0 : ((static_cast<double>(target) - from) / static_cast<double>(end - begin)));
+		return Gain{ from, target, begin, end, step };
+	}
+
+	bool AudioMixer::setGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if (it != m_voices.end())
+		{
+			if (const auto gain = it->planGain(target, m_position, begin, end))
+			{
+				it->gain = *gain;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool AudioMixer::crossfade(const VoiceID outgoing, const VoiceID incoming, const uint64 begin, const uint64 end,
+		const float targetGain, const FadeOutAction action) noexcept
+	{
+		const auto out = std::ranges::find(m_voices, outgoing, &Voice::id);
+		const auto in = std::ranges::find(m_voices, incoming, &Voice::id);
+		if ((out == in) || (out == m_voices.end()) || (in == m_voices.end()))
 		{
 			return false;
 		}
 
-		const float from = gain.at(m_position);
-		const double step = ((begin == end) ? 0.0 : ((static_cast<double>(target) - from) / static_cast<double>(end - begin)));
-		gain = { from, target, begin, end, step };
+		// 既存の予約と片側だけが競合しても、もう一方のゲインや停止時刻を変更しない。
+		const auto fadeOut = out->planGain(0.0f, m_position, begin, end);
+		const auto fadeIn = in->planGain(targetGain, m_position, begin, end);
+		if ((not fadeOut) || (not fadeIn) || (not out->canTransition(m_position, begin, end))
+			|| (not in->canTransition(m_position, begin, end)))
+		{
+			return false;
+		}
+
+		out->gain = *fadeOut;
+		in->gain = *fadeIn;
+		if (action == FadeOutAction::Stop)
+		{
+			stopVoice(out, end);
+		}
 		return true;
+	}
+
+	bool AudioMixer::Voice::canTransition(const uint64 now, const uint64 begin, const uint64 end) const noexcept
+	{
+		// 即時切り替えでも切り替え先の最初の 1 フレームが必要。
+		const uint64 until = (end + (begin == end));
+		if ((stop < until) || (seekTarget != Never) || ((pauseAt < until) && (begin < resumeAt)))
+		{
+			return false;
+		}
+
+		// 既知の終端を越える切り替えを避ける。反復回数との積は取らない。
+		const uint64 first = Max(now, start);
+		const uint64 required = (until - first - pausedBetween(first, until));
+		if (stream)
+		{
+			const auto status = stream->status();
+			return ((status == AudioReadStatus::Data)
+				|| ((status == AudioReadStatus::End) && (required <= stream->bufferedFrames())));
+		}
+		const uint64 remaining = (source.size() - cursor);
+		if ((required <= remaining) || (not repeats))
+		{
+			return true;
+		}
+		return (*repeats && (((required - remaining - 1) / (boundary - loop.begin)) < *repeats));
 	}
 
 	void AudioMixer::Voice::setCursor(const size_t frame) noexcept
@@ -441,6 +506,80 @@ namespace s3d::detail
 		}
 	}
 
+	bool AudioMixer::Voice::renderUntil(float* const output, const uint64 begin, const uint64 end, const uint64 limit) noexcept
+	{
+		auto state = render(output, begin, Min(limit, stop));
+		if ((state == VoiceState::Ended) || (state == VoiceState::Failed))
+		{
+			stop = end;
+		}
+		else if (stop <= end)
+		{
+			state = VoiceState::Stopped;
+		}
+		else if (limit < end)
+		{
+			state = VoiceState::Starved;
+		}
+		publish(state);
+		return (stop <= end);
+	}
+
+	bool AudioMixer::renderGroup(const std::span<Voice> voices, float* const output, const uint64 end) noexcept
+	{
+		bool finished = false;
+		uint64 begin = m_position;
+		while (begin < end)
+		{
+			// 先読み不足の音がブロック途中で停止・離脱する場合は、その時点で共通区間を求め直す。
+			const uint64 start = Max(begin, voices.front().start);
+			uint64 until = end;
+			for (auto& voice : voices)
+			{
+				if (voice.detached || (voice.stop <= begin))
+				{
+					continue;
+				}
+				if ((start < end) && (voice.pauseAt <= start) && (start < voice.resumeAt))
+				{
+					voice.detached = true;
+					continue;
+				}
+				if (start < voice.pauseAt)
+				{
+					until = Min(until, voice.pauseAt);
+				}
+				if (voice.stream)
+				{
+					until = Min(until, voice.stop);
+				}
+			}
+
+			uint64 limit = until;
+			if (start < until)
+			{
+				const auto requested = static_cast<uint32>(until - start);
+				for (const auto& voice : voices)
+				{
+					if ((begin < voice.stop) && voice.stream && (not voice.detached))
+					{
+						limit = Min(limit, (start + voice.stream->limitSynchronizedFrames(requested)));
+					}
+				}
+			}
+
+			for (auto& voice : voices)
+			{
+				if (begin < voice.stop)
+				{
+					finished |= voice.renderUntil(output + 2 * (begin - m_position), begin, until, (voice.detached ? until : limit));
+				}
+			}
+			begin = until;
+		}
+		return finished;
+	}
+
 	void AudioMixer::render(float* const output, const uint32 frames) noexcept
 	{
 		if (frames == 0)
@@ -451,19 +590,23 @@ namespace s3d::detail
 		std::fill_n(output, (size_t{ 2 } * frames), 0.0f);
 		const uint64 end = (m_position + frames);
 		bool finished = false;
-		for (auto& voice : m_voices)
+		for (size_t i = 0; i < m_voices.size();)
 		{
-			auto state = voice.render(output, m_position, Min(end, voice.stop));
-			if ((state == VoiceState::Ended) || (state == VoiceState::Failed))
+			auto& voice = m_voices[i];
+			if (not voice.syncGroup)
 			{
-				voice.stop = end;
+				finished |= voice.renderUntil(output, m_position, end, end);
+				++i;
+				continue;
 			}
-			else if (voice.stop <= end)
+
+			// 同じ一括予約の音源は連続し、終了時の詰め替えでも順序を維持する。
+			const size_t first = i++;
+			while ((i < m_voices.size()) && (m_voices[i].syncGroup == voice.syncGroup))
 			{
-				state = VoiceState::Stopped;
+				++i;
 			}
-			voice.publish(state);
-			finished |= (voice.stop <= end);
+			finished |= renderGroup({ m_voices.data() + first, (i - first) }, output, end);
 		}
 
 		if (finished)

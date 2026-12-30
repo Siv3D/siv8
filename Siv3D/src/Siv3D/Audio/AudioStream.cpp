@@ -400,6 +400,22 @@ namespace s3d::detail
 		}
 	}
 
+	uint32 AudioStream::limitSynchronizedFrames(const uint32 requested) noexcept
+	{
+		const auto published = m_published.load(std::memory_order_acquire);
+		if (published.status == AudioReadStatus::Data)
+		{
+			const size_t read = (m_position.load(std::memory_order_relaxed) % m_size);
+			const auto ready = static_cast<uint32>(available(read, published.write));
+			if (ready < requested)
+			{
+				m_underruns.fetch_add((requested - ready), std::memory_order_relaxed);
+				return ready;
+			}
+		}
+		return requested;
+	}
+
 	bool AudioStream::consume(const size_t frames, const FunctionRef<void(std::span<const StereoSampleFloat32>)> mix) noexcept
 	{
 		const auto published = m_published.load(std::memory_order_acquire);

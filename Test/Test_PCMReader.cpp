@@ -194,7 +194,7 @@ TEST_CASE("PCMReader.wav_bounded_read_and_failed_seek")
 	const auto* const reader = input.get();
 	auto pcm = PCM::OpenWAV(std::move(input));
 	REQUIRE(pcm);
-	CHECK(pcm->info().frameCount == Frames);
+	CHECK(pcm->info().frameCount == uint64{ Frames });
 	CHECK(reader->requested == 44);
 	StereoSampleFloat32 dst[2]{};
 	REQUIRE(pcm->readFrames(dst).frames == 2);
@@ -228,5 +228,67 @@ TEST_CASE("PCMReader.truncated_after_first_block")
 		CHECK_FALSE(pcm->seekFrame(1));
 		CHECK(pcm->readFrames(dst).status == Status::Error);
 		CHECK(pcm->readRemaining().isEmpty());
+	}
+}
+
+TEST_CASE("PCMReader.exception_after_cursor_moved")
+{
+	class ThrowingReader final : public MemoryReader
+	{
+	public:
+
+		using MemoryReader::MemoryReader;
+		using MemoryReader::read;
+
+		int64 read(void* dst, const int64 bytes) override
+		{
+			const int64 count = MemoryReader::read(dst, bytes);
+			if (armed)
+			{
+				throw Error{ U"Injected read failure" };
+			}
+			return count;
+		}
+
+		int64 setPos(const int64 pos) override
+		{
+			const int64 result = MemoryReader::setPos(pos);
+			if (armed)
+			{
+				throw Error{ U"Injected seek failure" };
+			}
+			return result;
+		}
+
+		bool armed = false;
+	};
+
+	for (const bool seek : { false, true })
+	{
+		CAPTURE(seek);
+		auto input = std::make_unique<ThrowingReader>(Wave{ 4 }.encodeWAV(WAVSaveFormat::Float32Stereo));
+		auto* const reader = input.get();
+		auto pcm = PCM::OpenWAV(std::move(input));
+		REQUIRE(pcm);
+		StereoSampleFloat32 dst[1]{};
+		REQUIRE(pcm->readFrames(dst).frames == 1);
+		const int64 before = reader->getPos();
+		reader->armed = true;
+		CHECK(pcm->readFrames({}).status == Status::Data);
+		REQUIRE(pcm->seekFrame(1));
+		CHECK(reader->getPos() == before);
+		if (seek)
+		{
+			CHECK_THROWS_AS((void) pcm->seekFrame(3), Error);
+		}
+		else
+		{
+			CHECK_THROWS_AS((void) pcm->readFrames(dst), Error);
+		}
+		reader->armed = false;
+		CHECK(reader->getPos() > before);
+		CHECK(pcm->positionFrames() == 1);
+		CHECK_FALSE(pcm->seekFrame(1));
+		CHECK(pcm->readFrames(dst).status == Status::Error);
 	}
 }

@@ -12,6 +12,7 @@
 # pragma once
 # include "AudioMixer.hpp"
 # include <memory>
+# include <span>
 # include <Siv3D/Optional.hpp>
 
 namespace s3d::detail
@@ -25,6 +26,19 @@ namespace s3d::detail
 
 		using VoiceState = AudioMixer::VoiceState;
 		using Snapshot = AudioMixer::Snapshot;
+		using FadeOutAction = AudioMixer::FadeOutAction;
+
+		// wave / stream の一方を指定する。ストリームのループは復号側で指定済み。
+		struct Track
+		{
+			std::shared_ptr<const Wave> wave;
+			std::shared_ptr<AudioStream> stream;
+			float gain = 1.0f;
+			Optional<AudioLoop> loop = none;
+
+			[[nodiscard]]
+			bool isValid() const noexcept;
+		};
 
 		struct VoiceID
 		{
@@ -44,6 +58,15 @@ namespace s3d::detail
 		// 同じストリームの同時再生は不可。ループは復号側で設定する。
 		[[nodiscard]]
 		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f) noexcept;
+
+		// 全音源を同じフレームから再生する。失敗時はキュー、既存の予約、出力 ID を変更しない。
+		[[nodiscard]]
+		bool queueSynchronized(std::span<const Track> tracks, uint64 startFrame, std::span<VoiceID> ids) noexcept;
+
+		// 2 声のゲイン変更と任意の送出側停止を 1 コマンドで適用する。
+		[[nodiscard]]
+		bool queueCrossfade(VoiceID outgoing, VoiceID incoming, uint64 begin, uint64 end,
+			float targetGain = 1.0f, FadeOutAction action = FadeOutAction::KeepPlaying) noexcept;
 
 		// 次の合成ブロックで原音フレームへ移動する。一時停止と累積時間を維持する。
 		[[nodiscard]]
@@ -122,10 +145,8 @@ namespace s3d::detail
 			void release() noexcept;
 
 			// ゲーム側だけが所有権と世代を操作し、合成側だけがミキサーの ID を操作する。
-			std::shared_ptr<const Wave> source;
-			std::shared_ptr<AudioStream> stream;
-			// 常駐音源の Play だけが使う範囲を枠に置き、全コマンドのサイズを抑える。
-			Optional<AudioLoop> loop;
+			Track track;
+			uint64 syncGroup = 0;
 			uint64 generation = 0;
 			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
 			AudioMixer::Progress progress;
@@ -143,6 +164,8 @@ namespace s3d::detail
 			Stop,
 			ExitLoop,
 			Gain,
+			Crossfade,
+			CrossfadeAndStop,
 		};
 
 		struct Command
@@ -152,13 +175,13 @@ namespace s3d::detail
 			uint64 begin;
 			uint64 end = 0;
 			float gain = 0;
-			const Wave* source = nullptr;
-			AudioStream* stream = nullptr;
+			uint32 incoming = 0;
 		};
 
 		std::unique_ptr<Slot[]> m_slots;
 		const uint32 m_maxVoices;
 		uint32 m_nextSlot = 0;
+		uint64 m_lastGroup = 0;
 
 		// 1 要素を空けて満杯と空を区別する。[read, published) は合成側、
 		// [published, write) はゲーム側の未送信分。各区間は末尾で折り返す。
@@ -181,7 +204,10 @@ namespace s3d::detail
 		bool enqueue(const Command& command) noexcept;
 
 		[[nodiscard]]
-		Optional<VoiceID> reserve(Command command) noexcept;
+		bool canReserve(size_t count) const noexcept;
+
+		[[nodiscard]]
+		Optional<VoiceID> reserve(Track track, uint64 startFrame, uint64 syncGroup = 0) noexcept;
 
 		[[nodiscard]]
 		bool apply(const Command& command) noexcept;

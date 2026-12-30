@@ -11,6 +11,7 @@
 
 # include "AudioPlayback.hpp"
 # include "AudioStream.hpp"
+# include <algorithm>
 # include <type_traits>
 
 namespace s3d::detail
@@ -26,12 +27,12 @@ namespace s3d::detail
 
 	void AudioPlayback::Slot::release() noexcept
 	{
-		if (stream)
+		if (track.stream)
 		{
-			stream->m_reserved = false;
-			stream.reset();
+			track.stream->m_reserved = false;
+			track.stream.reset();
 		}
-		source.reset();
+		track.wave.reset();
 	}
 
 	AudioPlayback::AudioPlayback(const uint32 maxVoices, const uint32 maxCommands)
@@ -57,40 +58,88 @@ namespace s3d::detail
 		return true;
 	}
 
+	bool AudioPlayback::Track::isValid() const noexcept
+	{
+		if (stream)
+		{
+			return ((not wave) && (not loop) && (not stream->m_reserved) && (not stream->seekPending()));
+		}
+		return (wave && AudioMixer::ValidWave(*wave, loop));
+	}
+
 	Optional<AudioPlayback::VoiceID> AudioPlayback::queuePlay(const std::shared_ptr<const Wave>& source, const AudioMixer::Playback playback) noexcept
 	{
-		if ((not source) || source->empty() || (source->sampleRate() != AudioMixer::SampleRate)
-			|| (playback.loop && (not playback.loop->isValid(source->size()))))
-		{
-			return none;
-		}
-
-		const auto id = reserve({ Operation::Play, 0, playback.startFrame, 0, playback.gain, source.get() });
-		if (id)
-		{
-			m_slots[id->slot].source = source;
-			m_slots[id->slot].loop = playback.loop;
-		}
-		return id;
+		Track track{ .wave = source, .gain = playback.gain, .loop = playback.loop };
+		return (track.isValid() ? reserve(std::move(track), playback.startFrame) : none);
 	}
 
 	Optional<AudioPlayback::VoiceID> AudioPlayback::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame, const float gain) noexcept
 	{
-		if ((not stream) || stream->m_reserved || stream->seekPending())
-		{
-			return none;
-		}
-
-		const auto id = reserve({ Operation::Play, 0, startFrame, 0, gain, nullptr, stream.get() });
-		if (id)
-		{
-			stream->m_reserved = true;
-			m_slots[id->slot].stream = stream;
-		}
-		return id;
+		Track track{ .stream = stream, .gain = gain };
+		return (track.isValid() ? reserve(std::move(track), startFrame) : none);
 	}
 
-	Optional<AudioPlayback::VoiceID> AudioPlayback::reserve(Command command) noexcept
+	bool AudioPlayback::canReserve(size_t count) const noexcept
+	{
+		const size_t read = m_read.load(std::memory_order_acquire);
+		const size_t free = ((m_write < read) ? (read - m_write - 1) : (m_ringSize - m_write + read - 1));
+		if ((count == 0) || (free < count) || (m_maxVoices < count))
+		{
+			return false;
+		}
+		for (uint32 i = 0; i < m_maxVoices; ++i)
+		{
+			if (m_slots[i].progress.finished.load(std::memory_order_acquire) && (--count == 0))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool AudioPlayback::queueSynchronized(const std::span<const Track> tracks, const uint64 startFrame, const std::span<VoiceID> ids) noexcept
+	{
+		if ((tracks.size() != ids.size()) || (not canReserve(tracks.size())))
+		{
+			return false;
+		}
+		bool streaming = false;
+		for (size_t i = 0; i < tracks.size(); ++i)
+		{
+			const auto& track = tracks[i];
+			if (not track.isValid())
+			{
+				return false;
+			}
+			if (track.stream)
+			{
+				if ((track.stream->status() == AudioReadStatus::Error) || (track.stream->bufferedFrames() == 0)
+					|| std::ranges::contains(tracks.first(i), track.stream, &Track::stream))
+				{
+					return false;
+				}
+				streaming = true;
+			}
+		}
+
+		// 予約するのはこのスレッドだけ。確認後に合成側が空き容量を減らすことはない。
+		const uint64 group = ((streaming && (1 < tracks.size())) ? ++m_lastGroup : 0);
+		for (size_t i = 0; i < tracks.size(); ++i)
+		{
+			ids[i] = *reserve(tracks[i], startFrame, group);
+		}
+		return true;
+	}
+
+	bool AudioPlayback::queueCrossfade(const VoiceID outgoing, const VoiceID incoming, const uint64 begin, const uint64 end,
+		const float targetGain, const FadeOutAction action) noexcept
+	{
+		const auto op = ((action == FadeOutAction::Stop) ? Operation::CrossfadeAndStop : Operation::Crossfade);
+		return ((outgoing != incoming) && (begin <= end) && contains(outgoing) && contains(incoming)
+			&& enqueue({ op, outgoing.slot, begin, end, targetGain, incoming.slot }));
+	}
+
+	Optional<AudioPlayback::VoiceID> AudioPlayback::reserve(Track track, const uint64 startFrame, const uint64 syncGroup) noexcept
 	{
 		for (uint32 i = 0; i < m_maxVoices; ++i)
 		{
@@ -102,19 +151,21 @@ namespace s3d::detail
 				continue;
 			}
 
-			command.slot = index;
-			if (not enqueue(command))
+			if (not enqueue({ Operation::Play, index, startFrame }))
 			{
 				return none;
 			}
 
 			// submit() までは合成側に見えない。音源を保持してから公開する。
 			slot.release();
+			slot.track = std::move(track);
+			slot.syncGroup = syncGroup;
 			Snapshot pending;
-			if (command.stream)
+			if (const auto& stream = slot.track.stream)
 			{
-				pending.sourceSampleRate = command.stream->sourceSampleRate();
-				pending.sourceFrame = command.stream->sourcePositionFrames();
+				stream->m_reserved = true;
+				pending.sourceSampleRate = stream->sourceSampleRate();
+				pending.sourceFrame = stream->sourcePositionFrames();
 			}
 			slot.progress.publish(pending);
 			slot.progress.finished.store(false, std::memory_order_relaxed);
@@ -130,8 +181,8 @@ namespace s3d::detail
 		{
 			return false;
 		}
-		const auto& slot = m_slots[id.slot];
-		if (slot.stream ? (not slot.stream->canSeek(sourceFrame)) : (slot.source->size() < sourceFrame))
+		const auto& track = m_slots[id.slot].track;
+		if (track.stream ? (not track.stream->canSeek(sourceFrame)) : (track.wave->size() < sourceFrame))
 		{
 			return false;
 		}
@@ -217,7 +268,7 @@ namespace s3d::detail
 		for (uint32 i = 0; i < m_maxVoices; ++i)
 		{
 			auto& slot = m_slots[i];
-			if ((slot.source || slot.stream) && slot.progress.finished.load(std::memory_order_acquire))
+			if ((slot.track.wave || slot.track.stream) && slot.progress.finished.load(std::memory_order_acquire))
 			{
 				slot.release();
 			}
@@ -234,9 +285,10 @@ namespace s3d::detail
 		switch (command.op)
 		{
 		case Operation::Play:
-			slot.voice = (command.stream
-				? m_mixer.playStream(*command.stream, begin, command.gain, &slot.progress)
-				: m_mixer.play(*command.source, { begin, command.gain, slot.loop }, &slot.progress));
+		{
+			const auto& track = slot.track;
+			const WaveView wave = (track.wave ? WaveView{ *track.wave } : WaveView{});
+			slot.voice = m_mixer.addVoice(wave, track.stream.get(), { begin, track.gain, track.loop }, &slot.progress, slot.syncGroup);
 			if (slot.voice == AudioMixer::VoiceID::Invalid)
 			{
 				slot.progress.publish({ VoiceState::Failed });
@@ -244,6 +296,11 @@ namespace s3d::detail
 				return false;
 			}
 			return true;
+		}
+		case Operation::Crossfade:
+		case Operation::CrossfadeAndStop:
+			return m_mixer.crossfade(slot.voice, m_slots[command.incoming].voice, begin, Max(begin, command.end), command.gain,
+				((command.op == Operation::CrossfadeAndStop) ? FadeOutAction::Stop : FadeOutAction::KeepPlaying));
 		case Operation::Seek:
 		case Operation::Restart:
 			return m_mixer.seek(slot.voice, command.begin, (command.op == Operation::Restart));

@@ -93,10 +93,11 @@ operations on the same thread.
    call `prepareStream()` and check `readiness()` on later frames.
    Preparation reserves a worker slot independently of voice capacity.
    Other effects can start while a track is buffering.
-2. When all required streams are `Ready`, call `queueStream()` for each,
-   queue any fades and submit the batch explicitly. Use `discard()` to
-   cancel unsubmitted commands. A failed reservation leaves its stream
-   prepared. Call `cancelPreparation()` for unused, empty or failed streams.
+2. When all required streams are `Ready`, use `queueStream()` for one or
+   `queueSynchronized()` for a group. Queue any fades and submit the batch
+   explicitly. Use `discard()` to cancel all unsubmitted commands. A failed
+   reservation leaves its stream prepared. Call `cancelPreparation()` for
+   unused, empty or failed streams.
 3. Both platform frame loops call `CAudio::update()` to release finished
    voices and detach streams. A dropped preparation is reclaimed when the
    worker is its only owner. An in-flight read can leave a stream
@@ -120,8 +121,9 @@ thread may be stale by the next block. Late commands take effect at the
 first frame still available, keeping any future fade endpoint. For a
 synchronized transition, reserve enough lead time for the entire group.
 
-Each accepted play retains an immutable wave on the game side. Only a
-borrowed pointer crosses the queue. The mixer signals completion after its
+Each accepted play retains its wave or stream in a game-owned slot.
+The play command identifies the slot by index. The mixer borrows the
+source without copying a shared owner and signals completion after its
 last sample access, including cancellation before a scheduled start. The
 game thread can then release that reference in `collect()` or reuse the
 slot. Generation checks reject old handles. Commands already queued for a
@@ -130,6 +132,34 @@ the slot's mixer ID. Keep the playback object alive across device retries.
 On final shutdown, tear down the device before destroying playback on the
 game thread. This also releases pending sources if no callback runs again.
 See the [handoff tests](../../Test/Test_AudioPlayback.cpp).
+
+### Synchronized layers and crossfades
+
+For alternate arrangements of the same music, prepare each stream at the
+desired source position. Pass a nonempty span of `Track` values, a common
+start frame and an equally sized span of IDs to `queueSynchronized()`.
+Each track takes one voice and one play command. A wave can appear more
+than once. Each streaming layer needs its own cursor. A failed reservation
+leaves the IDs, prepared streams and earlier commands intact for retry.
+
+Set a background layer's initial gain to zero to advance it silently.
+`queueCrossfade(out, in, begin, end)` changes both gains linearly from
+their current levels, taking the outgoing layer to zero and the incoming
+layer to its target. The default keeps both running for later switches.
+Use `FadeOutAction::Stop` to retire the outgoing voice at the end instead.
+An empty interval makes a cut. The pair occupies one command. If a voice
+has retired or a conflicting fade, pause, seek or known end prevents the
+transition, neither gain nor stop changes. Earlier play commands remain
+independent. Submit with enough lead time to avoid shortening the fade.
+
+If a stream runs short, the group consumes only the common available
+prefix. Its remaining output is silent and all waiting layers report
+`Starved`. Only the streams missing PCM count underruns. The mixer clock,
+gain ramps and scheduled stops keep advancing. The group resumes together
+from the next unconsumed frame. Other groups and effects play independently.
+A finished or stopped layer no longer holds up its peers. A voice leaves
+the group when individually paused, restarted or repositioned. Use mute
+or zero gain to retain synchronization.
 
 ### Pausing and observing a voice
 
@@ -205,10 +235,10 @@ See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
 Publish the write position and terminal status together. The mixer reads
 one snapshot and adds at most two spans directly from the ring before
 releasing space. Finish a voice only after draining the published frames,
-including when a later read fails. During starvation only this voice is
-silent. Count the missing frames separately, advance the mix clock and
-fades, and resume at the first unconsumed PCM frame. This preserves the
-audio but can shift it relative to other tracks.
+including when a later read fails. An independently started stream
+resumes after starvation at its first unconsumed PCM frame, which can
+shift it relative to other tracks. Use [synchronized layers](#synchronized-layers-and-crossfades)
+when relative positions must stay aligned.
 
 For manual worker management, `detach()` waits for an in-flight read
 and `tryDetach()` retires the stream without waiting. Retry the latter
@@ -321,8 +351,10 @@ Record any reconnect errors. Compare callback duration with the block
 duration at 48 kHz. `p99_us_lt` gives the upper edge of a one-microsecond
 bin. `over_budget` counts renders longer than their block. Timing excludes
 the PCM scan and endpoint observation. Process CPU includes the probe and
-decoder, with one full core equal to 100%. The maximum interval between
-callback starts includes scheduling and route changes. An interruption
+decoder, with one full core equal to 100%. Compare `max_interval_ms` with
+`route_interval_ms` on each endpoint line. The latter measures the gap
+from the previous callback start to the first on the new route, including
+the normal callback period. The initial route reports zero. An interruption
 can pause the mix clock with zero missing frames. Neither counter measures
 the time at the speakers.
 

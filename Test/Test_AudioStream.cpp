@@ -49,6 +49,88 @@ namespace
 	}
 }
 
+TEST_CASE("AudioStream.synchronized_underflow_holds_only_the_group")
+{
+	using Track = Playback::Track;
+	const auto a = OpenWAV(Wave{ Array<StereoSampleFloat32>(9, StereoSampleFloat32{ 1, 0 }) }, 2);
+	const auto b = OpenWAV(Wave{ Array<StereoSampleFloat32>{ { 0, 0.25f }, { 0, 0.5f }, { 0, 0.75f }, { 0, 1 },
+		{ 0, -1 }, { 0, -0.75f }, { 0, -0.5f }, { 0, -0.25f } } }, 8);
+	const auto wave = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0.25f, 0 } });
+	const auto effect = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0, 0.25f } });
+	REQUIRE(a);
+	REQUIRE(b);
+	REQUIRE(a->prefetch(2) == 2);
+	Playback playback{ 4, 6 };
+	const std::array tracks{ Track{ .stream = a }, Track{ .wave = wave, .loop = AudioLoop{} }, Track{ .stream = b, .gain = 0 } };
+	std::array<Playback::VoiceID, 3> ids{};
+	CHECK_FALSE(playback.queueSynchronized(tracks, 1, ids));
+	CHECK_FALSE(playback.hasPending());
+	REQUIRE(b->prefetch(8) == 8);
+	REQUIRE(playback.queueSynchronized(tracks, 1, ids));
+	REQUIRE(playback.queueCrossfade(ids[0], ids[2], 1, 5));
+	REQUIRE(playback.queuePlay(effect, { 0, 1, AudioLoop{} }));
+	playback.submit();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 0, 0.25f, 1.25f, 0.25f, 1, 0.375f, 0, 0.25f, 0, 0.25f });
+	for (const auto id : ids)
+	{
+		const auto snapshot = playback.snapshot(id);
+		REQUIRE(snapshot);
+		CHECK(snapshot->state == Playback::VoiceState::Starved);
+		CHECK(snapshot->elapsedFrames == 2);
+	}
+	CHECK(a->underrunFrames() == 2);
+	CHECK(b->underrunFrames() == 0);
+
+	// ゲインはミキサー時計で目標に達し、PCM は全員が未消費の 3 フレーム目から再開する。
+	REQUIRE(a->prefetch(2) == 2);
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 0.25f, 1, 0.25f, 1.25f });
+	CHECK(a->positionFrames() == 4);
+	CHECK(b->positionFrames() == 4);
+	REQUIRE(playback.queuePause(ids[0], 8));
+	playback.submit();
+	// 予約しただけでは同期を外れない。8 からは個別に一時停止した音源を待たない。
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0, 0.25f, 0.25f, -0.75f, 0.25f, -0.5f });
+	CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Paused);
+	CHECK(playback.snapshot(ids[1])->elapsedFrames == 6);
+	CHECK(b->positionFrames() == 6);
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioStream.synchronized_stop_during_underflow_is_sample_exact")
+{
+	using Track = Playback::Track;
+	const Wave left{ Array<StereoSampleFloat32>(10, StereoSampleFloat32{ 1, 0 }) };
+	const auto right = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0, 1 }, { 0, 2 }, { 0, 3 }, { 0, 4 } });
+	for (const uint32 block : { 1u, 2u, 4u, 5u, 9u })
+	{
+		CAPTURE(block);
+		const auto stream = OpenWAV(left, 1);
+		REQUIRE(stream);
+		REQUIRE(stream->prefetch(1) == 1);
+		Playback playback{ 2, 5 };
+		const std::array tracks{ Track{ .stream = stream }, Track{ .wave = right, .gain = 0 } };
+		std::array<Playback::VoiceID, 2> ids{};
+		REQUIRE(playback.queueSynchronized(tracks, 3, ids));
+		REQUIRE(playback.queuePause(ids[0], 3));
+		playback.submit();
+		CHECK(Render<1>(playback) == std::array<float, 2>{});
+		// 開始前に取り消した一時停止は同期に影響しない。
+		REQUIRE(playback.queueResume(ids[0]));
+		REQUIRE(playback.queueCrossfade(ids[0], ids[1], 3, 7, 1, Playback::FadeOutAction::Stop));
+		playback.submit();
+		std::array<float, 18> output{};
+		for (uint32 i = 0; i < 9; i += block)
+		{
+			playback.render(output.data() + 2 * i, Min(block, 9u - i));
+		}
+		CHECK(output == std::array<float, 18>{ 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 3, 0, 4 });
+		CHECK(stream->underrunFrames() == 3);
+		CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Stopped);
+		CHECK(playback.snapshot(ids[1])->state == Playback::VoiceState::Ended);
+		CHECK(playback.rejectedCommands() == 0);
+	}
+}
+
 TEST_CASE("AudioStream.stereo_loop_across_partial_blocks")
 {
 	// 512 フレームの途中で先頭に戻るときも、左右とも今のブロックの同じ位置から続く。

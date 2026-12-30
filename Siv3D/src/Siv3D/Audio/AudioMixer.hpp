@@ -13,6 +13,7 @@
 # include "AudioLoop.hpp"
 # include <atomic>
 # include <limits>
+# include <span>
 # include <Siv3D/Wave.hpp>
 
 namespace s3d::detail
@@ -29,6 +30,8 @@ namespace s3d::detail
 
 		// 同じミキサー内の 1 回の再生を識別する。終了後に別の再生を指すことはない。
 		enum class VoiceID : uint64 { Invalid = 0 };
+
+		enum class FadeOutAction : uint8 { KeepPlaying, Stop };
 
 		enum class VoiceState : uint8
 		{
@@ -125,6 +128,11 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool setGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
 
+		// 両方のゲイン変更を適用できるときだけ、同じ区間で線形に切り替える。
+		[[nodiscard]]
+		bool crossfade(VoiceID outgoing, VoiceID incoming, uint64 begin, uint64 end,
+			float targetGain = 1.0f, FadeOutAction action = FadeOutAction::KeepPlaying) noexcept;
+
 		// 音源と重ならない左右交互の Float32 出力を、無音区間も含めて上書きする。
 		void render(float* output, uint32 frames) noexcept;
 
@@ -132,9 +140,12 @@ namespace s3d::detail
 
 		friend class AudioPlayback;
 
-		// 先読みバッファの読み取りは 1 再生に限る。AudioPlayback が予約と所有権を管理する。
 		[[nodiscard]]
-		VoiceID playStream(AudioStream& stream, uint64 start, float gain, Progress* progress) noexcept;
+		static bool ValidWave(WaveView source, const Optional<AudioLoop>& loop) noexcept;
+
+		// 音源を検証してから呼ぶ。ストリームの予約と所有権は AudioPlayback が管理する。
+		[[nodiscard]]
+		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup) noexcept;
 
 		struct Gain
 		{
@@ -167,11 +178,13 @@ namespace s3d::detail
 			Gain gain;
 			Progress* progress;
 			AudioStream* stream = nullptr;
+			uint64 syncGroup = 0;
 			uint64 stop = Never;
 			uint64 pauseAt = Never;
 			uint64 resumeAt = Never;
 			uint64 elapsed = 0;
 			bool muted = false;
+			bool detached = false;
 			bool submitSeek = false;
 			bool exitAfterSeek = false;
 			uint64 seekTarget = Never;
@@ -183,6 +196,12 @@ namespace s3d::detail
 			void setCursor(size_t frame) noexcept;
 
 			[[nodiscard]]
+			Optional<Gain> planGain(float target, uint64 now, uint64 begin, uint64 end) const noexcept;
+
+			[[nodiscard]]
+			bool canTransition(uint64 now, uint64 begin, uint64 end) const noexcept;
+
+			[[nodiscard]]
 			uint64 pausedBetween(uint64 begin, uint64 end) const noexcept;
 
 			[[nodiscard]]
@@ -192,11 +211,20 @@ namespace s3d::detail
 			VoiceState render(float* output, uint64 begin, uint64 end) noexcept;
 
 			void publish(VoiceState state) const noexcept;
+
+			// 合成区間の終端と、先読みが揃う位置のうち早い方まで消費する。
+			[[nodiscard]]
+			bool renderUntil(float* output, uint64 begin, uint64 end, uint64 limit) noexcept;
 		};
 
 		Array<Voice> m_voices;
 		size_t m_maxVoices;
 		uint64 m_position;
 		uint64 m_lastID = 0;
+
+		void stopVoice(Array<Voice>::iterator it, uint64 frame) noexcept;
+
+		[[nodiscard]]
+		bool renderGroup(std::span<Voice> voices, float* output, uint64 end) noexcept;
 	};
 }

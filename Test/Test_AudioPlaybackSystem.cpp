@@ -19,6 +19,8 @@ namespace
 {
 	using Backend = Test::AudioDeviceBackend;
 	using PlaybackSystem = s3d::detail::AudioPlaybackSystem;
+	using Track = PlaybackSystem::Track;
+	using VoiceID = PlaybackSystem::VoiceID;
 	using State = s3d::detail::AudioDevice::State;
 	using Stream = s3d::detail::AudioStream;
 	using Readiness = PlaybackSystem::Readiness;
@@ -381,6 +383,102 @@ TEST_CASE("AudioPlaybackSystem.reused_voice_retires_the_original_stream")
 	CHECK(next->seekFrame(0));
 }
 
+TEST_CASE("AudioPlaybackSystem.synchronized_group_waits_for_every_stream")
+{
+	Backend backend;
+	PlaybackSystem system{ { 3, 3, 2 } };
+	Init(system, backend);
+	const auto first = Test::OpenAudioStream(Wave{ Array<StereoSampleFloat32>{ { 1, 0 }, { -1, 0 } } }, 4);
+	REQUIRE(first);
+	REQUIRE(system.prepareStream(first));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*first) == Readiness::Ready); }));
+
+	const Wave wave{ Array<StereoSampleFloat32>{ { 0, -1 }, { 0, 1 } } };
+	auto reader = std::make_unique<Test::GatedAudioReader>(wave.encodeWAV(WAVSaveFormat::Float32Stereo));
+	auto* const gate = reader.get();
+	auto started = gate->started.get_future();
+	const auto second = Stream::Open(std::move(reader), AudioFormat::WAV, 4);
+	REQUIRE(second);
+	gate->armed = true;
+	REQUIRE(system.prepareStream(second));
+	REQUIRE(started.wait_for(5s) == std::future_status::ready);
+	REQUIRE(system.readiness(*second) == Readiness::Buffering);
+
+	// 不成立のグループは先行する効果音も、準備済みのストリームも消費しない。
+	const auto effect = system.queuePlay(Sample(0.25f));
+	REQUIRE(effect);
+	const std::array tracks{ Track{ .stream = first }, Track{ .stream = second, .gain = 0.5f } };
+	const std::array duplicate{ tracks[0], tracks[0] };
+	std::array ids{ *effect, *effect };
+	CHECK_FALSE(system.queueSynchronized(duplicate, 2, ids));
+	CHECK_FALSE(system.queueSynchronized(tracks, 2, ids));
+	CHECK(ids == std::array{ *effect, *effect });
+	CHECK(system.contains(*effect));
+	CHECK(system.readiness(*first) == Readiness::Ready);
+	gate->resume.set_value();
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*second) == Readiness::Ready); }));
+	REQUIRE(system.queueSynchronized(tracks, 2, ids));
+	CHECK_FALSE(system.cancelPreparation(*first));
+	CHECK_FALSE(system.cancelPreparation(*second));
+
+	// 出力開始の失敗後も同じ予約をまとめて再試行する。
+	backend.disconnectOnStart = true;
+	CHECK(system.submit() == MA_FAILED_TO_START_BACKEND_DEVICE);
+	CHECK(system.contains(ids[0]));
+	CHECK(system.contains(ids[1]));
+	CHECK(first->positionFrames() == 0);
+	CHECK(second->positionFrames() == 0);
+	backend.disconnectOnStart = false;
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<3>(backend) == std::array<float, 6>{ 0.25f, -0.25f, 0, 0, 1, -0.5f });
+	CHECK(Render<1>(backend) == std::array<float, 2>{ -1, 0.5f });
+	REQUIRE(WaitForRelease(system, *first));
+	REQUIRE(WaitForRelease(system, *second));
+	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.synchronized_mixed_group_retries_and_stops_outgoing_stream")
+{
+	// 先行する効果音により再生枠またはコマンドの空きが 1 つ不足する。
+	for (const auto config : { PlaybackSystem::Config{ 2, 3 }, PlaybackSystem::Config{ 3, 2 } })
+	{
+		CAPTURE(config.maxVoices, config.maxCommands);
+		Backend backend;
+		PlaybackSystem system{ config };
+		Init(system, backend);
+		const auto stream = Test::OpenAudioStream(Wave{ Array<StereoSampleFloat32>(7, StereoSampleFloat32{ 0.5f, 0 }) }, 8);
+		REQUIRE(stream);
+		REQUIRE(system.prepareStream(stream));
+		REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+		const auto wave = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0, 1 } });
+		const std::array tracks{ Track{ .stream = stream }, Track{ .wave = wave, .gain = 0, .loop = AudioLoop{} } };
+		std::array<VoiceID, 2> ids{};
+		REQUIRE(system.queuePlay(Sample(0.25f)));
+		CHECK_FALSE(system.queueSynchronized(tracks, 3, ids));
+		REQUIRE(system.submit() == MA_SUCCESS);
+		CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+		REQUIRE(system.queueSynchronized(tracks, 3, ids));
+		REQUIRE(system.submit() == MA_SUCCESS);
+		CHECK(Render<1>(backend) == std::array<float, 2>{});
+
+		// ブロック内で切り替わる。元の音源はゲインが 0 になる時刻で読み取りを終える。
+		REQUIRE(system.queueCrossfade(ids[0], ids[1], 4, 8, 0.5f, PlaybackSystem::FadeOutAction::Stop));
+		REQUIRE(system.submit() == MA_SUCCESS);
+		CHECK(Render<7>(backend) == std::array<float, 14>{
+			0, 0, 0.5f, 0, 0.5f, 0, 0.375f, 0.125f, 0.25f, 0.25f, 0.125f, 0.375f, 0, 0.5f });
+		REQUIRE(WaitForRelease(system, *stream));
+		CHECK(stream->positionFrames() == 5);
+		const auto stopped = system.snapshot(ids[0]);
+		REQUIRE(stopped);
+		CHECK(stopped->state == PlaybackSystem::VoiceState::Stopped);
+		const auto playing = system.snapshot(ids[1]);
+		REQUIRE(playing);
+		CHECK(playing->state == PlaybackSystem::VoiceState::Playing);
+		CHECK(playing->elapsedFrames == 6);
+		CHECK(system.rejectedCommands() == 0);
+	}
+}
+
 TEST_CASE("AudioPlaybackSystem.synchronized_wav_and_vorbis_crossfade")
 {
 	// 同じ時間のイントロとループを持つ異なるレートの 2 本。先読みが揃ってから同じバッチで開始する。
@@ -427,13 +525,11 @@ TEST_CASE("AudioPlaybackSystem.synchronized_wav_and_vorbis_crossfade")
 		return ((system.readiness(*first) == Readiness::Ready) && (system.readiness(*next) == Readiness::Ready));
 	};
 	REQUIRE(Test::WaitForAudio(ready));
-	const auto out = system.queueStream(first);
-	const auto in = system.queueStream(next, 0, 0.0f);
-	REQUIRE(out);
-	REQUIRE(in);
+	const std::array tracks{ Track{ .stream = first }, Track{ .stream = next, .gain = 0 } };
+	std::array<VoiceID, 2> ids{};
+	REQUIRE(system.queueSynchronized(tracks, 0, ids));
 	constexpr size_t Begin = 36'577, End = 50'023;
-	REQUIRE(system.queueGain(*out, 0, Begin, End));
-	REQUIRE(system.queueGain(*in, 1, Begin, End));
+	REQUIRE(system.queueCrossfade(ids[0], ids[1], Begin, End));
 	REQUIRE(system.submit() == MA_SUCCESS);
 
 	constexpr size_t Block = 509;
@@ -454,8 +550,8 @@ TEST_CASE("AudioPlaybackSystem.synchronized_wav_and_vorbis_crossfade")
 			}
 		}
 	}
-	CHECK_FALSE(system.contains(*out));
-	CHECK_FALSE(system.contains(*in));
+	CHECK_FALSE(system.contains(ids[0]));
+	CHECK_FALSE(system.contains(ids[1]));
 	CHECK(first->positionFrames() == a.size());
 	CHECK(next->positionFrames() == b.size());
 	CHECK(first->underrunFrames() == 0);

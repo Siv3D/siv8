@@ -117,19 +117,64 @@ namespace s3d::detail
 		return (player ? player->queuePlay(source, playback) : none);
 	}
 
+	AudioPlaybackSystem::Registration* AudioPlaybackSystem::availableStream(const AudioStream& stream)
+	{
+		const auto it = std::ranges::find_if(m_streams, [&](const Registration& entry) { return entry.matches(&stream); });
+		if ((it == m_streams.end()) || it->voice || it->retiring || (readiness(stream) != Readiness::Ready))
+		{
+			return nullptr;
+		}
+		return &*it;
+	}
+
 	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame, const float gain)
 	{
-		const auto it = std::ranges::find_if(m_streams, [&](const Registration& entry) { return entry.matches(stream.get()); });
-		if ((it == m_streams.end()) || it->voice || it->retiring || (readiness(*stream) != Readiness::Ready))
+		auto* const entry = (stream ? availableStream(*stream) : nullptr);
+		if (not entry)
 		{
 			return none;
 		}
-
 		if (auto* const player = ensurePlayback())
 		{
-			it->voice = player->queueStream(stream, startFrame, gain);
+			entry->voice = player->queueStream(stream, startFrame, gain);
 		}
-		return it->voice;
+		return entry->voice;
+	}
+
+	bool AudioPlaybackSystem::queueSynchronized(const std::span<const Track> tracks, const uint64 startFrame, const std::span<VoiceID> ids)
+	{
+		for (const auto& track : tracks)
+		{
+			if (track.stream && (not availableStream(*track.stream)))
+			{
+				return false;
+			}
+		}
+		auto* const player = ensurePlayback();
+		if ((not player) || (not player->queueSynchronized(tracks, startFrame, ids)))
+		{
+			return false;
+		}
+
+		// 登録の変更はゲーム側だけ。全枠を予約した後で準備済みストリームを再生 ID に結び付ける。
+		for (auto& entry : m_streams)
+		{
+			if (not entry.voice)
+			{
+				const auto it = std::ranges::find(tracks, entry.stream.lock(), &Track::stream);
+				if (it != tracks.end())
+				{
+					entry.voice = ids[static_cast<size_t>(it - tracks.begin())];
+				}
+			}
+		}
+		return true;
+	}
+
+	bool AudioPlaybackSystem::queueCrossfade(const VoiceID outgoing, const VoiceID incoming, const uint64 begin, const uint64 end,
+		const float targetGain, const FadeOutAction action) noexcept
+	{
+		return (m_playback && m_playback->queueCrossfade(outgoing, incoming, begin, end, targetGain, action));
 	}
 
 	bool AudioPlaybackSystem::queueSeek(const VoiceID id, const uint64 sourceFrame) noexcept

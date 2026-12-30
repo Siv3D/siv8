@@ -201,15 +201,38 @@ TEST_CASE("AudioMixer.synchronized_crossfade")
 	Mixer mixer{ 2 };
 	const auto a = mixer.play(left, { 0, 1.0f, AudioLoop{} });
 	const auto b = mixer.play(right, { 2, 0.0f, AudioLoop{} });
-	REQUIRE(mixer.setGain(a, 0, 2, 6));
-	REQUIRE(mixer.setGain(b, 1, 2, 6));
-	REQUIRE(mixer.stop(a, 6));
+	REQUIRE(mixer.crossfade(a, b, 2, 6, 1, Mixer::FadeOutAction::Stop));
 
 	CHECK(Render<3>(mixer) == std::array<float, 6>{ 1, 0, 1, 0, 1, 0 });
 	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0.75f, 0.25f, 0.5f, 0.5f, 0.25f, 0.75f });
 	CHECK_FALSE(mixer.contains(a));
 	CHECK(mixer.contains(b));
 	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0, 1 });
+}
+
+TEST_CASE("AudioMixer.crossfade_checks_both_timelines")
+{
+	using Action = Mixer::FadeOutAction;
+	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 } } };
+	const Wave right{ Array<StereoSampleFloat32>{ { 0, 1 } } };
+	constexpr uint64 Now = (uint64{ 1 } << 55);
+	Mixer mixer{ 2, Now };
+	const auto a = mixer.play(left, { Now, 1, AudioLoop{} });
+	const auto b = mixer.play(right, { Now + 1, 0, AudioLoop{ 0, none, 3 } });
+	CHECK_FALSE(mixer.crossfade(a, a, Now, Now + 1));
+	CHECK_FALSE(mixer.crossfade(a, b, Now, Now + 2));
+	CHECK_FALSE(mixer.crossfade(a, b, Now + 1, Now + 6));
+	// 4 フレーム再生した時点で切り替え先が尽きる。瞬時切り替えでも元の音を止めない。
+	CHECK_FALSE(mixer.crossfade(a, b, Now + 5, Now + 5, 1, Action::Stop));
+	REQUIRE(mixer.pause(b, Now + 2));
+	CHECK_FALSE(mixer.crossfade(a, b, Now + 1, Now + 3, 1, Action::Stop));
+	CHECK_FALSE(mixer.crossfade(a, b, Now + 2, Now + 2, 1, Action::Stop));
+	REQUIRE(mixer.resume(b, Now + 3));
+	REQUIRE(mixer.stop(a, Now + 5));
+	CHECK_FALSE(mixer.crossfade(a, b, Now + 3, Now + 6));
+	REQUIRE(mixer.crossfade(a, b, Now + 3, Now + 5, 0.5f, Action::Stop));
+	CHECK(Render<6>(mixer) == std::array<float, 12>{ 1, 0, 1, 0, 1, 0, 1, 0, 0.5f, 0.25f, 0, 0.5f });
+	CHECK(mixer.voiceCount() == 0);
 }
 
 TEST_CASE("AudioMixer.gain_retarget_and_step")

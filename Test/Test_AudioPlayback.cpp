@@ -12,6 +12,7 @@
 # include "Siv3DTest.hpp"
 # include <array>
 # include <barrier>
+# include <span>
 # include <thread>
 # include <Siv3D/Audio/AudioPlayback.hpp>
 
@@ -213,6 +214,139 @@ TEST_CASE("AudioPlayback.crossfade_across_queue_wrap")
 	CHECK_FALSE(playback.contains(*a));
 	CHECK(playback.contains(*b));
 	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.synchronized_start_and_crossfade_across_queue_wrap")
+{
+	using Track = Playback::Track;
+	Playback playback{ 3, 4 };
+	// 次の一括登録がリングの末尾から始まるようにする。
+	const auto first = playback.queuePlay(Sample());
+	REQUIRE(first);
+	REQUIRE(playback.queueMute(*first, true));
+	REQUIRE(playback.queueMute(*first, false));
+	REQUIRE(playback.queueGain(*first, 0, 0, 0));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+
+	const auto left = Sample(1, 0);
+	const std::array tracks{
+		Track{ .wave = left, .gain = 0.5f, .loop = AudioLoop{} },
+		Track{ .wave = Sample(0, 1), .gain = 0.0f, .loop = AudioLoop{} },
+		Track{ .wave = left, .gain = 0.25f } };
+	std::array<Playback::VoiceID, 3> ids{};
+	REQUIRE(playback.queueSynchronized(tracks, 4, ids));
+	CHECK_FALSE(playback.queueCrossfade(ids[0], ids[0], 5, 7));
+	CHECK_FALSE(playback.queueCrossfade(ids[0], ids[1], 7, 5));
+	REQUIRE(playback.queueCrossfade(ids[0], ids[1], 5, 7, 0.5f));
+	CHECK_FALSE(playback.queueStop(ids[1]));
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0, 0, 0, 0, 0.75f, 0 });
+	CHECK_FALSE(playback.contains(ids[2]));
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0.5f, 0, 0.25f, 0.25f, 0, 0.5f });
+
+	// 無音で同期を維持した音源へ戻す。開始が 1 フレーム遅れても、終了・停止時刻は維持する。
+	for (const auto id : { ids[0], ids[1] })
+	{
+		REQUIRE(playback.snapshot(id));
+		CHECK(playback.snapshot(id)->elapsedFrames == 4);
+	}
+	REQUIRE(playback.queueCrossfade(ids[1], ids[0], 7, 10, 1, Playback::FadeOutAction::Stop));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0, 0.5f, 0.5f, 0.25f, 1, 0 });
+	CHECK(playback.contains(ids[0]));
+	CHECK_FALSE(playback.contains(ids[1]));
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.synchronized_start_is_all_or_nothing")
+{
+	using Track = Playback::Track;
+	const std::array tracks{ Track{ .wave = Sample(1, 0) }, Track{ .wave = Sample(0, 1) } };
+	for (const bool voiceLimit : { false, true })
+	{
+		CAPTURE(voiceLimit);
+		Playback playback{ (voiceLimit ? 2u : 3u), (voiceLimit ? 3u : 2u) };
+		const auto first = playback.queuePlay(Sample());
+		const auto second = playback.queuePlay(Sample());
+		REQUIRE(first);
+		REQUIRE(second);
+		const auto old = (voiceLimit ? *second : *first);
+		playback.submit();
+		(void) Render<1>(playback);
+
+		// 一括登録に失敗しても、それ以前の予約、終了した再生の世代、出力 ID は維持する。
+		const auto pending = playback.queuePlay(Sample(0.5f, -0.5f));
+		REQUIRE(pending);
+		const std::array previous{ old, *pending };
+		auto ids = previous;
+		CHECK_FALSE(playback.queueSynchronized(tracks, 0, ids));
+		CHECK(ids == previous);
+		CHECK(tracks[0].wave.use_count() == 1);
+		REQUIRE(playback.snapshot(old));
+		CHECK(playback.snapshot(old)->state == Playback::VoiceState::Ended);
+		playback.submit();
+		CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, -0.5f });
+
+		auto invalid = tracks;
+		invalid[1].loop = AudioLoop{ 1, 1 };
+		CHECK_FALSE(playback.queueSynchronized({}, 0, {}));
+		CHECK_FALSE(playback.queueSynchronized(tracks, 0, std::span{ ids }.first(1)));
+		CHECK_FALSE(playback.queueSynchronized(invalid, 0, ids));
+		CHECK_FALSE(playback.hasPending());
+		CHECK(ids == previous);
+		REQUIRE(playback.snapshot(old));
+		REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+		playback.submit();
+		CHECK(Render<1>(playback) == std::array<float, 2>{ 1, 1 });
+		CHECK(playback.rejectedCommands() == 0);
+	}
+}
+
+TEST_CASE("AudioPlayback.crossfade_rejection_preserves_both_voices")
+{
+	Playback playback{ 2, 4 };
+	const auto out = playback.queuePlay(Sample(1, 0), { 0, 1, AudioLoop{} });
+	const auto in = playback.queuePlay(Sample(0, 1), { 0, 0.25f, AudioLoop{} });
+	REQUIRE(out);
+	REQUIRE(in);
+	REQUIRE(playback.queueGain(*in, 0.75f, 0, 4));
+	REQUIRE(playback.queueCrossfade(*out, *in, 2, 4, 1, Playback::FadeOutAction::Stop));
+	playback.submit();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 1, 0.25f, 1, 0.375f, 1, 0.5f, 1, 0.625f, 1, 0.75f });
+	CHECK(playback.contains(*out));
+	CHECK(playback.contains(*in));
+	CHECK(playback.rejectedCommands() == 1);
+}
+
+TEST_CASE("AudioPlayback.crossfade_with_retired_voice_before_slot_reuse")
+{
+	Playback playback{ 2, 4 };
+	const auto kept = playback.queuePlay(Sample(1, 0), { 0, 0.5f, AudioLoop{} });
+	const auto old = playback.queuePlay(Sample(0, 1));
+	REQUIRE(kept);
+	REQUIRE(old);
+	playback.submit();
+	REQUIRE(playback.queueCrossfade(*kept, *old, 1, 3, 1, Playback::FadeOutAction::Stop));
+	REQUIRE(playback.queueCrossfade(*old, *kept, 1, 3));
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 1 });
+	const auto next = playback.queuePlay(Sample(0, 1), { 0, 0.25f, AudioLoop{} });
+	REQUIRE(next);
+	CHECK(next->slot == old->slot);
+	CHECK_FALSE(playback.snapshot(*old));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0.5f, 0.25f, 0.5f, 0.25f, 0.5f, 0.25f });
+	CHECK_FALSE(playback.queueCrossfade(*old, *kept, 4, 6));
+	CHECK_FALSE(playback.queueCrossfade(*next, *old, 4, 6));
+	CHECK(playback.rejectedCommands() == 2);
+
+	// 再利用後の正しい ID による切り替えは、終了時刻を過ぎていれば即時に反映する。
+	REQUIRE(playback.queueCrossfade(*kept, *next, 1, 3, 1, Playback::FadeOutAction::Stop));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 1 });
+	CHECK_FALSE(playback.contains(*kept));
+	CHECK(playback.rejectedCommands() == 2);
 }
 
 TEST_CASE("AudioPlayback.gain_conflict_keeps_the_original_fade")

@@ -112,8 +112,9 @@ namespace
 	# endif
 		bool converting;
 		uint64 frame;
+		double intervalMs;
 
-		auto key() const
+		static auto Key(const ma_device_id& id)
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
 			return std::wstring_view{ id.wasapi };
@@ -121,12 +122,17 @@ namespace
 			return std::string_view{ id.coreaudio };
 		# endif
 		}
+
+		auto key() const
+		{
+			return Key(id);
+		}
 	};
 
 	std::array<Endpoint, 64> outputs;
 	std::atomic<size_t> published{ 0 };
 
-	void Observe(const ma_device& device) noexcept
+	void Observe(const ma_device& device, const Clock::time_point start) noexcept
 	{
 		const size_t index = published.load(std::memory_order_relaxed);
 		if (index == outputs.size())
@@ -134,16 +140,17 @@ namespace
 			return;
 		}
 		const auto& p = device.playback;
-		auto& entry = outputs[index];
-		entry.id = p.id;
-		if (index && (outputs[index - 1].key() == entry.key()) && (outputs[index - 1].backendHz == p.internalSampleRate))
+		if (index && (outputs[index - 1].key() == Endpoint::Key(p.id)) && (outputs[index - 1].backendHz == p.internalSampleRate))
 		{
 			return;
 		}
+		auto& entry = outputs[index];
+		entry.id = p.id;
 		entry.backendHz = p.internalSampleRate;
 		entry.period = p.internalPeriodSizeInFrames;
 		entry.converting = p.converter.hasResampler;
 		entry.frame = stats.frames;
+		entry.intervalMs = (index ? (Seconds(start - stats.last) * 1e3) : 0.0);
 	# if SIV3D_PLATFORM(WINDOWS)
 		entry.buffer = device.wasapi.actualBufferSizeInFramesPlayback;
 	# endif
@@ -152,9 +159,9 @@ namespace
 
 	void ReportEndpoint(const Endpoint& entry)
 	{
-		std::printf("output=%s callback_frame=%llu backend_hz=%u period=%u ma_resampler=%d",
+		std::printf("output=%s callback_frame=%llu backend_hz=%u period=%u ma_resampler=%d route_interval_ms=%.3f",
 			(entry.key() == outputs.front().key() ? "initial" : "other"),
-			static_cast<unsigned long long>(entry.frame), entry.backendHz, entry.period, entry.converting);
+			static_cast<unsigned long long>(entry.frame), entry.backendHz, entry.period, entry.converting, entry.intervalMs);
 	# if SIV3D_PLATFORM(WINDOWS)
 		// WASAPI may accept 48 kHz and resample downstream of miniaudio.
 		Microsoft::WRL::ComPtr<IMMDeviceEnumerator> devices;
@@ -201,7 +208,7 @@ namespace
 			const auto start = Clock::now();
 			render(d, output, input, count);
 			const double cost = Seconds(Clock::now() - start);
-			Observe(*d);
+			Observe(*d, start);
 			stats.record(start, cost, static_cast<const float*>(output), count);
 		};
 		measured.notificationCallback = [](const ma_device_notification* event)
@@ -313,9 +320,10 @@ namespace
 		}
 
 		const uint64 target = uint64{ seconds } * Rate;
-		const auto first = player.queueStream(a, 0, gain);
-		const auto second = player.queueStream(b, 0, 0);
-		Require(first && second && player.queueStop(*first, target) && player.queueStop(*second, target), "Schedule streams");
+		const std::array tracks{ Player::Track{ .stream = a, .gain = gain }, Player::Track{ .stream = b, .gain = 0 } };
+		std::array<Player::VoiceID, 2> ids{};
+		Require(player.queueSynchronized(tracks, 0, ids)
+			&& player.queueStop(ids[0], target) && player.queueStop(ids[1], target), "Schedule streams");
 		const float effectGain = gain / (voices + 4);
 		for (uint32 i = 0; i < voices; ++i)
 		{
@@ -340,8 +348,8 @@ namespace
 			const double elapsed = Seconds(Clock::now() - start);
 			Require(elapsed < seconds + 20, "Playback progress timed out");
 			// Voices can finish just before the mixer publishes the end of their final block.
-			Require((player.contains(*first) || (a->positionFrames() == target))
-				&& (player.contains(*second) || (b->positionFrames() == target)), "Premature end of stream");
+			Require((player.contains(ids[0]) || (a->positionFrames() == target))
+				&& (player.contains(ids[1]) || (b->positionFrames() == target)), "Premature end of stream");
 			const auto current = routes.load();
 			if ((observed != published.load(std::memory_order_acquire)) || (changes != current) || (report <= pos))
 			{
@@ -357,8 +365,8 @@ namespace
 			{
 				const auto begin = pos + Rate / 4;
 				const auto end = begin + Rate;
-				Require(player.queueGain(*first, ((fades % 2) ? gain : 0), begin, end)
-					&& player.queueGain(*second, ((fades % 2) ? 0 : gain), begin, end), "Schedule crossfade");
+				const size_t outgoing = (fades % 2);
+				Require(player.queueCrossfade(ids[outgoing], ids[1 - outgoing], begin, end, gain), "Schedule crossfade");
 				++fades;
 				nextFade = pos + 3 * Rate;
 			}
@@ -382,7 +390,7 @@ namespace
 			static_cast<unsigned long long>(b->positionFrames()), static_cast<unsigned long long>(a->underrunFrames()),
 			static_cast<unsigned long long>(b->underrunFrames()), static_cast<unsigned long long>(player.rejectedCommands()));
 		Require((a->positionFrames() == target) && (b->positionFrames() == target) && !a->underrunFrames() && !b->underrunFrames()
-			&& !player.rejectedCommands() && !player.contains(*first) && !player.contains(*second), "Playback counters");
+			&& !player.rejectedCommands() && !player.contains(ids[0]) && !player.contains(ids[1]), "Playback counters");
 	}
 
 	uint32 Parse(const std::string_view text)
