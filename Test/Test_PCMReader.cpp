@@ -15,7 +15,7 @@
 namespace
 {
 	using PCM = s3d::detail::PCMReader;
-	using Status = PCM::Status;
+	using Status = s3d::detail::AudioReadStatus;
 
 	// An incomplete file can advertise its original length. Keep track of the bytes actually requested.
 	class PrefixReader final : public MemoryViewReader

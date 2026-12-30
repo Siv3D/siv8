@@ -6915,11 +6915,17 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\MPEGHeader.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReadResult.hpp">
+      <Filter>src\Siv3D\AudioFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\PCMReader.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\OggReader.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\OggVorbis\OggVorbisReader.hpp">
+      <Filter>src\Siv3D\AudioFormat\OggVorbis</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp">
       <Filter>src\Siv3D\Audio</Filter>

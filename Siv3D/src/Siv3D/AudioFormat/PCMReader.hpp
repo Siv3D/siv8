@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "AudioReadResult.hpp"
 # include <array>
 # include <bit>
 # include <cstring>
@@ -27,19 +28,6 @@ namespace s3d::detail
 	class PCMReader
 	{
 	public:
-
-		enum class Status : uint8
-		{
-			Data,
-			End,
-			Error,
-		};
-
-		struct ReadResult
-		{
-			size_t frames;
-			Status status;
-		};
 
 		[[nodiscard]]
 		static Optional<PCMReader> OpenWAV(std::unique_ptr<IReader> reader);
@@ -83,24 +71,23 @@ namespace s3d::detail
 			return true;
 		}
 
-		// End でも出力先の先頭 frames 個は有効。I/O 失敗時は今回の出力全体を破棄し、再オープンが必要。
 		[[nodiscard]]
-		ReadResult readFrames(const std::span<StereoSampleFloat32> dst)
+		AudioReadResult readFrames(const std::span<StereoSampleFloat32> dst)
 		{
 			if (m_failed)
 			{
-				return{ 0, Status::Error };
+				return{ 0, AudioReadStatus::Error };
 			}
 
 			const size_t count = Min(dst.size(), static_cast<size_t>(*m_info.frameCount - m_position));
 			if (count && (not (this->*m_read)(dst.first(count))))
 			{
 				m_failed = true;
-				return{ 0, Status::Error };
+				return{ 0, AudioReadStatus::Error };
 			}
 
 			m_position += count;
-			return{ count, ((m_position == *m_info.frameCount) ? Status::End : Status::Data) };
+			return{ count, ((m_position == *m_info.frameCount) ? AudioReadStatus::End : AudioReadStatus::Data) };
 		}
 
 		[[nodiscard]]
@@ -112,7 +99,7 @@ namespace s3d::detail
 			}
 
 			Wave wave{ static_cast<size_t>(*m_info.frameCount - m_position), Arg::sampleRate = m_info.sampleRate };
-			if (readFrames(wave).status == Status::Error)
+			if (readFrames(wave).status == AudioReadStatus::Error)
 			{
 				LOG_FAIL("Incomplete PCM sample data");
 				return{};

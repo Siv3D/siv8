@@ -60,11 +60,12 @@ well. Frame seeks are relative to this start even in embedded files.
 The declared frame count bounds each read. Reuse the conversion buffer
 across reads and read native stereo Float32 directly into the destination.
 
-Consume the returned frame count even when the status is `End`. A seek back
-from the end is valid. An out-of-range request leaves the cursor unchanged.
-A failed physical seek or incomplete read can move the underlying byte
-cursor, so discard the failed call's output and reopen the session.
-See the [partition and seek tests](../../Test/Test_PCMReader.cpp).
+PCM and Vorbis readers share a [read result](../../Siv3D/src/Siv3D/AudioFormat/AudioReadResult.hpp).
+Consume the returned frames even when the status is `End`. A physical seek
+or decode failure can leave the byte cursor ahead of the last valid PCM
+position. Discard that call's output and reopen the session on `Error`.
+PCM allows seeking back from the end and rejects out-of-range requests
+without changing position. See the [partition and seek tests](../../Test/Test_PCMReader.cpp).
 
 MP3 inspection limits bytes read during decoder initialization. Only ask
 dr_mp3 for a length when it already knows the frame count, since its fallback
@@ -221,6 +222,15 @@ The [shared Ogg reader](../../Siv3D/src/Siv3D/AudioFormat/OggReader.hpp)
 requires a single complete logical stream. Keep CRC, continuity and end-of-stream
 checks for both codecs. A recovering decoder such as libopusfile can return a
 shortened waveform as a successful decode when the final page is truncated.
+
+The [Vorbis reader](../../Siv3D/src/Siv3D/AudioFormat/OggVorbis/OggVorbisReader.hpp)
+keeps the Ogg cursor and synthesis state at stable addresses. Consume only
+the frames written to the caller with `vorbis_synthesis_read()`. Drain the
+rest before submitting another block or reporting the end of the stream.
+libvorbis applies the final granule trim during synthesis. The position
+counts frames delivered since opening or rewinding, independent of page
+read-ahead. Rewinding seeks to the original reader offset and rebuilds
+the decoder, so do it off the audio callback. See the [Vorbis tests](../../Test/Test_OggVorbisReader.cpp).
 
 [Ogg Opus](../../Siv3D/include/Siv3D/AudioFormat/OpusDecoder.hpp) uses a 48 kHz
 clock. The input rate in `OpusHead` describes the source before encoding.

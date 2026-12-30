@@ -201,6 +201,9 @@
     <ClCompile Include="..\Test\Test_PCMReader.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_OggVorbisReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libogg;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libvorbis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Wave.cpp" />
     <ClCompile Include="..\Test\Test_WaveProcessing.cpp" />
     <ClCompile Include="..\Test\Test_WaveResample.cpp" />
