@@ -1,0 +1,6 @@
+node_modules/
+.wrangler/
+wrangler.online.jsonc
+.dev.vars*
+.env*
+*.log
