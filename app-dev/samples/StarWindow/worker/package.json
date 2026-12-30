@@ -1,0 +1,23 @@
+{
+  "name": "siv8-star-window",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787",
+    "check": "tsc --noEmit",
+    "test": "tsx --test test/game.test.ts",
+    "test:room": "tsx --test test/room.test.ts"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3",
+    "wrangler": "4.177.0",
+    "ws": "8.23.4"
+  }
+}

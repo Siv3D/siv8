@@ -677,7 +677,8 @@ git diff --check
 ```
 
 [check_docs.py](../../tools/check_docs.py) checks local file links in root
-Markdown files, `app-dev/`, `docs/`, `tools/`, `Test/Manual/`, and `.agents/skills/`.
+Markdown files, `app-dev/`, `docs/`, `tools/`, `Test/Manual/`, and `.agents/skills/`,
+skipping dependencies installed in `node_modules/`.
 Every Markdown file in `app-dev/`, `docs/`, and `tools/` must be reachable from
 that area's own `README.md` without leaving the area. Check heading fragments,
 paths in command examples, and executable permissions separately after moves.
