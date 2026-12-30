@@ -15,6 +15,7 @@
 # include <Siv3D/RegExp/IRegExp.hpp>
 # include <Siv3D/System/ISystem.hpp>
 # include <Siv3D/HTTP/IHTTP.hpp>
+# include <Siv3D/WebSocket/IWebSocket.hpp>
 # include <Siv3D/EngineResource/IEngineResource.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/AssetMonitor/IAssetMonitor.hpp>
@@ -113,6 +114,7 @@ namespace s3d
 		m_assetMonitor.release();
 		m_profiler.release();
 		m_engineResource.release();
+		m_webSocket.release();
 		m_http.release();
 		m_system.release();
 		m_regExp.release();

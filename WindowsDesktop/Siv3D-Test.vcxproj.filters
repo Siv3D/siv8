@@ -586,6 +586,9 @@
     <ClCompile Include="..\Test\Test_MetalScopedRenderTarget2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_WebSocket.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_WindowMacOS.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1241,6 +1244,9 @@
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\HTTPServer.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Test\WebSocketServer.hpp">
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\CodecIOTest.hpp">

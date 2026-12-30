@@ -19,6 +19,7 @@ namespace s3d
 	class ISiv3DRegExp;
 	class ISiv3DSystem;
 	class ISiv3DHTTP;
+	class ISiv3DWebSocket;
 	class ISiv3DEngineResource;
 	class ISiv3DProfiler;
 	class ISiv3DAssetMonitor;
@@ -69,6 +70,7 @@ namespace s3d
 		Siv3DComponent<ISiv3DRegExp> m_regExp;
 		Siv3DComponent<ISiv3DSystem> m_system;
 		Siv3DComponent<ISiv3DHTTP> m_http;
+		Siv3DComponent<ISiv3DWebSocket> m_webSocket;
 		Siv3DComponent<ISiv3DEngineResource> m_engineResource;
 		Siv3DComponent<ISiv3DProfiler> m_profiler;
 		Siv3DComponent<ISiv3DAssetMonitor> m_assetMonitor;
@@ -129,6 +131,7 @@ namespace s3d
 		[[nodiscard]] static ISiv3DRegExp* GetRegExp() noexcept { return pEngine->m_regExp.get(); }
 		[[nodiscard]] static ISiv3DSystem* GetSystem() noexcept { return pEngine->m_system.get(); }
 		[[nodiscard]] static ISiv3DHTTP* GetHTTP() noexcept { return pEngine->m_http.get(); }
+		[[nodiscard]] static ISiv3DWebSocket* GetWebSocket() noexcept { return pEngine->m_webSocket.get(); }
 		[[nodiscard]] static ISiv3DEngineResource* GetEngineResource() noexcept { return pEngine->m_engineResource.get(); }
 		[[nodiscard]] static ISiv3DProfiler* GetProfiler() noexcept { return pEngine->m_profiler.get(); }
 		[[nodiscard]] static ISiv3DAssetMonitor* GetAssetMonitor() noexcept { return pEngine->m_assetMonitor.get(); }

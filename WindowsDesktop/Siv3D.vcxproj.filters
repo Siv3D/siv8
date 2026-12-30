@@ -310,8 +310,14 @@
     <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\System">
       <UniqueIdentifier>{32c985eb-443f-47d7-bbfe-b9b468f3f1d5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\WebSocket">
+      <UniqueIdentifier>{ba768589-a05d-4ad0-a1ae-3c02b0581639}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\Window">
       <UniqueIdentifier>{78cf7bd0-1161-4b05-a1d6-5468381c6791}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\WebSocket">
+      <UniqueIdentifier>{fce27f9d-434b-47a8-b63e-05cf98e9c346}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Window">
       <UniqueIdentifier>{166b4de8-aed6-4fce-b45c-d415ab66f895}</UniqueIdentifier>
@@ -2421,6 +2427,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\TextFileWriter.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\WebSocket.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Window.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -2508,6 +2517,15 @@
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\CWindow.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Window</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\IWebSocket.hpp">
+      <Filter>src\Siv3D\WebSocket</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\WebSocketState.hpp">
+      <Filter>src\Siv3D\WebSocket</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\WebSocketTransport.hpp">
+      <Filter>src\Siv3D\WebSocket</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Window\IWindow.hpp">
       <Filter>src\Siv3D\Window</Filter>
     </ClInclude>
@@ -2555,6 +2573,9 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp">
       <Filter>src\Siv3D\UserAction</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\WebSocket.ipp">
+      <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Window.ipp">
       <Filter>include\Siv3D\detail</Filter>
@@ -3001,6 +3022,9 @@
       <Filter>src\Siv3D\HTTP</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPTask.hpp">
+      <Filter>src\Siv3D\HTTP</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPURL.hpp">
       <Filter>src\Siv3D\HTTP</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\IHTTP.hpp">
@@ -7883,6 +7907,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\System\CSystem.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\System</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\WebSocket\WebSocketTransport_Windows.cpp">
+      <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\WebSocket</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\CWindow.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Window</Filter>
     </ClCompile>
@@ -7915,6 +7942,12 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.cpp">
       <Filter>src\Siv3D\UserAction</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\WebSocket\CWebSocket.cpp">
+      <Filter>src\Siv3D\WebSocket</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\WebSocket\SivWebSocket.cpp">
+      <Filter>src\Siv3D\WebSocket</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Window\SivWindow.cpp">
       <Filter>src\Siv3D\Window</Filter>

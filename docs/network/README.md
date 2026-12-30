@@ -4,6 +4,12 @@
 要求開始の条件には使わない。[URL と URLView](../../Siv3D/include/Siv3D/URL.hpp) は文字列の別名で、
 [HTTPStatusCode](../../Siv3D/include/Siv3D/HTTPStatusCode.hpp) の分類は通信せずに使える。
 
+## WebSocket クライアント
+
+[ゲームループでの送受信と対戦部屋への接続](../../app-dev/guides/websocket.md)、
+[公開 API](../../Siv3D/include/Siv3D/WebSocket.hpp)、
+[通信スレッド、OS ごとの制約と検証](websocket-client.md)を参照。
+
 ## HTTP クライアント
 
 - アプリから使う場合は [JSON の送受信・ファイル保存・v0.6 からの移行](../../app-dev/guides/http.md)を参照。

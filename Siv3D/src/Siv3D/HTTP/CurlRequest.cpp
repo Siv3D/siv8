@@ -12,6 +12,7 @@
 //-----------------------------------------------
 
 # include "CurlRequest.hpp"
+# include "HTTPURL.hpp"
 # include <algorithm>
 # include <charconv>
 # include <Siv3D/Unicode.hpp>
@@ -37,17 +38,6 @@ namespace s3d
 				}
 			}
 			return value;
-		}
-
-		[[nodiscard]]
-		bool IsToken(const std::string_view s)
-		{
-			return (not s.empty()) && std::ranges::all_of(s, [](const char ch)
-			{
-				constexpr std::string_view Symbols = "!#$%&'*+-.^_`|~";
-				return (('a' <= ch) && (ch <= 'z')) || (('A' <= ch) && (ch <= 'Z'))
-					|| (('0' <= ch) && (ch <= '9')) || (Symbols.find(ch) != std::string_view::npos);
-			});
 		}
 
 		[[nodiscard]]
@@ -196,6 +186,46 @@ namespace s3d
 
 	namespace detail
 	{
+		[[nodiscard]]
+		bool IsHTTPToken(const std::string_view s)
+		{
+			return (not s.empty()) && std::ranges::all_of(s, [](const char ch)
+			{
+				constexpr std::string_view Symbols = "!#$%&'*+-.^_`|~";
+				return (('a' <= ch) && (ch <= 'z')) || (('A' <= ch) && (ch <= 'Z'))
+					|| (('0' <= ch) && (ch <= '9')) || (Symbols.find(ch) != std::string_view::npos);
+			});
+		}
+
+		Optional<HTTPAuthority> ParseHTTPAuthority(const std::string_view authority, const bool secure)
+		{
+			if (authority.empty() || authority.ends_with(':') || (authority.find_first_of("/?#@%") != std::string_view::npos))
+			{
+				return none;
+			}
+
+			const CurlRuntime runtime;
+			if (not runtime.initialized)
+			{
+				return none;
+			}
+
+			auto parsed = ParseURL(std::string{ secure ? "https://" : "http://" }.append(authority), true);
+			if (not parsed)
+			{
+				return none;
+			}
+
+			const auto port = URLPart(parsed->handle.get(), CURLUPART_PORT, CURLU_DEFAULT_PORT);
+			HTTPAuthority result{ URLPart(parsed->handle.get(), CURLUPART_HOST), 0 };
+			const auto [ptr, error] = std::from_chars(port.data(), (port.data() + port.size()), result.port);
+			if ((error != std::errc{}) || (ptr != (port.data() + port.size())) || (result.port == 0))
+			{
+				return none;
+			}
+			return result;
+		}
+
 		CurlRequest::~CurlRequest()
 		{
 			easy.reset();
@@ -258,7 +288,7 @@ namespace s3d
 				const auto rawName = key.toUTF8();
 				const auto name = Lower(rawName);
 				const auto bytes = value.toUTF8();
-				if ((not IsToken(name)) || std::ranges::any_of(bytes, [](const uint8 c) { return (c < 0x20) || (c == 0x7F); }))
+				if ((not IsHTTPToken(name)) || std::ranges::any_of(bytes, [](const uint8 c) { return (c < 0x20) || (c == 0x7F); }))
 				{
 					return Code::InvalidHeader;
 				}
@@ -518,7 +548,7 @@ namespace s3d
 			}
 
 			const auto colon = line.find(':');
-			if ((colon == std::string_view::npos) || (not IsToken(line.substr(0, colon))))
+			if ((colon == std::string_view::npos) || (not IsHTTPToken(line.substr(0, colon))))
 			{
 				return Code::ProtocolError;
 			}

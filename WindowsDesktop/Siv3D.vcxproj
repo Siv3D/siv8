@@ -629,6 +629,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Vector4D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Vertex2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Vertex3D.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\WebSocket.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Window.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\MutableMappedMemoryView.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\XML.ipp" />
@@ -1070,6 +1071,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\StereoSamples.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WAVSaveFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\BrowserApp.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\WebSocket.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Window.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WindowState.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WindowStyle.hpp" />
@@ -1318,6 +1320,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\CurlRequest.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPFile.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPTask.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\HTTPURL.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\HTTP\IHTTP.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\CIcon.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Icon\IIcon.hpp" />
@@ -1452,6 +1455,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Unicode\TextHardBreak.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\CUserAction.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\UserAction\IUserAction.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\IWebSocket.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\WebSocketState.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\WebSocket\WebSocketTransport.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Window\IWindow.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Window\WindowUtility.hpp" />
     <ClInclude Include="..\Siv3D\src\ThirdParty-prebuilt\freetype\freetype\config\ftconfig.h" />
@@ -2110,6 +2116,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\UserInfo\SivUserInfo_Windows.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\BrowserApp\SivBrowserApp_Windows.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Windows\SivWindows.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\WebSocket\WebSocketTransport_Windows.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\CWindow.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\User32Lib.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\WindowClass.cpp" />
@@ -2747,6 +2754,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Wave\SivWaveView.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\WAVSaveFormat\SivWAVSaveFormat.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\BrowserApp\SivBrowserApp.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\WebSocket\CWebSocket.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\WebSocket\SivWebSocket.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Window\SivWindow.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Window\WindowFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\ThirdParty\absl\numeric\int128.cc" />

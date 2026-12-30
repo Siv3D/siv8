@@ -35,6 +35,7 @@
 	# pragma comment (lib, "ncrypt")
 	# pragma comment (lib, "Secur32")
 	# pragma comment (lib, "setupapi")
+	# pragma comment (lib, "winhttp")
 	# pragma comment (lib, "winmm")
 	# pragma comment (lib, "wininet")
 	# pragma comment (lib, "ws2_32")
