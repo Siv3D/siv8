@@ -13,6 +13,7 @@
 # include "AudioDevice.hpp"
 # include "AudioPlayback.hpp"
 # include "AudioStreamWorker.hpp"
+# include "AudioTrackPlayer.hpp"
 # include <chrono>
 
 namespace s3d::detail
@@ -69,6 +70,9 @@ namespace s3d::detail
 		// 再生に使わない準備を取り消す。再生予約後は discard / 停止 / 終了時に自動回収する。
 		[[nodiscard]]
 		bool cancelPreparation(AudioStream& stream);
+
+		// 1 回分をその場で送信する。未送信の別バッチには混ぜない。
+		Optional<VoiceID> playOneShot(const std::shared_ptr<const Wave>& source, AudioMixer::Controls controls = {});
 
 		[[nodiscard]]
 		Optional<VoiceID> queuePlay(const std::shared_ptr<const Wave>& source, AudioMixer::Playback playback = {});
@@ -166,11 +170,14 @@ namespace s3d::detail
 
 	private:
 
+		friend class AudioTrackPlayer;
+
 		struct Registration
 		{
 			std::weak_ptr<AudioStream> stream; // 登録から解除完了までワーカーが所有
 			Optional<VoiceID> voice;
 			bool retiring = false;
+			bool preload = false; // 単独トラックが明示的に先読み中。準備後はほかの再生に枠を譲れる
 
 			[[nodiscard]]
 			bool matches(const AudioStream* target) const noexcept
@@ -183,6 +190,7 @@ namespace s3d::detail
 		std::unique_ptr<AudioPlayback> m_playback;
 		std::unique_ptr<AudioStreamWorker> m_worker;
 		Array<Registration> m_streams;
+		std::shared_ptr<AudioTrackPlayer::Context> m_players;
 		std::atomic<AudioPlayback*> m_output{ nullptr };
 		AudioDevice m_device;
 		bool m_started = false;
@@ -195,5 +203,7 @@ namespace s3d::detail
 		Registration* availableStream(const AudioStream& stream);
 
 		void collect();
+
+		void updatePlayers();
 	};
 }

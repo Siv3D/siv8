@@ -1277,6 +1277,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioPlaybackSystem.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioStream.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioTrackPlayer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\IAudio.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\BigFloat\BigFloatDetail.hpp" />
@@ -2184,6 +2185,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioPlaybackSystem.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioStream.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioTrackPlayer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\CAudio.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Base64Value\SivBase64Value.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\BatteryChargeStatus\SivBatteryChargeStatus.cpp" />

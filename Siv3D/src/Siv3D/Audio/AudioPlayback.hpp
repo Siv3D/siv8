@@ -38,7 +38,7 @@ namespace s3d::detail
 			AudioMixer::Controls controls{};
 
 			[[nodiscard]]
-			bool isValid() const noexcept;
+			bool isValid(bool allowPendingSeek = false) const noexcept;
 		};
 
 		struct VoiceID
@@ -171,6 +171,8 @@ namespace s3d::detail
 
 	private:
 
+		friend class AudioTrackPlayer;
+
 		struct Slot
 		{
 			~Slot();
@@ -179,6 +181,7 @@ namespace s3d::detail
 
 			// ゲーム側だけが所有権と世代を操作し、合成側だけがミキサーの ID を操作する。
 			Track track;
+			std::shared_ptr<AudioMixer::TrackControl> control;
 			uint64 syncGroup = 0;
 			uint64 generation = 0;
 			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
@@ -250,7 +253,8 @@ namespace s3d::detail
 		bool canReserve(size_t count) const noexcept;
 
 		[[nodiscard]]
-		Optional<VoiceID> reserve(Track track, uint64 startFrame, uint64 syncGroup = 0) noexcept;
+		Optional<VoiceID> reserve(Track track, uint64 startFrame, uint64 syncGroup = 0,
+			std::shared_ptr<AudioMixer::TrackControl> control = {}) noexcept;
 
 		[[nodiscard]]
 		bool apply(const Command& command) noexcept;

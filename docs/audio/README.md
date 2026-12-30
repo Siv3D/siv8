@@ -119,8 +119,40 @@ inside the fade. Set the speed first when checking a transition's duration.
 Use `SIV3D_ENGINE(Audio)->playback()` from the game thread. The system
 creates the mixer and command storage on the first play reservation or
 bus command and starts a decoder worker only for streaming. Submitting
-bus commands alone also starts the output clock. Keep the following
-operations on the same thread.
+bus commands alone also starts the output clock.
+
+### Single tracks and effects
+
+Use [AudioTrackPlayer](../../Siv3D/src/Siv3D/Audio/AudioTrackPlayer.hpp)
+on the game thread for one prepared 48 kHz wave or one dedicated stream.
+Copies share a playback cursor. Opening a stream determines its length.
+The worker starts reading PCM on `play()` or an earlier `prepare()`.
+Preparation alone leaves the track stopped and the device idle. A prepared
+track can yield its worker slot under pressure and retain the buffered PCM.
+
+`play()` accepts a start before PCM is ready. The mixer checks the initial
+buffer at each block boundary so playback can begin between game updates.
+Waiting for the first block consumes no audio and counts no underruns.
+`isPlaying()` includes startup, seeking and starvation. Check `state()` for
+late failures or natural completion. Calling `play()` again resumes a paused
+track and leaves an active one alone.
+
+The last handle requests a stop or cancels preparation without waiting for
+I/O. Keep the control object alive in its voice slot until the mixer has
+finished. The mixer reads the latest pause, restart or stop request even
+when the command queue is full. Only reuse a stopped cursor after the voice
+and its worker registration have retired. `update()` services a replay
+requested during that interval.
+
+For an independent effect, `playOneShot()` submits immediately and keeps
+the source alive even if the caller drops the ID. Immediate plays reject
+an outstanding unsubmitted batch to preserve its boundary. See the
+[track tests](../../Test/Test_AudioTrackPlayer.cpp).
+
+### Explicit batches
+
+For scheduled starts and synchronization, keep the following operations
+on the same game thread.
 
 1. Pass a shared, prepared 48 kHz wave to `queuePlay()`. For a stream,
    call `prepareStream()` and check `readiness()` on later frames.

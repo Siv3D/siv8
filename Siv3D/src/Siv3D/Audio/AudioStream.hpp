@@ -48,6 +48,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		uint32 bufferedFrames() const noexcept;
 
+		// 再生開始前の判定。待機中は none、短い音源も未消費の PCM があれば Data。
+		[[nodiscard]]
+		Optional<AudioReadStatus> startupStatus(uint32 minFrames) const noexcept;
+
 		// 先読み済みの音は維持し、復号側で次に判断する折り返しから末尾へ進む。
 		void requestLoopExit() noexcept;
 

@@ -44,6 +44,15 @@ namespace s3d::detail
 			Pending, Scheduled, Playing, Paused, Seeking, Starved, Ended, Stopped, Failed,
 		};
 
+		// 単独トラックだけが使う即時操作。キューの空きにかかわらず最後の停止要求を届ける。
+		struct TrackControl
+		{
+			enum class Request : uint8 { Play, Pause, Stop, Restart, RestartPaused };
+			std::atomic<Request> request{ Request::Play };
+			uint32 startupFrames = 0;
+			VoiceState lastState = VoiceState::Stopped; // ゲーム側で再生枠を解放するときに保存
+		};
+
 		struct Controls
 		{
 			float volume = 1.0f;
@@ -197,7 +206,8 @@ namespace s3d::detail
 
 		// 音源を検証してから呼ぶ。ストリームの予約と所有権は AudioPlayback が管理する。
 		[[nodiscard]]
-		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup) noexcept;
+		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup,
+			TrackControl* control = nullptr) noexcept;
 
 		[[nodiscard]]
 		bool setGroupPaused(VoiceID member, uint64 frame, bool paused) noexcept;
@@ -253,6 +263,7 @@ namespace s3d::detail
 			AudioStream* stream = nullptr;
 			uint64 syncGroup = 0;
 			Controls controls{};
+			TrackControl* control = nullptr;
 			// 許容範囲の float 倍率を正確に表せる固定小数点。整数部は音源側のカーソル。
 			static constexpr uint64 Unit = (uint64{ 1 } << 25);
 			uint64 fraction = 0;
@@ -297,6 +308,8 @@ namespace s3d::detail
 			void clearPause() noexcept;
 
 			void setCursor(size_t frame) noexcept;
+
+			void seek(uint64 sourceFrame, bool restart) noexcept;
 
 			[[nodiscard]]
 			uint64 sourceOffset(uint64 frames) const noexcept;

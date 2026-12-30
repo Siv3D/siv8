@@ -6951,6 +6951,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.hpp">
       <Filter>src\Siv3D\Audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioTrackPlayer.hpp">
+      <Filter>src\Siv3D\Audio</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp">
       <Filter>src\Siv3D\Audio</Filter>
     </ClInclude>
@@ -10077,6 +10080,9 @@
       <Filter>src\Siv3D\Audio</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.cpp">
+      <Filter>src\Siv3D\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioTrackPlayer.cpp">
       <Filter>src\Siv3D\Audio</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\CAudio.cpp">

@@ -27,6 +27,12 @@ namespace s3d::detail
 
 	void AudioPlayback::Slot::release() noexcept
 	{
+		if (control)
+		{
+			// 再生 ID が無効になった後も、トラック側から自然終了と復号失敗を区別できるようにする。
+			control->lastState = progress.read().state;
+			control.reset();
+		}
 		if (track.stream)
 		{
 			track.stream->m_reserved = false;
@@ -58,7 +64,7 @@ namespace s3d::detail
 		return true;
 	}
 
-	bool AudioPlayback::Track::isValid() const noexcept
+	bool AudioPlayback::Track::isValid(const bool allowPendingSeek) const noexcept
 	{
 		if ((not controls.isValid()) || (not AudioMixer::SupportsSpeed(stream.get(), controls.speed)))
 		{
@@ -66,7 +72,7 @@ namespace s3d::detail
 		}
 		if (stream)
 		{
-			return ((not wave) && (not loop) && (not stream->m_reserved) && (not stream->seekPending()));
+			return ((not wave) && (not loop) && (not stream->m_reserved) && (allowPendingSeek || (not stream->seekPending())));
 		}
 		return (wave && AudioMixer::ValidWave(*wave, loop));
 	}
@@ -157,7 +163,8 @@ namespace s3d::detail
 			&& enqueue({ op, outgoing.slot, begin, end, targetGain, incoming.slot }));
 	}
 
-	Optional<AudioPlayback::VoiceID> AudioPlayback::reserve(Track track, const uint64 startFrame, const uint64 syncGroup) noexcept
+	Optional<AudioPlayback::VoiceID> AudioPlayback::reserve(Track track, const uint64 startFrame, const uint64 syncGroup,
+		std::shared_ptr<AudioMixer::TrackControl> control) noexcept
 	{
 		for (uint32 i = 0; i < m_maxVoices; ++i)
 		{
@@ -177,6 +184,7 @@ namespace s3d::detail
 			// submit() までは合成側に見えない。音源を保持してから公開する。
 			slot.release();
 			slot.track = std::move(track);
+			slot.control = std::move(control);
 			slot.syncGroup = syncGroup;
 			Snapshot pending;
 			pending.controls = slot.track.controls;
@@ -184,7 +192,7 @@ namespace s3d::detail
 			{
 				stream->m_reserved = true;
 				pending.sourceSampleRate = stream->sourceSampleRate();
-				pending.sourceFrame = stream->sourcePositionFrames(stream->m_resumeFraction);
+				pending.sourceFrame = (slot.control ? 0 : stream->sourcePositionFrames(stream->m_resumeFraction));
 			}
 			slot.progress.publish(pending);
 			slot.progress.finished.store(false, std::memory_order_relaxed);
@@ -341,7 +349,7 @@ namespace s3d::detail
 			const auto& track = slot.track;
 			const WaveView wave = (track.wave ? WaveView{ *track.wave } : WaveView{});
 			const AudioMixer::Playback playback{ begin, track.gain, track.loop, track.controls };
-			slot.voice = m_mixer.addVoice(wave, track.stream.get(), playback, &slot.progress, slot.syncGroup);
+			slot.voice = m_mixer.addVoice(wave, track.stream.get(), playback, &slot.progress, slot.syncGroup, slot.control.get());
 			if (slot.voice == AudioMixer::VoiceID::Invalid)
 			{
 				slot.progress.publish({ VoiceState::Failed });

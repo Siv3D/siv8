@@ -34,6 +34,7 @@ namespace s3d::detail
 
 	AudioPlaybackSystem::~AudioPlaybackSystem()
 	{
+		m_players.reset();
 		m_output.store(nullptr, std::memory_order_release);
 		m_device.shutdown();
 		// コールバック終了後に復号を止め、最後にゲーム側で未送信分を含む再生枠を解放する。
@@ -109,6 +110,21 @@ namespace s3d::detail
 			m_playback = std::make_unique<AudioPlayback>(m_config.maxVoices, m_config.maxCommands);
 		}
 		return m_playback.get();
+	}
+
+	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::playOneShot(const std::shared_ptr<const Wave>& source, const AudioMixer::Controls controls)
+	{
+		if (m_playback && m_playback->hasPending())
+		{
+			return none;
+		}
+		const auto id = queuePlay(source, { .controls = controls });
+		if (id && (submit() != MA_SUCCESS))
+		{
+			discard();
+			return none;
+		}
+		return id;
 	}
 
 	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::queuePlay(const std::shared_ptr<const Wave>& source, const AudioMixer::Playback playback)
@@ -353,6 +369,11 @@ namespace s3d::detail
 			return MA_SUCCESS;
 		}
 		collect();
+
+		if (m_players)
+		{
+			updatePlayers();
+		}
 
 		if ((not m_started) || (state() == AudioDevice::State::Running))
 		{

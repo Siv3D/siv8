@@ -272,6 +272,25 @@ namespace s3d::detail
 		return static_cast<uint32>(available(read, m_published.load(std::memory_order_relaxed).write));
 	}
 
+	Optional<AudioReadStatus> AudioStream::startupStatus(const uint32 minFrames) const noexcept
+	{
+		if (seekPending())
+		{
+			return none;
+		}
+		const auto published = m_published.load(std::memory_order_acquire);
+		const size_t frames = available((positionFrames() % m_size), published.write);
+		if ((published.status == AudioReadStatus::Error) || ((published.status == AudioReadStatus::End) && (not frames)))
+		{
+			return published.status;
+		}
+		if (frames && ((published.status == AudioReadStatus::End) || (Min(minFrames, capacity()) <= frames)))
+		{
+			return AudioReadStatus::Data;
+		}
+		return none;
+	}
+
 	bool AudioStream::canSeek(const uint64 sourceFrame) const noexcept
 	{
 		return (sourceFrame <= m_decoder->frameCount);

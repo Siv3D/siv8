@@ -17,6 +17,7 @@
 namespace s3d::detail
 {
 	static_assert(std::atomic<uint8>::is_always_lock_free);
+	static_assert(std::atomic<AudioMixer::TrackControl::Request>::is_always_lock_free);
 
 	void AudioMixer::Progress::publish(const Snapshot value) noexcept
 	{
@@ -87,14 +88,14 @@ namespace s3d::detail
 	}
 
 	AudioMixer::VoiceID AudioMixer::addVoice(const WaveView source, AudioStream* const stream, const Playback playback,
-		Progress* const progress, const uint64 syncGroup) noexcept
+		Progress* const progress, const uint64 syncGroup, TrackControl* const control) noexcept
 	{
 		if ((playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
 		{
 			return VoiceID::Invalid;
 		}
 		const auto id = static_cast<VoiceID>(++m_lastID);
-		Voice voice{ id, source, playback.startFrame, { playback.gain, playback.gain }, progress, stream, syncGroup, playback.controls };
+		Voice voice{ id, source, playback.startFrame, { playback.gain, playback.gain }, progress, stream, syncGroup, playback.controls, control };
 		if (stream)
 		{
 			voice.fraction = static_cast<uint64>(stream->m_resumeFraction * Voice::Unit);
@@ -363,37 +364,34 @@ namespace s3d::detail
 	bool AudioMixer::seek(const VoiceID id, const uint64 sourceFrame, const bool restart) noexcept
 	{
 		const auto it = std::ranges::find(m_voices, id, &Voice::id);
-		if (it == m_voices.end())
+		if ((it == m_voices.end()) || (it->stream ? (not it->stream->canSeek(sourceFrame)) : (it->source.size() < sourceFrame)))
 		{
 			return false;
 		}
-		if (it->stream)
+		it->seek(sourceFrame, restart);
+		return true;
+	}
+
+	void AudioMixer::Voice::seek(const uint64 sourceFrame, const bool restart) noexcept
+	{
+		if (stream)
 		{
-			if (not it->stream->canSeek(sourceFrame))
-			{
-				return false;
-			}
 			// 同じバッチ内の再移動・ループ解除を反映してから、最後の要求だけを復号側へ渡す。
-			it->submitSeek = true;
-			it->exitAfterSeek = false;
-			it->seekTarget = sourceFrame;
+			submitSeek = true;
+			exitAfterSeek = false;
+			seekTarget = sourceFrame;
 		}
 		else
 		{
-			if (it->source.size() < sourceFrame)
-			{
-				return false;
-			}
-			it->setCursor(static_cast<size_t>(sourceFrame));
+			setCursor(static_cast<size_t>(sourceFrame));
 		}
-		it->fraction = 0;
-		it->detach();
+		fraction = 0;
+		detach();
 		if (restart)
 		{
-			it->elapsed = 0;
-			it->clearPause();
+			elapsed = 0;
+			clearPause();
 		}
-		return true;
 	}
 
 	bool AudioMixer::exitLoop(const VoiceID id) noexcept
@@ -786,6 +784,24 @@ namespace s3d::detail
 		};
 
 		const uint64 first = Max(begin, start);
+		using Request = TrackControl::Request;
+		auto request = (control ? control->request.load(std::memory_order_acquire) : Request::Play);
+		// 巻き戻しと再開の指定を同じ境界で適用する。一時停止のままでも先頭から補充する。
+		if ((request == Request::Restart) || (request == Request::RestartPaused))
+		{
+			const auto next = ((request == Request::Restart) ? Request::Play : Request::Pause);
+			if (not control->request.compare_exchange_strong(request, next, std::memory_order_acq_rel))
+			{
+				// ゲーム側が指定を置き換えた。再試行で合成を待たせず、次のブロックで受け取る。
+				return ((request == Request::Stop) ? VoiceState::Stopped : VoiceState::Pending);
+			}
+			request = next;
+			seek(0, true);
+		}
+		if (request == Request::Stop)
+		{
+			return VoiceState::Stopped;
+		}
 		if (resumeAt <= first)
 		{
 			clearPause();
@@ -818,6 +834,28 @@ namespace s3d::detail
 				return VoiceState::Ended;
 			}
 			seekTarget = Never;
+		}
+		if (control)
+		{
+			// 最初の補充を待つ間はアンダーランや再生時間を計上しない。
+			if (stream && (not elapsed))
+			{
+				const auto status = stream->startupStatus(control->startupFrames);
+				if (not status)
+				{
+					gain.hold(first, end);
+					return VoiceState::Pending;
+				}
+				if (*status != AudioReadStatus::Data)
+				{
+					return ((*status == AudioReadStatus::Error) ? VoiceState::Failed : VoiceState::Ended);
+				}
+			}
+			if (request == Request::Pause)
+			{
+				gain.hold(first, end);
+				return VoiceState::Paused;
+			}
 		}
 		if ((not stream) && (cursor == source.size()) && (repeats == 0))
 		{
@@ -873,7 +911,7 @@ namespace s3d::detail
 	bool AudioMixer::Voice::renderUntil(float* const output, const uint64 begin, const uint64 end, const uint64 limit) noexcept
 	{
 		auto state = render(output, begin, Min(limit, stop));
-		if ((state == VoiceState::Ended) || (state == VoiceState::Failed))
+		if ((state == VoiceState::Stopped) || (state == VoiceState::Ended) || (state == VoiceState::Failed))
 		{
 			stop = end;
 		}
