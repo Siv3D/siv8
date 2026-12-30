@@ -53,6 +53,19 @@ lookahead. Decoding owns the reader and can advance it. Both paths use the
 same WAV chunk parser, with bounds relative to the declared RIFF end.
 An odd data chunk excludes its pad byte from the audio length.
 
+WAV and AIFF share an internal [PCM reader](../../Siv3D/src/Siv3D/AudioFormat/PCMReader.hpp).
+Each session owns its input and records the absolute start of the validated
+sample range. Keep the backing storage of a borrowed memory view alive as
+well. Frame seeks are relative to this start even in embedded files.
+The declared frame count bounds each read. Reuse the conversion buffer
+across reads and read native stereo Float32 directly into the destination.
+
+Consume the returned frame count even when the status is `End`. A seek back
+from the end is valid. An out-of-range request leaves the cursor unchanged.
+A failed physical seek or incomplete read can move the underlying byte
+cursor, so discard the failed call's output and reopen the session.
+See the [partition and seek tests](../../Test/Test_PCMReader.cpp).
+
 MP3 inspection limits bytes read during decoder initialization. Only ask
 dr_mp3 for a length when it already knows the frame count, since its fallback
 scans the entire stream. The bundled header widens the Xing/Info packet

@@ -36,6 +36,12 @@ namespace s3d
 			{
 				return (dataSize / format.blockAlign);
 			}
+
+			[[nodiscard]]
+			AudioInfo info() const noexcept
+			{
+				return{ AudioFormat::WAV, format.channels, format.sampleRate, frameCount() };
+			}
 		};
 
 		[[nodiscard]]
@@ -193,10 +199,40 @@ namespace s3d
 		detail::AudioReaderCursor cursor{ reader };
 		if (const auto header = ReadHeader(cursor))
 		{
-			return AudioInfo{ AudioFormat::WAV, header->format.channels, header->format.sampleRate, header->frameCount() };
+			return header->info();
 		}
 
 		return none;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	PCMReader::OpenWAV
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<detail::PCMReader> detail::PCMReader::OpenWAV(std::unique_ptr<IReader> reader)
+	{
+		if ((not reader) || (not reader->isOpen()))
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ *reader };
+		const auto header = ReadHeader(cursor);
+		if (not header)
+		{
+			LOG_FAIL("WAVDecoder: Invalid or unsupported WAV header");
+			return none;
+		}
+
+		const auto& format = header->format;
+		const uint16 bits = format.bitsPerSample;
+		const auto read = ((format.formatID == WAVE_FORMAT_IEEE_FLOAT)
+			? Float<std::endian::little>(bits, format.channels)
+			: ((bits == 8) ? Unsigned8() : Signed<std::endian::little>(bits)));
+
+		return PCMReader{ std::move(reader), header->info(), bits, read };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -212,26 +248,7 @@ namespace s3d
 
 	Wave WAVDecoder::decode(std::unique_ptr<IReader> reader, FilePathView) const
 	{
-		if ((not reader) || (not reader->isOpen()))
-		{
-			return{};
-		}
-
-		detail::AudioReaderCursor cursor{ *reader };
-		const auto header = ReadHeader(cursor);
-		if (not header)
-		{
-			LOG_FAIL("WAVDecoder: Invalid or unsupported WAV header");
-			return{};
-		}
-
-		const auto& format = header->format;
-		const detail::PCMReader pcm{ *reader, header->frameCount(), format.sampleRate, format.channels };
-		if (format.formatID == WAVE_FORMAT_IEEE_FLOAT)
-		{
-			return pcm.readFloat<std::endian::little>(format.bitsPerSample);
-		}
-
-		return ((format.bitsPerSample == 8) ? pcm.readUnsigned8() : pcm.readSigned<std::endian::little>(format.bitsPerSample));
+		auto pcm = detail::PCMReader::OpenWAV(std::move(reader));
+		return (pcm ? pcm->readRemaining() : Wave{});
 	}
 }
