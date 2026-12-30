@@ -17,6 +17,7 @@
 
 namespace
 {
+	using s3d::detail::AudioLoop;
 	using Playback = s3d::detail::AudioPlayback;
 
 	[[nodiscard]]
@@ -39,7 +40,7 @@ namespace
 TEST_CASE("AudioPlayback.submission_and_late_commands")
 {
 	Playback playback{ 1, 2 };
-	const auto id = playback.queuePlay(Sample(), { 1, 1.0f, true });
+	const auto id = playback.queuePlay(Sample(), { 1, 1.0f, AudioLoop{} });
 	REQUIRE(id);
 	CHECK(playback.contains(*id));
 	CHECK(Render<3>(playback) == std::array<float, 6>{});
@@ -76,7 +77,7 @@ TEST_CASE("AudioPlayback.capacity_and_discard")
 	CHECK_FALSE(playback.queuePlay(nullptr));
 	CHECK_FALSE(playback.queuePlay(std::make_shared<const Wave>()));
 	CHECK_FALSE(playback.queuePlay(std::make_shared<const Wave>(1, Arg::sampleRate = 44'100)));
-	const auto first = playback.queuePlay(source, { 0, 1.0f, true });
+	const auto first = playback.queuePlay(source, { 0, 1.0f, AudioLoop{} });
 	REQUIRE(first);
 	playback.submit();
 	CHECK_FALSE(playback.queueGain(*first, 1, 3, 1));
@@ -114,7 +115,7 @@ TEST_CASE("AudioPlayback.shared_owner_survives_until_last_completion")
 	auto source = Sample();
 	const std::weak_ptr<const Wave> weak = source;
 	const auto first = playback.queuePlay(source);
-	const auto second = playback.queuePlay(source, { 2, 0.5f, true });
+	const auto second = playback.queuePlay(source, { 2, 0.5f, AudioLoop{} });
 	const auto cancelled = playback.queuePlay(source, { 50 });
 	REQUIRE(first);
 	REQUIRE(second);
@@ -142,7 +143,7 @@ TEST_CASE("AudioPlayback.shared_owner_survives_until_last_completion")
 
 TEST_CASE("AudioPlayback.stale_commands_precede_reuse")
 {
-	Playback playback{ 1, 3 };
+	Playback playback{ 1, 4 };
 	auto source = Sample();
 	const std::weak_ptr<const Wave> weak = source;
 	const auto first = playback.queuePlay(source);
@@ -151,30 +152,53 @@ TEST_CASE("AudioPlayback.stale_commands_precede_reuse")
 	playback.submit();
 	REQUIRE(playback.queueStop(*first));
 	REQUIRE(playback.queueGain(*first, 0, 0, 0));
+	REQUIRE(playback.queueExitLoop(*first));
 	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, -1 });
 	CHECK_FALSE(playback.contains(*first));
 
 	// ゲーム側で枠を再利用しても、送信待ちだった古い指示は次の再生に触れない。
-	const auto second = playback.queuePlay(Sample(0.25f, 0.75f));
+	const auto second = playback.queuePlay(Sample(0.25f, 0.75f), { 0, 1, AudioLoop{ 0, 1, 1 } });
 	REQUIRE(second);
 	CHECK(weak.expired());
 	CHECK_FALSE(playback.queueGain(*first, 1, 2, 2));
 	playback.submit();
-	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.25f, 0.75f });
-	CHECK(playback.rejectedCommands() == 2);
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 0.25f, 0.75f, 0.25f, 0.75f });
+	CHECK(playback.rejectedCommands() == 3);
 	CHECK_FALSE(playback.contains(*second));
+}
+
+TEST_CASE("AudioPlayback.loop_exit_at_submitted_boundary")
+{
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, -1 }, { 2, -2 }, { 3, -3 }, { 4, -4 } });
+	Playback playback{ 1, 1 };
+	CHECK_FALSE(playback.queuePlay(source, { 0, 1, AudioLoop{ 1, 1 } }));
+	CHECK_FALSE(playback.queuePlay(source, { 0, 1, AudioLoop{ 0, 5 } }));
+	const auto id = playback.queuePlay(source, { 0, 1, AudioLoop{ 1, 3 } });
+	REQUIRE(id);
+	CHECK_FALSE(playback.queueExitLoop(*id));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 1, -1, 2, -2, 3, -3 });
+
+	// 送信まではループを継続し、送信時点でちょうど折り返しならすぐ後続へ進む。
+	REQUIRE(playback.queueExitLoop(*id));
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 2, -2, 3, -3 });
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 4, -4, 0, 0 });
+	CHECK_FALSE(playback.contains(*id));
+	CHECK_FALSE(playback.queueExitLoop(*id));
+	CHECK(playback.rejectedCommands() == 0);
 }
 
 TEST_CASE("AudioPlayback.crossfade_across_queue_wrap")
 {
 	Playback playback{ 2, 4 };
-	const auto a = playback.queuePlay(Sample(1, 0), { 0, 1.0f, true });
+	const auto a = playback.queuePlay(Sample(1, 0), { 0, 1.0f, AudioLoop{} });
 	REQUIRE(a);
 	REQUIRE(playback.queueGain(*a, 0.5f, 0, 0));
 	playback.submit();
 	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 0 });
 
-	const auto b = playback.queuePlay(Sample(0, 1), { 3, 0.0f, true });
+	const auto b = playback.queuePlay(Sample(0, 1), { 3, 0.0f, AudioLoop{} });
 	REQUIRE(b);
 	REQUIRE(playback.queueGain(*a, 0, 3, 5));
 	REQUIRE(playback.queueGain(*b, 1, 3, 5));
@@ -192,7 +216,7 @@ TEST_CASE("AudioPlayback.crossfade_across_queue_wrap")
 TEST_CASE("AudioPlayback.gain_conflict_keeps_the_original_fade")
 {
 	Playback playback{ 1, 3 };
-	const auto id = playback.queuePlay(Sample(), { 0, 1.0f, true });
+	const auto id = playback.queuePlay(Sample(), { 0, 1.0f, AudioLoop{} });
 	REQUIRE(id);
 	REQUIRE(playback.queueGain(*id, 0, 0, 4));
 	playback.submit();
@@ -214,7 +238,7 @@ TEST_CASE("AudioPlayback.teardown_with_unconsumed_commands")
 	const auto source = Sample();
 	{
 		Playback playback{ 4, 2 };
-		REQUIRE(playback.queuePlay(source, { 0, 1.0f, true }));
+		REQUIRE(playback.queuePlay(source, { 0, 1.0f, AudioLoop{} }));
 		REQUIRE(playback.queuePlay(source));
 		playback.submit();
 		(void) Render<1>(playback);

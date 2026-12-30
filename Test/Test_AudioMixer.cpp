@@ -16,6 +16,7 @@
 
 namespace
 {
+	using s3d::detail::AudioLoop;
 	using Mixer = s3d::detail::AudioMixer;
 	constexpr auto Invalid = Mixer::VoiceID::Invalid;
 
@@ -92,7 +93,7 @@ TEST_CASE("AudioMixer.admission_cancellation_and_reuse")
 	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0.5f, 1 });
 	CHECK_FALSE(mixer.contains(first));
 
-	const auto second = mixer.play(source, { 13, 0.5f, true });
+	const auto second = mixer.play(source, { 13, 0.5f, AudioLoop{} });
 	REQUIRE(second != Invalid);
 	CHECK_FALSE(mixer.setGain(first, 0, 13, 13));
 	CHECK_FALSE(mixer.stop(first, 13));
@@ -106,7 +107,7 @@ TEST_CASE("AudioMixer.loop_subview_and_scheduled_stop")
 {
 	const Wave source{ Array<StereoSampleFloat32>{ { 0, 9 }, { 1, 0 }, { 0, 1 }, { 9, 0 } } };
 	Mixer mixer{ 1 };
-	const auto id = mixer.play(source.subview(1, 2), { 2, 1.0f, true });
+	const auto id = mixer.play(source.subview(1, 2), { 2, 1.0f, AudioLoop{} });
 	REQUIRE(id != Invalid);
 	REQUIRE(mixer.stop(id, 7));
 	CHECK(Render<2>(mixer) == std::array<float, 4>{});
@@ -116,13 +117,90 @@ TEST_CASE("AudioMixer.loop_subview_and_scheduled_stop")
 	CHECK_FALSE(mixer.contains(id));
 }
 
+TEST_CASE("AudioMixer.exact_loop_frames_and_outro")
+{
+	// 秒を経由すると 1 フレーム手前に戻り得る位置。後者は 1 フレームだけを繰り返す。
+	constexpr size_t End = 1566;
+	Wave source{ End + 1 };
+	for (size_t i = 0; i < source.size(); ++i)
+	{
+		source[i].set(static_cast<float>(i + 1), -static_cast<float>(i + 1));
+	}
+	for (const size_t begin : { 1001u, 1565u })
+	{
+		CAPTURE(begin);
+		Mixer mixer{ 1 };
+		const auto id = mixer.play(source, { 0, 1, AudioLoop{ begin, End, 2 } });
+		REQUIRE(id != Invalid);
+		CHECK(Render<End>(mixer).back() == source[End - 1].right);
+		REQUIRE(mixer.contains(id));
+
+		const size_t length = (End - begin);
+		Array<float> output(2 * (2 * length + 2));
+		mixer.render(output.data(), static_cast<uint32>(2 * length + 2));
+		for (size_t i = 0; i < 2 * length; ++i)
+		{
+			const auto expected = source[begin + i % length];
+			if ((output[2 * i] != expected.left) || (output[2 * i + 1] != expected.right))
+			{
+				CAPTURE(i, output[2 * i], output[2 * i + 1], expected);
+				FAIL("Unexpected resident loop frame");
+			}
+		}
+		CHECK(output[4 * length] == source[End].left);
+		CHECK(output[4 * length + 1] == source[End].right);
+		CHECK(output[4 * length + 2] == 0);
+		CHECK(output[4 * length + 3] == 0);
+		CHECK_FALSE(mixer.contains(id));
+	}
+}
+
+TEST_CASE("AudioMixer.loop_range_validation_and_stop")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, -1 }, { 2, -2 }, { 3, -3 } } };
+	Mixer mixer{ 1 };
+	CHECK(mixer.play(source, { 0, 1, AudioLoop{ 1, 1 } }) == Invalid);
+	CHECK(mixer.play(source, { 0, 1, AudioLoop{ 2, 1 } }) == Invalid);
+	CHECK(mixer.play(source, { 0, 1, AudioLoop{ 2, 4 } }) == Invalid);
+	CHECK(mixer.play(source, { 0, 1, AudioLoop{ 3 } }) == Invalid);
+
+	REQUIRE(mixer.play(source, { 0, 1, AudioLoop{ 1, 2, 0 } }) != Invalid);
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 1, -1, 2, -2, 3, -3 });
+	// 最後の周回に入っても、予約済みの停止位置は動かさない。
+	const auto id = mixer.play(source, { 4, 1, AudioLoop{ 1, 2, 1 } });
+	REQUIRE(id != Invalid);
+	REQUIRE(mixer.stop(id, 7));
+	CHECK(Render<5>(mixer) == std::array<float, 10>{ 0, 0, 1, -1, 2, -2, 2, -2, 0, 0 });
+	CHECK_FALSE(mixer.contains(id));
+	CHECK_FALSE(mixer.exitLoop(id));
+}
+
+TEST_CASE("AudioMixer.exit_loop_mid_pass_and_at_eof")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, -1 }, { 2, -2 }, { 3, -3 }, { 4, -4 } } };
+	Mixer mixer{ 1 };
+	const auto id = mixer.play(source, { 0, 1, AudioLoop{ 1, 3 } });
+	REQUIRE(id != Invalid);
+	CHECK(Render<4>(mixer) == std::array<float, 8>{ 1, -1, 2, -2, 3, -3, 2, -2 });
+	REQUIRE(mixer.exitLoop(id));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 3, -3, 4, -4, 0, 0 });
+	CHECK_FALSE(mixer.contains(id));
+
+	const auto next = mixer.play(source, { 7, 1, AudioLoop{ 2 } });
+	REQUIRE(next != Invalid);
+	CHECK(Render<6>(mixer) == std::array<float, 12>{ 1, -1, 2, -2, 3, -3, 4, -4, 3, -3, 4, -4 });
+	REQUIRE(mixer.exitLoop(next));
+	CHECK_FALSE(mixer.contains(next));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{});
+}
+
 TEST_CASE("AudioMixer.synchronized_crossfade")
 {
 	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 } } };
 	const Wave right{ Array<StereoSampleFloat32>{ { 0, 1 } } };
 	Mixer mixer{ 2 };
-	const auto a = mixer.play(left, { 0, 1.0f, true });
-	const auto b = mixer.play(right, { 2, 0.0f, true });
+	const auto a = mixer.play(left, { 0, 1.0f, AudioLoop{} });
+	const auto b = mixer.play(right, { 2, 0.0f, AudioLoop{} });
 	REQUIRE(mixer.setGain(a, 0, 2, 6));
 	REQUIRE(mixer.setGain(b, 1, 2, 6));
 	REQUIRE(mixer.stop(a, 6));
@@ -138,7 +216,7 @@ TEST_CASE("AudioMixer.gain_retarget_and_step")
 {
 	const Wave source{ Array<StereoSampleFloat32>{ { 1, -1 } } };
 	Mixer mixer{ 1 };
-	const auto id = mixer.play(source, { 1, 1.0f, true });
+	const auto id = mixer.play(source, { 1, 1.0f, AudioLoop{} });
 	REQUIRE(mixer.stop(id, 10));
 	CHECK_FALSE(mixer.setGain(id, 0, 0, 1));
 	CHECK_FALSE(mixer.setGain(id, 0, 2, 1));
@@ -187,8 +265,8 @@ TEST_CASE("AudioMixer.partitioned_render_at_large_frame")
 	const auto render = [&](const uint64 origin, const bool split)
 	{
 		Mixer mixer{ 3, origin };
-		const auto a = mixer.play(source, { origin + 1, 1.0f, true });
-		const auto b = mixer.play(source.subview(4, 53), { origin + 128, 0.0f, true });
+		const auto a = mixer.play(source, { origin + 1, 1.0f, AudioLoop{} });
+		const auto b = mixer.play(source.subview(4, 53), { origin + 128, 0.0f, AudioLoop{} });
 		REQUIRE(mixer.play(source, { origin + 511 }) != Invalid);
 		REQUIRE(mixer.setGain(a, 0, origin + 128, origin + 3121));
 		REQUIRE(mixer.setGain(b, 1, origin + 128, origin + 3121));

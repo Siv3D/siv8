@@ -59,15 +59,17 @@ namespace s3d::detail
 
 	Optional<AudioPlayback::VoiceID> AudioPlayback::queuePlay(const std::shared_ptr<const Wave>& source, const AudioMixer::Playback playback) noexcept
 	{
-		if ((not source) || source->empty() || (source->sampleRate() != AudioMixer::SampleRate))
+		if ((not source) || source->empty() || (source->sampleRate() != AudioMixer::SampleRate)
+			|| (playback.loop && (not playback.loop->isValid(source->size()))))
 		{
 			return none;
 		}
 
-		const auto id = reserve({ Operation::Play, 0, playback.startFrame, 0, playback.gain, playback.loop, source.get() });
+		const auto id = reserve({ Operation::Play, 0, playback.startFrame, 0, playback.gain, source.get() });
 		if (id)
 		{
 			m_slots[id->slot].source = source;
+			m_slots[id->slot].loop = playback.loop;
 		}
 		return id;
 	}
@@ -79,7 +81,7 @@ namespace s3d::detail
 			return none;
 		}
 
-		const auto id = reserve({ Operation::Play, 0, startFrame, 0, gain, false, nullptr, stream.get() });
+		const auto id = reserve({ Operation::Play, 0, startFrame, 0, gain, nullptr, stream.get() });
 		if (id)
 		{
 			stream->m_reserved = true;
@@ -118,6 +120,11 @@ namespace s3d::detail
 	bool AudioPlayback::queueStop(const VoiceID id, const uint64 frame) noexcept
 	{
 		return (contains(id) && enqueue({ Operation::Stop, id.slot, frame }));
+	}
+
+	bool AudioPlayback::queueExitLoop(const VoiceID id) noexcept
+	{
+		return (contains(id) && enqueue({ Operation::ExitLoop, id.slot, 0 }));
 	}
 
 	bool AudioPlayback::queueGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
@@ -176,7 +183,7 @@ namespace s3d::detail
 		case Operation::Play:
 			slot.voice = (command.stream
 				? m_mixer.playStream(*command.stream, begin, command.gain, &slot.finished)
-				: m_mixer.play(*command.source, { begin, command.gain, command.loop }, &slot.finished));
+				: m_mixer.play(*command.source, { begin, command.gain, slot.loop }, &slot.finished));
 			if (slot.voice == AudioMixer::VoiceID::Invalid)
 			{
 				slot.finished.store(true, std::memory_order_release);
@@ -185,6 +192,8 @@ namespace s3d::detail
 			return true;
 		case Operation::Stop:
 			return m_mixer.stop(slot.voice, begin);
+		case Operation::ExitLoop:
+			return m_mixer.exitLoop(slot.voice);
 		case Operation::Gain:
 			return m_mixer.setGain(slot.voice, command.gain, begin, Max(begin, command.end));
 		}

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "AudioLoop.hpp"
 # include <atomic>
 # include <Siv3D/Wave.hpp>
 
@@ -32,7 +33,7 @@ namespace s3d::detail
 		{
 			uint64 startFrame = 0;
 			float gain = 1.0f;
-			bool loop = false;
+			Optional<AudioLoop> loop = none;
 		};
 
 		explicit AudioMixer(size_t maxVoices, uint64 firstFrame = 0);
@@ -57,8 +58,8 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool contains(VoiceID id) const noexcept;
 
-		// 予約から終了まで source の内容と記憶領域を維持する。ループはビュー全体を繰り返す。
-		// 空、レート不一致、過去の開始時刻、空き不足では Invalid を返す。
+		// 予約から終了まで source の内容と記憶領域を維持する。ループ位置はビューの先頭を 0 とする。
+		// 空、レート不一致、不正なループ範囲、過去の開始時刻、空き不足では Invalid を返す。
 		// finished を渡す場合は false で用意し、終了通知かミキサーの破棄まで保持する。
 		[[nodiscard]]
 		VoiceID play(WaveView source, Playback playback, std::atomic<bool>* finished = nullptr) noexcept;
@@ -66,6 +67,10 @@ namespace s3d::detail
 		// frame 以降は合成しない。開始以前なら予約を取り消す。複数回の指定は最も早い停止を優先する。
 		[[nodiscard]]
 		bool stop(VoiceID id, uint64 frame) noexcept;
+
+		// 次の折り返しを行わず末尾まで再生する。ストリームでは先読み済みの音を維持する。
+		[[nodiscard]]
+		bool exitLoop(VoiceID id) noexcept;
 
 		// [begin, end) で線形に変化し end で target に達する。同時刻なら即座に切り替える。
 		// 1 再生につき予約は 1 区間。現在位置からなら進行中の変化を上書きできる。
@@ -112,6 +117,11 @@ namespace s3d::detail
 			std::atomic<bool>* finished;
 			AudioStream* stream = nullptr;
 			size_t cursor = 0;
+			size_t loopBegin = 0;
+			size_t boundary = source.size();
+			Optional<uint64> repeats = 0;
+
+			void playToEnd(uint64 frame) noexcept;
 
 			void mix(float* output, uint64 begin, uint64 end) noexcept;
 

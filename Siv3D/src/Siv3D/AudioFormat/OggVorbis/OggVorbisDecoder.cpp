@@ -15,6 +15,7 @@
 # include "../OggReader.hpp"
 # include <vorbis/codec.h>
 # include <cstring>
+# include <type_traits>
 
 namespace s3d
 {
@@ -57,6 +58,13 @@ namespace s3d
 	// OggReader と libvorbis が参照するオブジェクトのアドレスを移動後も保つ。
 	struct detail::OggVorbisReader::Decoder
 	{
+		struct Checkpoint
+		{
+			OggReader::PacketPosition packet;
+			int64 granule;
+			uint64 nextFrame;
+		};
+
 		AudioReaderCursor cursor;
 		OggReader ogg;
 		vorbis_info info{};
@@ -64,6 +72,8 @@ namespace s3d
 		vorbis_block block{};
 		AudioInfo audioInfo;
 		uint64 position = 0;
+		uint64 loopStart = 0;
+		Optional<Checkpoint> checkpoint;
 		AudioReadStatus status = AudioReadStatus::Data;
 		bool lastPacket = false;
 
@@ -108,7 +118,31 @@ namespace s3d
 				&& (vorbis_synthesis_init(&dsp, &info) == 0) && (vorbis_block_init(&dsp, &block) == 0));
 		}
 
-		// 全復号では Wave を必要な分だけ伸ばし、逐次復号では呼び出し側の領域へ直接書き込む。
+		// 直前のパケットを 1 つ復号して重なりを復元する。終端のトリミングに必要な
+		// granule は先頭から復号したときの値を使う。原音のフレーム位置とは限らない。
+		[[nodiscard]]
+		bool restore()
+		{
+			status = AudioReadStatus::Error;
+			ogg_packet packet{};
+			if ((not ogg.seekPacket(checkpoint->packet)) || (not ogg.readPacket(packet))
+				|| packet.e_o_s || (vorbis_synthesis_restart(&dsp) != 0))
+			{
+				return false;
+			}
+
+			packet.granulepos = checkpoint->granule;
+			if ((vorbis_synthesis(&block, &packet) != 0) || (vorbis_synthesis_blockin(&dsp, &block) != 0))
+			{
+				return false;
+			}
+			position = checkpoint->nextFrame;
+			lastPacket = false;
+			status = AudioReadStatus::Data;
+			return true;
+		}
+
+		// 全復号では Wave を伸ばし、逐次復号では呼び出し側の領域に書き込む。位置合わせではコピーしない。
 		[[nodiscard]]
 		AudioReadResult read(const size_t limit, auto getDestination)
 		{
@@ -125,27 +159,41 @@ namespace s3d
 						break;
 					}
 
+					const auto packetStart = ogg.nextPacket();
 					ogg_packet packet{};
+					// 読み取りが例外で中断された場合も、途中まで進んだ入力を読み直さない。
+					status = AudioReadStatus::Error;
 					if ((not ogg.readPacket(packet)) || (vorbis_synthesis(&block, &packet) != 0)
 						|| (vorbis_synthesis_blockin(&dsp, &block) != 0))
 					{
-						status = AudioReadStatus::Error;
 						return{ 0, status };
 					}
+					status = AudioReadStatus::Data;
 
 					// 最初のパケットではまだ PCM が得られない場合がある。
 					lastPacket = (packet.e_o_s != 0);
+					if ((position + written < loopStart) && (not lastPacket) && (0 <= dsp.granulepos))
+					{
+						const uint64 next = (position + written + static_cast<uint64>(vorbis_synthesis_pcmout(&dsp, nullptr)));
+						if (next <= loopStart)
+						{
+							checkpoint = Checkpoint{ packetStart, dsp.granulepos, next };
+						}
+					}
 					continue;
 				}
 
 				// 必要な分だけ消費する。残りを読み切るまで次のブロックを投入しない。
 				const size_t count = Min(static_cast<size_t>(available), (limit - written));
-				const float* const left = pcm[0];
-				const float* const right = pcm[audioInfo.channels - 1];
-				StereoSampleFloat32* const dst = getDestination(written, count);
-				for (size_t i = 0; i < count; ++i)
+				if constexpr (not std::is_same_v<decltype(getDestination), std::nullptr_t>)
 				{
-					dst[i].set(left[i], right[i]);
+					const float* const left = pcm[0];
+					const float* const right = pcm[audioInfo.channels - 1];
+					StereoSampleFloat32* const dst = getDestination(written, count);
+					for (size_t i = 0; i < count; ++i)
+					{
+						dst[i].set(left[i], right[i]);
+					}
 				}
 
 				if (vorbis_synthesis_read(&dsp, static_cast<int32>(count)) != 0)
@@ -223,6 +271,34 @@ namespace s3d
 		return wave;
 	}
 
+	void detail::OggVorbisReader::setLoopStart(const uint64 frame) noexcept
+	{
+		m_decoder->loopStart = frame;
+		m_decoder->checkpoint.reset();
+	}
+
+	bool detail::OggVorbisReader::seekFrame(const uint64 frame)
+	{
+		if (m_decoder->status == AudioReadStatus::Error)
+		{
+			return false;
+		}
+
+		if (frame < m_decoder->position)
+		{
+			// 最初の granule が確定する前のループ始点では、先頭から復号する。
+			const auto& checkpoint = m_decoder->checkpoint;
+			const bool restart = (checkpoint && (checkpoint->nextFrame <= frame));
+			if (not (restart ? m_decoder->restore() : rewind()))
+			{
+				return false;
+			}
+		}
+
+		const auto result = m_decoder->read(static_cast<size_t>(frame - m_decoder->position), nullptr);
+		return ((result.status != AudioReadStatus::Error) && (m_decoder->position == frame));
+	}
+
 	bool detail::OggVorbisReader::rewind()
 	{
 		if (m_decoder->status == AudioReadStatus::Error)
@@ -242,6 +318,7 @@ namespace s3d
 			return false;
 		}
 
+		decoder->loopStart = m_decoder->loopStart;
 		m_decoder = std::move(decoder);
 		return true;
 	}

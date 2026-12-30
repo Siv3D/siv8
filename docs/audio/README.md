@@ -112,11 +112,19 @@ See the [handoff tests](../../Test/Test_AudioPlayback.cpp).
 
 Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per
 playback cursor. WAV, AIFF and Ogg Vorbis share the same fixed-capacity
-ring of 48 kHz stereo frames. The decoder thread keeps its own reference
-while calling `prefetch()`. Fill ahead of the scheduled start and refill
-on that thread. The budget limits output frames, and the decoder or filter
-can read further into its input. Leave file access, conversion and loop
-rewinds on the producer side.
+ring of 48 kHz stereo frames. Give each stream one producer. For manual
+decoding keep a reference throughout `prefetch()`. Its budget limits
+output frames, and the decoder or filter can read further into its input.
+
+For background decoding, attach streams to an [AudioStreamWorker](../../Siv3D/src/Siv3D/Audio/AudioStreamWorker.hpp)
+on the game thread. Wait for `ready()` on all tracks before scheduling a
+common start. A nonempty track buffered to EOF can start below the target.
+Check `status()` for failure or an empty track. Size the buffer to cover
+the callback, refill interval and variable I/O latency. The worker gives
+each stream one batch per round, starting with the least buffered audio.
+A blocked read delays other refills on the same worker. Keep worker
+operations off the audio callback, including readiness checks and teardown.
+See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
 
 Publish the write position and terminal status together. The mixer reads
 one snapshot and adds at most two spans directly from the ring before
@@ -127,12 +135,29 @@ fades, and resume at the first unconsumed PCM frame. This preserves the
 audio but can shift it relative to other tracks.
 
 Stopping playback leaves unread frames in the ring. After `collect()` on
-the game thread, requeue the stream to resume, or pause the producer and
-seek before refilling. Seek positions use source frames. A successful seek
-clears the ring, conversion history and consumed-frame counters. Vorbis
-supports rewinding to zero. A physical seek failure requires reopening.
-Keep continuous loops inside the decoder so resampling spans the boundary.
-See the [stream tests](../../Test/Test_AudioStream.cpp).
+the game thread, requeue the stream to resume. Detach it when done or
+before seeking. Detach waits for an in-flight read on this stream.
+A successful seek clears the ring, conversion history and counters, and
+restores the original repeat policy. Seeking into the outro skips the loop.
+A failed seek that moved the decoder requires reopening the stream.
+
+### Loop boundaries
+
+Use [AudioLoop](../../Siv3D/src/Siv3D/Audio/AudioLoop.hpp) in integer frames of
+the decoded source. A round trip through seconds can turn a loop start of
+1,001 into 1,000 at 44.1 kHz. Play the intro once, then `[begin, end)` once
+plus the requested number of extra passes, then the outro. Omit the end
+to loop up to EOF or the count for unlimited repeats. Keep the original
+tail intact. Resident playback uses a prepared 48 kHz wave. For other
+source rates, loop before continuous conversion. Compare both channels
+against concatenated decoded PCM resampled in one pass.
+
+`queueExitLoop()` takes effect when the mixer receives the command batch.
+Resident voices continue to the end from the next unplayed frame.
+Streams keep every jump already taken by the decoder, including input
+inside the filter. The next undecided boundary leads into the outro.
+For an exact shared transition, configure the repeat count in advance.
+See the [mixer](../../Test/Test_AudioMixer.cpp) and [stream tests](../../Test/Test_AudioStream.cpp).
 
 ## Device lifetime
 
@@ -342,10 +367,16 @@ The [Vorbis reader](../../Siv3D/src/Siv3D/AudioFormat/OggVorbis/OggVorbisReader.
 keeps the Ogg cursor and synthesis state at stable addresses. Consume only
 the frames written to the caller with `vorbis_synthesis_read()`. Drain the
 rest before submitting another block or reporting the end of the stream.
-libvorbis applies the final granule trim during synthesis. The position
-counts frames delivered since opening or rewinding, independent of page
-read-ahead. Rewinding seeks to the original reader offset and rebuilds
-the decoder, so do it off the audio callback. See the [Vorbis tests](../../Test/Test_OggVorbisReader.cpp).
+libvorbis applies the final granule trim during synthesis. Position counts
+decoded source frames independently of page read-ahead.
+
+Initial seeks decode up to the target without copying discarded PCM.
+For a known loop start, remember one validated packet position and its
+granule before the target. Decode the preceding packet again to restore
+overlap and preserve the granule for final trimming. Before a usable
+granule is known, rewind to the original reader offset and rebuild the
+decoder. A stream caches short repeated regions in source PCM to avoid
+seeking on every pass. See the [Vorbis tests](../../Test/Test_OggVorbisReader.cpp).
 
 [Ogg Opus](../../Siv3D/include/Siv3D/AudioFormat/OpusDecoder.hpp) uses a 48 kHz
 clock. The input rate in `OpusHead` describes the source before encoding.

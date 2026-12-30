@@ -43,6 +43,13 @@ namespace s3d::detail
 		[[nodiscard]]
 		Wave readRemaining();
 
+		// 復号の開始前に指定すると、周回時にイントロの再復号を省くための位置を 1 つ記録する。
+		void setLoopStart(uint64 frame) noexcept;
+
+		// 復号後の原音フレームで位置を指定する。全長を超えると終端まで読み、false を返す。
+		[[nodiscard]]
+		bool seekFrame(uint64 frame);
+
 		// 元の入力位置へ戻し、ヘッダから復号状態を作り直す。
 		[[nodiscard]]
 		bool rewind();

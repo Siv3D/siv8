@@ -41,6 +41,15 @@ namespace s3d::detail
 		// 先頭ページに識別パケットが 1 セグメントだけ入る形式を扱う。
 		static constexpr size_t IdentificationOffset = (27 + 1);
 
+		// パケットの先頭を含むページ。ページ冒頭の継続部分は skip に含めない。
+		struct PacketPosition
+		{
+			int64 offset;
+			long page;
+			int32 skip;
+			bool continued;
+		};
+
 		[[nodiscard]]
 		static bool IsIdentificationPage(const uint8* bytes, const uint8 packetSize) noexcept
 		{
@@ -78,6 +87,7 @@ namespace s3d::detail
 				}
 			}
 
+			++m_page.skip;
 			return ((result == 1) && (packet.bytes <= maxBytes));
 		}
 
@@ -87,11 +97,48 @@ namespace s3d::detail
 			return (m_stream.lacing_returned == m_stream.lacing_fill);
 		}
 
+		[[nodiscard]]
+		PacketPosition nextPacket() const noexcept
+		{
+			return (atPageEnd() ? PacketPosition{ m_pageEnd, m_stream.pageno, 0, false } : m_page);
+		}
+
+		// 検証済みの位置へ戻る。組み立て途中のパケットや先読み済みのバイト列は再利用しない。
+		[[nodiscard]]
+		bool seekPacket(const PacketPosition& pos)
+		{
+			if ((not m_cursor.setPos(pos.offset)) || (ogg_sync_reset(&m_sync) != 0)
+				|| (ogg_stream_reset(&m_stream) != 0))
+			{
+				return false;
+			}
+
+			m_pageEnd = pos.offset;
+			m_stream.pageno = pos.page;
+			m_continued = pos.continued;
+			if (not readPage())
+			{
+				return false;
+			}
+
+			// リセット後は前ページからの継続部分を libogg が読み飛ばす。
+			for (int32 i = 0; i < pos.skip; ++i)
+			{
+				if (ogg_stream_packetout(&m_stream, nullptr) != 1)
+				{
+					return false;
+				}
+			}
+			m_page.skip = pos.skip;
+			return true;
+		}
+
 	private:
 
 		AudioReaderCursor& m_cursor;
 		ogg_sync_state m_sync{};
 		ogg_stream_state m_stream{};
+		PacketPosition m_page{};
 		int64 m_pageEnd = 0;
 		bool m_continued = false;
 
@@ -122,6 +169,7 @@ namespace s3d::detail
 			}
 
 			// 最後の区切り値が 255 のパケットは次のページに続く。EOS 後の連結ストリームも受け付けない。
+			m_page = { m_pageEnd, ogg_page_pageno(&page), (m_continued ? -1 : 0), m_continued };
 			m_continued = (page.header[page.header_len - 1] == 255);
 			m_pageEnd += (page.header_len + page.body_len);
 			const auto granule = ogg_page_granulepos(&page);

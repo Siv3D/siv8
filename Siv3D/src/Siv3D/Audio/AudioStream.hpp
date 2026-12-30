@@ -17,6 +17,7 @@
 # include <Siv3D/FunctionRef.hpp>
 # include <Siv3D/IReader.hpp>
 # include <Siv3D/StereoSampleFloat32.hpp>
+# include "AudioLoop.hpp"
 # include "../AudioFormat/AudioReadResult.hpp"
 
 namespace s3d::detail
@@ -26,11 +27,17 @@ namespace s3d::detail
 	{
 	public:
 
-		// capacity は変換後のステレオフレーム数。ループは原音の先頭に戻る。
+		// capacity は変換後のステレオフレーム数。ループ位置は変換前の原音フレーム。
 		[[nodiscard]]
-		static std::shared_ptr<AudioStream> Open(std::unique_ptr<IReader> reader, AudioFormat format, uint32 capacity, bool loop = false);
+		static std::shared_ptr<AudioStream> Open(std::unique_ptr<IReader> reader, AudioFormat format, uint32 capacity, Optional<AudioLoop> loop = none);
 
 		~AudioStream();
+
+		[[nodiscard]]
+		uint32 capacity() const noexcept
+		{
+			return static_cast<uint32>(m_size - 1);
+		}
 
 		// 復号側専用。復号側も呼び出し中は所有権を保持する。
 		// 呼び出し時点の空きと maxFrames の範囲で補充し、追加したフレーム数を返す。
@@ -41,7 +48,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		uint32 bufferedFrames() const noexcept;
 
-		// ゲーム側で再生枠を回収し、復号を止めてから呼ぶ。Vorbis は 0 のみ。
+		// 先読み済みの音は維持し、復号側で次に判断する折り返しから末尾へ進む。
+		void requestLoopExit() noexcept;
+
+		// ゲーム側で再生枠を回収し、復号を止めてから呼ぶ。成功時に反復回数も初期化する。
 		[[nodiscard]]
 		bool seekFrame(uint64 sourceFrame) noexcept;
 
@@ -69,6 +79,7 @@ namespace s3d::detail
 
 		friend class AudioMixer;
 		friend class AudioPlayback;
+		friend class AudioStreamWorker;
 
 		struct Decoder;
 
@@ -90,6 +101,7 @@ namespace s3d::detail
 
 		// ゲーム側のみ。複数の再生から同じ読み取り位置を使わせない。
 		bool m_reserved = false;
+		bool m_attached = false;
 
 		AudioStream(std::unique_ptr<Decoder> decoder, uint32 capacity);
 

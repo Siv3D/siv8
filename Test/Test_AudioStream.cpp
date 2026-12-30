@@ -19,6 +19,7 @@
 
 namespace
 {
+	using s3d::detail::AudioLoop;
 	using Stream = s3d::detail::AudioStream;
 	using Playback = s3d::detail::AudioPlayback;
 	using Status = s3d::detail::AudioReadStatus;
@@ -33,7 +34,7 @@ namespace
 		return wave;
 	}
 
-	std::shared_ptr<Stream> OpenWAV(const Wave& wave, const uint32 capacity, const bool loop = false)
+	std::shared_ptr<Stream> OpenWAV(const Wave& wave, const uint32 capacity, const Optional<AudioLoop> loop = none)
 	{
 		return Stream::Open(std::make_unique<MemoryReader>(wave.encodeWAV(WAVSaveFormat::Float32Stereo)), AudioFormat::WAV, capacity, loop);
 	}
@@ -45,6 +46,38 @@ namespace
 		result.fill(9.0f);
 		playback.render(result.data(), static_cast<uint32>(Frames));
 		return result;
+	}
+}
+
+TEST_CASE("AudioStream.stereo_loop_across_partial_blocks")
+{
+	// 512 フレームの途中で先頭に戻るときも、左右とも今のブロックの同じ位置から続く。
+	for (const size_t length : { 1, 511, 512, 513, 768, 1000, 1023, 1024 })
+	{
+		CAPTURE(length);
+		const Blob bytes = Signal(length).encodeWAV(WAVSaveFormat::PCM16Stereo);
+		const Wave pcm = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(pcm.size() == length);
+		auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::WAV, 773, AudioLoop{});
+		REQUIRE(stream);
+		Playback playback{ 1, 1 };
+		REQUIRE(playback.queueStream(stream));
+		playback.submit();
+		for (size_t block = 0; block < 5; ++block)
+		{
+			REQUIRE(stream->prefetch(512) == 512);
+			const auto output = Render<512>(playback);
+			for (size_t i = 0; i < 512; ++i)
+			{
+				const auto expected = pcm[(block * 512 + i) % length];
+				if ((output[2 * i] != expected.left) || (output[2 * i + 1] != expected.right))
+				{
+					CAPTURE(block, i, expected, output[2 * i], output[2 * i + 1]);
+					FAIL("Stereo loop changed the PCM sequence");
+				}
+			}
+		}
+		CHECK(stream->underrunFrames() == 0);
 	}
 }
 
@@ -91,7 +124,7 @@ TEST_CASE("AudioStream.underrun_preserves_other_voices_and_automation")
 	auto stream = OpenWAV(wave, 1);
 	REQUIRE(stream);
 	Playback playback{ 2, 3 };
-	REQUIRE(playback.queuePlay(std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0, -1 } }), { 0, 1, true }));
+	REQUIRE(playback.queuePlay(std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0, -1 } }), { 0, 1, AudioLoop{} }));
 	const auto id = playback.queueStream(stream, 1, 0.0f);
 	REQUIRE(id);
 	REQUIRE(playback.queueGain(*id, 1, 1, 5));
@@ -117,7 +150,7 @@ TEST_CASE("AudioStream.crossfade_across_wrap_and_resume")
 {
 	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 }, { 1, 0 }, { 0.5f, 0 } } };
 	const Wave right{ Array<StereoSampleFloat32>(5, StereoSampleFloat32{ 0, 1 }) };
-	auto outgoing = OpenWAV(left, 5, true);
+	auto outgoing = OpenWAV(left, 5, AudioLoop{});
 	auto incoming = OpenWAV(right, 5);
 	REQUIRE(outgoing);
 	REQUIRE(incoming);
@@ -185,7 +218,7 @@ TEST_CASE("AudioStream.empty_loop_and_invalid_sources")
 	CHECK_FALSE(Stream::Open(nullptr, AudioFormat::WAV, 1));
 	CHECK_FALSE(Stream::Open(std::make_unique<MemoryReader>(), AudioFormat::MP3, 1));
 	CHECK_FALSE(OpenWAV(Signal(3), 0));
-	auto stream = Stream::Open(std::make_unique<MemoryViewReader>(EmptyAIFF, sizeof(EmptyAIFF)), AudioFormat::AIFF, 7, true);
+	auto stream = Stream::Open(std::make_unique<MemoryViewReader>(EmptyAIFF, sizeof(EmptyAIFF)), AudioFormat::AIFF, 7, AudioLoop{});
 	REQUIRE(stream);
 	CHECK(stream->prefetch(7) == 0);
 	CHECK(stream->status() == Status::End);
@@ -244,7 +277,7 @@ TEST_CASE("AudioStream.reservation_discard_stop_and_seek")
 
 TEST_CASE("AudioStream.queue_full_and_teardown_release_reservations")
 {
-	auto stream = OpenWAV(Signal(1), 3, true);
+	auto stream = OpenWAV(Signal(1), 3, AudioLoop{});
 	REQUIRE(stream);
 	auto other = OpenWAV(Signal(3), 3);
 	REQUIRE(other);
@@ -267,6 +300,17 @@ TEST_CASE("AudioStream.queue_full_and_teardown_release_reservations")
 
 namespace
 {
+	Wave WithRepeats(const Wave& wave, const size_t begin, const size_t end, const size_t repeats)
+	{
+		Wave result = wave.slice(0, end);
+		for (size_t i = 0; i < repeats; ++i)
+		{
+			result.append(wave.subview(begin, end - begin));
+		}
+		result.append(wave.subview(end));
+		return result;
+	}
+
 	// 先読みの補充量と合成ブロックの境界をずらし、ループ時は指定フレームで再生を止める。
 	void CheckAgainstWave(const std::shared_ptr<Stream>& stream, const WaveView expected, const bool loop = false)
 	{
@@ -307,6 +351,115 @@ namespace
 	}
 }
 
+TEST_CASE("AudioStream.source_frame_loop_with_intro_and_outro")
+{
+	// 秒に変換してから切り捨てると 1 フレーム手前に戻り得る始点。
+	for (const uint32 rate : { 44'100u, 48'000u })
+	{
+		const size_t first = ((rate == 44'100) ? 1001 : 1565);
+		const Wave source = Signal(7501, rate);
+		for (const size_t length : { 1, 257, 4096, 4097 })
+		{
+			CAPTURE(rate, length);
+			const size_t end = (first + length);
+			auto stream = OpenWAV(source, 317, AudioLoop{ first, end, 3 });
+			REQUIRE(stream);
+			const Wave joined = WithRepeats(source, first, end, 3);
+			const Wave expected = WaveProcessing::Resample(joined, 48'000);
+			CheckAgainstWave(stream, expected);
+		}
+	}
+
+	const Blob aiff = Signal(1901).encodeAIFF();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ aiff.data(), aiff.size() });
+	REQUIRE(decoded.size() == 1901);
+	for (const uint64 repeats : { 0, 1, 3 })
+	{
+		auto stream = Stream::Open(std::make_unique<MemoryViewReader>(aiff.data(), aiff.size()),
+			AudioFormat::AIFF, 317, AudioLoop{ 1565, none, repeats });
+		REQUIRE(stream);
+		const Wave expected = WithRepeats(decoded, 1565, decoded.size(), repeats);
+		CheckAgainstWave(stream, expected);
+	}
+}
+
+TEST_CASE("AudioStream.exit_preserves_prefetched_pcm_and_seek_restarts_loop")
+{
+	const Wave source = Signal(7);
+	auto stream = OpenWAV(source, 9, AudioLoop{ 2, 5 });
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(9) == 9);
+	Playback playback{ 1, 2 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(playback.queueExitLoop(*id));
+	playback.submit();
+
+	// 先読み済みの 0 1 2 3 4 2 3 4 2 に続き、解除後は 3 4 5 6。
+	const auto first = Render<4>(playback);
+	REQUIRE(stream->prefetch(4) == 4);
+	CHECK(stream->status() == Status::End);
+	const auto last = Render<9>(playback);
+	CHECK_FALSE(playback.contains(*id));
+	const Wave expected = WithRepeats(source, 2, 5, 2);
+	for (size_t i = 0; i < expected.size(); ++i)
+	{
+		const float* const sample = ((i < 4) ? (first.data() + 2 * i) : (last.data() + 2 * (i - 4)));
+		CHECK(sample[0] == expected[i].left);
+		CHECK(sample[1] == expected[i].right);
+	}
+
+	playback.collect();
+	REQUIRE(stream->seekFrame(3));
+	REQUIRE(stream->prefetch(5) == 5);
+	CHECK(stream->status() == Status::Data);
+	stream->requestLoopExit();
+	CHECK(stream->prefetch(4) == 2);
+	CHECK(stream->status() == Status::End);
+	REQUIRE(stream->seekFrame(5));
+	CHECK(stream->prefetch(9) == 2);
+	CHECK(stream->status() == Status::End);
+}
+
+TEST_CASE("AudioStream.reject_invalid_loop_ranges")
+{
+	const Wave source = Signal(17);
+	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 4, 4 }));
+	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 9, 8 }));
+	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 2, 18 }));
+	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 17 }));
+
+	// Vorbis の全長は最初の読み出し時には分からない。
+	const Blob bytes = source.encodeOggVorbis();
+	for (const auto loop : { AudioLoop{ 2, 18 }, AudioLoop{ 17 } })
+	{
+		auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 37, loop);
+		REQUIRE(stream);
+		CHECK(stream->prefetch(37) == 0);
+		CHECK(stream->status() == Status::Error);
+	}
+}
+
+TEST_CASE("AudioStream.exit_keeps_resampler_history_and_pending_frames")
+{
+	// 735 原音フレームは 48 kHz でちょうど 800 フレーム。フィルタの先読み量に依存せず、
+	// 実際の終端から周回数を求め、途中の解除で波形や出力長が変化しないことを確認する。
+	const Wave source = Signal(1400, 44'100);
+	auto stream = OpenWAV(source, 32'768, AudioLoop{ 265, 1000 });
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(8192) == 8192);
+	stream->requestLoopExit();
+	(void) stream->prefetch(stream->capacity());
+	REQUIRE(stream->status() == Status::End);
+	const size_t base = WaveProcessing::Resample(source, 48'000).size();
+	REQUIRE(stream->bufferedFrames() > base);
+	const size_t extra = (stream->bufferedFrames() - base);
+	REQUIRE(extra % 800 == 0);
+	const Wave joined = WithRepeats(source, 265, 1000, extra / 800);
+	const Wave expected = WaveProcessing::Resample(joined, 48'000);
+	CheckAgainstWave(stream, expected);
+}
+
 TEST_CASE("AudioStream.resample_and_seek_discard_history")
 {
 	const Wave wave = Signal(8193, 44'100);
@@ -332,7 +485,7 @@ TEST_CASE("AudioStream.resample_and_seek_discard_history")
 TEST_CASE("AudioStream.loop_preserves_fractional_position")
 {
 	const Wave wave = Signal(1'000, 44'100);
-	auto stream = OpenWAV(wave, 317, true);
+	auto stream = OpenWAV(wave, 317, AudioLoop{});
 	REQUIRE(stream);
 
 	// 147 周で 160,000 フレーム。参照波形には変換フィルタ用に後続の周回も含める。
@@ -349,27 +502,47 @@ TEST_CASE("AudioStream.loop_preserves_fractional_position")
 TEST_CASE("AudioStream.vorbis_end_rewind_and_continuous_loop")
 {
 	const Blob bytes = Signal(8193, 44'100).encodeOggVorbis();
-	const auto open = [&](const bool loop)
+	const auto open = [&](const Optional<AudioLoop> loop)
 	{
 		return Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 317, loop);
 	};
 	Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 	REQUIRE(decoded.size() == 8193);
 	const Wave expected = WaveProcessing::Resample(decoded, 48'000);
-	auto single = open(false);
+	auto single = open(none);
 	REQUIRE(single);
 	CheckAgainstWave(single, expected);
-	CHECK_FALSE(single->seekFrame(10));
+	REQUIRE(single->seekFrame(1001));
+	const Wave suffix = WaveProcessing::Resample(decoded.subview(1001), 48'000);
+	CheckAgainstWave(single, suffix);
 	REQUIRE(single->seekFrame(0));
 	CheckAgainstWave(single, expected);
 
-	auto loop = open(true);
+	auto loop = open(AudioLoop{});
 	REQUIRE(loop);
 	decoded.append(decoded);
 	decoded.append(decoded);
 	const Wave reference = WaveProcessing::Resample(decoded, 48'000);
 	REQUIRE(reference.size() > 26'000);
 	CheckAgainstWave(loop, reference.subview(0, 26'000), true);
+}
+
+TEST_CASE("AudioStream.vorbis_range_matches_repeated_decoded_pcm")
+{
+	const Blob bytes = Signal(96'017, 44'100).encodeOggVorbis();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == 96'017);
+	constexpr size_t First = 80'123;
+	for (const size_t end : { 80'124, 80'380, 95'123, 96'017 })
+	{
+		CAPTURE(end);
+		auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
+			AudioFormat::OggVorbis, 317, AudioLoop{ First, end, 3 });
+		REQUIRE(stream);
+		const Wave joined = WithRepeats(decoded, First, end, 3);
+		const Wave expected = WaveProcessing::Resample(joined, 48'000);
+		CheckAgainstWave(stream, expected);
+	}
 }
 
 TEST_CASE("AudioStream.physical_seek_failure_is_terminal")
@@ -423,7 +596,7 @@ TEST_CASE("AudioStream.failed_vorbis_loop_rewind")
 	};
 
 	const Blob bytes = Signal(257).encodeOggVorbis();
-	auto stream = Stream::Open(std::make_unique<ForwardReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 300, true);
+	auto stream = Stream::Open(std::make_unique<ForwardReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 300, AudioLoop{});
 	REQUIRE(stream);
 	REQUIRE(stream->prefetch(257) == 257);
 	CHECK(stream->status() == Status::Data);

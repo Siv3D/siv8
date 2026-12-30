@@ -222,6 +222,9 @@
     <ClCompile Include="..\Test\Test_AudioStream.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioStreamWorker.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_StereoSample.cpp" />
     <ClCompile Include="..\Test\Test_WaveView.cpp" />
     <ClCompile Include="..\Test\Test_LineString.cpp" />

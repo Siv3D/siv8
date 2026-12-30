@@ -31,6 +31,7 @@ namespace s3d::detail
 	AudioMixer::VoiceID AudioMixer::play(const WaveView source, const Playback playback, std::atomic<bool>* const finished) noexcept
 	{
 		if (source.empty() || (source.sampleRate() != SampleRate)
+			|| (playback.loop && (not playback.loop->isValid(source.size())))
 			|| (playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
 		{
 			return VoiceID::Invalid;
@@ -38,9 +39,16 @@ namespace s3d::detail
 
 		const auto id = static_cast<VoiceID>(++m_lastID);
 		const uint64 start = playback.startFrame;
-		constexpr uint64 Last = std::numeric_limits<uint64>::max();
-		const uint64 stop = (playback.loop ? Last : (start + source.size()));
-		m_voices.push_back(Voice{ id, source, start, stop, { playback.gain, playback.gain }, finished });
+		Voice voice{ id, source, start, (start + source.size()), { playback.gain, playback.gain }, finished };
+		if (playback.loop && (playback.loop->repeats != 0))
+		{
+			const auto& loop = *playback.loop;
+			voice.loopBegin = static_cast<size_t>(loop.begin);
+			voice.boundary = static_cast<size_t>(loop.end.value_or(source.size()));
+			voice.repeats = loop.repeats;
+			voice.stop = std::numeric_limits<uint64>::max();
+		}
+		m_voices.push_back(voice);
 		return id;
 	}
 
@@ -72,6 +80,30 @@ namespace s3d::detail
 		else
 		{
 			it->stop = Min(it->stop, frame);
+		}
+		return true;
+	}
+
+	bool AudioMixer::exitLoop(const VoiceID id) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if (it == m_voices.end())
+		{
+			return false;
+		}
+
+		if (it->stream)
+		{
+			it->stream->requestLoopExit();
+		}
+		else if (it->cursor == it->source.size())
+		{
+			it->finish();
+			m_voices.erase(it);
+		}
+		else
+		{
+			it->playToEnd(Max(m_position, it->start));
 		}
 		return true;
 	}
@@ -110,7 +142,13 @@ namespace s3d::detail
 		return true;
 	}
 
-	void AudioMixer::Voice::mix(float* output, uint64 begin, const uint64 end) noexcept
+	void AudioMixer::Voice::playToEnd(const uint64 frame) noexcept
+	{
+		boundary = source.size();
+		stop = Min(stop, (frame + (boundary - cursor)));
+	}
+
+	void AudioMixer::Voice::mix(float* output, uint64 begin, uint64 end) noexcept
 	{
 		// 常駐音源のループ、リングの折り返しのどちらでも、連続する入力区間を同じ時計で加算する。
 		const auto mixFrames = [&](const std::span<const StereoSampleFloat32> input) noexcept
@@ -153,13 +191,20 @@ namespace s3d::detail
 
 		while (begin < end)
 		{
-			const size_t count = Min((source.size() - cursor), static_cast<size_t>(end - begin));
+			// 境界でブロックが終わったときは、次のブロック先頭の解除指示を待ってから折り返す。
+			if (cursor == boundary)
+			{
+				cursor = loopBegin;
+				if (repeats && (--*repeats == 0))
+				{
+					// 最後の周回で自然終了を確定し、長い区間と周回数の積を求めずに済ませる。
+					playToEnd(begin);
+					end = Min(end, stop);
+				}
+			}
+			const size_t count = Min((boundary - cursor), static_cast<size_t>(end - begin));
 			mixFrames({ source.data() + cursor, count });
 			cursor += count;
-			if (cursor == source.size())
-			{
-				cursor = 0;
-			}
 		}
 	}
 

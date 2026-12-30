@@ -45,6 +45,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool queueStop(VoiceID id, uint64 frame = 0) noexcept;
 
+		// 次の合成ブロックでループの解除を要求する。先読み済みの音はそのまま再生する。
+		[[nodiscard]]
+		bool queueExitLoop(VoiceID id) noexcept;
+
 		[[nodiscard]]
 		bool queueGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
 
@@ -89,6 +93,8 @@ namespace s3d::detail
 			// ゲーム側だけが所有権と世代を操作し、合成側だけがミキサーの ID を操作する。
 			std::shared_ptr<const Wave> source;
 			std::shared_ptr<AudioStream> stream;
+			// 常駐音源の Play だけが使う範囲を枠に置き、全コマンドのサイズを抑える。
+			Optional<AudioLoop> loop;
 			uint64 generation = 0;
 			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
 			std::atomic<bool> finished{ true };
@@ -98,6 +104,7 @@ namespace s3d::detail
 		{
 			Play,
 			Stop,
+			ExitLoop,
 			Gain,
 		};
 
@@ -108,7 +115,6 @@ namespace s3d::detail
 			uint64 begin;
 			uint64 end = 0;
 			float gain = 0;
-			bool loop = false;
 			const Wave* source = nullptr;
 			AudioStream* stream = nullptr;
 		};

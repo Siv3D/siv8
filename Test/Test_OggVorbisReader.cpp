@@ -39,7 +39,7 @@ namespace
 	}
 
 	// The engine encoder writes stereo. Create mono with a comment packet spanning pages.
-	Blob MakeContinuedMono(const bool omitEndFlag = false)
+	Blob MakeContinuedMono(const bool omitEndFlag = false, const bool continuedAudio = false)
 	{
 		vorbis_info info{};
 		vorbis_comment comment{};
@@ -97,6 +97,16 @@ namespace
 		{
 			ogg_packet packet{};
 			REQUIRE(vorbis_analysis(&block, &packet) == 0);
+			// Padding beyond the encoded block forces audio packets across Ogg page boundaries.
+			Array<uint8> padded;
+			if (continuedAudio)
+			{
+				padded.resize(70000);
+				REQUIRE(packet.bytes < padded.ssize());
+				std::copy_n(packet.packet, packet.bytes, padded.data());
+				packet.packet = padded.data();
+				packet.bytes = static_cast<long>(padded.size());
+			}
 			REQUIRE(ogg_stream_packetin(&stream, &packet) == 0);
 		}
 		flush();
@@ -178,6 +188,94 @@ TEST_CASE("OggVorbisReader.mono_continued_header_and_rewind")
 	CHECK(output[1235] == StereoSampleFloat32{ 2.0f, -2.0f });
 	CHECK(output[513].left > 0.1f);
 	CHECK(std::ranges::all_of(output.subspan(1, 1234), [](auto s) { return (s.left == s.right); }));
+}
+
+TEST_CASE("OggVorbisReader.exact_frame_seek")
+{
+	const Blob bytes = MakeVorbis(8195);
+	const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(expected.size() == 8195);
+	auto reader = VorbisReader::Open(std::make_unique<Test::ChunkedReader>(bytes, bytes.ssize()));
+	REQUIRE(reader);
+	Wave dst{ 129 };
+	for (const size_t start : { 1001u, 1001u, 8195u, 8194u, 1u, 0u, 4095u })
+	{
+		CAPTURE(start);
+		REQUIRE(reader->seekFrame(start));
+		CHECK(reader->positionFrames() == start);
+		const auto result = reader->readFrames(dst);
+		const size_t count = Min(dst.size(), (expected.size() - start));
+		REQUIRE(result.frames == count);
+		CHECK(result.status == ((start + count == expected.size()) ? Status::End : Status::Data));
+		CHECK(std::ranges::equal(dst.head_span(count), expected.subspan(start, count)));
+	}
+	CHECK_FALSE(reader->seekFrame(8196));
+	CHECK(reader->positionFrames() == expected.size());
+	CHECK(reader->readFrames(dst).status == Status::End);
+	CHECK(reader->seekFrame(0));
+}
+
+TEST_CASE("OggVorbisReader.loop_checkpoint")
+{
+	class ObservedReader final : public MemoryViewReader
+	{
+	public:
+
+		using MemoryViewReader::MemoryViewReader;
+
+		int64 setPos(const int64 pos) override
+		{
+			lastSeek = pos;
+			return MemoryViewReader::setPos(pos);
+		}
+
+		int64 lastSeek = -1;
+	};
+
+	const Blob bytes = MakeVorbis(96017);
+	const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(expected.size() == 96017);
+	Blob file{ 7 };
+	file.append(bytes);
+	auto source = std::make_unique<ObservedReader>(file.data(), file.size());
+	auto* const input = source.get();
+	REQUIRE(input->setPos(7) == 7);
+	auto reader = VorbisReader::Open(std::move(source));
+	REQUIRE(reader);
+	constexpr size_t Start = 80123;
+	reader->setLoopStart(Start);
+	REQUIRE(reader->seekFrame(96017));
+	for (int32 pass = 0; pass < 3; ++pass)
+	{
+		REQUIRE(reader->seekFrame(Start));
+		CHECK(input->lastSeek > 16384);
+		CHECK(std::ranges::equal(reader->readRemaining(), expected.subspan(Start)));
+		CHECK(reader->positionFrames() == expected.size());
+	}
+
+	// Re-validate the bookmarked page on every visit, even after a successful pass.
+	REQUIRE(input->lastSeek > 16384);
+	file.data()[input->lastSeek + 22] ^= Byte{ 1 };
+	CHECK_FALSE(reader->seekFrame(Start));
+	CHECK(reader->readFrames({}).status == Status::Error);
+	CHECK_FALSE(reader->seekFrame(0));
+}
+
+TEST_CASE("OggVorbisReader.seek_across_continued_audio_packets")
+{
+	const Blob bytes = MakeContinuedMono(false, true);
+	const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(expected.size() == 1234);
+	for (const size_t start : { 1u, 511u, 512u, 817u, 1233u })
+	{
+		CAPTURE(start);
+		auto reader = VorbisReader::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
+		REQUIRE(reader);
+		reader->setLoopStart(start);
+		REQUIRE(reader->seekFrame(1234));
+		REQUIRE(reader->seekFrame(start));
+		CHECK(std::ranges::equal(reader->readRemaining(), expected.subspan(start)));
+	}
 }
 
 TEST_CASE("OggVorbisReader.bounded_input_and_late_failure")

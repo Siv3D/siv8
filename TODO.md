@@ -195,7 +195,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 
 - **メタデータ**。ID3、Vorbis Comment、FLAC、M4A の曲名・アーティストなどを共通に扱う範囲を決める。[`GetAudioInfo()`](Siv3D/include/Siv3D/AudioDecoder.hpp) の軽さを保ち、カバー画像の取得や全体走査が必要な平均ビットレートの計算は個別に選べるようにする。
 - **ループ情報の読み書き**。WAV の `smpl` と Vorbis・Opus・FLAC のループタグを対象に、終端を含むか、遅延やレート変換を適用した後の [`Wave`](Siv3D/include/Siv3D/Wave.hpp) のどのフレームに対応するかを決める。
-- **部分読み込みとストリーミング復号**。[WAV・AIFF のフレームシーク](docs/audio/README.md#codec-io)と [Ogg Vorbis の先頭への巻き戻し](docs/audio/README.md#ogg-vorbis-and-opus)を踏まえ、区間抽出と連続再生で必要な位置決めの範囲とコストを整理する。Vorbis の途中からの復号は、ページをまたぐパケットと重なり区間を考慮し、全体を復号して切り出した結果と照合する。他の圧縮形式ではシーク時の事前復号と末尾処理を形式ごとに検証する。
+- **部分読み込みとストリーミング復号**。[WAV・AIFF のフレームシーク](docs/audio/README.md#codec-io)と [Ogg Vorbis の区間ループ](docs/audio/README.md#ogg-vorbis-and-opus)を踏まえ、区間抽出で必要な位置決めの範囲とコストを整理する。Vorbis の初回シークは先頭からの復号が必要になるため、長尺音源での短縮方法を検討する。他の圧縮形式ではシーク時の事前復号と末尾処理を形式ごとに検証する。
 
 ### 保留中の形式と追加候補
 
