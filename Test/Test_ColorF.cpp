@@ -35,6 +35,11 @@ TEST_CASE("ColorF.constructor")
 	static_assert(ColorF{ U"#1234" }.toColor() == Color{ 0x11, 0x22, 0x33, 0x44 });
 	static_assert(ColorF{ U"123456" }.toColor() == Color{ 0x12, 0x34, 0x56, 0xFF });
 	static_assert(ColorF{ U"#12345678" }.toColor() == Color{ 0x12, 0x34, 0x56, 0x78 });
+
+	static_assert(ColorF{ U"#43ADFE", 0.25 } == ColorF{ Color{ 0x43, 0xAD, 0xFE }, 0.25 });
+	static_assert(ColorF{ U"#12345678", 0.25 } == ColorF{ U"#123456" }.withAlpha(0.25));
+	static_assert(ColorF{ U"#fff0", 1.0 } == ColorF{ 1.0 });
+	static_assert(ColorF{ U"1234", 0.25 } == ColorF{ 0.0, 0.25 });
 }
 
 TEST_CASE("ColorF.operator ==")

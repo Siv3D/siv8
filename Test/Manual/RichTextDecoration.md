@@ -70,7 +70,7 @@ void Main()
 	Scene::Configure(SceneConfig::Fixed({ 1080, 680 }));
 	const ColorF sea{ U"#103E46" }, paper{ U"#FFFCF2" }, ink{ U"#15374B" };
 	const Color teal{ U"#00766D" }, red{ U"#D34335" };
-	const Color yellow{ 255, 196, 35, 116 }, blue{ 81, 192, 219, 78 };
+	const Color yellow{ U"#FFC423", 116 }, blue{ U"#51C0DB", 78 };
 	Scene::SetBackground(sea);
 
 	// Leave room in the glyph atlas for the offset and the blur.

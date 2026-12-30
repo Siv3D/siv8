@@ -49,7 +49,7 @@ void MakeStar(MutableImageView dst)
 	const auto outline = Geometry2D::JitterClosed(smooth, { .seed = 42, .roughness = 0.45, .segmentLength = 4 });
 	const Image mask = IP::ShapeMask(outline, dst.size());
 	Image rim = IP::DilateAlpha(mask, 4);
-	Image shadow = IP::Tint(rim, Color{ 93, 37, 94, 120 });
+	Image shadow = IP::Tint(rim, Color{ U"#5D255E", 120 });
 	IP::GaussianBlur(shadow, shadow, 8);
 	dst.fill(Color{ 0, 0 });
 	IP::SourceOver(shadow, dst, { 0, 5 });

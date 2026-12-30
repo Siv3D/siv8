@@ -80,6 +80,9 @@ namespace s3d
 	constexpr ColorF::ColorF(const StringView code) noexcept
 		: ColorF{ Color{ code } } {}
 
+	constexpr ColorF::ColorF(const StringView code, const double _a) noexcept
+		: ColorF{ Color{ code }, _a } {}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	elem

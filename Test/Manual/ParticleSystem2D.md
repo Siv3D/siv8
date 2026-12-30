@@ -299,9 +299,9 @@ struct Ember
 						noise.octaveSum(9 + x * 0.028f, u, v, { 3 }) };
 				}
 			}
-			const ColorGradient colors{ { 0, Color{ 0, 0 } }, { 0.11, Color{ 217, 57, 10, 18 } },
-				{ 0.27, Color{ 255, 99, 14, 76 } }, { 0.48, Color{ 255, 137, 32, 163 } },
-				{ 0.72, Color{ 255, 188, 81, 227 } }, { 1, Color{ 255, 253, 218 } } };
+			const ColorGradient colors{ { 0, Color{ 0, 0 } }, { 0.11, Color{ U"#D9390A", 18 } },
+				{ 0.27, Color{ U"#FF630E", 76 } }, { 0.48, Color{ U"#FF8920", 163 } },
+				{ 0.72, Color{ U"#FFBC51", 227 } }, { 1, Color{ U"#FFFDDA" } } };
 			for (int32 i : step(256)) { palette[i] = colors(i / 255.0).premultiplied().toColor(); }
 		}
 

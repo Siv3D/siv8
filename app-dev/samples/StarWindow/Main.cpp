@@ -490,9 +490,9 @@ namespace star
 	const ColorF Ink{ U"#071530" }, Paper{ U"#FFF5D9" }, Gold{ U"#FFD27A" }, Ice{ U"#85E3FF" };
 	const ColorF Mist{ U"#B1CBE3" };
 
-	void glow(Vec2 p, double r, ColorF c, double opacity)
+	void glow(Vec2 p, double r, ColorF c)
 	{
-		Circle{ p, r }.draw(c.withAlpha(opacity), c.withAlpha(0));
+		Circle{ p, r }.draw(c, c.withAlpha(0));
 	}
 
 	void spark(Vec2 p, double r, ColorF c)
@@ -504,10 +504,11 @@ namespace star
 	// 盤上とプレイヤー表示に共通の駒。星は面ごとに光の向きを変える。
 	void jewel(Vec2 p, double r, bool moon, double alpha = 1.0)
 	{
-		glow(p, r * 1.7, moon ? Ice : Gold, alpha * 0.26);
+		glow(p, r * 1.7, (moon ? Ice : Gold).withAlpha(alpha * 0.26));
 		if (not moon)
 		{
-			const ColorF colors[] = { Paper, Gold, ColorF{ U"#FFA441" }, ColorF{ U"#FFCD5A" } };
+			const ColorF core{ Gold, alpha }, highlight{ Paper, alpha }, outline{ Paper, alpha * 0.85 };
+			const ColorF colors[] = { highlight, core, ColorF{ U"#FFA441", alpha }, ColorF{ U"#FFCD5A", alpha } };
 			const auto corner = [=](int32 i)
 			{
 				return p + Vec2{ 0, -r * ((i % 2) ? 0.47 : 1.0) }.rotated(i * 36_deg);
@@ -515,11 +516,11 @@ namespace star
 			for (int32 i = 0; i < 10; ++i)
 			{
 				const Vec2 a = corner(i), b = corner(i + 1);
-				const ColorF edge = colors[(i + (i / 4)) % 4].withAlpha(alpha);
-				Triangle{ p, a, b }.draw(Gold.withAlpha(alpha), edge, edge);
-				Line{ a, b }.draw(1.1, Paper.withAlpha(alpha * 0.85));
+				const ColorF& edge = colors[(i + (i / 4)) % 4];
+				Triangle{ p, a, b }.draw(core, edge, edge);
+				Line{ a, b }.draw(1.1, outline);
 			}
-			spark(p, r * 0.38, Paper.withAlpha(alpha));
+			spark(p, r * 0.38, highlight);
 			return;
 		}
 
@@ -533,8 +534,7 @@ namespace star
 			const double arc = inner ? a : (Math::Pi - a);
 			return center + (inner ? offset : Vec2{ 0, 0 }) + r * polar(138_deg + arc * (2 * t - 1));
 		};
-		const auto bright = ColorF{ U"#DDFFFF" }.withAlpha(alpha);
-		const auto blue = ColorF{ U"#43ADFE" }.withAlpha(alpha);
+		const ColorF bright{ U"#DDFFFF", alpha }, blue{ U"#43ADFE", alpha };
 		for (int32 i = 0; i < 40; ++i)
 		{
 			const double t = i / 40.0, u = (i + 1) / 40.0;
@@ -548,14 +548,15 @@ namespace star
 	{
 		DefaultRNG rng{ 812 };
 		Rect{ Screen }.draw(Arg::top = ColorF{ U"#080F2B" }, Arg::bottom = ColorF{ U"#29457B" });
-		glow({ 186, 545 }, 570, ColorF{ U"#2575B6" }, 0.5);
-		glow({ 1070, 496 }, 530, ColorF{ U"#487ED7" }, 0.36);
-		glow({ 647, 320 }, 500, Ink, 0.83);
+		glow({ 186, 545 }, 570, ColorF{ U"#2575B6", 0.5 });
+		glow({ 1070, 496 }, 530, ColorF{ U"#487ED7", 0.36 });
+		glow({ 647, 320 }, 500, Ink.withAlpha(0.83));
+		const ColorF hazeBlue{ Ice, 0.055 }, hazePurple{ U"#A978FF", 0.055 };
 		for (int32 i = 0; i < 70; ++i)
 		{
 			const double x = Random(-100, 1360, rng);
 			const double y = 372 - 0.27 * x + Random(-88, 88, rng);
-			glow({ x, y }, Random(36.0, 157.0, rng), (i % 3) ? Ice : ColorF{ U"#A978FF" }, 0.055);
+			glow({ x, y }, Random(36.0, 157.0, rng), (i % 3) ? hazeBlue : hazePurple);
 		}
 		for (int32 i = 0; i < 1150; ++i)
 		{
@@ -572,7 +573,7 @@ namespace star
 			{
 				Line{ last, p }.draw(1, Ice.withAlpha(0.22));
 				Circle{ p, 2 }.draw(Paper);
-				glow(p, 11, Ice, 0.55);
+				glow(p, 11, Ice.withAlpha(0.55));
 				last = p;
 			}
 		};
@@ -580,7 +581,7 @@ namespace star
 		constellation({ { 901, 156 }, { 984, 128 }, { 1052, 154 }, { 1126, 125 }, { 1189, 210 }, { 1087, 233 }, { 1052, 154 } });
 
 		RectF{ 0, 354, 1280, 222 }.draw(Arg::top = Ice.withAlpha(0), Arg::bottom = ColorF{ U"#56A2C6" });
-		glow({ 818, 554 }, 264, ColorF{ U"#FFBF97" }, 0.72);
+		glow({ 818, 554 }, 264, ColorF{ U"#FFBF97", 0.72 });
 		for (int32 layer = 0; layer < 3; ++layer)
 		{
 			const ColorF c[] = { ColorF{ U"#42689B" }, ColorF{ U"#284878" }, ColorF{ U"#142D53" } };
@@ -626,7 +627,7 @@ namespace star
 		for (int32 i = 0; i < 5; ++i)
 		{
 			const Vec2 p{ 155 + 19 * i, 568 };
-			glow(p, 20, Gold, 0.38);
+			glow(p, 20, Gold.withAlpha(0.38));
 			RectF{ Arg::center = p, 7, 15 }.draw(Gold);
 		}
 		Quad{ 0, 574, 220, 588, 582, 720, 0, 720 }.draw(pine);
@@ -910,7 +911,7 @@ namespace star
 				&& s.winner.isEmpty() && (s.turn == (seat ? U'B' : U'A'));
 			const ColorF color = seat ? Ice : Gold;
 			const Vec2 p{ x, 308 };
-			glow(p, 166, Ink, 0.96);
+			glow(p, 166, Ink.withAlpha(0.96));
 			Circle{ p, 74 }.draw(Ink.withAlpha(0.53)).drawFrame(1.5, color.withAlpha(active ? 0.9 : 0.35));
 			if (active)
 			{
