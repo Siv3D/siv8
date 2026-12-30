@@ -330,3 +330,73 @@ TEST_CASE("AudioMixer.prepared_effects_match_offline_mix")
 		REQUIRE(actual[2 * i + 1] == expected[i].right);
 	}
 }
+
+TEST_CASE("AudioMixer.pause_interval_is_independent_of_block_boundaries")
+{
+	constexpr uint64 Origin = ((uint64{ 1 } << 55) + 1);
+	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 } } };
+	const Wave right{ Array<StereoSampleFloat32>{ { 0, 1 } } };
+	for (const uint32 block : { 1u, 2u, 3u, 5u, 7u, 12u })
+	{
+		CAPTURE(block);
+		Mixer mixer{ 2, Origin };
+		const auto id = mixer.play(left, { Origin + 1, 1, AudioLoop{ 1, 3, 1 } });
+		REQUIRE(id != Invalid);
+		REQUIRE(mixer.play(right, { Origin, 1, AudioLoop{} }) != Invalid);
+		REQUIRE(mixer.setGain(id, 0.5f, Origin + 1, Origin + 5));
+		REQUIRE(mixer.pause(id, Origin + 3));
+		REQUIRE(mixer.resume(id, Origin + 6));
+		CHECK_FALSE(mixer.pause(id, Origin + 8));
+		std::array<float, 24> output{};
+		for (uint32 i = 0; i < 12; i += block)
+		{
+			mixer.render(output.data() + 2 * i, Min(block, 12u - i));
+		}
+		CHECK(output == std::array<float, 24>{
+			0, 1, 1, 1, 1.75f, 1, 0, 1, 0, 1, 0, 1, 2.25f, 1, 1.25f, 1, 1.5f, 1, 2, 1, 0, 1, 0, 1 });
+		CHECK(mixer.positionFrames() == (Origin + 12));
+		CHECK_FALSE(mixer.contains(id));
+		CHECK_FALSE(mixer.resume(id, Origin + 12));
+		CHECK_FALSE(mixer.mute(id, true));
+	}
+}
+
+TEST_CASE("AudioMixer.pause_before_start_and_retarget")
+{
+	const Wave wave{ Array<StereoSampleFloat32>{ { 1, -1 }, { 1, -1 }, { 1, -1 } } };
+	Mixer mixer{ 1, 20 };
+	const auto id = mixer.play(wave, { 22 });
+	REQUIRE(id != Invalid);
+	CHECK_FALSE(mixer.pause(id, 19));
+	CHECK_FALSE(mixer.resume(id, 19));
+	REQUIRE(mixer.pause(id, 20));
+	REQUIRE(mixer.setGain(id, 0, 22, 24));
+	CHECK(Render<6>(mixer) == std::array<float, 12>{});
+	REQUIRE(mixer.resume(id, 26));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 1, -1 });
+	REQUIRE(mixer.pause(id, 27));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{});
+
+	// 一時停止時のゲイン 0.5 を、新しいフェードの開始値にする。
+	REQUIRE(mixer.setGain(id, 1, 30, 31));
+	REQUIRE(mixer.resume(id, 32));
+	CHECK(Render<5>(mixer) == std::array<float, 10>{ 0, 0, 0, 0, 0.5f, -0.5f, 1, -1, 0, 0 });
+	CHECK_FALSE(mixer.contains(id));
+}
+
+TEST_CASE("AudioMixer.fade_at_scheduled_resume")
+{
+	const Wave wave{ Array<StereoSampleFloat32>(4, StereoSampleFloat32{ 1, -1 }) };
+	for (const uint64 begin : { 3u, 5u })
+	{
+		CAPTURE(begin);
+		Mixer mixer{ 1 };
+		const auto id = mixer.play(wave, { 0, 0 });
+		REQUIRE(mixer.pause(id, 0));
+		REQUIRE(mixer.resume(id, 5));
+		REQUIRE(mixer.setGain(id, 1, begin, begin + 2));
+		CHECK(Render<2>(mixer) == std::array<float, 4>{});
+		CHECK(Render<7>(mixer) == std::array<float, 14>{ 0, 0, 0, 0, 0, 0, 0, 0, 0.5f, -0.5f, 1, -1, 1, -1 });
+		CHECK_FALSE(mixer.contains(id));
+	}
+}

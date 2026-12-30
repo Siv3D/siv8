@@ -12,6 +12,7 @@
 # pragma once
 # include "AudioLoop.hpp"
 # include <atomic>
+# include <limits>
 # include <Siv3D/Wave.hpp>
 
 namespace s3d::detail
@@ -28,6 +29,39 @@ namespace s3d::detail
 
 		// 同じミキサー内の 1 回の再生を識別する。終了後に別の再生を指すことはない。
 		enum class VoiceID : uint64 { Invalid = 0 };
+
+		enum class VoiceState : uint8
+		{
+			Pending, Scheduled, Playing, Paused, Starved, Ended, Stopped, Failed,
+		};
+
+		struct Snapshot
+		{
+			VoiceState state = VoiceState::Pending;
+			bool muted = false;
+			uint32 sourceSampleRate = SampleRate;
+			uint64 elapsedFrames = 0; // この再生で消費した 48 kHz の PCM フレーム数
+			uint64 sourceFrame = 0; // 次の原音フレーム。自然終了時は原音の終端
+		};
+
+		// 書き手、読み手、受け渡し用の 3 面。合成側は読み取り完了を待たない。
+		struct Progress
+		{
+			std::atomic<bool> finished{ true };
+
+			void publish(Snapshot value) noexcept;
+
+			[[nodiscard]]
+			Snapshot read() const noexcept;
+
+		private:
+
+			static constexpr uint8 Updated = 4;
+			Snapshot m_values[3];
+			mutable uint8 m_front = 0;
+			mutable std::atomic<uint8> m_middle{ 1 };
+			uint8 m_back = 2;
+		};
 
 		struct Playback
 		{
@@ -60,19 +94,29 @@ namespace s3d::detail
 
 		// 予約から終了まで source の内容と記憶領域を維持する。ループ位置はビューの先頭を 0 とする。
 		// 空、レート不一致、不正なループ範囲、過去の開始時刻、空き不足では Invalid を返す。
-		// finished を渡す場合は false で用意し、終了通知かミキサーの破棄まで保持する。
+		// progress を渡す場合は finished を false で用意し、終了通知かミキサーの破棄まで保持する。
 		[[nodiscard]]
-		VoiceID play(WaveView source, Playback playback, std::atomic<bool>* finished = nullptr) noexcept;
+		VoiceID play(WaveView source, Playback playback, Progress* progress = nullptr) noexcept;
 
 		// frame 以降は合成しない。開始以前なら予約を取り消す。複数回の指定は最も早い停止を優先する。
 		[[nodiscard]]
 		bool stop(VoiceID id, uint64 frame) noexcept;
 
+		// 1 再生につき 1 区間を予約。停止時刻は一時停止の影響を受けない。
+		[[nodiscard]]
+		bool pause(VoiceID id, uint64 frame) noexcept;
+
+		[[nodiscard]]
+		bool resume(VoiceID id, uint64 frame) noexcept;
+
+		[[nodiscard]]
+		bool mute(VoiceID id, bool muted) noexcept;
+
 		// 次の折り返しを行わず末尾まで再生する。ストリームでは先読み済みの音を維持する。
 		[[nodiscard]]
 		bool exitLoop(VoiceID id) noexcept;
 
-		// [begin, end) で線形に変化し end で target に達する。同時刻なら即座に切り替える。
+		// begin から (end - begin) フレームかけて線形に変化する。変化中の一時停止時間は除く。
 		// 1 再生につき予約は 1 区間。現在位置からなら進行中の変化を上書きできる。
 		[[nodiscard]]
 		bool setGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
@@ -86,7 +130,7 @@ namespace s3d::detail
 
 		// 先読みバッファの読み取りは 1 再生に限る。AudioPlayback が予約と所有権を管理する。
 		[[nodiscard]]
-		VoiceID playStream(AudioStream& stream, uint64 start, float gain, std::atomic<bool>* finished) noexcept;
+		VoiceID playStream(AudioStream& stream, uint64 start, float gain, Progress* progress) noexcept;
 
 		struct Gain
 		{
@@ -109,29 +153,34 @@ namespace s3d::detail
 
 		struct Voice
 		{
+			static constexpr uint64 Never = std::numeric_limits<uint64>::max();
+
 			VoiceID id;
 			WaveView source;
 			uint64 start;
-			uint64 stop;
 			Gain gain;
-			std::atomic<bool>* finished;
+			Progress* progress;
 			AudioStream* stream = nullptr;
+			uint64 stop = Never;
+			uint64 pauseAt = Never;
+			uint64 resumeAt = Never;
+			uint64 elapsed = 0;
+			bool muted = false;
 			size_t cursor = 0;
 			size_t loopBegin = 0;
 			size_t boundary = source.size();
 			Optional<uint64> repeats = 0;
 
-			void playToEnd(uint64 frame) noexcept;
+			[[nodiscard]]
+			uint64 pausedBetween(uint64 begin, uint64 end) const noexcept;
 
-			void mix(float* output, uint64 begin, uint64 end) noexcept;
+			[[nodiscard]]
+			VoiceState mix(float* output, uint64 begin, uint64 end) noexcept;
 
-			void finish() const noexcept
-			{
-				if (finished)
-				{
-					finished->store(true, std::memory_order_release);
-				}
-			}
+			[[nodiscard]]
+			VoiceState render(float* output, uint64 begin, uint64 end) noexcept;
+
+			void publish(VoiceState state) const noexcept;
 		};
 
 		Array<Voice> m_voices;

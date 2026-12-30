@@ -22,11 +22,19 @@ namespace s3d::detail
 	struct AudioStream::Decoder
 	{
 		std::variant<PCMReader, OggVorbisReader> reader;
+		const uint32 sampleRate;
 		AudioResampler converter;
 		const AudioLoop loop;
 		Optional<uint64> remaining;
 		bool jumpPending = false;
 		std::atomic<bool> exitRequested{ false };
+
+		// シーク以降の連続した入力を原音位置へ戻す。全長不明の音源も最初の境界で区間長が分かる。
+		uint64 origin = 0;
+		uint64 jumps = 0;
+		uint64 finalFrame = 0; // End の公開後だけ参照
+		std::atomic<uint64> loopLength{ 0 };
+		std::atomic<uint64> publishedJumps{ 0 };
 
 		// 短い区間は最初の折り返し時に原音のまま保存し、周回ごとのシークを省く。
 		// 読み取り位置をループ終点に残すので、解除後はそのまま続きを復号できる。
@@ -38,7 +46,8 @@ namespace s3d::detail
 		template <class Reader>
 		Decoder(Reader&& input, const Optional<AudioLoop> repeat)
 			: reader{ std::move(input) }
-			, converter{ std::get<Reader>(reader).info().sampleRate, AudioMixer::SampleRate }
+			, sampleRate{ std::get<Reader>(reader).info().sampleRate }
+			, converter{ sampleRate, AudioMixer::SampleRate }
 			, loop{ repeat.value_or(AudioLoop{ 0, none, 0 }) }
 			, remaining{ loop.repeats }
 		{
@@ -62,6 +71,10 @@ namespace s3d::detail
 			jumpPending = false;
 			exitRequested.store(false, std::memory_order_relaxed);
 			remaining = ((loop.end && (*loop.end <= frame)) ? Optional<uint64>{ 0 } : loop.repeats);
+			origin = frame;
+			jumps = 0;
+			loopLength.store(0, std::memory_order_relaxed);
+			publishedJumps.store(0, std::memory_order_relaxed);
 			return true;
 		}
 
@@ -95,6 +108,7 @@ namespace s3d::detail
 				}
 			}
 			cacheOffset = 0;
+			++jumps;
 			if (remaining)
 			{
 				--*remaining;
@@ -151,6 +165,10 @@ namespace s3d::detail
 				jumpPending = ((block.status == AudioReadStatus::End) || (loop.end == position));
 				if (jumpPending)
 				{
+					if (jumps == 0)
+					{
+						loopLength.store((position - loop.begin), std::memory_order_relaxed);
+					}
 					block.status = AudioReadStatus::Data;
 				}
 				// 最後の PCM の次の読み出しで初めて終端が判明した場合も、同じ呼び出しで続ける。
@@ -201,6 +219,38 @@ namespace s3d::detail
 
 	AudioStream::~AudioStream() = default;
 
+	uint32 AudioStream::sourceSampleRate() const noexcept
+	{
+		return m_decoder->sampleRate;
+	}
+
+	uint64 AudioStream::sourcePositionFrames() const noexcept
+	{
+		const uint64 position = positionFrames();
+		const auto published = m_published.load(std::memory_order_acquire);
+		const auto& decoder = *m_decoder;
+		if ((published.status == AudioReadStatus::End) && (position == decoder.converter.positionFrames()))
+		{
+			return decoder.finalFrame;
+		}
+
+		// 各周の変換後の長さを丸めず、累積消費数を一度だけ原音レートに換算する。
+		constexpr uint32 Rate = AudioMixer::SampleRate;
+		const uint64 linear = (decoder.origin + (position / Rate) * decoder.sampleRate
+			+ (position % Rate) * decoder.sampleRate / Rate);
+		const uint64 length = decoder.loopLength.load(std::memory_order_relaxed);
+		if ((not length) || (linear < decoder.loop.begin))
+		{
+			return linear;
+		}
+
+		// 解除時もフィルタやリングの先読みに含まれる折り返しは有効。
+		const uint64 wraps = ((linear - decoder.loop.begin) / length);
+		const uint64 limit = ((decoder.exitRequested.load(std::memory_order_acquire) || (published.status == AudioReadStatus::Error))
+			? decoder.publishedJumps.load(std::memory_order_relaxed) : decoder.loop.repeats.value_or(wraps));
+		return (linear - Min(wraps, limit) * length);
+	}
+
 	size_t AudioStream::available(const size_t read, const size_t write) const noexcept
 	{
 		return ((read <= write) ? (write - read) : (m_size - read + write));
@@ -229,6 +279,10 @@ namespace s3d::detail
 						return std::visit([&](auto& input) { return m_decoder->readInput(input, dst); }, m_decoder->reader);
 					});
 				published.status = result.status;
+				if (result.status == AudioReadStatus::End)
+				{
+					m_decoder->finalFrame = std::visit([](const auto& input) { return input.positionFrames(); }, m_decoder->reader);
+				}
 				const size_t next = (published.write + result.frames);
 				published.write = static_cast<uint32>((next == m_size) ? 0 : next);
 				total += result.frames;
@@ -238,6 +292,7 @@ namespace s3d::detail
 				// 復号器が途中まで書き込んだ区間は公開しない。
 				published.status = AudioReadStatus::Error;
 			}
+			m_decoder->publishedJumps.store(m_decoder->jumps, std::memory_order_relaxed);
 			m_published.store(published, std::memory_order_release);
 		}
 		return static_cast<uint32>(total);

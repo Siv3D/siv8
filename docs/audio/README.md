@@ -131,6 +131,34 @@ On final shutdown, tear down the device before destroying playback on the
 game thread. This also releases pending sources if no callback runs again.
 See the [handoff tests](../../Test/Test_AudioPlayback.cpp).
 
+### Pausing and observing a voice
+
+Use `queuePause()` and `queueResume()` to hold one voice over a half-open
+interval on the mixer clock. Each voice can have one pending or active
+interval. Omit the frame for the next available block. Pausing keeps the
+voice reserved and stops PCM consumption. A fade keeps its scheduled start
+and advances only outside the pause. Other voices, the mixer clock and
+scheduled stops are unaffected. Use `queueMute()` at a block boundary to
+silence a voice while letting playback and fades continue. Zero gain also
+keeps time.
+
+Read `snapshot(id)` on the game thread. The mixer publishes a consistent
+set of fields per voice through three preallocated buffers. A slow reader
+can miss intermediate states without delaying the callback.
+
+- `Pending` includes unsubmitted reservations. `Scheduled` means the mixer
+  has accepted the play and has yet to mix its first frame. Active voices
+  report `Playing`, `Paused` or `Starved`, with a separate mute flag.
+- `elapsedFrames` counts the 48 kHz frames consumed by this play, including
+  repeats and excluding pauses and buffer underruns. `sourceFrame` gives
+  the next position at `sourceSampleRate`, including seeks and loop jumps.
+  Convert the cumulative frame count once and round down. At natural end
+  report the actual source length, even when conversion rounded the duration.
+- `Ended`, `Stopped` and `Failed` retain the last position after collection.
+  A discarded play reports `Stopped`. Once the slot is reused the old ID
+  returns `none`. To replay a stopped stream from the beginning, wait for
+  `Unregistered` and seek to frame zero before preparing it again.
+
 ## Streaming playback
 
 Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per

@@ -70,6 +70,13 @@ namespace s3d::detail
 		}
 
 		[[nodiscard]]
+		uint32 sourceSampleRate() const noexcept;
+
+		// シークとループを反映した次の原音位置。端数は切り捨て、自然終了時は原音の末尾。
+		[[nodiscard]]
+		uint64 sourcePositionFrames() const noexcept;
+
+		[[nodiscard]]
 		uint64 underrunFrames() const noexcept
 		{
 			return m_underruns.load(std::memory_order_relaxed);

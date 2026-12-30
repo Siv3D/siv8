@@ -12,10 +12,27 @@
 # include "AudioMixer.hpp"
 # include "AudioStream.hpp"
 # include <algorithm>
-# include <limits>
 
 namespace s3d::detail
 {
+	static_assert(std::atomic<uint8>::is_always_lock_free);
+
+	void AudioMixer::Progress::publish(const Snapshot value) noexcept
+	{
+		// 交換後に所有する面だけを書き換える。未読の値は次の発行で置き換えてよい。
+		m_values[m_back] = value;
+		m_back = (m_middle.exchange((m_back | Updated), std::memory_order_acq_rel) & ~Updated);
+	}
+
+	AudioMixer::Snapshot AudioMixer::Progress::read() const noexcept
+	{
+		if (m_middle.load(std::memory_order_acquire) & Updated)
+		{
+			m_front = (m_middle.exchange(m_front, std::memory_order_acq_rel) & ~Updated);
+		}
+		return m_values[m_front];
+	}
+
 	AudioMixer::AudioMixer(const size_t maxVoices, const uint64 firstFrame)
 		: m_maxVoices{ maxVoices }
 		, m_position{ firstFrame }
@@ -28,7 +45,7 @@ namespace s3d::detail
 		return (std::ranges::find(m_voices, id, &Voice::id) != m_voices.end());
 	}
 
-	AudioMixer::VoiceID AudioMixer::play(const WaveView source, const Playback playback, std::atomic<bool>* const finished) noexcept
+	AudioMixer::VoiceID AudioMixer::play(const WaveView source, const Playback playback, Progress* const progress) noexcept
 	{
 		if (source.empty() || (source.sampleRate() != SampleRate)
 			|| (playback.loop && (not playback.loop->isValid(source.size())))
@@ -39,20 +56,19 @@ namespace s3d::detail
 
 		const auto id = static_cast<VoiceID>(++m_lastID);
 		const uint64 start = playback.startFrame;
-		Voice voice{ id, source, start, (start + source.size()), { playback.gain, playback.gain }, finished };
+		Voice voice{ id, source, start, { playback.gain, playback.gain }, progress };
 		if (playback.loop && (playback.loop->repeats != 0))
 		{
 			const auto& loop = *playback.loop;
 			voice.loopBegin = static_cast<size_t>(loop.begin);
 			voice.boundary = static_cast<size_t>(loop.end.value_or(source.size()));
 			voice.repeats = loop.repeats;
-			voice.stop = std::numeric_limits<uint64>::max();
 		}
 		m_voices.push_back(voice);
 		return id;
 	}
 
-	AudioMixer::VoiceID AudioMixer::playStream(AudioStream& stream, const uint64 start, const float gain, std::atomic<bool>* const finished) noexcept
+	AudioMixer::VoiceID AudioMixer::playStream(AudioStream& stream, const uint64 start, const float gain, Progress* const progress) noexcept
 	{
 		if ((start < m_position) || (m_voices.size() == m_maxVoices))
 		{
@@ -60,7 +76,7 @@ namespace s3d::detail
 		}
 
 		const auto id = static_cast<VoiceID>(++m_lastID);
-		m_voices.push_back(Voice{ id, {}, start, std::numeric_limits<uint64>::max(), { gain, gain }, finished, &stream });
+		m_voices.push_back(Voice{ id, {}, start, { gain, gain }, progress, &stream });
 		return id;
 	}
 
@@ -74,13 +90,62 @@ namespace s3d::detail
 
 		if ((frame == m_position) || (frame <= it->start))
 		{
-			it->finish();
+			it->publish(VoiceState::Stopped);
 			m_voices.erase(it);
 		}
 		else
 		{
 			it->stop = Min(it->stop, frame);
 		}
+		return true;
+	}
+
+	bool AudioMixer::pause(const VoiceID id, const uint64 frame) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if ((it == m_voices.end()) || (frame < m_position) || (it->stop <= frame))
+		{
+			return false;
+		}
+		if (it->pauseAt != Voice::Never)
+		{
+			return ((it->pauseAt <= frame) && (frame < it->resumeAt));
+		}
+		it->pauseAt = frame;
+		return true;
+	}
+
+	bool AudioMixer::resume(const VoiceID id, const uint64 frame) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if ((it == m_voices.end()) || (frame < m_position) || (it->stop <= frame))
+		{
+			return false;
+		}
+		if (it->pauseAt == Voice::Never)
+		{
+			return true;
+		}
+		// 現在位置までの一時停止時間は合成済み。以降の予約を同じバッチで受け付ける。
+		if ((frame == m_position) || (frame <= it->pauseAt))
+		{
+			it->pauseAt = it->resumeAt = Voice::Never;
+		}
+		else
+		{
+			it->resumeAt = frame;
+		}
+		return true;
+	}
+
+	bool AudioMixer::mute(const VoiceID id, const bool muted) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if (it == m_voices.end())
+		{
+			return false;
+		}
+		it->muted = muted;
 		return true;
 	}
 
@@ -98,12 +163,14 @@ namespace s3d::detail
 		}
 		else if (it->cursor == it->source.size())
 		{
-			it->finish();
+			it->repeats = 0;
+			it->publish(VoiceState::Ended);
 			m_voices.erase(it);
 		}
 		else
 		{
-			it->playToEnd(Max(m_position, it->start));
+			it->boundary = it->source.size();
+			it->repeats = 0;
 		}
 		return true;
 	}
@@ -130,6 +197,15 @@ namespace s3d::detail
 			return false;
 		}
 
+		if ((not it->stream) && (it->repeats == 0))
+		{
+			const uint64 first = Max(it->start, m_position);
+			if ((it->boundary - it->cursor) <= (begin - first - it->pausedBetween(first, begin)))
+			{
+				return false;
+			}
+		}
+
 		auto& gain = it->gain;
 		if ((m_position < gain.end) && (begin != m_position))
 		{
@@ -142,18 +218,25 @@ namespace s3d::detail
 		return true;
 	}
 
-	void AudioMixer::Voice::playToEnd(const uint64 frame) noexcept
+	uint64 AudioMixer::Voice::pausedBetween(const uint64 begin, const uint64 end) const noexcept
 	{
-		boundary = source.size();
-		stop = Min(stop, (frame + (boundary - cursor)));
+		const uint64 from = Max(begin, pauseAt);
+		const uint64 to = Min(end, resumeAt);
+		return ((from < to) ? (to - from) : 0);
 	}
 
-	void AudioMixer::Voice::mix(float* output, uint64 begin, uint64 end) noexcept
+	AudioMixer::VoiceState AudioMixer::Voice::mix(float* output, uint64 begin, const uint64 end) noexcept
 	{
+		const uint64 first = begin;
 		// 常駐音源のループ、リングの折り返しのどちらでも、連続する入力区間を同じ時計で加算する。
 		const auto mixFrames = [&](const std::span<const StereoSampleFloat32> input) noexcept
 		{
 			const uint64 limit = (begin + input.size());
+			if (muted)
+			{
+				begin = limit;
+				return;
+			}
 			const auto* src = input.data();
 			const auto mixUntil = [&](const uint64 until, const auto weight)
 			{
@@ -182,29 +265,96 @@ namespace s3d::detail
 
 		if (stream)
 		{
-			if (stream->consume(static_cast<size_t>(end - begin), mixFrames))
+			const bool done = stream->consume(static_cast<size_t>(end - begin), mixFrames);
+			elapsed += (begin - first);
+			if (done)
 			{
-				stop = begin;
+				return ((stream->status() == AudioReadStatus::Error) ? VoiceState::Failed : VoiceState::Ended);
 			}
-			return;
+			return ((begin == end) ? VoiceState::Playing : VoiceState::Starved);
 		}
 
 		while (begin < end)
 		{
-			// 境界でブロックが終わったときは、次のブロック先頭の解除指示を待ってから折り返す。
+			// ブロック終端で折り返す場合は次回の合成までループ解除を受け付ける。
 			if (cursor == boundary)
 			{
 				cursor = loopBegin;
 				if (repeats && (--*repeats == 0))
 				{
-					// 最後の周回で自然終了を確定し、長い区間と周回数の積を求めずに済ませる。
-					playToEnd(begin);
-					end = Min(end, stop);
+					boundary = source.size();
 				}
 			}
 			const size_t count = Min((boundary - cursor), static_cast<size_t>(end - begin));
 			mixFrames({ source.data() + cursor, count });
 			cursor += count;
+			if ((cursor == boundary) && (repeats == 0))
+			{
+				elapsed += (begin - first);
+				return VoiceState::Ended;
+			}
+		}
+		elapsed += (begin - first);
+		return VoiceState::Playing;
+	}
+
+	AudioMixer::VoiceState AudioMixer::Voice::render(float* const output, const uint64 begin, const uint64 end) noexcept
+	{
+		// [pauseAt, resumeAt) を挟む場合も、前後の区間を同じ再生位置から連続して合成する。
+		const auto mixRange = [&](const uint64 from, const uint64 to)
+		{
+			return mix((output + 2 * (from - begin)), from, to);
+		};
+
+		const uint64 first = Max(begin, start);
+		if (resumeAt <= first)
+		{
+			pauseAt = resumeAt = Never;
+		}
+		if (end <= start)
+		{
+			return VoiceState::Scheduled;
+		}
+		if (end < pauseAt)
+		{
+			return mixRange(first, end);
+		}
+
+		if (first < pauseAt)
+		{
+			const auto state = mixRange(first, pauseAt);
+			if ((state == VoiceState::Ended) || (state == VoiceState::Failed))
+			{
+				return state;
+			}
+		}
+		// 開始予約までの待ち時間は進め、進行中のフェードだけを一時停止分だけ後ろにずらす。
+		if ((Max(first, pauseAt) < gain.end) && (gain.begin != gain.end))
+		{
+			const uint64 hold = pausedBetween(Max(first, gain.begin), end);
+			gain.begin += hold;
+			gain.end += hold;
+		}
+		if (end < resumeAt)
+		{
+			return VoiceState::Paused;
+		}
+		const auto resume = resumeAt;
+		pauseAt = resumeAt = Never;
+		return ((resume == end) ? VoiceState::Playing : mixRange(resume, end));
+	}
+
+	void AudioMixer::Voice::publish(const VoiceState state) const noexcept
+	{
+		if (progress)
+		{
+			const uint64 position = (stream ? stream->sourcePositionFrames()
+				: (((cursor == boundary) && (repeats != 0)) ? loopBegin : cursor));
+			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position });
+			if ((state == VoiceState::Ended) || (state == VoiceState::Stopped) || (state == VoiceState::Failed))
+			{
+				progress->finished.store(true, std::memory_order_release);
+			}
 		}
 	}
 
@@ -220,16 +370,17 @@ namespace s3d::detail
 		bool finished = false;
 		for (auto& voice : m_voices)
 		{
-			if (voice.start < end)
+			auto state = voice.render(output, m_position, Min(end, voice.stop));
+			if ((state == VoiceState::Ended) || (state == VoiceState::Failed))
 			{
-				const uint64 begin = Max(m_position, voice.start);
-				voice.mix((output + 2 * (begin - m_position)), begin, Min(end, voice.stop));
-				if (voice.stop <= end)
-				{
-					voice.finish();
-					finished = true;
-				}
+				voice.stop = end;
 			}
+			else if (voice.stop <= end)
+			{
+				state = VoiceState::Stopped;
+			}
+			voice.publish(state);
+			finished |= (voice.stop <= end);
 		}
 
 		if (finished)

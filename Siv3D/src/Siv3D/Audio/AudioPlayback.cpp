@@ -97,7 +97,7 @@ namespace s3d::detail
 			const uint32 index = m_nextSlot;
 			m_nextSlot = ((index + 1 == m_maxVoices) ? 0 : (index + 1));
 			auto& slot = m_slots[index];
-			if (not slot.finished.load(std::memory_order_acquire))
+			if (not slot.progress.finished.load(std::memory_order_acquire))
 			{
 				continue;
 			}
@@ -110,11 +110,33 @@ namespace s3d::detail
 
 			// submit() までは合成側に見えない。音源を保持してから公開する。
 			slot.release();
-			slot.finished.store(false, std::memory_order_relaxed);
+			Snapshot pending;
+			if (command.stream)
+			{
+				pending.sourceSampleRate = command.stream->sourceSampleRate();
+				pending.sourceFrame = command.stream->sourcePositionFrames();
+			}
+			slot.progress.publish(pending);
+			slot.progress.finished.store(false, std::memory_order_relaxed);
 			return VoiceID{ index, ++slot.generation };
 		}
 
 		return none;
+	}
+
+	bool AudioPlayback::queuePause(const VoiceID id, const uint64 frame) noexcept
+	{
+		return (contains(id) && enqueue({ Operation::Pause, id.slot, frame }));
+	}
+
+	bool AudioPlayback::queueResume(const VoiceID id, const uint64 frame) noexcept
+	{
+		return (contains(id) && enqueue({ Operation::Resume, id.slot, frame }));
+	}
+
+	bool AudioPlayback::queueMute(const VoiceID id, const bool muted) noexcept
+	{
+		return (contains(id) && enqueue({ (muted ? Operation::Mute : Operation::Unmute), id.slot, 0 }));
 	}
 
 	bool AudioPlayback::queueStop(const VoiceID id, const uint64 frame) noexcept
@@ -146,17 +168,29 @@ namespace s3d::detail
 			if (command.op == Operation::Play)
 			{
 				auto& slot = m_slots[command.slot];
-				slot.finished.store(true, std::memory_order_relaxed);
+				auto cancelled = slot.progress.read();
+				cancelled.state = VoiceState::Stopped;
+				slot.progress.publish(cancelled);
+				slot.progress.finished.store(true, std::memory_order_relaxed);
 				slot.release();
 			}
 		}
 		m_write = first;
 	}
 
+	Optional<AudioPlayback::Snapshot> AudioPlayback::snapshot(const VoiceID id) const noexcept
+	{
+		if ((id.slot >= m_maxVoices) || (id.generation == 0) || (m_slots[id.slot].generation != id.generation))
+		{
+			return none;
+		}
+		return m_slots[id.slot].progress.read();
+	}
+
 	bool AudioPlayback::contains(const VoiceID id) const noexcept
 	{
 		return ((id.slot < m_maxVoices) && (m_slots[id.slot].generation == id.generation)
-			&& (not m_slots[id.slot].finished.load(std::memory_order_acquire)));
+			&& (not m_slots[id.slot].progress.finished.load(std::memory_order_acquire)));
 	}
 
 	void AudioPlayback::collect() noexcept
@@ -164,7 +198,7 @@ namespace s3d::detail
 		for (uint32 i = 0; i < m_maxVoices; ++i)
 		{
 			auto& slot = m_slots[i];
-			if ((slot.source || slot.stream) && slot.finished.load(std::memory_order_acquire))
+			if ((slot.source || slot.stream) && slot.progress.finished.load(std::memory_order_acquire))
 			{
 				slot.release();
 			}
@@ -182,14 +216,22 @@ namespace s3d::detail
 		{
 		case Operation::Play:
 			slot.voice = (command.stream
-				? m_mixer.playStream(*command.stream, begin, command.gain, &slot.finished)
-				: m_mixer.play(*command.source, { begin, command.gain, slot.loop }, &slot.finished));
+				? m_mixer.playStream(*command.stream, begin, command.gain, &slot.progress)
+				: m_mixer.play(*command.source, { begin, command.gain, slot.loop }, &slot.progress));
 			if (slot.voice == AudioMixer::VoiceID::Invalid)
 			{
-				slot.finished.store(true, std::memory_order_release);
+				slot.progress.publish({ VoiceState::Failed });
+				slot.progress.finished.store(true, std::memory_order_release);
 				return false;
 			}
 			return true;
+		case Operation::Pause:
+			return m_mixer.pause(slot.voice, begin);
+		case Operation::Resume:
+			return m_mixer.resume(slot.voice, begin);
+		case Operation::Mute:
+		case Operation::Unmute:
+			return m_mixer.mute(slot.voice, (command.op == Operation::Mute));
 		case Operation::Stop:
 			return m_mixer.stop(slot.voice, begin);
 		case Operation::ExitLoop:

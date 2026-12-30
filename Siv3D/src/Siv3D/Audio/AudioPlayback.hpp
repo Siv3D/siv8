@@ -23,6 +23,9 @@ namespace s3d::detail
 	{
 	public:
 
+		using VoiceState = AudioMixer::VoiceState;
+		using Snapshot = AudioMixer::Snapshot;
+
 		struct VoiceID
 		{
 			uint32 slot = 0;
@@ -41,6 +44,16 @@ namespace s3d::detail
 		// 同じストリームの同時再生は不可。ループは復号側で設定する。
 		[[nodiscard]]
 		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f) noexcept;
+
+		// 一時停止は再生位置とフェードを保持する。ミュート中は両方を進める。
+		[[nodiscard]]
+		bool queuePause(VoiceID id, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueResume(VoiceID id, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueMute(VoiceID id, bool muted) noexcept;
 
 		[[nodiscard]]
 		bool queueStop(VoiceID id, uint64 frame = 0) noexcept;
@@ -63,6 +76,10 @@ namespace s3d::detail
 
 		// 未送信分だけを取り消し、対応する音源と再生枠を解放する。
 		void discard() noexcept;
+
+		// ゲーム側で直近の確定値を取得する。終了後も再生枠が再利用されるまでは有効。
+		[[nodiscard]]
+		Optional<Snapshot> snapshot(VoiceID id) const noexcept;
 
 		// 未送信・開始待ちを含み、合成側で終了通知済みのものは含まない。
 		[[nodiscard]]
@@ -103,12 +120,16 @@ namespace s3d::detail
 			Optional<AudioLoop> loop;
 			uint64 generation = 0;
 			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
-			std::atomic<bool> finished{ true };
+			AudioMixer::Progress progress;
 		};
 
 		enum class Operation : uint8
 		{
 			Play,
+			Pause,
+			Resume,
+			Mute,
+			Unmute,
 			Stop,
 			ExitLoop,
 			Gain,

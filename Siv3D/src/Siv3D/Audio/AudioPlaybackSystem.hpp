@@ -22,6 +22,9 @@ namespace s3d::detail
 	{
 	public:
 
+		using VoiceState = AudioMixer::VoiceState;
+		using Snapshot = AudioMixer::Snapshot;
+
 		using VoiceID = AudioPlayback::VoiceID;
 		using Readiness = AudioStreamWorker::Readiness;
 		using Clock = std::chrono::steady_clock;
@@ -70,6 +73,16 @@ namespace s3d::detail
 		[[nodiscard]]
 		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f);
 
+		// 一時停止は再生位置とフェードを保持する。ミュート中は両方を進める。
+		[[nodiscard]]
+		bool queuePause(VoiceID id, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueResume(VoiceID id, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueMute(VoiceID id, bool muted) noexcept;
+
 		[[nodiscard]]
 		bool queueStop(VoiceID id, uint64 frame = 0) noexcept;
 
@@ -84,6 +97,10 @@ namespace s3d::detail
 		ma_result submit();
 
 		void discard();
+
+		// ゲーム側で直近の確定値を取得する。終了後も再生枠が再利用されるまでは有効。
+		[[nodiscard]]
+		Optional<Snapshot> snapshot(VoiceID id) const noexcept;
 
 		[[nodiscard]]
 		bool contains(VoiceID id) const noexcept;

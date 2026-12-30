@@ -321,3 +321,157 @@ TEST_CASE("AudioPlayback.concurrent_batch_publication")
 		REQUIRE(((output[i] == first) || (output[i] == second)));
 	}
 }
+
+TEST_CASE("AudioPlayback.voice_state_and_generation")
+{
+	using State = Playback::VoiceState;
+	Playback playback{ 1, 2 };
+	CHECK_FALSE(playback.snapshot({}));
+	CHECK_FALSE(playback.snapshot({ 1, 1 }));
+	const auto id = playback.queuePlay(Sample(), { 5, 1, AudioLoop{} });
+	REQUIRE(id);
+	REQUIRE(playback.snapshot(*id));
+	CHECK(playback.snapshot(*id)->state == State::Pending);
+	REQUIRE(playback.queuePause(*id, 7));
+	CHECK_FALSE(playback.queueResume(*id, 8));
+	playback.submit();
+	(void) Render<2>(playback);
+	CHECK(playback.snapshot(*id)->state == State::Scheduled);
+	CHECK(playback.snapshot(*id)->elapsedFrames == 0);
+	REQUIRE(playback.queueMute(*id, true));
+	playback.discard();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 0, 0, 0, 0, 0, 0, 1, -1, 1, -1 });
+	const auto paused = playback.snapshot(*id);
+	REQUIRE(paused);
+	CHECK(paused->state == State::Paused);
+	CHECK_FALSE(paused->muted);
+	CHECK(paused->elapsedFrames == 2);
+	CHECK(paused->sourceFrame == 0);
+
+	// 一時停止したままでも、絶対時刻での停止は有効。
+	REQUIRE(playback.queueStop(*id, 9));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{});
+	CHECK_FALSE(playback.contains(*id));
+	playback.collect();
+	const auto stopped = playback.snapshot(*id);
+	REQUIRE(stopped);
+	CHECK(stopped->state == State::Stopped);
+	CHECK(stopped->elapsedFrames == 2);
+	const auto next = playback.queuePlay(Sample());
+	REQUIRE(next);
+	CHECK_FALSE(playback.snapshot(*id));
+	CHECK_FALSE(playback.queuePause(*id));
+	CHECK_FALSE(playback.queueResume(*id));
+	CHECK_FALSE(playback.queueMute(*id, true));
+	CHECK(playback.snapshot(*next)->elapsedFrames == 0);
+	playback.discard();
+	CHECK(playback.snapshot(*next)->state == State::Stopped);
+}
+
+TEST_CASE("AudioPlayback.mute_and_zero_gain_keep_time")
+{
+	using State = Playback::VoiceState;
+	Playback playback{ 1, 4 };
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, 0 }, { 0, 1 }, { 1, 1 } });
+	const auto id = playback.queuePlay(source, { 0, 0, AudioLoop{} });
+	REQUIRE(id);
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	const auto silent = playback.snapshot(*id);
+	REQUIRE(silent);
+	CHECK(silent->state == State::Playing);
+	CHECK_FALSE(silent->muted);
+	CHECK(silent->sourceFrame == 1);
+	REQUIRE(playback.queueGain(*id, 1, 1, 3));
+	REQUIRE(playback.queueMute(*id, true));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{});
+	CHECK(playback.snapshot(*id)->muted);
+	CHECK(playback.snapshot(*id)->elapsedFrames == 4);
+	CHECK(playback.snapshot(*id)->sourceFrame == 1);
+	REQUIRE(playback.queueMute(*id, false));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 0, 1, 1, 1 });
+	CHECK(playback.snapshot(*id)->sourceFrame == 0);
+	REQUIRE(playback.queueExitLoop(*id));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	const auto ended = playback.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == State::Ended);
+	CHECK(ended->sourceFrame == 3);
+	CHECK(ended->elapsedFrames == 6);
+}
+
+TEST_CASE("AudioPlayback.concurrent_voice_snapshots")
+{
+	Playback playback{ 1, 4 };
+	const auto source = std::make_shared<const Wave>(17);
+	const auto id = playback.queuePlay(source, { 0, 1, AudioLoop{} });
+	REQUIRE(id);
+	constexpr uint64 Frames = 8192;
+	REQUIRE(playback.queuePause(*id, 1024));
+	REQUIRE(playback.queueResume(*id, 2048));
+	REQUIRE(playback.queueStop(*id, Frames));
+	playback.submit();
+
+	// ゲーム側の読み取り頻度にかかわらず、状態・累積位置・原音位置は同じブロックのもの。
+	std::barrier phase{ 2 };
+	std::jthread consumer{ [&]
+	{
+		std::array<float, 2> output{};
+		for (size_t i = 0; i < Frames / 64; ++i)
+		{
+			phase.arrive_and_wait();
+			for (size_t j = 0; j < 64; ++j)
+			{
+				playback.render(output.data(), 1);
+			}
+			phase.arrive_and_wait();
+		}
+	} };
+	bool valid = true;
+	uint64 last = 0;
+	for (size_t i = 0; i < Frames / 64; ++i)
+	{
+		phase.arrive_and_wait();
+		for (size_t j = 0; j < 64; ++j)
+		{
+			const auto view = playback.snapshot(*id);
+			if ((not view) || (view->elapsedFrames < last) || (view->sourceFrame != (view->elapsedFrames % 17))
+				|| ((view->state == Playback::VoiceState::Paused) && (view->elapsedFrames != 1024)))
+			{
+				valid = false;
+				break;
+			}
+			last = view->elapsedFrames;
+		}
+		phase.arrive_and_wait();
+	}
+	consumer.join();
+	CHECK(valid);
+	const auto final = playback.snapshot(*id);
+	REQUIRE(final);
+	CHECK(final->state == Playback::VoiceState::Stopped);
+	CHECK(final->elapsedFrames == (Frames - 1024));
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.resume_and_schedule_next_pause")
+{
+	Playback playback{ 1, 2 };
+	const auto id = playback.queuePlay(Sample(), { 0, 1, AudioLoop{} });
+	REQUIRE(id);
+	REQUIRE(playback.queuePause(*id, 1));
+	playback.submit();
+	CHECK(Render<4>(playback) == std::array<float, 8>{ 1, -1, 0, 0, 0, 0, 0, 0 });
+	REQUIRE(playback.queueResume(*id));
+	REQUIRE(playback.queuePause(*id, 6));
+	playback.submit();
+	CHECK(Render<4>(playback) == std::array<float, 8>{ 1, -1, 1, -1, 0, 0, 0, 0 });
+	REQUIRE(playback.snapshot(*id));
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Paused);
+	CHECK(playback.snapshot(*id)->elapsedFrames == 3);
+	CHECK(playback.rejectedCommands() == 0);
+}

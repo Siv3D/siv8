@@ -132,6 +132,21 @@ namespace s3d::detail
 		return it->voice;
 	}
 
+	bool AudioPlaybackSystem::queuePause(const VoiceID id, const uint64 frame) noexcept
+	{
+		return (m_playback && m_playback->queuePause(id, frame));
+	}
+
+	bool AudioPlaybackSystem::queueResume(const VoiceID id, const uint64 frame) noexcept
+	{
+		return (m_playback && m_playback->queueResume(id, frame));
+	}
+
+	bool AudioPlaybackSystem::queueMute(const VoiceID id, const bool muted) noexcept
+	{
+		return (m_playback && m_playback->queueMute(id, muted));
+	}
+
 	bool AudioPlaybackSystem::queueStop(const VoiceID id, const uint64 frame) noexcept
 	{
 		return (m_playback && m_playback->queueStop(id, frame));
@@ -178,6 +193,11 @@ namespace s3d::detail
 			m_playback->discard();
 			collect();
 		}
+	}
+
+	Optional<AudioPlaybackSystem::Snapshot> AudioPlaybackSystem::snapshot(const VoiceID id) const noexcept
+	{
+		return (m_playback ? m_playback->snapshot(id) : none);
 	}
 
 	bool AudioPlaybackSystem::contains(const VoiceID id) const noexcept

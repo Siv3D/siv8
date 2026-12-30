@@ -489,3 +489,112 @@ TEST_CASE("AudioPlaybackSystem.shutdown_without_another_update")
 	CHECK(pending.expired());
 	CHECK(stream->seekFrame(0));
 }
+
+TEST_CASE("AudioPlaybackSystem.pause_at_stream_loop_boundary")
+{
+	using VoiceState = PlaybackSystem::VoiceState;
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const Wave wave{ Array<StereoSampleFloat32>{ { 1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } } };
+	const auto stream = Test::OpenAudioStream(wave, 4, AudioLoop{ 1, 3, 1 });
+	REQUIRE(stream);
+	REQUIRE(system.prepareStream(stream));
+	const auto ready = [&] { return (system.readiness(*stream) == Readiness::Ready); };
+	REQUIRE(Test::WaitForAudio(ready));
+	const auto id = system.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(system.queueGain(*id, 0.5f, 0, 4));
+	REQUIRE(system.queuePause(*id, 3));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	const auto pending = system.snapshot(*id);
+	REQUIRE(pending);
+	CHECK(pending->state == VoiceState::Pending);
+	CHECK(Render<5>(backend) == std::array<float, 10>{ 1, 0, 0, 0.875f, 0.75f, 0, 0, 0, 0, 0 });
+
+	// 先読みが末尾まで進んでも、再開位置は折り返し先、フェードは 3 フレーム目のまま。
+	REQUIRE(Test::WaitForAudio(ready));
+	CHECK(Render<2>(backend) == std::array<float, 4>{});
+	REQUIRE(system.update() == MA_SUCCESS);
+	CHECK(system.positionFrames() == 7);
+	CHECK(stream->bufferedFrames() == 4);
+	const auto paused = system.snapshot(*id);
+	REQUIRE(paused);
+	CHECK(paused->state == VoiceState::Paused);
+	CHECK(paused->elapsedFrames == 3);
+	CHECK(paused->sourceFrame == 1);
+	CHECK(paused->sourceSampleRate == 48'000);
+	REQUIRE(system.queueResume(*id, 8));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<3>(backend) == std::array<float, 6>{ 0, 0, 0, 0.625f, 0.5f, 0 });
+
+	// ミュート中はアウトロの 1 フレーム目を消費する。
+	REQUIRE(system.queueMute(*id, true));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{});
+	const auto muted = system.snapshot(*id);
+	REQUIRE(muted);
+	CHECK(muted->state == VoiceState::Playing);
+	CHECK(muted->muted);
+	CHECK(muted->elapsedFrames == 6);
+	CHECK(muted->sourceFrame == 4);
+	REQUIRE(system.queueMute(*id, false));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ -0.5f, 0, 0, 0 });
+	REQUIRE(WaitForRelease(system, *stream));
+	CHECK(stream->underrunFrames() == 0);
+	REQUIRE(stream->seekFrame(0));
+	const auto ended = system.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == VoiceState::Ended);
+	CHECK_FALSE(ended->muted);
+	CHECK(ended->elapsedFrames == 7);
+	CHECK(ended->sourceFrame == wave.size());
+	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.reconnect_keeps_individual_pause")
+{
+	using VoiceState = PlaybackSystem::VoiceState;
+	Backend backend;
+	PlaybackSystem system{ { 1, 4 } };
+	Init(system, backend);
+	auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, 0 }, { 0, 1 }, { -1, 0 } });
+	const std::weak_ptr<const Wave> held = source;
+	const auto id = system.queuePlay(source);
+	REQUIRE(id);
+	source.reset();
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 1, 0 });
+	REQUIRE(system.queuePause(*id));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{});
+
+	const PlaybackSystem::Clock::time_point now{};
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	REQUIRE(system.update(now + 1s) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start close open start");
+	CHECK(system.positionFrames() == 2);
+	CHECK(Render<2>(backend) == std::array<float, 4>{});
+	const auto paused = system.snapshot(*id);
+	REQUIRE(paused);
+	CHECK(paused->state == VoiceState::Paused);
+	CHECK(paused->elapsedFrames == 1);
+	CHECK(paused->sourceFrame == 1);
+	CHECK_FALSE(held.expired());
+
+	REQUIRE(system.queueResume(*id));
+	REQUIRE(system.queueStop(*id, 5));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0, 1, 0, 0 });
+	REQUIRE(system.update() == MA_SUCCESS);
+	CHECK(held.expired());
+	const auto stopped = system.snapshot(*id);
+	REQUIRE(stopped);
+	CHECK(stopped->state == VoiceState::Stopped);
+	CHECK_FALSE(system.queueResume(*id));
+	REQUIRE(system.queuePlay(Sample(1)));
+	CHECK_FALSE(system.snapshot(*id));
+	CHECK(system.rejectedCommands() == 0);
+}
