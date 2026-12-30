@@ -931,9 +931,9 @@ bold Japanese text with overlapping strokes when changing the adapter.
 ## stb_image_resize2
 
 - **Location & callers**:
-  [stb_image_resize2.h](../../Siv3D/src/ThirdParty/stb/stb_image_resize2.h) from
-  [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize) (not
-  `nothings/stb/deprecated/`; record the exact commit hash when untagged).
+  [stb_image_resize2.h](../../Siv3D/src/ThirdParty/stb/stb_image_resize2.h) comes from
+  [nothings/stb_image_resize](https://github.com/nothings/stb_image_resize/blob/72be8edf031995a812fb4779a64abd2421190c2c/stb_image_resize2.h).
+  Pin the exact commit from this standalone repository when updating the untagged header.
   [SivImageProcessing.cpp](../../Siv3D/src/Siv3D/ImageProcessing/SivImageProcessing.cpp)
   defines `STB_IMAGE_RESIZE_IMPLEMENTATION` once. Both strides are in bytes.
   Keep the defaults of the extended API (clamp, Catmull-Rom for enlargement,
@@ -942,10 +942,9 @@ bold Japanese text with overlapping strokes when changing the adapter.
   callback limits RGB to alpha after cubic overshoot. `ResizeChannels` skips
   this limit for packed data. [BCnEncoder.cpp](../../Siv3D/src/Siv3D/ImageFormat/BCn/BCnEncoder.cpp)
   relies on that independent path for its mipmaps, including BC4/5.
-- **Local data-race patch**: Until upstream resolves
-  [issue #3](https://github.com/nothings/stb_image_resize/issues/3), remove the
-  unused file-scope `stbir__chose_vertical_first` definition and its assignment
-  in `stbir__should_do_vertical_first` so concurrent resizes do not race.
+- **Leave `STBIR__REPORT_VERTICAL_FIRST` undefined.** This upstream test hook
+  records the filter order in a shared variable, causing a
+  [data race during concurrent resizes](https://github.com/nothings/stb_image_resize/issues/3).
 - **Update verification**: `LicenseList.hpp` displays the MIT option. Coefficient
   or order changes (as in v2.50) can shift output pixels and BCn mipmap bytes:
   compare old vs. new outputs across odd/1px/PMA/mipmap inputs before updating
