@@ -624,6 +624,31 @@ Noto Sans CJK JP 40 px。単体は「語」の番号を取得済み。16 字は 
 
 初回は不要な欠字の生成を省いた。同じ番号の横書きから縦書きへの切り替えでは画像生成が 16 回から 0 回になった。40 px の初期アトラスは 1,024 × 256 × 4 バイト。順次取得では、以前は追加するたびに全体を更新していた。現在はサイズが変わらなければ新しい字形の矩形を転送する。空白を追加するだけなら既存テクスチャへの転送も不要になる。
 
+### 絵文字とアイコンの生成
+
+[字形と描画バッファの再利用](text-layout.md#colrv1-の描画)を Windows x64、Core i9-14900HX（プロセスの CPU マスク `0xFFFF0000`）、Release、MSVC 19.52.37032、link 14.52.37032、`/O2`、LTCG 無効で比較した。FreeType 2.15.0、HarfBuzz 15.2.0。[計測コード](../../Test/Test_TextRendering.cpp)で予熱後の 31 標本の中央値を取り、独立起動 3 回の中央値を示す。単位は µs。画像生成には返却用の画素の確保と破棄を含み、テクスチャ転送は含まない。
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -Configuration Release -TestArguments '--test-case=TextRendering.emoji_benchmark,TextRendering.font_resources_benchmark'
+```
+
+| 処理 | 変更前 | 変更後 |
+|---|---:|---:|
+| `Emoji::GetGlyphIndex`、8 種を順に検索、1 回当たり | 0.614 | 0.497 |
+| `Emoji::CreateImage`、🍎 128 px の反復 | 155.16 | 5.24 |
+| 同じ絵文字のシルエット 128 px の反復 | 151.84 | 5.18 |
+| カラー 128 px、8 種を順に生成した合計 | 2,782 | 2,695 |
+| `Font::generateBitmapGlyph`、🍎 40 px の反復 | 39.34 | 1.25 |
+| `Icon::GetGlyphIndex`、U+F02DC | 0.309 | 0.028 |
+| 同アイコンの Bitmap 32 px | 2.05 | 1.20 |
+| 同アイコンの MSDF 32 px | 770 | 775 |
+| Noto CJK JP 40 px、会話文 256 要素の `TextLine` | 17.51 | 17.56 |
+| 同条件で合成太字 | 287.98 | 38.83 |
+
+同じ字形とサイズの反復では、COLRv1 のレイヤー合成を省ける。異なる絵文字を順に描くときの差は小さい。アイコンの MSDF では字形検索の短縮に比べて距離場の生成時間が大きい。合成太字では同じ字形の横送り補正を再利用できる割合が本文に依存する。
+
+同梱書体を更新するときは、[独立した hb-ft](../../Test/TextShapingFont.hpp) で各 Unicode スカラー値を単独で形成し、1 字形のときはその番号、それ以外は 0 として公開 API と比較する。今回の `Emoji` と `Icon` はともに全件一致した。Noto COLRv1 で FreeType の文字マップを直接引くと 4,181 件が異なった。[結合列の照合](../../Test/Test_TextShaping.cpp)も併用する。
+
 ## 再現手順
 
 リポジトリ直下で [ホストのテスト手順](../development/README.md#build-and-test) に従う。診断とベンチマークは通常実行から外している。計測対象は [長文と描画](../../Test/Test_TextRendering.cpp)、[参照出力](../../Test/Test_TextShaping.cpp)、[書体とグリフ](../../Test/Test_FontGlyph.cpp)。不一致を出力する診断の成功は、既知の問題が解消したことを意味しない。

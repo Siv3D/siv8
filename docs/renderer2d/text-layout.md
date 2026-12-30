@@ -58,6 +58,10 @@
 
 [Font](../../Siv3D/include/Siv3D/Font.hpp) の単体指定では、左から右へ読む `char32` を FreeType で直接引く。ほかの読み方向と `StringView` では HarfBuzz で字形を形成する。複数のコードポイントが 1 字形になる絵文字や合字は文字列で指定する。単体指定は代替書体を探さない。
 
+[FontFace](../../Siv3D/src/Siv3D/Font/FontFace.cpp) はサイズ、可変軸、読み込み設定ごとに FreeType のフェイスと hb-ft フォントを保ち、字形形成バッファを繰り返し使う。代替書体の形成中も主書体の結果を参照するので、書体間ではバッファを共有しない。合成太字や埋め込み画像で横送りの補正が必要になったフェイスだけ、字形番号ごとに補正量を最大 128 件保持する。カーニングやゼロ送りはその都度の形成結果に従う。
+
+[Icon](../../Siv3D/src/Siv3D/Icon/CIcon.cpp) の Material Design Icons は単一のコードポイントを FreeType で直接引ける。Bitmap と MSDF でフェイスを共有し、サイズが変わったときだけ再設定する。書体更新時には私用領域の対応と単体の字形置換の有無を確認する。[生成時間の比較](text-rendering-baseline.md#絵文字とアイコンの生成)も参照。
+
 | 入力 | 単体取得・生成で確認する結果 |
 |---|---|
 | 字形のある空白 | 画像と輪郭は空で幅と高さは 0。番号と送りを保持する |
@@ -90,11 +94,13 @@
 
 ## COLRv1 の描画
 
-[Emoji](../../Siv3D/src/Siv3D/Emoji/CEmoji.cpp) と [Font](../../Siv3D/src/Siv3D/Font/FontFace.cpp) は [同じ描画処理](../../Siv3D/src/Siv3D/Font/GlyphRenderer/BitmapGlyphRenderer.cpp)を使う。字形形成用の hb-ft とフェイスと可変軸を共有し、描画用の OpenType フォントは設計単位のまま使う。画像ごとの倍率と上下反転は [harfbuzz-raster](../development/third-party.md#harfbuzz) の変換に指定する。
+[Emoji](../../Siv3D/src/Siv3D/Emoji/CEmoji.cpp) と [Font](../../Siv3D/src/Siv3D/Font/FontFace.cpp) は [同じ描画処理](../../Siv3D/src/Siv3D/Font/GlyphRenderer/BitmapGlyphRenderer.cpp)を使う。描画用の OpenType フォントは設計単位のまま使い、画像ごとの倍率と上下反転を [harfbuzz-raster](../development/third-party.md#harfbuzz) に指定する。
 
+- `Emoji` の字形形成で使うのは字形番号だけなので、同梱フォントを読み取り専用でマップし、描画用フォントで形成する。直近の 16 コードポイント以内の成功結果を入力列とともに保持する。長い列も全体を形成する。単体でも ZWJ やタグ文字の字形番号は文字マップの値と異なる場合がある。
+- `Font` は送りと縦原点も必要になる。形成用の hb-ft と描画用の OpenType フォントでフェイスと可変軸を共有し、倍率は独立に設定する。
 - 単体の絵文字は正方形の中で送りを中央に置き、ディセンダーからベースラインを決め、原点を整数画素に丸める。乗算済み BGRA を RGBA に変換し、白いシルエットでは全成分に同じアルファ値を入れる。
 - フォントの字形は左右非対称でも欠けないよう、字形の範囲を外側の整数画素に広げて左端と上端を求める。送りは FreeType の値を使う。空白には画像がなくても送りがある。
-- HarfBuzz 15.2.0 は内部マスクの一辺が 4,096 px を超えると塗りが欠ける。出力を最大 1,024 px 四方に分け、同じ変換のまま出力原点を変える。再利用する BGRA 画像 1 枚は最大 4 MiB になる。[絵文字の色と合成](../../Test/Test_Emoji.cpp)、[縦横の送りと大きな字形](../../Test/Test_FontGlyph.cpp)で確認する。
+- HarfBuzz 15.2.0 は内部マスクの一辺が 4,096 px を超えると塗りが欠ける。出力を最大 1,024 px 四方に分け、同じ変換のまま出力原点を変える。1 枚に収まる場合は、最大 4 MiB の BGRA 画像を次に別の描画が必要になるまで保持する。カラーとシルエットは同じ画素から独立した画像を作れる。[絵文字の色と合成](../../Test/Test_Emoji.cpp)、[縦横の送りと大きな字形](../../Test/Test_FontGlyph.cpp)で確認する。
 
 ## 縦書きの計測と描画
 

@@ -1012,6 +1012,56 @@ TEST_CASE("TextRendering.print_benchmark", "[.benchmark]")
 	REQUIRE(std::ranges::any_of(pixels, [](Color pixel) { return (pixel != Palette::Black); }));
 }
 
+TEST_CASE("TextRendering.font_resources_benchmark", "[.benchmark]")
+{
+	constexpr char32 home = U'\U000F02DC';
+	REQUIRE(Icon::HasGlyph(home));
+	Measure("mdi-index", 1, [&] { return Icon::GetGlyphIndex(home); }, 4096);
+	Measure("mdi-bitmap", 1, [&] { return Icon::CreateImage(home, 32).pixelCount(); }, 128);
+	Measure("mdi-msdf", 1, [&] { return Icon::CreateMSDFImage(home, 32).pixelCount(); }, 8);
+
+	const String text = Repeat(Dialogue, 256);
+	const Font regular{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP };
+	const Font bold{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP, FontOptions{ .bold = true } };
+	Measure("regular-line", text.size(), [&] { return TextLine{ regular, text }.width(); }, 8);
+	Measure("bold-line", text.size(), [&] { return TextLine{ bold, text }.width(); }, 8);
+	const Font emoji{ FontMethod::Bitmap, FontSize, Typeface::ColorEmoji };
+	Measure("font-emoji-bitmap", 1, [&] { return emoji.generateBitmapGlyph(U'🍎').image.pixelCount(); }, 8);
+}
+
+TEST_CASE("TextRendering.emoji_benchmark", "[.benchmark]")
+{
+	constexpr StringView apple = U"🍎";
+	constexpr StringView astronaut = U"👩🏽‍🚀";
+	constexpr StringView icons[]{ apple, U"😀", astronaut, U"🇯🇵", U"⚽", U"🔥", U"🌴", U"👍🏽" };
+	for (const auto icon : icons)
+	{
+		REQUIRE(Emoji::HasGlyph(icon));
+	}
+
+	size_t i = 0;
+	Measure("emoji-index", 1, [&] { return Emoji::GetGlyphIndex(apple); }, 4096);
+	Measure("emoji-index-zwj", 1, [&] { return Emoji::GetGlyphIndex(astronaut); }, 4096);
+	Measure("emoji-index-mixed", 1, [&] { return Emoji::GetGlyphIndex(icons[i++ % std::size(icons)]); }, 4096);
+
+	for (const int32 size : { 32, Emoji::DefaultSize, 512 })
+	{
+		std::cout << "emoji size=" << size << '\n';
+		const size_t batch = ((size <= Emoji::DefaultSize) ? 8 : 1);
+		Measure("emoji-color", 1, [&] { return Emoji::CreateImage(apple, size).pixelCount(); }, batch);
+		Measure("emoji-silhouette", 1, [&] { return Emoji::CreateSilhouetteImage(apple, size).pixelCount(); }, batch);
+		Measure("emoji-color-mixed", std::size(icons), [&]
+		{
+			size_t pixels = 0;
+			for (const auto icon : icons)
+			{
+				pixels += Emoji::CreateImage(icon, size).pixelCount();
+			}
+			return pixels;
+		});
+	}
+}
+
 TEST_CASE("TextRendering.glyph_generation_benchmark", "[.benchmark]")
 {
 	const Font font{ FontMethod::Bitmap, FontSize, Typeface::CJK_Regular_JP };
