@@ -19,6 +19,7 @@
 namespace
 {
 	using s3d::detail::AudioLoop;
+	using Mixer = s3d::detail::AudioMixer;
 	using Playback = s3d::detail::AudioPlayback;
 
 	[[nodiscard]]
@@ -73,6 +74,12 @@ TEST_CASE("AudioPlayback.capacity_and_discard")
 	CHECK_FALSE(noCommands.queuePlay(source));
 	CHECK_FALSE(noVoices.contains({}));
 	CHECK_FALSE(noCommands.contains({}));
+	REQUIRE(noVoices.queueBusMute(Mixer::MasterBus, true));
+	CHECK_FALSE(noVoices.queueBusGain(0, 1));
+	noVoices.submit();
+	CHECK(Render<1>(noVoices) == std::array<float, 2>{});
+	CHECK(noVoices.rejectedCommands() == 0);
+	CHECK_FALSE(noCommands.queueBusMute(0, true));
 
 	Playback playback{ 2, 2 };
 	CHECK_FALSE(playback.queuePlay(nullptr));
@@ -347,6 +354,118 @@ TEST_CASE("AudioPlayback.crossfade_with_retired_voice_before_slot_reuse")
 	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 1 });
 	CHECK_FALSE(playback.contains(*kept));
 	CHECK(playback.rejectedCommands() == 2);
+}
+
+TEST_CASE("AudioPlayback.controls_validate_before_reservation_and_reject_stale_commands")
+{
+	Playback playback{ 1, 5 };
+	CHECK_FALSE(playback.queuePlay(Sample(), { .controls = { .pan = 2 } }));
+	CHECK_FALSE(playback.queueBusMute(Mixer::MasterBus + 1, true));
+	CHECK_FALSE(playback.queueBusGain(Mixer::MasterBus + 1, 1));
+	CHECK_FALSE(playback.queueBusGain(0, -1));
+	CHECK_FALSE(playback.queueBusGain(0, 0, 2, 1));
+	CHECK_FALSE(playback.hasPending());
+	const auto old = playback.queuePlay(Sample());
+	REQUIRE(old);
+	playback.submit();
+	CHECK_FALSE(playback.queueVolume(*old, -1));
+	CHECK_FALSE(playback.queuePan(*old, -2));
+	CHECK_FALSE(playback.queueSpeed(*old, 0));
+	CHECK_FALSE(playback.queueBus(*old, Mixer::MasterBus));
+	CHECK_FALSE(playback.hasPending());
+
+	// 合成前に受理した操作も、適用までに再生が終われば次の再生には影響しない。
+	REQUIRE(playback.queueVolume(*old, 0));
+	REQUIRE(playback.queuePan(*old, 1));
+	REQUIRE(playback.queueSpeed(*old, 4));
+	REQUIRE(playback.queueBus(*old, 1));
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, -1 });
+	const auto id = playback.queuePlay(Sample(), { .loop = AudioLoop{}, .controls = { .volume = 0.5f, .pan = -1 } });
+	REQUIRE(id);
+	CHECK_FALSE(playback.queueVolume(*old, 1));
+	CHECK_FALSE(playback.queuePan(*old, 0));
+	CHECK_FALSE(playback.queueSpeed(*old, 1));
+	CHECK_FALSE(playback.queueBus(*old, 0));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 0 });
+	CHECK(playback.rejectedCommands() == 4);
+	REQUIRE(playback.queueVolume(*id, 0));
+	REQUIRE(playback.queueBusMute(Mixer::MasterBus, true));
+	REQUIRE(playback.queueBusGain(0, 0));
+	playback.discard();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 0 });
+	const auto state = playback.snapshot(*id);
+	REQUIRE(state);
+	CHECK(state->controls.speed == 1);
+	CHECK(state->controls.bus == 0);
+}
+
+TEST_CASE("AudioPlayback.synchronized_speed_with_independent_bus_fades")
+{
+	using Track = Playback::Track;
+	const auto wave = std::make_shared<const Wave>(Array<StereoSampleFloat32>{
+		{ 1, 1 }, { 2, 2 }, { 3, 3 }, { 4, 4 }, { 5, 5 }, { 6, 6 }, { 7, 7 }, { 8, 8 } });
+	std::array tracks{
+		Track{ .wave = wave, .controls = { .pan = -1, .speed = 0.5f } },
+		Track{ .wave = wave, .controls = { .pan = 1, .bus = 1 } } };
+	Playback playback{ 2, 3 };
+	std::array<Playback::VoiceID, 2> ids{};
+	CHECK_FALSE(playback.queueSynchronized(tracks, 0, ids));
+	CHECK_FALSE(playback.hasPending());
+	tracks[1].controls.speed = 0.5f;
+	REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+	REQUIRE(playback.queueBusGain(1, 0, 0, 4));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 1, 1, 1.5f, 1.125f });
+
+	// 開始が遅れたマスターのフェードは当初の終端に合わせる。バス 1 の予約競合はそのバスだけで処理する。
+	REQUIRE(playback.queueBusGain(Mixer::MasterBus, 0, 0, 4));
+	REQUIRE(playback.queueBusGain(1, 1, 3, 4));
+	REQUIRE(playback.queueSpeed(ids[1], 2));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 2, 1, 2, 0.5f });
+	CHECK(playback.rejectedCommands() == 1);
+	for (const auto id : ids)
+	{
+		const auto state = playback.snapshot(id);
+		REQUIRE(state);
+		CHECK(state->controls.speed == 2);
+		CHECK(state->sourceFrame == 5);
+		CHECK(state->elapsedFrames == 4);
+	}
+
+	// 個別の一時停止後は、もう一方の速度変更を反映しない。
+	REQUIRE(playback.queuePause(ids[0]));
+	REQUIRE(playback.queueBusGain(Mixer::MasterBus, 1));
+	REQUIRE(playback.queueBus(ids[1], 0));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 6 });
+	REQUIRE(playback.queueResume(ids[0]));
+	REQUIRE(playback.queueSpeed(ids[1], 0.25f));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 6, 8, 8, 8 });
+	CHECK(playback.snapshot(ids[0])->controls.speed == 2);
+	CHECK(playback.snapshot(ids[1])->controls.speed == 0.25f);
+	CHECK(playback.rejectedCommands() == 1);
+}
+
+TEST_CASE("AudioPlayback.group_speed_detaches_at_the_pause_boundary")
+{
+	const std::array tracks{
+		Playback::Track{ .wave = Sample(1, 0), .loop = AudioLoop{} },
+		Playback::Track{ .wave = Sample(0, 1), .loop = AudioLoop{} } };
+	Playback playback{ 2, 3 };
+	std::array<Playback::VoiceID, 2> ids{};
+	REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+	REQUIRE(playback.queuePause(ids[0], 3));
+	playback.submit();
+	(void) Render<3>(playback);
+	REQUIRE(playback.snapshot(ids[0])->state == Playback::VoiceState::Paused);
+	REQUIRE(playback.queueSpeed(ids[0], 0.5f));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 1 });
+	CHECK(playback.snapshot(ids[0])->controls.speed == 0.5f);
+	CHECK(playback.snapshot(ids[1])->controls.speed == 1);
 }
 
 TEST_CASE("AudioPlayback.gain_conflict_keeps_the_original_fade")

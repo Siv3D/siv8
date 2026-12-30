@@ -18,6 +18,7 @@
 namespace
 {
 	using Backend = Test::AudioDeviceBackend;
+	using Mixer = s3d::detail::AudioMixer;
 	using PlaybackSystem = s3d::detail::AudioPlaybackSystem;
 	using Track = PlaybackSystem::Track;
 	using VoiceID = PlaybackSystem::VoiceID;
@@ -107,6 +108,8 @@ TEST_CASE("AudioPlaybackSystem.unavailable_then_prepare_and_discard")
 	CHECK_FALSE(system.prepareStream(stream));
 	CHECK_FALSE(system.queueStream(stream));
 	CHECK_FALSE(system.queueStop({}));
+	CHECK_FALSE(system.queueBusGain(0, 1));
+	CHECK_FALSE(system.queueBusMute(Mixer::MasterBus, true));
 	CHECK(system.positionFrames() == 0);
 	CHECK(system.rejectedCommands() == 0);
 
@@ -226,6 +229,94 @@ TEST_CASE("AudioPlaybackSystem.reconnect_preserves_stream_and_commands")
 	CHECK(stream->positionFrames() == 5);
 	CHECK_FALSE(system.contains(*id));
 	REQUIRE(WaitForRelease(system, *stream));
+}
+
+TEST_CASE("AudioPlaybackSystem.stream_controls_and_bus_routing_survive_reconnect")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	constexpr uint32 Bus = (Mixer::BusCount - 1);
+	REQUIRE(system.queueBusGain(Bus, 0.5f));
+	REQUIRE(system.queueBusMute(0, true));
+	const Wave wave{ Array<StereoSampleFloat32>{ { 0.25f, -0.25f }, { 0.5f, -0.5f }, { 0.75f, -0.75f }, { 1, -1 } } };
+	const auto stream = Test::OpenAudioStream(wave, 8);
+	REQUIRE(stream);
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+	const auto id = system.queueStream(stream, 0, 1, { .volume = 0.5f, .pan = -1, .speed = 0.5f, .bus = Bus });
+	REQUIRE(id);
+	const auto pending = system.snapshot(*id);
+	REQUIRE(pending);
+	CHECK(pending->controls.volume == 0.5f);
+	CHECK(pending->controls.pan == -1);
+	CHECK(pending->controls.speed == 0.5f);
+	CHECK(pending->controls.bus == Bus);
+	CHECK(backend.calls == "init");
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.0625f, 0 });
+
+	// 再接続後も原音の端数位置とバスのゲインはそのまま。
+	const PlaybackSystem::Clock::time_point now{};
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	REQUIRE(system.update(now + 1s) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start close open start");
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.09375f, 0 });
+	REQUIRE(system.queueVolume(*id, 1));
+	REQUIRE(system.queuePan(*id, 1));
+	REQUIRE(system.queueSpeed(*id, 2));
+	REQUIRE(system.queueBus(*id, 0));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{});
+	REQUIRE(system.queueBusMute(0, false));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0, -1, 0, 0 });
+	REQUIRE(WaitForRelease(system, *stream));
+	const auto ended = system.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == PlaybackSystem::VoiceState::Ended);
+	CHECK(ended->controls.volume == 1);
+	CHECK(ended->controls.pan == 1);
+	CHECK(ended->controls.speed == 2);
+	CHECK(ended->controls.bus == 0);
+	CHECK(ended->sourceFrame == wave.size());
+	CHECK(stream->underrunFrames() == 0);
+	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.group_speed_requires_every_stream_to_support_it")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const Wave wave{ Array<StereoSampleFloat32>{ { 0, 0.25f }, { 0, 0.5f }, { 0, 0.75f } } };
+	const auto stream = Test::OpenAudioStream(wave, Mixer::MinSpeedBuffer - 1);
+	REQUIRE(stream);
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+	CHECK_FALSE(system.queueStream(stream, 0, 1, { .speed = 2 }));
+	std::array tracks{
+		Track{ .wave = Sample(0.5f), .loop = AudioLoop{}, .controls = { .pan = -1, .speed = 2 } },
+		Track{ .stream = stream, .controls = { .speed = 2 } } };
+	std::array<VoiceID, 2> ids{};
+	CHECK_FALSE(system.queueSynchronized(tracks, 0, ids));
+	CHECK(system.readiness(*stream) == Readiness::Ready);
+	tracks[0].controls.speed = tracks[1].controls.speed = 1;
+	REQUIRE(system.queueSynchronized(tracks, 0, ids));
+
+	// 直接の指定は予約時に、同期中の他の音源を介した指定は合成時に拒否する。
+	CHECK_FALSE(system.queueSpeed(ids[1], 2));
+	REQUIRE(system.queueSpeed(ids[0], 2));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0.5f, 0.25f, 0.5f, 0.5f });
+	CHECK(system.rejectedCommands() == 1);
+	for (const auto id : ids)
+	{
+		const auto state = system.snapshot(id);
+		REQUIRE(state);
+		CHECK(state->controls.speed == 1);
+	}
 }
 
 TEST_CASE("AudioPlaybackSystem.preparation_cancel_during_io")

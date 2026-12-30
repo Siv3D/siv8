@@ -35,6 +35,7 @@ namespace s3d::detail
 			std::shared_ptr<AudioStream> stream;
 			float gain = 1.0f;
 			Optional<AudioLoop> loop = none;
+			AudioMixer::Controls controls{};
 
 			[[nodiscard]]
 			bool isValid() const noexcept;
@@ -57,7 +58,8 @@ namespace s3d::detail
 
 		// 同じストリームの同時再生は不可。ループは復号側で設定する。
 		[[nodiscard]]
-		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f) noexcept;
+		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f,
+			AudioMixer::Controls controls = {}) noexcept;
 
 		// 全音源を同じフレームから再生する。失敗時はキュー、既存の予約、出力 ID を変更しない。
 		[[nodiscard]]
@@ -95,6 +97,27 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		bool queueGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
+
+		// 音量とパンはゲインのフェードと独立。次の合成ブロックの先頭から適用する。
+		[[nodiscard]]
+		bool queueVolume(VoiceID id, float volume) noexcept;
+
+		[[nodiscard]]
+		bool queuePan(VoiceID id, float pan) noexcept;
+
+		// 同期中はグループ全体の速度を変更する。
+		[[nodiscard]]
+		bool queueSpeed(VoiceID id, float speed) noexcept;
+
+		[[nodiscard]]
+		bool queueBus(VoiceID id, uint32 bus) noexcept;
+
+		// バスのゲインとミュートは MasterBus にも指定できる。
+		[[nodiscard]]
+		bool queueBusGain(uint32 bus, float target, uint64 begin = 0, uint64 end = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueBusMute(uint32 bus, bool muted) noexcept;
 
 		// 未送信分をまとめて公開する。各指示の適用可否は合成側で個別に決まる。
 		void submit() noexcept;
@@ -164,6 +187,13 @@ namespace s3d::detail
 			Stop,
 			ExitLoop,
 			Gain,
+			Volume,
+			Pan,
+			Speed,
+			Bus,
+			BusGain,
+			BusMute,
+			BusUnmute,
 			Crossfade,
 			CrossfadeAndStop,
 		};
@@ -171,11 +201,11 @@ namespace s3d::detail
 		struct Command
 		{
 			Operation op;
-			uint32 slot;
+			uint32 target; // 再生枠またはバス番号
 			uint64 begin;
 			uint64 end = 0;
-			float gain = 0;
-			uint32 incoming = 0;
+			float value = 0;
+			uint32 destination = 0; // クロスフェード先の再生枠または移動先のバス番号
 		};
 
 		std::unique_ptr<Slot[]> m_slots;

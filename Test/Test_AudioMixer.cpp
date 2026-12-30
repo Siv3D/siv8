@@ -259,6 +259,119 @@ TEST_CASE("AudioMixer.gain_retarget_and_step")
 	CHECK(mixer.voiceCount() == 0);
 }
 
+TEST_CASE("AudioMixer.voice_controls_and_stereo_balance_during_a_fade")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 2, -4 } } };
+	Mixer mixer{ 1 };
+	CHECK(mixer.play(source, { .controls = { .volume = -1 } }) == Invalid);
+	CHECK(mixer.play(source, { .controls = { .pan = 1.25f } }) == Invalid);
+	CHECK(mixer.play(source, { .controls = { .speed = 0 } }) == Invalid);
+	CHECK(mixer.play(source, { .controls = { .bus = Mixer::MasterBus } }) == Invalid);
+
+	const auto id = mixer.play(source, { 0, 1, AudioLoop{}, { .volume = 0.5f, .pan = 0.5f } });
+	REQUIRE(mixer.setGain(id, 0, 0, 4));
+	CHECK_FALSE(mixer.setVolume(id, -1));
+	CHECK_FALSE(mixer.setPan(id, -1.25f));
+	CHECK_FALSE(mixer.setSpeed(id, 4.25f));
+	CHECK_FALSE(mixer.setBus(id, Mixer::MasterBus));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0.5f, -2 });
+	REQUIRE(mixer.setVolume(id, 2));
+	REQUIRE(mixer.setPan(id, -0.5f));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 3, -3 });
+	REQUIRE(mixer.setPan(id, -1));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 2, 0 });
+	REQUIRE(mixer.setPan(id, 1));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 0, -2, 0, 0 });
+}
+
+TEST_CASE("AudioMixer.bus_routing_mute_and_master_fade")
+{
+	constexpr uint32 Bus = (Mixer::BusCount - 1);
+	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 } } };
+	const Wave right{ Array<StereoSampleFloat32>{ { 0, 8 } } };
+	Mixer mixer{ 3 };
+	CHECK_FALSE(mixer.muteBus(Mixer::MasterBus + 1, true));
+	CHECK_FALSE(mixer.setBusGain(Bus, -1, 0, 4));
+	CHECK_FALSE(mixer.setBusGain(Bus, 0, 4, 3));
+	REQUIRE(mixer.setBusGain(Bus, 0, 0, 4));
+	REQUIRE(mixer.setBusGain(Mixer::MasterBus, 0, 0, 8));
+	CHECK_FALSE(mixer.setBusGain(Bus, 1, 2, 6));
+	const auto id = mixer.play(left, { 0, 1, AudioLoop{}, { .bus = Bus } });
+	REQUIRE(mixer.play(left, { 0, 3, AudioLoop{}, { .bus = Bus } }) != Invalid);
+	REQUIRE(mixer.play(right, { 0, 1, AudioLoop{} }) != Invalid);
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 4, 8, 2.625f, 7 });
+	REQUIRE(mixer.muteBus(Bus, true));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0, 6 });
+	REQUIRE(mixer.muteBus(Bus, false));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0.625f, 5 });
+	REQUIRE(mixer.setBus(id, 0));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0.5f, 4 });
+	REQUIRE(mixer.muteBus(Mixer::MasterBus, true));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{});
+	REQUIRE(mixer.muteBus(Mixer::MasterBus, false));
+	REQUIRE(mixer.setBusGain(Mixer::MasterBus, 0.375f, 7, 9));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0.125f, 1, 0.25f, 2, 0.375f, 3 });
+}
+
+TEST_CASE("AudioMixer.fractional_cursor_across_loop_pause_and_outro")
+{
+	const Wave wave{ Array<StereoSampleFloat32>{ { 0, 0 }, { 2, -2 }, { 6, -6 }, { 12, -12 } } };
+	for (const uint32 block : { 1u, 3u, 5u, 15u })
+	{
+		CAPTURE(block);
+		Mixer::Progress progress;
+		progress.finished.store(false);
+		Mixer mixer{ 1 };
+		const auto id = mixer.play(wave, { 0, 1, AudioLoop{ 1, 3, 1 }, { .speed = 0.5f } }, &progress);
+		REQUIRE(mixer.pause(id, 5));
+		REQUIRE(mixer.resume(id, 7));
+		std::array<float, 30> output{};
+		for (uint32 i = 0; i < 15; i += block)
+		{
+			mixer.render(output.data() + 2 * i, Min(block, 15u - i));
+		}
+		// 6 の次は初回がループ先の 2、最終周が後続の 12。曲末では最後の値を保持する。
+		CHECK(output == std::array<float, 30>{
+			0, 0, 1, -1, 2, -2, 4, -4, 6, -6, 0, 0, 0, 0, 4, -4,
+			2, -2, 4, -4, 6, -6, 9, -9, 12, -12, 12, -12, 0, 0 });
+		const auto state = progress.read();
+		CHECK(state.state == Mixer::VoiceState::Ended);
+		CHECK(state.elapsedFrames == 12);
+		CHECK(state.sourceFrame == wave.size());
+	}
+}
+
+TEST_CASE("AudioMixer.speed_change_preserves_fraction_and_seek_resets_it")
+{
+	const Wave wave{ Array<StereoSampleFloat32>{ { 0, 0 }, { 4, -4 }, { 8, -8 }, { 12, -12 } } };
+	Mixer mixer{ 1 };
+	const auto id = mixer.play(wave, { 0, 1, none, { .speed = 1.5f } });
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0, 0 });
+	REQUIRE(mixer.setSpeed(id, 1));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 6, -6 });
+	REQUIRE(mixer.setSpeed(id, 0.25f));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 10, -10 });
+	REQUIRE(mixer.seek(id, 1));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 4, -4, 5, -5 });
+	REQUIRE(mixer.setSpeed(id, 4));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 6, -6, 0, 0 });
+	CHECK_FALSE(mixer.contains(id));
+}
+
+TEST_CASE("AudioMixer.crossfade_bounds_follow_playback_speed")
+{
+	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 } } };
+	const Wave right{ Array<StereoSampleFloat32>{ { 0, 1 }, { 0, 1 }, { 0, 1 } } };
+	Mixer mixer{ 2 };
+	const auto a = mixer.play(left, { 0, 1, AudioLoop{ 0, none, 19 }, { .speed = 4 } });
+	const auto b = mixer.play(right, { 0, 0, none, { .speed = 0.5f } });
+	// 4 倍速で 5 フレーム、半速で 6 フレーム。切り替え開始時には低速側もまだ再生できる。
+	CHECK_FALSE(mixer.crossfade(a, b, 3, 6));
+	REQUIRE(mixer.crossfade(a, b, 3, 5));
+	CHECK(Render<7>(mixer) == std::array<float, 14>{ 1, 0, 1, 0, 1, 0, 1, 0, 0.5f, 0.5f, 0, 1, 0, 0 });
+	CHECK(mixer.voiceCount() == 0);
+}
+
 TEST_CASE("AudioMixer.stable_sum_when_a_voice_ends")
 {
 	constexpr float Small = 0x1p-25f;
@@ -288,10 +401,11 @@ TEST_CASE("AudioMixer.partitioned_render_at_large_frame")
 	const auto render = [&](const uint64 origin, const bool split)
 	{
 		Mixer mixer{ 3, origin };
-		const auto a = mixer.play(source, { origin + 1, 1.0f, AudioLoop{} });
+		const auto a = mixer.play(source, { origin + 1, 1.0f, AudioLoop{}, { .speed = 1.1f, .bus = 1 } });
 		const auto b = mixer.play(source.subview(4, 53), { origin + 128, 0.0f, AudioLoop{} });
 		REQUIRE(mixer.play(source, { origin + 511 }) != Invalid);
 		REQUIRE(mixer.setGain(a, 0, origin + 128, origin + 3121));
+		REQUIRE(mixer.setBusGain(1, 0.25f, origin + 76, origin + 2112));
 		REQUIRE(mixer.setGain(b, 1, origin + 128, origin + 3121));
 		REQUIRE(mixer.stop(a, origin + 3121));
 		REQUIRE(mixer.stop(b, origin + 4096));

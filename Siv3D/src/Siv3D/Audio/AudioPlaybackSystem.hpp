@@ -74,7 +74,8 @@ namespace s3d::detail
 		Optional<VoiceID> queuePlay(const std::shared_ptr<const Wave>& source, AudioMixer::Playback playback = {});
 
 		[[nodiscard]]
-		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f);
+		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f,
+			AudioMixer::Controls controls = {});
 
 		// すべてのストリームの先読みが揃ってから一括予約する。失敗時は準備中の音源も予約済みの音も維持する。
 		[[nodiscard]]
@@ -110,6 +111,25 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		bool queueGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
+
+		[[nodiscard]]
+		bool queueVolume(VoiceID id, float volume) noexcept;
+
+		[[nodiscard]]
+		bool queuePan(VoiceID id, float pan) noexcept;
+
+		[[nodiscard]]
+		bool queueSpeed(VoiceID id, float speed) noexcept;
+
+		[[nodiscard]]
+		bool queueBus(VoiceID id, uint32 bus) noexcept;
+
+		// 初回の再生予約前にも設定できる。
+		[[nodiscard]]
+		bool queueBusGain(uint32 bus, float target, uint64 begin = 0, uint64 end = 0);
+
+		[[nodiscard]]
+		bool queueBusMute(uint32 bus, bool muted);
 
 		// 初回の開始失敗時は未送信のまま残す。再試行または discard() できる。
 		[[nodiscard]]

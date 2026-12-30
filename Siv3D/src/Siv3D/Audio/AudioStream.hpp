@@ -15,7 +15,6 @@
 # include <memory>
 # include <span>
 # include <Siv3D/AudioFormat.hpp>
-# include <Siv3D/FunctionRef.hpp>
 # include <Siv3D/IReader.hpp>
 # include <Siv3D/StereoSampleFloat32.hpp>
 # include "AudioLoop.hpp"
@@ -75,7 +74,7 @@ namespace s3d::detail
 
 		// シークとループを反映した次の原音位置。端数は切り捨て、自然終了時は原音の末尾。
 		[[nodiscard]]
-		uint64 sourcePositionFrames() const noexcept;
+		uint64 sourcePositionFrames(double fraction = 0) const noexcept;
 
 		[[nodiscard]]
 		uint64 underrunFrames() const noexcept
@@ -108,6 +107,8 @@ namespace s3d::detail
 		std::atomic<Publication> m_published{ Publication{} };
 		std::atomic<uint64> m_position{ 0 };
 		std::atomic<uint64> m_underruns{ 0 };
+		// 停止時に終了通知より先に保存する。位置を指定せずに再利用するときだけ引き継ぐ。
+		double m_resumeFraction = 0;
 
 		// 合成側が移動先を上書きし、復号側が処理中の印と交換する。
 		// 補充完了時に次の要求があればそのまま残す。同じ位置の再要求も区別する。
@@ -144,12 +145,31 @@ namespace s3d::detail
 		[[nodiscard]]
 		uint32 fill(uint32 maxFrames) noexcept;
 
-		// 同期再生で全音源が揃う区間を決める。終端は他の音源を待たせない。
-		[[nodiscard]]
-		uint32 limitSynchronizedFrames(uint32 requested) noexcept;
+		// 合成側専用。補間に使う次のフレームは解放せず、整数で進んだ分だけ返す。
+		struct ReadBuffer
+		{
+			uint64 position;
+			AudioReadStatus status;
+			std::span<const StereoSampleFloat32> first, second;
 
-		// 合成側専用。最大 2 区間を直接加算し、終端まで消費したら true を返す。
+			[[nodiscard]]
+			size_t size() const noexcept
+			{
+				return (first.size() + second.size());
+			}
+
+			[[nodiscard]]
+			const StereoSampleFloat32& operator [](const size_t index) const noexcept
+			{
+				return ((index < first.size()) ? first[index] : second[index - first.size()]);
+			}
+		};
+
 		[[nodiscard]]
-		bool consume(size_t frames, FunctionRef<void(std::span<const StereoSampleFloat32>)> mix) noexcept;
+		ReadBuffer readBuffer() const noexcept;
+
+		void consume(const ReadBuffer& buffer, size_t frames) noexcept;
+
+		void countUnderrun(uint32 frames) noexcept;
 	};
 }

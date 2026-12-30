@@ -11,8 +11,10 @@
 
 # pragma once
 # include "AudioLoop.hpp"
+# include <array>
 # include <atomic>
 # include <limits>
+# include <memory>
 # include <span>
 # include <Siv3D/Wave.hpp>
 
@@ -27,6 +29,10 @@ namespace s3d::detail
 	public:
 
 		static constexpr uint32 SampleRate = Wave::DefaultSampleRate;
+		static constexpr uint32 BusCount = 8;
+		static constexpr uint32 MasterBus = BusCount;
+		static constexpr float MaxSpeed = 4.0f;
+		static constexpr uint32 MinSpeedBuffer = static_cast<uint32>(MaxSpeed); // 最大速度で 1 出力フレーム分の入力
 
 		// 同じミキサー内の 1 回の再生を識別する。終了後に別の再生を指すことはない。
 		enum class VoiceID : uint64 { Invalid = 0 };
@@ -38,13 +44,25 @@ namespace s3d::detail
 			Pending, Scheduled, Playing, Paused, Seeking, Starved, Ended, Stopped, Failed,
 		};
 
+		struct Controls
+		{
+			float volume = 1.0f;
+			float pan = 0.0f; // -1 は左、+1 は右。中央は原音のまま
+			float speed = 1.0f; // 0.25～4 倍。音程も変化する
+			uint32 bus = 0;
+
+			[[nodiscard]]
+			bool isValid() const noexcept;
+		};
+
 		struct Snapshot
 		{
 			VoiceState state = VoiceState::Pending;
 			bool muted = false;
 			uint32 sourceSampleRate = SampleRate;
-			uint64 elapsedFrames = 0; // 再生開始または再スタートから消費した 48 kHz の PCM フレーム数
+			uint64 elapsedFrames = 0; // 再生開始または再スタートから実際に合成した出力フレーム数
 			uint64 sourceFrame = 0; // 次の原音フレーム。Seeking は要求位置、自然終了時は原音の終端
+			Controls controls{};
 		};
 
 		// 書き手、読み手、受け渡し用の 3 面。合成側は読み取り完了を待たない。
@@ -71,6 +89,7 @@ namespace s3d::detail
 			uint64 startFrame = 0;
 			float gain = 1.0f;
 			Optional<AudioLoop> loop = none;
+			Controls controls{};
 		};
 
 		explicit AudioMixer(size_t maxVoices, uint64 firstFrame = 0);
@@ -115,6 +134,36 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool mute(VoiceID id, bool muted) noexcept;
 
+		// 個別音量と左右のバランスはフェードやミュートに影響しない。
+		[[nodiscard]]
+		bool setVolume(VoiceID id, float volume) noexcept;
+
+		[[nodiscard]]
+		bool setPan(VoiceID id, float pan) noexcept;
+
+		// 同期中はグループ全体を変更する。再生位置の端数を維持する。
+		[[nodiscard]]
+		bool setSpeed(VoiceID id, float speed) noexcept;
+
+		[[nodiscard]]
+		bool setBus(VoiceID id, uint32 bus) noexcept;
+
+		// バス 0～BusCount-1 の合成後、最後に MasterBus を適用する。
+		[[nodiscard]]
+		bool setBusGain(uint32 bus, float target, uint64 begin, uint64 end) noexcept;
+
+		[[nodiscard]]
+		bool muteBus(uint32 bus, bool muted) noexcept;
+
+		[[nodiscard]]
+		static bool ValidVolume(float volume) noexcept;
+
+		[[nodiscard]]
+		static bool ValidPan(float pan) noexcept;
+
+		[[nodiscard]]
+		static bool ValidSpeed(float speed) noexcept;
+
 		// 現在のブロックの先頭で原音位置を変更する。再スタート時は一時停止と累積時間もリセットする。
 		[[nodiscard]]
 		bool seek(VoiceID id, uint64 sourceFrame, bool restart = false) noexcept;
@@ -143,6 +192,9 @@ namespace s3d::detail
 		[[nodiscard]]
 		static bool ValidWave(WaveView source, const Optional<AudioLoop>& loop) noexcept;
 
+		[[nodiscard]]
+		static bool SupportsSpeed(const AudioStream* stream, float speed) noexcept;
+
 		// 音源を検証してから呼ぶ。ストリームの予約と所有権は AudioPlayback が管理する。
 		[[nodiscard]]
 		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup) noexcept;
@@ -165,7 +217,22 @@ namespace s3d::detail
 			[[nodiscard]]
 			float at(uint64 frame) const noexcept;
 
+			[[nodiscard]]
+			Optional<Gain> plan(float target, uint64 now, uint64 beginFrame, uint64 endFrame) const noexcept;
+
 			void hold(uint64 beginFrame, uint64 endFrame) noexcept;
+		};
+
+		// 通常のコールバックは一度に合成し、より長い出力も固定容量で処理する。
+		static constexpr uint32 BlockFrames = 512;
+
+		struct Bus
+		{
+			Gain gain{ 1, 1 };
+			bool muted = false;
+			bool active = false;
+
+			void apply(float* output, const float* input, uint64 begin, uint32 frames) const noexcept;
 		};
 
 		struct Voice
@@ -179,6 +246,10 @@ namespace s3d::detail
 			Progress* progress;
 			AudioStream* stream = nullptr;
 			uint64 syncGroup = 0;
+			Controls controls{};
+			// 許容範囲の float 倍率を正確に表せる固定小数点。整数部は音源側のカーソル。
+			static constexpr uint64 Unit = (uint64{ 1 } << 25);
+			uint64 fraction = 0;
 			uint64 stop = Never;
 			uint64 pauseAt = Never;
 			uint64 resumeAt = Never;
@@ -194,6 +265,15 @@ namespace s3d::detail
 			Optional<uint64> repeats = 0;
 
 			void setCursor(size_t frame) noexcept;
+
+			[[nodiscard]]
+			uint64 sourceOffset(uint64 frames) const noexcept;
+
+			[[nodiscard]]
+			uint32 outputFrames(size_t ready, uint32 requested, bool terminal) const noexcept;
+
+			[[nodiscard]]
+			uint32 limitSynchronizedFrames(uint32 requested) const noexcept;
 
 			[[nodiscard]]
 			Optional<Gain> planGain(float target, uint64 now, uint64 begin, uint64 end) const noexcept;
@@ -221,6 +301,14 @@ namespace s3d::detail
 		size_t m_maxVoices;
 		uint64 m_position;
 		uint64 m_lastID = 0;
+		std::array<Bus, BusCount + 1> m_buses{};
+		// バス 0 は出力先を直接使う。ほかのバスは使用中のものだけを初期化・加算する。
+		std::unique_ptr<float[]> m_busStorage;
+
+		[[nodiscard]]
+		float* busOutput(float* output, uint32 bus, uint32 frames) noexcept;
+
+		void renderBlock(float* output, uint32 frames) noexcept;
 
 		void stopVoice(Array<Voice>::iterator it, uint64 frame) noexcept;
 

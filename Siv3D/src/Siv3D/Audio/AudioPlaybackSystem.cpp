@@ -127,7 +127,8 @@ namespace s3d::detail
 		return &*it;
 	}
 
-	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame, const float gain)
+	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame,
+		const float gain, const AudioMixer::Controls controls)
 	{
 		auto* const entry = (stream ? availableStream(*stream) : nullptr);
 		if (not entry)
@@ -136,7 +137,7 @@ namespace s3d::detail
 		}
 		if (auto* const player = ensurePlayback())
 		{
-			entry->voice = player->queueStream(stream, startFrame, gain);
+			entry->voice = player->queueStream(stream, startFrame, gain, controls);
 		}
 		return entry->voice;
 	}
@@ -215,6 +216,38 @@ namespace s3d::detail
 	bool AudioPlaybackSystem::queueGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
 	{
 		return (m_playback && m_playback->queueGain(id, target, begin, end));
+	}
+
+	bool AudioPlaybackSystem::queueVolume(const VoiceID id, const float volume) noexcept
+	{
+		return (m_playback && m_playback->queueVolume(id, volume));
+	}
+
+	bool AudioPlaybackSystem::queuePan(const VoiceID id, const float pan) noexcept
+	{
+		return (m_playback && m_playback->queuePan(id, pan));
+	}
+
+	bool AudioPlaybackSystem::queueSpeed(const VoiceID id, const float speed) noexcept
+	{
+		return (m_playback && m_playback->queueSpeed(id, speed));
+	}
+
+	bool AudioPlaybackSystem::queueBus(const VoiceID id, const uint32 bus) noexcept
+	{
+		return (m_playback && m_playback->queueBus(id, bus));
+	}
+
+	bool AudioPlaybackSystem::queueBusGain(const uint32 bus, const float target, const uint64 begin, const uint64 end)
+	{
+		auto* const player = ensurePlayback();
+		return (player && player->queueBusGain(bus, target, begin, end));
+	}
+
+	bool AudioPlaybackSystem::queueBusMute(const uint32 bus, const bool muted)
+	{
+		auto* const player = ensurePlayback();
+		return (player && player->queueBusMute(bus, muted));
 	}
 
 	ma_result AudioPlaybackSystem::submit()

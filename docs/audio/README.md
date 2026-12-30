@@ -80,13 +80,46 @@ integer frame differences and preserve summation order when retiring voices
 so callback boundaries do not affect the signal.
 See the [mixer tests](../../Test/Test_AudioMixer.cpp).
 
+### Voice controls and buses
+
+Pass initial `controls` with a play or track. Change volume, pan, speed
+or routing at the next submitted block. These settings survive pause,
+seek, restart and device reconnect. A snapshot reports the applied values.
+
+- Volume is a nonnegative linear multiplier independent of the scheduled
+  gain. It can change during a crossfade without replacing either ramp.
+  Stereo pan is a balance control. Zero preserves both channels, +1 silences
+  the left and −1 silences the right, with linear attenuation in between.
+- Route each voice to one of eight stereo buses (0 by default). Bus gain
+  and mute act on the sum of the routed voices. The master acts on the
+  sum of all buses. Mute preserves playback and automation. Use
+  `queueBusGain(bus, target, begin, end)` for a sample-timed fade, or omit
+  both times for a step. As with voice gain, a new ramp starting now can
+  replace one in progress. A bus fade follows the mix clock even when the
+  bus is empty. Mixing uses preallocated space in blocks of at most 512
+  frames. Voices within a bus retain their order, buses sum in index order.
+- Speed ranges from 0.25 to 4 and changes pitch with duration. The decoder
+  still converts the source to 48 kHz. The mixer interpolates between those
+  frames at the requested speed. Linear interpolation is inexpensive but
+  can attenuate high frequencies or alias at higher speeds. Integer-aligned
+  1× playback reads the original mix-rate PCM directly. There is no pitch
+  correction or additional band-limiting filter for live speed changes.
+
+The playback cursor keeps its fractional part across blocks and speed
+changes, even on return to 1×. At a loop boundary interpolate toward the
+first frame of the next pass, and at EOF hold the last sample for the
+remaining fraction. Fades, stops and scheduled starts use output time.
+Changing speed after scheduling a fade can move a finite source's end
+inside the fade. Set the speed first when checking a transition's duration.
+
 ## Passing commands and retaining sources
 
 [CAudio](../../Siv3D/src/Siv3D/Audio/CAudio.hpp) owns one internal
 [AudioPlaybackSystem](../../Siv3D/src/Siv3D/Audio/AudioPlaybackSystem.hpp).
 Use `SIV3D_ENGINE(Audio)->playback()` from the game thread. The system
-creates the mixer and command storage on the first reservation attempt,
-and starts a decoder worker only for streaming. Keep the following
+creates the mixer and command storage on the first play reservation or
+bus command and starts a decoder worker only for streaming. Submitting
+bus commands alone also starts the output clock. Keep the following
 operations on the same thread.
 
 1. Pass a shared, prepared 48 kHz wave to `queuePlay()`. For a stream,
@@ -141,6 +174,9 @@ start frame and an equally sized span of IDs to `queueSynchronized()`.
 Each track takes one voice and one play command. A wave can appear more
 than once. Each streaming layer needs its own cursor. A failed reservation
 leaves the IDs, prepared streams and earlier commands intact for retry.
+All layers start at the same speed. Changing speed through any linked
+voice changes every linked voice together, including across different
+buses. If a ring is too small, the whole speed change is rejected.
 
 Set a background layer's initial gain to zero to advance it silently.
 `queueCrossfade(out, in, begin, end)` changes both gains linearly from
@@ -179,12 +215,13 @@ can miss intermediate states without delaying the callback.
 - `Pending` includes unsubmitted reservations. `Scheduled` means the mixer
   has accepted the play and has yet to mix its first frame. Active voices
   report `Playing`, `Paused`, `Seeking` or `Starved`, with a separate mute flag.
-- `elapsedFrames` counts the 48 kHz frames consumed since play or restart,
+- `elapsedFrames` counts the 48 kHz output frames mixed since play or restart,
   including repeats and excluding pauses, seek waits and buffer underruns.
   `sourceFrame` gives the next position at `sourceSampleRate`, or the
-  requested position while seeking. Convert the cumulative consumption
-  since the last seek once and round down. At natural end report the actual
-  source length, even when conversion rounded the duration.
+  requested position while seeking. Convert the cumulative PCM consumption
+  including the fractional cursor since the last seek once and round down.
+  At natural end report the actual source length, even when conversion
+  rounded the duration.
 - `Ended`, `Stopped` and `Failed` retain the last position after collection.
   A discarded play reports `Stopped`. Once the slot is reused the old ID
   returns `none`.
@@ -210,8 +247,9 @@ seek discards old PCM and ends the voice as `Failed`.
 After stop or natural end, reserve a fresh ID. For a stream, wait for
 `Unregistered`, call `prepareStream(stream, 0)` for a replay or supply
 another source frame, then wait for `Ready` before `queueStream()`. Omitting
-the position retains the cursor, including unread PCM or an outstanding
-seek. For a synchronized start, prepare all positions in advance.
+the position retains unread PCM and the fractional cursor or an outstanding
+seek. Explicit positioning resets the fraction. For a synchronized start,
+prepare all positions in advance.
 
 ## Streaming playback
 
@@ -225,7 +263,11 @@ For background decoding, attach streams to an [AudioStreamWorker](../../Siv3D/sr
 on the game thread. Wait for `ready()` on all tracks before scheduling a
 common start. A nonempty track buffered to EOF can start below the target.
 Check `status()` for failure or an empty track. Size the buffer to cover
-the callback, refill interval and variable I/O latency. The worker gives
+the callback, refill interval and variable I/O latency at the fastest
+intended speed. Variable speed needs at least four frames of capacity.
+The mixer waits for both the interpolation neighbor and any input skipped
+by a fast step. Underruns count missing output frames, while the stream's
+`positionFrames()` counts whole 48 kHz input frames consumed. The worker gives
 each stream one batch per round, starting with the least buffered audio.
 Long Vorbis seeks also yield between batches of skipped source frames.
 A blocked read delays other refills on the same worker. Keep worker
@@ -233,8 +275,8 @@ operations off the audio callback, including readiness checks and teardown.
 See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
 
 Publish the write position and terminal status together. The mixer reads
-one snapshot and adds at most two spans directly from the ring before
-releasing space. Finish a voice only after draining the published frames,
+up to two spans from a snapshot and releases only the consumed prefix.
+Finish a voice only after draining the published frames,
 including when a later read fails. An independently started stream
 resumes after starvation at its first unconsumed PCM frame, which can
 shift it relative to other tracks. Use [synchronized layers](#synchronized-layers-and-crossfades)
@@ -334,6 +376,11 @@ when done.
 - For comparable loads, run `60 0`, `60 32` and `60 120` separately on
   the same output. Use `600 32` or longer for a sustained run. Keep other
   CPU load and device settings stable.
+- Compare with `60 120 --controls` on the same output. Both streams run at
+  1.25× through a fading music bus. Resident loops use different speeds
+  and pan positions across six buses, short effects use bus 0, and the
+  master attenuates the sum. The expected PCM count `target` scales by
+  1.25 while the output duration stays fixed.
 - For a route change, run `60 32 --switch`. After playback starts, select
   a different default output, leave it active for several seconds and
   restore the original well before the end. The probe checks the endpoint

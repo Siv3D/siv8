@@ -237,7 +237,7 @@ namespace s3d::detail
 		return m_decoder->sampleRate;
 	}
 
-	uint64 AudioStream::sourcePositionFrames() const noexcept
+	uint64 AudioStream::sourcePositionFrames(const double fraction) const noexcept
 	{
 		const uint64 position = positionFrames();
 		const auto published = m_published.load(std::memory_order_acquire);
@@ -250,7 +250,7 @@ namespace s3d::detail
 		// 各周の変換後の長さを丸めず、累積消費数を一度だけ原音レートに換算する。
 		constexpr uint32 Rate = AudioMixer::SampleRate;
 		const uint64 linear = (decoder.origin.load(std::memory_order_relaxed) + (position / Rate) * decoder.sampleRate
-			+ (position % Rate) * decoder.sampleRate / Rate);
+			+ static_cast<uint64>((static_cast<double>(position % Rate) + fraction) * decoder.sampleRate / Rate));
 		const uint64 length = decoder.loopLength.load(std::memory_order_relaxed);
 		if ((not length) || (linear < decoder.loop.begin))
 		{
@@ -282,6 +282,7 @@ namespace s3d::detail
 
 	void AudioStream::requestSeek(const uint64 sourceFrame, const bool exitLoop) noexcept
 	{
+		m_resumeFraction = 0;
 		m_decoder->exitRequested.store(exitLoop, std::memory_order_relaxed);
 		m_seek.store(sourceFrame, std::memory_order_release);
 	}
@@ -372,6 +373,7 @@ namespace s3d::detail
 		m_decoder->exitRequested.store(false, std::memory_order_relaxed);
 		if (resetDecoder(sourceFrame, sourceFrame) == SeekResult::Complete)
 		{
+			m_resumeFraction = 0;
 			return true;
 		}
 		auto published = m_published.load(std::memory_order_relaxed);
@@ -400,48 +402,26 @@ namespace s3d::detail
 		}
 	}
 
-	uint32 AudioStream::limitSynchronizedFrames(const uint32 requested) noexcept
-	{
-		const auto published = m_published.load(std::memory_order_acquire);
-		if (published.status == AudioReadStatus::Data)
-		{
-			const size_t read = (m_position.load(std::memory_order_relaxed) % m_size);
-			const auto ready = static_cast<uint32>(available(read, published.write));
-			if (ready < requested)
-			{
-				m_underruns.fetch_add((requested - ready), std::memory_order_relaxed);
-				return ready;
-			}
-		}
-		return requested;
-	}
-
-	bool AudioStream::consume(const size_t frames, const FunctionRef<void(std::span<const StereoSampleFloat32>)> mix) noexcept
+	AudioStream::ReadBuffer AudioStream::readBuffer() const noexcept
 	{
 		const auto published = m_published.load(std::memory_order_acquire);
 		const uint64 position = m_position.load(std::memory_order_relaxed);
 		const size_t read = (position % m_size);
 		const size_t ready = available(read, published.write);
-		const size_t count = Min(ready, frames);
-		if (count)
-		{
-			const size_t first = Min(count, (m_size - read));
-			mix({ (m_buffer.get() + read), first });
-			if (first < count)
-			{
-				mix({ m_buffer.get(), (count - first) });
-			}
-			m_position.store((position + count), std::memory_order_release);
-		}
+		const size_t first = Min(ready, (m_size - read));
+		return{ position, published.status, { (m_buffer.get() + read), first }, { m_buffer.get(), (ready - first) } };
+	}
 
-		if (published.status != AudioReadStatus::Data)
+	void AudioStream::consume(const ReadBuffer& buffer, const size_t frames) noexcept
+	{
+		if (frames)
 		{
-			return (count == ready);
+			m_position.store((buffer.position + frames), std::memory_order_release);
 		}
-		if (count < frames)
-		{
-			m_underruns.fetch_add((frames - count), std::memory_order_relaxed);
-		}
-		return false;
+	}
+
+	void AudioStream::countUnderrun(const uint32 frames) noexcept
+	{
+		m_underruns.fetch_add(frames, std::memory_order_relaxed);
 	}
 }

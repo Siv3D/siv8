@@ -40,7 +40,8 @@ namespace
 	using Player = s3d::detail::AudioPlaybackSystem;
 	using Stream = s3d::detail::AudioStream;
 	using Loop = s3d::detail::AudioLoop;
-	constexpr uint32 Rate = s3d::detail::AudioMixer::SampleRate;
+	using Mixer = s3d::detail::AudioMixer;
+	constexpr uint32 Rate = Mixer::SampleRate;
 
 	double Seconds(Clock::duration duration)
 	{
@@ -295,7 +296,7 @@ namespace
 		}
 	};
 
-	void Run(uint32 seconds, uint32 voices, float gain)
+	void Run(uint32 seconds, uint32 voices, float gain, bool controls)
 	{
 		const Inputs inputs;
 		const FilePath wav{ inputs.wav.u32string() };
@@ -320,14 +321,29 @@ namespace
 		}
 
 		const uint64 target = uint64{ seconds } * Rate;
-		const std::array tracks{ Player::Track{ .stream = a, .gain = gain }, Player::Track{ .stream = b, .gain = 0 } };
+		const uint64 pcmTarget = (controls ? (target * 5 / 4) : target);
+		const Mixer::Controls music = (controls ? Mixer::Controls{ .speed = 1.25f, .bus = 1 } : Mixer::Controls{});
+		const std::array tracks{ Player::Track{ .stream = a, .gain = gain, .controls = music },
+			Player::Track{ .stream = b, .gain = 0, .controls = music } };
 		std::array<Player::VoiceID, 2> ids{};
 		Require(player.queueSynchronized(tracks, 0, ids)
 			&& player.queueStop(ids[0], target) && player.queueStop(ids[1], target), "Schedule streams");
+		if (controls)
+		{
+			Require(player.queueBusGain(Mixer::MasterBus, 0.75f), "Set master level");
+		}
 		const float effectGain = gain / (voices + 4);
 		for (uint32 i = 0; i < voices; ++i)
 		{
-			const auto id = player.queuePlay(effect, { i * 37, effectGain, Loop{} });
+			Mixer::Controls settings;
+			if (controls)
+			{
+				settings.volume = 0.75f;
+				settings.pan = (static_cast<float>(i % 9) * 0.25f - 1.0f);
+				settings.speed = (0.625f + 0.25f * static_cast<float>(i % 6));
+				settings.bus = (2 + i % (Mixer::BusCount - 2));
+			}
+			const auto id = player.queuePlay(effect, { i * 37, effectGain, Loop{}, settings });
 			Require(id && player.queueStop(*id, target), "Schedule resident voices");
 		}
 		Require(player.submit() == MA_SUCCESS, "Start playback");
@@ -348,8 +364,8 @@ namespace
 			const double elapsed = Seconds(Clock::now() - start);
 			Require(elapsed < seconds + 20, "Playback progress timed out");
 			// Voices can finish just before the mixer publishes the end of their final block.
-			Require((player.contains(ids[0]) || (a->positionFrames() == target))
-				&& (player.contains(ids[1]) || (b->positionFrames() == target)), "Premature end of stream");
+			Require((player.contains(ids[0]) || (a->positionFrames() == pcmTarget))
+				&& (player.contains(ids[1]) || (b->positionFrames() == pcmTarget)), "Premature end of stream");
 			const auto current = routes.load();
 			if ((observed != published.load(std::memory_order_acquire)) || (changes != current) || (report <= pos))
 			{
@@ -367,6 +383,10 @@ namespace
 				const auto end = begin + Rate;
 				const size_t outgoing = (fades % 2);
 				Require(player.queueCrossfade(ids[outgoing], ids[1 - outgoing], begin, end, gain), "Schedule crossfade");
+				if (controls)
+				{
+					Require(player.queueBusGain(1, (outgoing ? 1.0f : 0.5f), begin, end), "Schedule music bus fade");
+				}
 				++fades;
 				nextFade = pos + 3 * Rate;
 			}
@@ -386,10 +406,10 @@ namespace
 		std::printf("wall_s=%.3f process_cpu_pct=%.3f resident=%u shots=%u fades=%u rerouted=%u stopped=%u reconnect_errors=%u\n",
 			elapsed, 100 * (ProcessCPU() - cpu) / elapsed, voices, shots, fades, routes.load(), stops.load(), reconnectFailures);
 		std::printf("target=%llu wav=%llu vorbis=%llu missing_wav=%llu missing_vorbis=%llu rejected=%llu\n",
-			static_cast<unsigned long long>(target), static_cast<unsigned long long>(a->positionFrames()),
+			static_cast<unsigned long long>(pcmTarget), static_cast<unsigned long long>(a->positionFrames()),
 			static_cast<unsigned long long>(b->positionFrames()), static_cast<unsigned long long>(a->underrunFrames()),
 			static_cast<unsigned long long>(b->underrunFrames()), static_cast<unsigned long long>(player.rejectedCommands()));
-		Require((a->positionFrames() == target) && (b->positionFrames() == target) && !a->underrunFrames() && !b->underrunFrames()
+		Require((a->positionFrames() == pcmTarget) && (b->positionFrames() == pcmTarget) && !a->underrunFrames() && !b->underrunFrames()
 			&& !player.rejectedCommands() && !player.contains(ids[0]) && !player.contains(ids[1]), "Playback counters");
 	}
 
@@ -408,9 +428,9 @@ void Main() {}
 int main(int argc, char** argv)
 {
 	std::setvbuf(stdout, nullptr, _IONBF, 0);
-	if ((argc < 3) || (argc > 5))
+	if ((argc < 3) || (argc > 6))
 	{
-		std::puts("Usage: audio-playback SECONDS(5..86400) RESIDENT(0..120) [--switch] [--listen]");
+		std::puts("Usage: audio-playback SECONDS(5..86400) RESIDENT(0..120) [--controls] [--switch] [--listen]");
 		return ((argc == 2) && (std::string_view{ argv[1] } == "--help")) ? 0 : 2;
 	}
 	try
@@ -418,15 +438,16 @@ int main(int argc, char** argv)
 		const auto seconds = Parse(argv[1]);
 		const auto voices = Parse(argv[2]);
 		Require((5 <= seconds) && (seconds <= 86400) && (voices <= 120), "Argument out of range");
-		bool switching = false, listen = false;
+		bool switching = false, listen = false, controls = false;
 		for (int i = 3; i < argc; ++i)
 		{
 			const std::string_view arg{ argv[i] };
 			if (arg == "--switch") { switching = true; }
 			else if (arg == "--listen") { listen = true; }
+			else if (arg == "--controls") { controls = true; }
 			else { throw std::runtime_error{ "Unknown argument" }; }
 		}
-		Run(seconds, voices, (listen ? 0.01f : 0.00001f));
+		Run(seconds, voices, (listen ? 0.01f : 0.00001f), controls);
 		Require(stats.calls && (0 < stats.peak) && !stats.invalid, "Missing or invalid PCM");
 		Require(!switching || RoundTrip(), "Need a round trip with a second of callbacks on both the other and restored outputs");
 	}

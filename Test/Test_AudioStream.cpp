@@ -131,6 +131,133 @@ TEST_CASE("AudioStream.synchronized_stop_during_underflow_is_sample_exact")
 	}
 }
 
+TEST_CASE("AudioStream.variable_speed_matches_resident_across_loop_and_ring_boundaries")
+{
+	const auto source = std::make_shared<const Wave>(Signal(10));
+	const AudioLoop loop{ 2, 5, 3 };
+	constexpr uint32 Frames = (10 + 3 * 3);
+	for (const uint32 quarterSteps : { 1u, 6u, 15u, 16u })
+	{
+		const float speed = (static_cast<float>(quarterSteps) * 0.25f);
+		CAPTURE(speed);
+		const auto stream = OpenWAV(*source, 4, loop);
+		REQUIRE(stream);
+		Playback resident{ 1, 1 };
+		Playback streaming{ 1, 1 };
+		REQUIRE(resident.queuePlay(source, { .loop = loop, .controls = { .speed = speed } }));
+		const auto id = streaming.queueStream(stream, 0, 1, { .speed = speed });
+		REQUIRE(id);
+		resident.submit();
+		streaming.submit();
+
+		// 常駐音源は一括合成。最小容量のリングでは速度に合わせて小分けに合成する。
+		const uint32 count = ((Frames * 4 + quarterSteps - 1) / quarterSteps);
+		const uint32 block = Max(1u, (3 * 4 / quarterSteps));
+		Array<float> expected(2 * count);
+		Array<float> actual(2 * count);
+		resident.render(expected.data(), count);
+		for (uint32 i = 0; i < count; i += block)
+		{
+			(void) stream->prefetch(4);
+			streaming.render(actual.data() + 2 * i, Min(block, (count - i)));
+		}
+		CHECK(actual == expected);
+		if (speed < 1)
+		{
+			CHECK(actual.back() == source->back().right);
+		}
+		CHECK(stream->positionFrames() == Frames);
+		CHECK(stream->underrunFrames() == 0);
+		const auto ended = streaming.snapshot(*id);
+		REQUIRE(ended);
+		CHECK(ended->state == Playback::VoiceState::Ended);
+		CHECK(ended->elapsedFrames == count);
+		CHECK(ended->sourceFrame == source->size());
+	}
+}
+
+TEST_CASE("AudioStream.synchronized_speed_preserves_fraction_during_underflow")
+{
+	using Track = Playback::Track;
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{
+		{ 0.25f, 0.25f }, { 0.5f, 0.5f }, { 1, 1 }, { -0.25f, -0.25f }, { 0.5f, 0.5f }, { 0, 0 }, { 1, 1 }, { 1, 1 }, { 0, 0 } });
+	const auto stream = OpenWAV(*source, 4);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(2) == 2);
+	const std::array tracks{
+		Track{ .stream = stream, .controls = { .volume = 0.5f, .pan = -1, .speed = 0.5f, .bus = 1 } },
+		Track{ .wave = source, .controls = { .pan = 1, .speed = 0.5f } },
+	};
+	std::array<Playback::VoiceID, 2> ids{};
+	Playback playback{ 2, 3 };
+	REQUIRE(playback.queueBusGain(1, 2));
+	REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+	playback.submit();
+	// 位置 1.5 の補間に必要な次のフレームが無い。左右とも同じ位置で待つ。
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 0.25f, 0.25f, 0.375f, 0.375f, 0.5f, 0.5f, 0, 0, 0, 0 });
+	CHECK(stream->underrunFrames() == 2);
+	for (const auto id : ids)
+	{
+		const auto waiting = playback.snapshot(id);
+		REQUIRE(waiting);
+		CHECK(waiting->state == Playback::VoiceState::Starved);
+		CHECK(waiting->sourceFrame == 1);
+		CHECK(waiting->elapsedFrames == 3);
+	}
+
+	// 等速に戻しても端数を維持する。4 倍速では 1 出力分を消費できるまで進まない。
+	REQUIRE(playback.queueSpeed(ids[1], 1));
+	playback.submit();
+	REQUIRE(stream->prefetch(2) == 2);
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 0.75f, 0.75f, 0.375f, 0.375f });
+	REQUIRE(playback.queueSpeed(ids[0], 4));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK(stream->positionFrames() == 3);
+	CHECK(stream->underrunFrames() == 3);
+	REQUIRE(stream->prefetch(3) == 3);
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.125f, 0.125f });
+	CHECK(stream->positionFrames() == 7);
+
+	// 個別シーク後は速度が独立し、移動先の整数位置から再開する。
+	REQUIRE(playback.queueSeek(ids[0], 1));
+	REQUIRE(playback.queueSpeed(ids[0], 0.5f));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 0.5f });
+	CHECK(playback.snapshot(ids[1])->state == Playback::VoiceState::Ended);
+	REQUIRE(stream->prefetch(4) == 4);
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 0.5f, 0, 0.75f, 0 });
+	CHECK(playback.snapshot(ids[0])->sourceFrame == 2);
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioStream.fractional_position_survives_stop_until_explicit_seek")
+{
+	const auto stream = OpenWAV(Wave{ Array<StereoSampleFloat32>{ { 0, 1 }, { 1, -1 }, { -1, 0 } } }, 4);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(4) == 3);
+	Playback playback{ 1, 2 };
+	const auto first = playback.queueStream(stream, 0, 1, { .speed = 0.5f });
+	REQUIRE(first);
+	REQUIRE(playback.queueStop(*first, 1));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 1 });
+	playback.collect();
+	CHECK(stream->positionFrames() == 0);
+
+	const auto next = playback.queueStream(stream);
+	REQUIRE(next);
+	REQUIRE(playback.queueStop(*next, 2));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 0 });
+	playback.collect();
+	REQUIRE(stream->seekFrame(1));
+	REQUIRE(stream->prefetch(4) == 2);
+	REQUIRE(playback.queueStream(stream));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 1, -1, -1, 0 });
+}
+
 TEST_CASE("AudioStream.stereo_loop_across_partial_blocks")
 {
 	// 512 フレームの途中で先頭に戻るときも、左右とも今のブロックの同じ位置から続く。
@@ -532,6 +659,26 @@ TEST_CASE("AudioStream.source_position_through_resampled_vorbis_loops")
 	CHECK(ended->elapsedFrames == 1120);
 	CHECK(ended->sourceFrame == 441);
 	CHECK(playback.positionFrames() == 1122);
+
+	// 1.5 倍速では 48 kHz の端数を含めて 44.1 kHz の位置へ戻す。
+	playback.collect();
+	REQUIRE(stream->seekFrame(0));
+	REQUIRE(stream->prefetch(1200) == 1120);
+	const auto fast = playback.queueStream(stream, 0, 1, { .speed = 1.5f });
+	REQUIRE(fast);
+	playback.submit();
+	(void) Render<1>(playback);
+	CHECK(stream->positionFrames() == 1);
+	CHECK(playback.snapshot(*fast)->sourceFrame == 1);
+	(void) Render<319>(playback);
+	CHECK(playback.snapshot(*fast)->sourceFrame == 147);
+	(void) Render<427>(playback);
+	const auto final = playback.snapshot(*fast);
+	REQUIRE(final);
+	CHECK(final->state == Playback::VoiceState::Ended);
+	CHECK(final->elapsedFrames == 747);
+	CHECK(final->sourceFrame == 441);
+	CHECK(stream->positionFrames() == 1120);
 }
 
 TEST_CASE("AudioStream.source_position_after_seek_and_rounded_end")
