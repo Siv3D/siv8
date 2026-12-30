@@ -10,9 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/Common.hpp>
-
-struct ma_context;
+# include <Siv3D/MicrophoneInfo.hpp>
 
 namespace s3d
 {
@@ -27,15 +25,13 @@ namespace s3d
 
 		virtual void init() = 0;
 
-
-
 		////////////////////////////////////////////////////////////////
 		//
-		//	getContext
+		//	enumerateMicrophones
 		//
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual ma_context* getContext() const noexcept = 0;
+		virtual Array<MicrophoneInfo> enumerateMicrophones() const = 0;
 	};
 }

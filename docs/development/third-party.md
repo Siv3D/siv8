@@ -698,17 +698,22 @@ or DLL, follow that library's deallocation contract.
 
 - **Location & callers**:
   [src/ThirdParty/miniaudio](../../Siv3D/src/ThirdParty/miniaudio), compiled as
-  C via `miniaudio.c` (`MINIAUDIO_IMPLEMENTATION`) with no local patches or
-  feature/backend overrides. Owned by
-  [CAudio.cpp](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) and used by
-  [SivMicrophoneInfo.cpp](../../Siv3D/src/Siv3D/MicrophoneInfo/SivMicrophoneInfo.cpp)
-  (Wave codec tests do not exercise miniaudio).
+  C via `miniaudio.c` (`MINIAUDIO_IMPLEMENTATION`) with the default features
+  and backends. [AudioDevice](../../Siv3D/src/Siv3D/Audio/AudioDevice.cpp)
+  owns the [device and microphone enumeration lifetime](../audio/README.md#device-lifetime).
+- **Local cleanup fixes** in 0.11.26. On update, check whether upstream
+  balances partial Win32 DLL loading, COM, the internal log and both device
+  locks when context setup fails. Keep the Core Audio stop event alive from
+  before listener registration until the audio units are disposed. Release
+  the common stop event if backend open fails. After a successful backend
+  open, a later failure must close the backend even before the worker exists.
+  The ordinary uninit guard still sees an uninitialized device at that point.
 - **License**: Siv3D uses the **MIT-0** (MIT No Attribution) option. Check the
   copyright year in `miniaudio.h`'s license footer directly (upstream's separate
   `LICENSE` file can lag) and do not replace MIT-0 with attribution-requiring MIT.
-- **Focused tests**: `--test-case=Miniaudio*`
-  ([Test_Miniaudio.cpp](../../Test/Test_Miniaudio.cpp), null-backend in-memory
-  lifecycle, channel maps, and volume smoothing).
+- Run `--test-case=AudioDevice.*,Miniaudio.*` for the
+  [custom backend](../../Test/Test_AudioDevice.cpp) and
+  [null backend and buffer tests](../../Test/Test_Miniaudio.cpp).
 
 ## minizip-ng
 

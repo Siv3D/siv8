@@ -55,6 +55,32 @@ thread. Limit a read to available frames because the miniaudio data source
 can fill a short read with silence. Account for dropped frames separately.
 Keep allocation, file I/O and offline processing outside the callback.
 
+## Device lifetime
+
+[CAudio](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) initializes a context at
+startup so microphone enumeration works independently of playback. If
+initialization fails or falls back to the null backend, startup continues
+with devices unavailable. The null backend lists synthetic microphones.
+Keep enumeration and the copy of each name, ID and default flag under the
+same lock, since the next enumeration invalidates the returned pointers.
+
+The internal [AudioDevice](../../Siv3D/src/Siv3D/Audio/AudioDevice.hpp)
+opens the shared default output on preparation or first start. Its render
+function receives interleaved stereo floats at 48 kHz, with a variable
+frame count. Set up all render state before starting. A callback can run
+before the start call returns. Neither callback may acquire the control
+lock or call device management functions.
+
+Check the backend state as well as stop notifications. WASAPI can stop,
+reroute and restart automatically. A failed Core Audio reroute can leave
+the device stopped without a stop notification. Retry on the control side
+by reopening only the output. Keep the context and render state alive
+until device teardown returns. Use direct device uninitialization for
+final shutdown because an explicit stop can wait for a missing device.
+Create and release the context on the same thread to balance COM on Windows.
+See the [scripted backend tests](../../Test/Test_AudioDevice.cpp) and
+[miniaudio update notes](../development/third-party.md#miniaudio).
+
 ## Codec I/O
 
 The [reader cursor](../../Siv3D/src/Siv3D/AudioFormat/AudioReaderCursor.hpp)
