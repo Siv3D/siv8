@@ -798,6 +798,25 @@ change iteration counts or keep a case running indefinitely.
   search timings on a 32³ grid with 32-bit indices. The benchmark reuses
   destination arrays after warm-up and prints to the test report.
 
+## Oniguruma
+
+- [RegExp](../../Siv3D/src/Siv3D/RegExp/RegExpDetail.cpp) uses UTF-32LE and
+  Ruby syntax. Keep the [vendored subset](../../Siv3D/src/ThirdParty/Oniguruma)
+  in sync with the engine projects. ASCII is needed internally. The Ruby
+  syntax and `onig_initialize` live in `regparse.c` and `regcomp.c` respectively.
+  [unicode.c](../../Siv3D/src/ThirdParty/Oniguruma/unicode.c) includes the
+  fold, property, word break and grapheme break data files directly.
+  Compile the Unicode fold and unfold key files separately. Update these
+  tables together from the [same release](https://github.com/kkos/oniguruma/releases/tag/v6.9.10).
+- Preserve [config.h](../../Siv3D/src/ThirdParty/Oniguruma/config.h), including
+  its platform-dependent `SIZEOF_LONG`, and update both version macros.
+  Keep `ONIG_STATIC` on Windows. In `reduce_string_list` in
+  [regcomp.c](../../Siv3D/src/ThirdParty/Oniguruma/regcomp.c), keep the local
+  initialization of `prev_node` to `NULL` for MSVC C4703 with `/O2 /sdl`.
+- Use the release's [COPYING](https://github.com/kkos/oniguruma/blob/v6.9.10/COPYING)
+  for the runtime notice. Its disclaimer names the author and contributors.
+  Keep the individual source notices, which have different copyright years.
+
 ## Parallel Hashmap
 
 - **Location & aliases**: Eight headers under

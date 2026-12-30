@@ -54,7 +54,7 @@ Name | Version
 [Noto Emoji](https://github.com/googlefonts/noto-emoji) | v2.057
 [Noto Sans CJK](https://github.com/notofonts/noto-cjk) | Version 2.004
 [Obfuscate](https://github.com/adamyaxley/Obfuscate) | 
-[Oniguruma](https://github.com/kkos/oniguruma) | v6.9.9
+[Oniguruma](https://github.com/kkos/oniguruma) | v6.9.10
 [OpenCV](https://github.com/opencv/opencv) | 4.10.0
 [oscpack](http://www.rossbencina.com/code/oscpack) | 1.1.0
 [Oxanium ExtraBold](https://fonts.google.com/specimen/Oxanium) | Version 2.000
