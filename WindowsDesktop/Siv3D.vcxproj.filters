@@ -3309,9 +3309,6 @@
     <ClInclude Include="..\Siv3D\src\ThirdParty\Oniguruma\config.h">
       <Filter>src\ThirdParty\Oniguruma</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\ThirdParty\Oniguruma\oniggnu.h">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Vector3D.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
@@ -8345,9 +8342,6 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\utf32_le.c">
       <Filter>src\ThirdParty\Oniguruma</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\onig_init.c">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regcomp.c">
       <Filter>src\ThirdParty\Oniguruma</Filter>
     </ClCompile>
@@ -8360,22 +8354,7 @@
     <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regexec.c">
       <Filter>src\ThirdParty\Oniguruma</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regext.c">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\reggnu.c">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClCompile>
     <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regparse.c">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regsyntax.c">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regtrav.c">
-      <Filter>src\ThirdParty\Oniguruma</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\ThirdParty\Oniguruma\regversion.c">
       <Filter>src\ThirdParty\Oniguruma</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\RectF\SivRectF.cpp">

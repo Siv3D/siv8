@@ -2372,22 +2372,15 @@
 		F986F8B82BC843E0006A4C0F /* MatchResults.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F986F8B72BC843E0006A4C0F /* MatchResults.ipp */; };
 		F986F8FD2BC8441F006A4C0F /* ascii.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8C02BC8441F006A4C0F /* ascii.c */; };
 		F986F8FF2BC8441F006A4C0F /* config.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8C22BC8441F006A4C0F /* config.h */; };
-		F986F9172BC8441F006A4C0F /* onig_init.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8DA2BC8441F006A4C0F /* onig_init.c */; };
-		F986F9182BC8441F006A4C0F /* oniggnu.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8DB2BC8441F006A4C0F /* oniggnu.h */; };
 		F986F9192BC8441F006A4C0F /* oniguruma.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8DC2BC8441F006A4C0F /* oniguruma.h */; };
 		F986F91A2BC8441F006A4C0F /* regcomp.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8DD2BC8441F006A4C0F /* regcomp.c */; settings = {COMPILER_FLAGS = "-Wno-sign-compare -Wno-unused-parameter"; }; };
 		F986F91B2BC8441F006A4C0F /* regenc.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8DE2BC8441F006A4C0F /* regenc.c */; };
 		F986F91C2BC8441F006A4C0F /* regenc.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8DF2BC8441F006A4C0F /* regenc.h */; };
 		F986F91D2BC8441F006A4C0F /* regerror.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E02BC8441F006A4C0F /* regerror.c */; };
 		F986F91E2BC8441F006A4C0F /* regexec.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E12BC8441F006A4C0F /* regexec.c */; settings = {COMPILER_FLAGS = "-Wno-sign-compare -Wno-unused-parameter"; }; };
-		F986F91F2BC8441F006A4C0F /* regext.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E22BC8441F006A4C0F /* regext.c */; };
-		F986F9202BC8441F006A4C0F /* reggnu.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E32BC8441F006A4C0F /* reggnu.c */; };
 		F986F9212BC8441F006A4C0F /* regint.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8E42BC8441F006A4C0F /* regint.h */; };
 		F986F9222BC8441F006A4C0F /* regparse.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E52BC8441F006A4C0F /* regparse.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-sign-compare -Wno-strict-prototypes -Wno-unused-parameter"; }; };
 		F986F9232BC8441F006A4C0F /* regparse.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8E62BC8441F006A4C0F /* regparse.h */; };
-		F986F9242BC8441F006A4C0F /* regsyntax.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E72BC8441F006A4C0F /* regsyntax.c */; };
-		F986F9252BC8441F006A4C0F /* regtrav.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E82BC8441F006A4C0F /* regtrav.c */; };
-		F986F9262BC8441F006A4C0F /* regversion.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8E92BC8441F006A4C0F /* regversion.c */; };
 		F986F9292BC8441F006A4C0F /* st.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8EC2BC8441F006A4C0F /* st.c */; settings = {COMPILER_FLAGS = "-Wno-shorten-64-to-32 -Wno-strict-prototypes"; }; };
 		F986F92A2BC8441F006A4C0F /* st.h in Headers */ = {isa = PBXBuildFile; fileRef = F986F8ED2BC8441F006A4C0F /* st.h */; };
 		F986F92D2BC8441F006A4C0F /* unicode_fold1_key.c in Sources */ = {isa = PBXBuildFile; fileRef = F986F8F02BC8441F006A4C0F /* unicode_fold1_key.c */; };
@@ -5785,22 +5778,15 @@
 		F986F8B72BC843E0006A4C0F /* MatchResults.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = MatchResults.ipp; sourceTree = "<group>"; };
 		F986F8C02BC8441F006A4C0F /* ascii.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = ascii.c; sourceTree = "<group>"; };
 		F986F8C22BC8441F006A4C0F /* config.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = config.h; sourceTree = "<group>"; };
-		F986F8DA2BC8441F006A4C0F /* onig_init.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = onig_init.c; sourceTree = "<group>"; };
-		F986F8DB2BC8441F006A4C0F /* oniggnu.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = oniggnu.h; sourceTree = "<group>"; };
 		F986F8DC2BC8441F006A4C0F /* oniguruma.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = oniguruma.h; sourceTree = "<group>"; };
 		F986F8DD2BC8441F006A4C0F /* regcomp.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regcomp.c; sourceTree = "<group>"; };
 		F986F8DE2BC8441F006A4C0F /* regenc.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regenc.c; sourceTree = "<group>"; };
 		F986F8DF2BC8441F006A4C0F /* regenc.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = regenc.h; sourceTree = "<group>"; };
 		F986F8E02BC8441F006A4C0F /* regerror.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regerror.c; sourceTree = "<group>"; };
 		F986F8E12BC8441F006A4C0F /* regexec.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regexec.c; sourceTree = "<group>"; };
-		F986F8E22BC8441F006A4C0F /* regext.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regext.c; sourceTree = "<group>"; };
-		F986F8E32BC8441F006A4C0F /* reggnu.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = reggnu.c; sourceTree = "<group>"; };
 		F986F8E42BC8441F006A4C0F /* regint.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = regint.h; sourceTree = "<group>"; };
 		F986F8E52BC8441F006A4C0F /* regparse.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regparse.c; sourceTree = "<group>"; };
 		F986F8E62BC8441F006A4C0F /* regparse.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = regparse.h; sourceTree = "<group>"; };
-		F986F8E72BC8441F006A4C0F /* regsyntax.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regsyntax.c; sourceTree = "<group>"; };
-		F986F8E82BC8441F006A4C0F /* regtrav.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regtrav.c; sourceTree = "<group>"; };
-		F986F8E92BC8441F006A4C0F /* regversion.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = regversion.c; sourceTree = "<group>"; };
 		F986F8EC2BC8441F006A4C0F /* st.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = st.c; sourceTree = "<group>"; };
 		F986F8ED2BC8441F006A4C0F /* st.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = st.h; sourceTree = "<group>"; };
 		F986F8F02BC8441F006A4C0F /* unicode_fold1_key.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = unicode_fold1_key.c; sourceTree = "<group>"; };
@@ -13164,17 +13150,11 @@
 			isa = PBXGroup;
 			children = (
 				F986F8C02BC8441F006A4C0F /* ascii.c */,
-				F986F8DA2BC8441F006A4C0F /* onig_init.c */,
 				F986F8DD2BC8441F006A4C0F /* regcomp.c */,
 				F986F8DE2BC8441F006A4C0F /* regenc.c */,
 				F986F8E02BC8441F006A4C0F /* regerror.c */,
 				F986F8E12BC8441F006A4C0F /* regexec.c */,
-				F986F8E22BC8441F006A4C0F /* regext.c */,
-				F986F8E32BC8441F006A4C0F /* reggnu.c */,
 				F986F8E52BC8441F006A4C0F /* regparse.c */,
-				F986F8E72BC8441F006A4C0F /* regsyntax.c */,
-				F986F8E82BC8441F006A4C0F /* regtrav.c */,
-				F986F8E92BC8441F006A4C0F /* regversion.c */,
 				F986F8EC2BC8441F006A4C0F /* st.c */,
 				F986F8F02BC8441F006A4C0F /* unicode_fold1_key.c */,
 				F986F8F12BC8441F006A4C0F /* unicode_fold2_key.c */,
@@ -13183,7 +13163,6 @@
 				F986F8F62BC8441F006A4C0F /* unicode.c */,
 				F986F8FB2BC8441F006A4C0F /* utf32_le.c */,
 				F986F8C22BC8441F006A4C0F /* config.h */,
-				F986F8DB2BC8441F006A4C0F /* oniggnu.h */,
 				F986F8DC2BC8441F006A4C0F /* oniguruma.h */,
 				F986F8DF2BC8441F006A4C0F /* regenc.h */,
 				F986F8E42BC8441F006A4C0F /* regint.h */,
@@ -16029,7 +16008,6 @@
 				F986FA752BCFB53B006A4C0F /* ftbdf.h in Headers */,
 				F9070C7A2B9F175000383E4D /* Shuffle.ipp in Headers */,
 				F980C4632C01B22900A86B68 /* DepthStencilStateBuilder.ipp in Headers */,
-				F986F9182BC8441F006A4C0F /* oniggnu.h in Headers */,
 				F9070CD12B9F175100383E4D /* ISteadyClock.hpp in Headers */,
 				F9ED45B32CC156EC006BA10F /* dissolve.hpp in Headers */,
 				F98602152BCFBB54006A4C0F /* SkPathMakers.h in Headers */,
@@ -18127,7 +18105,6 @@
 				F9070DE12B9F175E00383E4D /* SivParseFloat.cpp in Sources */,
 				F9797DBD2F5ED33900518D26 /* SivNotificationActionCategory.cpp in Sources */,
 				F9070AF02B9DEB5900383E4D /* gaussian_distribution.cc in Sources */,
-				F986F9172BC8441F006A4C0F /* onig_init.c in Sources */,
 				F9070DEC2B9F175E00383E4D /* SivTextEncoding.cpp in Sources */,
 				F99882472F587C8000C8991D /* PentabletFactory.cpp in Sources */,
 				F99882482F587C8000C8991D /* SivPentablet.cpp in Sources */,
@@ -18171,7 +18148,6 @@
 				F95122562CB8239800151291 /* PolygonDetail.cpp in Sources */,
 				F972030B2BEDF2FF000E21DD /* SceneTime.cpp in Sources */,
 				F934BD792BF880620003EAD5 /* SivPixelShader.cpp in Sources */,
-				F986F9252BC8441F006A4C0F /* regtrav.c in Sources */,
 				F9070E8F2B9F183100383E4D /* CWindow.cpp in Sources */,
 				F98605D92BE4BE80006A4C0F /* SivKeyboard.cpp in Sources */,
 				F9712A532C26A4C80049CC26 /* SivColorWriteMask.cpp in Sources */,
@@ -18361,7 +18337,6 @@
 				F9ED45C82CC2B06D006BA10F /* SivScreenCapture.cpp in Sources */,
 				F9070ED52B9F1C8900383E4D /* cocoa_monitor.m in Sources */,
 				F9528B182BAC58D500222F45 /* SivStringView_SIMD.cpp in Sources */,
-				F986F9262BC8441F006A4C0F /* regversion.c in Sources */,
 				F9807D802BF1229700D9B590 /* MetalInternalTexture2D.mm in Sources */,
 				F9070DDA2B9F175E00383E4D /* SivLoggerBuffer.cpp in Sources */,
 				F93BD7BE300FB1C300B3542E /* SivRay2D.cpp in Sources */,
@@ -18393,7 +18368,6 @@
 				F98606092BE71763006A4C0F /* SivUserInfo.cpp in Sources */,
 				F95122332CB822BE00151291 /* SivPolygonFailureType.cpp in Sources */,
 				F986058E2BDCAF65006A4C0F /* SivMonitorInfo_macOS.cpp in Sources */,
-				F986F91F2BC8441F006A4C0F /* regext.c in Sources */,
 				F9070DC82B9F175E00383E4D /* SivEngineLog.cpp in Sources */,
 				F9070DE52B9F175E00383E4D /* SivRect.cpp in Sources */,
 				F9528B232BAFB68400222F45 /* SivBase64Value.cpp in Sources */,
@@ -18549,13 +18523,11 @@
 				F98111D72ECC08CA00C50DD1 /* SivNativeShare.cpp in Sources */,
 				F980C4552C00E2AE00A86B68 /* SivTextureAddressMode.cpp in Sources */,
 				F9070DF62B9F175E00383E4D /* SivUnicodeConverter.cpp in Sources */,
-				F986F9242BC8441F006A4C0F /* regsyntax.c in Sources */,
 				18823A171BD94243A0AAFC43 /* SivSceneSizeMode.cpp in Sources */,
 				B70D55149CC64E84A2F9B5DA /* SivSceneResolutionMode.cpp in Sources */,
 				388735418473435AA6BF3B44 /* SivFullscreenSceneMode.cpp in Sources */,
 				F9528C332BBF026F00222F45 /* zstd_opt.c in Sources */,
 				F986F91D2BC8441F006A4C0F /* regerror.c in Sources */,
-				F986F9202BC8441F006A4C0F /* reggnu.c in Sources */,
 				F9E5FC232BC13CD00081A4F7 /* JPEGDecoder.cpp in Sources */,
 				F98605232BD0E2A3006A4C0F /* EngineResourceFactory.cpp in Sources */,
 				F9070DDE2B9F175E00383E4D /* SivParseBool.cpp in Sources */,
