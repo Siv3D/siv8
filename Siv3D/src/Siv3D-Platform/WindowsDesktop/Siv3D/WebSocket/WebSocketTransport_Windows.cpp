@@ -255,7 +255,8 @@ namespace s3d::detail
 				{
 					constexpr auto type = (std::is_same_v<Data, std::string>
 						? WINHTTP_WEB_SOCKET_UTF8_MESSAGE_BUFFER_TYPE : WINHTTP_WEB_SOCKET_BINARY_MESSAGE_BUFFER_TYPE);
-					const void* bytes = data.data();
+					// WinHTTP は長さ 0 で非 NULL のバッファを渡すと ERROR_INVALID_PARAMETER を返す。
+					const void* bytes = (data.empty() ? nullptr : data.data());
 					check(::WinHttpWebSocketSend(m_socket.get(), type, const_cast<void*>(bytes), static_cast<DWORD>(data.size())));
 				}, *m_io->sending);
 			}
