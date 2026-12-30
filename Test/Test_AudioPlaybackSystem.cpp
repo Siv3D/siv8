@@ -786,6 +786,69 @@ TEST_CASE("AudioPlaybackSystem.reconnect_keeps_individual_pause")
 	CHECK(system.rejectedCommands() == 0);
 }
 
+TEST_CASE("AudioPlaybackSystem.reconnect_keeps_group_pause_and_crossfade")
+{
+	using VoiceState = PlaybackSystem::VoiceState;
+	Backend backend;
+	PlaybackSystem system{ { 2, 4, 2 } };
+	Init(system, backend);
+	const Wave wave{ Array<StereoSampleFloat32>{ { 1, -1 }, { -1, 1 }, { 0.5f, -0.5f }, { -0.5f, 0.5f } } };
+	std::array tracks{
+		Track{ .stream = Test::OpenAudioStream(wave, 8), .controls = { .pan = -1 } },
+		Track{ .stream = Test::OpenAudioStream(wave, 8), .gain = 0, .controls = { .pan = 1 } } };
+	std::array<VoiceID, 2> ids{};
+	const auto queuePair = [&]
+	{
+		for (const auto& track : tracks)
+		{
+			REQUIRE(system.prepareStream(track.stream));
+			REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*track.stream) == Readiness::Ready); }));
+		}
+		REQUIRE(system.queueSynchronized(tracks, system.positionFrames(), ids));
+	};
+	queuePair();
+	REQUIRE(system.queueCrossfade(ids[0], ids[1], 0, 4));
+	REQUIRE(system.queuePauseGroup(ids[0], 1));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 1, 0, 0, 0 });
+
+	// 再接続後に元のフェード終端を越えても両方の再生位置とゲインを保持する。
+	const PlaybackSystem::Clock::time_point now{};
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	REQUIRE(system.update(now + 1s) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start close open start");
+	CHECK(Render<4>(backend) == std::array<float, 8>{});
+	CHECK(system.positionFrames() == 6);
+	for (const auto id : ids)
+	{
+		const auto paused = system.snapshot(id);
+		REQUIRE(paused);
+		CHECK(paused->state == VoiceState::Paused);
+		CHECK(paused->sourceFrame == 1);
+		CHECK(paused->elapsedFrames == 1);
+	}
+
+	REQUIRE(system.queueResumeGroup(ids[1]));
+	REQUIRE(system.queueStopGroup(ids[0], 8));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<3>(backend) == std::array<float, 6>{ -0.75f, 0.25f, 0.25f, -0.25f, 0, 0 });
+	for (const auto& track : tracks)
+	{
+		REQUIRE(WaitForRelease(system, *track.stream));
+		CHECK(track.stream->positionFrames() == 3);
+	}
+
+	// 同じ 2 枠を再利用し、停止時に残った最後の 1 フレームだけを鳴らす。
+	const auto old = ids;
+	tracks[1].gain = 1;
+	queuePair();
+	CHECK_FALSE(system.queueStopGroup(old[0]));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ -0.5f, 0.5f, 0, 0 });
+	CHECK(system.rejectedCommands() == 0);
+}
+
 TEST_CASE("AudioPlaybackSystem.replace_or_stop_in_flight_seek")
 {
 	using VoiceState = PlaybackSystem::VoiceState;

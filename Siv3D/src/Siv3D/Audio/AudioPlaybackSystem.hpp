@@ -81,6 +81,16 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool queueSynchronized(std::span<const Track> tracks, uint64 startFrame, std::span<VoiceID> ids);
 
+		// 同期中の 1 声を指定し、離脱していない全員を 1 コマンドで操作する。
+		[[nodiscard]]
+		bool queuePauseGroup(VoiceID member, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueResumeGroup(VoiceID member, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueStopGroup(VoiceID member, uint64 frame = 0) noexcept;
+
 		[[nodiscard]]
 		bool queueCrossfade(VoiceID outgoing, VoiceID incoming, uint64 begin, uint64 end,
 			float targetGain = 1.0f, FadeOutAction action = FadeOutAction::KeepPlaying) noexcept;

@@ -126,12 +126,27 @@ namespace s3d::detail
 		}
 
 		// 予約するのはこのスレッドだけ。確認後に合成側が空き容量を減らすことはない。
-		const uint64 group = ((1 < tracks.size()) ? ++m_lastGroup : 0);
+		const uint64 group = ++m_lastGroup;
 		for (size_t i = 0; i < tracks.size(); ++i)
 		{
 			ids[i] = *reserve(tracks[i], startFrame, group);
 		}
 		return true;
+	}
+
+	bool AudioPlayback::queuePauseGroup(const VoiceID member, const uint64 frame) noexcept
+	{
+		return (contains(member) && m_slots[member.slot].syncGroup && enqueue({ Operation::PauseGroup, member.slot, frame }));
+	}
+
+	bool AudioPlayback::queueResumeGroup(const VoiceID member, const uint64 frame) noexcept
+	{
+		return (contains(member) && m_slots[member.slot].syncGroup && enqueue({ Operation::ResumeGroup, member.slot, frame }));
+	}
+
+	bool AudioPlayback::queueStopGroup(const VoiceID member, const uint64 frame) noexcept
+	{
+		return (contains(member) && m_slots[member.slot].syncGroup && enqueue({ Operation::StopGroup, member.slot, frame }));
 	}
 
 	bool AudioPlayback::queueCrossfade(const VoiceID outgoing, const VoiceID incoming, const uint64 begin, const uint64 end,
@@ -346,6 +361,11 @@ namespace s3d::detail
 			return m_mixer.pause(voice(), begin);
 		case Operation::Resume:
 			return m_mixer.resume(voice(), begin);
+		case Operation::PauseGroup:
+		case Operation::ResumeGroup:
+			return m_mixer.setGroupPaused(voice(), begin, (command.op == Operation::PauseGroup));
+		case Operation::StopGroup:
+			return m_mixer.stopGroup(voice(), begin);
 		case Operation::Mute:
 		case Operation::Unmute:
 			return m_mixer.mute(voice(), (command.op == Operation::Mute));

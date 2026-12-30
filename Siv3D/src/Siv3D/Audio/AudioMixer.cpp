@@ -133,40 +133,124 @@ namespace s3d::detail
 		}
 	}
 
-	bool AudioMixer::pause(const VoiceID id, const uint64 frame) noexcept
+	bool AudioMixer::stopGroup(const VoiceID member, const uint64 frame) noexcept
 	{
-		const auto it = std::ranges::find(m_voices, id, &Voice::id);
-		if ((it == m_voices.end()) || (frame < m_position) || (it->stop <= frame))
+		const auto it = std::ranges::find(m_voices, member, &Voice::id);
+		if ((it == m_voices.end()) || (not it->linkedGroup()) || (frame < m_position))
 		{
 			return false;
 		}
-		if (it->pauseAt != Voice::Never)
+
+		// 同期メンバーの開始時刻は共通。即時停止・開始前の取り消しでも一度だけ詰める。
+		const uint64 group = it->linkedGroup();
+		if ((frame == m_position) || (frame <= it->start))
 		{
-			return ((it->pauseAt <= frame) && (frame < it->resumeAt));
+			m_voices.erase_all_if([group](const Voice& voice)
+			{
+				if (voice.linkedGroup() != group)
+				{
+					return false;
+				}
+				voice.publish(VoiceState::Stopped);
+				return true;
+			});
 		}
-		it->pauseAt = frame;
+		else
+		{
+			for (auto& voice : m_voices)
+			{
+				if (voice.linkedGroup() == group)
+				{
+					voice.stop = Min(voice.stop, frame);
+				}
+			}
+		}
+		return true;
+	}
+
+	bool AudioMixer::Voice::canPause(const uint64 frame) const noexcept
+	{
+		return ((frame < stopFrame()) && ((pauseAt == Never) || ((pauseAt <= frame) && (frame < resumeAt))));
+	}
+
+	void AudioMixer::Voice::clearPause() noexcept
+	{
+		pauseAt = resumeAt = Never;
+		groupPause = false;
+	}
+
+	void AudioMixer::Voice::resume(const uint64 now, const uint64 frame) noexcept
+	{
+		// 現在位置までの一時停止時間は合成済み。以降の予約を同じバッチで受け付ける。
+		if ((frame == now) || (frame <= pauseAt))
+		{
+			clearPause();
+		}
+		else
+		{
+			resumeAt = frame;
+		}
+	}
+
+	bool AudioMixer::pause(const VoiceID id, const uint64 frame) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, id, &Voice::id);
+		if ((it == m_voices.end()) || (frame < m_position) || it->groupPause || (not it->canPause(frame)))
+		{
+			return false;
+		}
+		it->pauseAt = Min(it->pauseAt, frame);
 		return true;
 	}
 
 	bool AudioMixer::resume(const VoiceID id, const uint64 frame) noexcept
 	{
 		const auto it = std::ranges::find(m_voices, id, &Voice::id);
-		if ((it == m_voices.end()) || (frame < m_position) || (it->stop <= frame))
+		if ((it == m_voices.end()) || (frame < m_position) || it->groupPause || (it->stopFrame() <= frame))
 		{
 			return false;
 		}
-		if (it->pauseAt == Voice::Never)
+		it->resume(m_position, frame);
+		return true;
+	}
+
+	bool AudioMixer::setGroupPaused(const VoiceID member, const uint64 frame, const bool paused) noexcept
+	{
+		const auto it = std::ranges::find(m_voices, member, &Voice::id);
+		if ((it == m_voices.end()) || (not it->linkedGroup()) || (frame < m_position))
 		{
-			return true;
+			return false;
 		}
-		// 現在位置までの一時停止時間は合成済み。以降の予約を同じバッチで受け付ける。
-		if ((frame == m_position) || (frame <= it->pauseAt))
+
+		// 個別の一時停止予約を上書きしない。離脱済みの音源は検査にも適用にも含めない。
+		const uint64 group = it->linkedGroup();
+		for (const auto& voice : m_voices)
 		{
-			it->pauseAt = it->resumeAt = Voice::Never;
+			if (voice.linkedGroup() != group)
+			{
+				continue;
+			}
+			const bool individual = ((voice.pauseAt != Voice::Never) && (not voice.groupPause));
+			if (individual || (paused && (not voice.canPause(frame))))
+			{
+				return false;
+			}
 		}
-		else
+		for (auto& voice : m_voices)
 		{
-			it->resumeAt = frame;
+			if (voice.linkedGroup() != group)
+			{
+				continue;
+			}
+			if (paused)
+			{
+				voice.pauseAt = Min(voice.pauseAt, frame);
+				voice.groupPause = true;
+			}
+			else
+			{
+				voice.resume(m_position, frame);
+			}
 		}
 		return true;
 	}
@@ -212,7 +296,8 @@ namespace s3d::detail
 			return false;
 		}
 
-		if ((not it->syncGroup) || it->detached)
+		const uint64 group = it->linkedGroup();
+		if (not group)
 		{
 			if (not SupportsSpeed(it->stream, speed))
 			{
@@ -223,20 +308,16 @@ namespace s3d::detail
 		}
 
 		// 同期中の全員が対応するときだけ変更する。個別操作で離脱した音源は除く。
-		const auto linked = [group = it->syncGroup](const Voice& voice)
-		{
-			return ((voice.syncGroup == group) && (not voice.detached));
-		};
 		for (const auto& voice : m_voices)
 		{
-			if (linked(voice) && (not SupportsSpeed(voice.stream, speed)))
+			if ((voice.linkedGroup() == group) && (not SupportsSpeed(voice.stream, speed)))
 			{
 				return false;
 			}
 		}
 		for (auto& voice : m_voices)
 		{
-			if (linked(voice))
+			if (voice.linkedGroup() == group)
 			{
 				voice.controls.speed = speed;
 			}
@@ -306,11 +387,11 @@ namespace s3d::detail
 			it->setCursor(static_cast<size_t>(sourceFrame));
 		}
 		it->fraction = 0;
-		it->detached = true;
+		it->detach();
 		if (restart)
 		{
 			it->elapsed = 0;
-			it->pauseAt = it->resumeAt = Voice::Never;
+			it->clearPause();
 		}
 		return true;
 	}
@@ -382,7 +463,7 @@ namespace s3d::detail
 
 	Optional<AudioMixer::Gain> AudioMixer::Voice::planGain(const float target, const uint64 now, const uint64 begin, const uint64 end) const noexcept
 	{
-		if ((begin < Max(start, now)) || (stop <= begin))
+		if ((begin < Max(start, now)) || (stopFrame() <= begin))
 		{
 			return none;
 		}
@@ -399,6 +480,22 @@ namespace s3d::detail
 		return gain.plan(target, now, begin, end);
 	}
 
+	void AudioMixer::Voice::replaceGain(const Gain next, const bool stopAtEnd) noexcept
+	{
+		// 予約済みの停止は新しいフェードに付け替えず、置き換え時点の終端に残す。
+		stop = stopFrame();
+		gain = next;
+		stopAfterFade = stopAtEnd;
+	}
+
+	void AudioMixer::Voice::detach() noexcept
+	{
+		stop = stopFrame();
+		stopAfterFade = false;
+		groupPause = false;
+		detached = true;
+	}
+
 	bool AudioMixer::setGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
 	{
 		const auto it = std::ranges::find(m_voices, id, &Voice::id);
@@ -406,7 +503,7 @@ namespace s3d::detail
 		{
 			if (const auto gain = it->planGain(target, m_position, begin, end))
 			{
-				it->gain = *gain;
+				it->replaceGain(*gain);
 				return true;
 			}
 		}
@@ -432,9 +529,11 @@ namespace s3d::detail
 			return false;
 		}
 
-		out->gain = *fadeOut;
-		in->gain = *fadeIn;
-		if (action == FadeOutAction::Stop)
+		const bool stopAtEnd = (action == FadeOutAction::Stop);
+		const bool followFade = (stopAtEnd && out->linkedGroup() && (begin < end));
+		out->replaceGain(*fadeOut, followFade);
+		in->replaceGain(*fadeIn);
+		if (stopAtEnd && (not followFade))
 		{
 			stopVoice(out, end);
 		}
@@ -445,7 +544,7 @@ namespace s3d::detail
 	{
 		// 即時切り替えでも切り替え先の最初の 1 フレームが必要。
 		const uint64 until = (end + (begin == end));
-		if ((stop < until) || (seekTarget != Never) || ((pauseAt < until) && (begin < resumeAt)))
+		if ((stopFrame() < until) || (seekTarget != Never) || ((pauseAt < until) && (begin < resumeAt)))
 		{
 			return false;
 		}
@@ -682,13 +781,14 @@ namespace s3d::detail
 		// [pauseAt, resumeAt) を挟む場合も、前後の区間を同じ再生位置から連続して合成する。
 		const auto mixRange = [&](const uint64 from, const uint64 to)
 		{
-			return mix((output + 2 * (from - begin)), from, to);
+			// 一時停止中はフェード終端も動くので、実際に再生する区間だけをその終端で切る。
+			return mix((output + 2 * (from - begin)), from, (stopAfterFade ? Min(to, gain.end) : to));
 		};
 
 		const uint64 first = Max(begin, start);
 		if (resumeAt <= first)
 		{
-			pauseAt = resumeAt = Never;
+			clearPause();
 		}
 		if (seekTarget != Never)
 		{
@@ -703,7 +803,7 @@ namespace s3d::detail
 				gain.hold(first, end);
 				if (resumeAt <= end)
 				{
-					pauseAt = resumeAt = Never;
+					clearPause();
 				}
 				return VoiceState::Seeking;
 			}
@@ -747,7 +847,7 @@ namespace s3d::detail
 			return VoiceState::Paused;
 		}
 		const auto resume = resumeAt;
-		pauseAt = resumeAt = Never;
+		clearPause();
 		return ((resume == end) ? VoiceState::Playing : mixRange(resume, end));
 	}
 
@@ -777,17 +877,18 @@ namespace s3d::detail
 		{
 			stop = end;
 		}
-		else if (stop <= end)
+		else if (stopFrame() <= end)
 		{
+			stop = end;
 			state = VoiceState::Stopped;
 		}
 		else if (limit < end)
 		{
-			state = VoiceState::Starved;
+			state = ((pauseAt == end) ? VoiceState::Paused : VoiceState::Starved);
 		}
-		if ((state == VoiceState::Paused) || ((start < end) && (pauseAt == end)))
+		if ((state == VoiceState::Paused) && (not groupPause) && (not detached))
 		{
-			detached = true;
+			detach();
 		}
 		publish(state);
 		return (stop <= end);
@@ -849,6 +950,7 @@ namespace s3d::detail
 			// 先読み不足の音がブロック途中で停止・離脱する場合は、その時点で共通区間を求め直す。
 			const uint64 start = Max(begin, voices.front().start);
 			uint64 until = end;
+			bool holdingGroup = false;
 			for (auto& voice : voices)
 			{
 				if (voice.detached || (voice.stop <= begin))
@@ -857,7 +959,14 @@ namespace s3d::detail
 				}
 				if ((start < end) && (voice.pauseAt <= start) && (start < voice.resumeAt))
 				{
-					voice.detached = true;
+					if (voice.groupPause)
+					{
+						// 全員の再開時刻は同じ。再開するまで先読み量を調べず、欠落にも数えない。
+						holdingGroup = true;
+						until = Min(until, voice.resumeAt);
+						break;
+					}
+					voice.detach();
 					continue;
 				}
 				if (start < voice.pauseAt)
@@ -866,12 +975,12 @@ namespace s3d::detail
 				}
 				if (voice.stream)
 				{
-					until = Min(until, voice.stop);
+					until = Min(until, voice.stopFrame());
 				}
 			}
 
 			uint64 limit = until;
-			if (start < until)
+			if ((not holdingGroup) && (start < until))
 			{
 				const auto requested = static_cast<uint32>(until - start);
 				for (const auto& voice : voices)

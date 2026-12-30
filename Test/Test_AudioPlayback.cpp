@@ -468,6 +468,200 @@ TEST_CASE("AudioPlayback.group_speed_detaches_at_the_pause_boundary")
 	CHECK(playback.snapshot(ids[1])->controls.speed == 1);
 }
 
+TEST_CASE("AudioPlayback.group_pause_freezes_music_but_not_effects_or_buses")
+{
+	using Track = Playback::Track;
+	const std::array tracks{
+		Track{ .wave = Sample(1, 0), .loop = AudioLoop{} },
+		Track{ .wave = Sample(0, 1), .gain = 0, .loop = AudioLoop{}, .controls = { .bus = 1 } } };
+	for (const uint32 block : { 1u, 2u, 3u, 5u, 10u })
+	{
+		CAPTURE(block);
+		Playback playback{ 3, 8 };
+		std::array<Playback::VoiceID, 2> ids{};
+		REQUIRE(playback.queueSynchronized(tracks, 1, ids));
+		REQUIRE(playback.queueCrossfade(ids[0], ids[1], 1, 5, 1, Playback::FadeOutAction::Stop));
+		REQUIRE(playback.queuePauseGroup(ids[1], 3));
+		REQUIRE(playback.queueResumeGroup(ids[0], 7));
+		REQUIRE(playback.queueBusGain(1, 0.5f, 3, 7));
+		REQUIRE(playback.queueBusGain(Mixer::MasterBus, 0.5f, 3, 7));
+		REQUIRE(playback.queuePlay(Sample(), { 5 }));
+		CHECK_FALSE(playback.queueStopGroup(ids[0]));
+		playback.submit();
+
+		// 曲の切り替えは半分で保留。決定音とバスは進み、復帰後の出力位置 9 で送出側が停止する。
+		std::array<float, 20> output{};
+		for (uint32 i = 0; i < 10; i += block)
+		{
+			playback.render(output.data() + 2 * i, Min(block, 10u - i));
+		}
+		CHECK(output == std::array<float, 20>{ 0, 0, 1, 0, 0.75f, 0.25f, 0, 0, 0, 0,
+			0.75f, -0.75f, 0, 0, 0.25f, 0.125f, 0.125f, 0.1875f, 0, 0.25f });
+		CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Stopped);
+		CHECK(playback.snapshot(ids[0])->elapsedFrames == 4);
+		CHECK(playback.snapshot(ids[1])->elapsedFrames == 5);
+		CHECK(playback.rejectedCommands() == 0);
+	}
+}
+
+TEST_CASE("AudioPlayback.group_pause_keeps_absolute_stop_even_at_fade_end")
+{
+	using Track = Playback::Track;
+	const std::array tracks{
+		Track{ .wave = Sample(1, 0), .loop = AudioLoop{} },
+		Track{ .wave = Sample(0, 1), .gain = 0, .loop = AudioLoop{} } };
+	for (const bool stopFirst : { false, true })
+	{
+		CAPTURE(stopFirst);
+		Playback playback{ 2, 6 };
+		std::array<Playback::VoiceID, 2> ids{};
+		REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+		if (stopFirst)
+		{
+			REQUIRE(playback.queueStop(ids[0], 4));
+		}
+		REQUIRE(playback.queueCrossfade(ids[0], ids[1], 0, 4, 1, Playback::FadeOutAction::Stop));
+		if (not stopFirst)
+		{
+			REQUIRE(playback.queueStop(ids[0], 4));
+		}
+		REQUIRE(playback.queuePauseGroup(ids[0], 1));
+		REQUIRE(playback.queueResumeGroup(ids[1], 6));
+		playback.submit();
+		CHECK(Render<4>(playback) == std::array<float, 8>{ 1 });
+		CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Stopped);
+		CHECK(playback.snapshot(ids[0])->elapsedFrames == 1);
+		CHECK(playback.snapshot(ids[1])->state == Playback::VoiceState::Paused);
+		CHECK(Render<4>(playback) == std::array<float, 8>{ 0, 0, 0, 0, 0, 0.25f, 0, 0.5f });
+		CHECK(playback.rejectedCommands() == 0);
+	}
+}
+
+TEST_CASE("AudioPlayback.group_pause_before_fade_and_replacement")
+{
+	const std::array tracks{
+		Playback::Track{ .wave = Sample(1, 0), .loop = AudioLoop{} },
+		Playback::Track{ .wave = Sample(0, 1), .gain = 0, .loop = AudioLoop{} } };
+	for (const bool replace : { false, true })
+	{
+		CAPTURE(replace);
+		Playback playback{ 2, 4 };
+		std::array<Playback::VoiceID, 2> ids{};
+		REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+		REQUIRE(playback.queueCrossfade(ids[0], ids[1], 3, 5, 1, Playback::FadeOutAction::Stop));
+		REQUIRE(playback.queuePauseGroup(ids[1], 1));
+		playback.submit();
+		CHECK(Render<6>(playback) == std::array<float, 12>{ 1 });
+		// 予約開始位置 3 から保留したので、現時点のフェード終端は 8。
+		if (replace)
+		{
+			REQUIRE(playback.queueGain(ids[0], 0.5f, 6, 6));
+		}
+		else
+		{
+			// 個別シークでも離脱時点の停止時刻を残し、一時停止は維持する。
+			REQUIRE(playback.queueSeek(ids[0], 0));
+		}
+		REQUIRE(playback.queueResumeGroup(ids[1], 7));
+		playback.submit();
+		CHECK(Render<3>(playback) == std::array<float, 6>{ 0, 0, (replace ? 0.5f : 0.0f), 0, 0, 0.5f });
+		CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Stopped);
+		CHECK(playback.snapshot(ids[0])->elapsedFrames == (replace ? 2 : 1));
+		CHECK(playback.rejectedCommands() == 0);
+	}
+}
+
+TEST_CASE("AudioPlayback.group_pause_conflict_and_individual_detachment")
+{
+	using Track = Playback::Track;
+	const std::array tracks{
+		Track{ .wave = Sample(1, 0), .loop = AudioLoop{} },
+		Track{ .wave = Sample(0, 1), .loop = AudioLoop{} },
+		Track{ .wave = Sample(0, 0.5f), .loop = AudioLoop{} } };
+	Playback playback{ 3, 5 };
+	std::array<Playback::VoiceID, 3> ids{};
+	REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+	REQUIRE(playback.queuePause(ids[2], 2));
+	REQUIRE(playback.queuePauseGroup(ids[0], 1));
+	playback.submit();
+	// 最後の 1 声に個別の予約があるため、一括操作だけを拒否。位置 2 でその声が離脱する。
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 1, 1.5f, 1, 1.5f });
+	CHECK(playback.rejectedCommands() == 1);
+	REQUIRE(playback.queuePauseGroup(ids[1]));
+	REQUIRE(playback.queueResume(ids[0]));
+	REQUIRE(playback.queueSpeed(ids[0], 0.5f));
+	REQUIRE(playback.queueStopGroup(ids[2]));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{});
+	CHECK(playback.rejectedCommands() == 3);
+	CHECK(playback.snapshot(ids[1])->controls.speed == 0.5f);
+	CHECK(playback.snapshot(ids[2])->controls.speed == 1);
+
+	// 一括再開で離脱済みの声は再開しない。個別再開後も一括停止の対象には戻らない。
+	REQUIRE(playback.queueResumeGroup(ids[0]));
+	REQUIRE(playback.queueResume(ids[2], 5));
+	REQUIRE(playback.queueStopGroup(ids[1], 6));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 1, 1, 1, 1.5f, 0, 0.5f });
+	CHECK(playback.snapshot(ids[0])->elapsedFrames == 4);
+	CHECK(playback.snapshot(ids[1])->elapsedFrames == 4);
+	CHECK(playback.snapshot(ids[2])->elapsedFrames == 4);
+	CHECK(playback.rejectedCommands() == 3);
+}
+
+TEST_CASE("AudioPlayback.group_commands_across_start_discard_and_slot_reuse")
+{
+	using Track = Playback::Track;
+	const std::array tracks{ Track{ .wave = Sample(1, 0) }, Track{ .wave = Sample(0, 1), .loop = AudioLoop{} } };
+	Playback playback{ 2, 4 };
+	std::array<Playback::VoiceID, 2> ids{};
+	REQUIRE(playback.queueSynchronized(tracks, 2, ids));
+	REQUIRE(playback.queuePauseGroup(ids[1]));
+	playback.submit();
+	REQUIRE(playback.queueStopGroup(ids[0]));
+	playback.discard();
+	CHECK(Render<3>(playback) == std::array<float, 6>{});
+	CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Paused);
+	REQUIRE(playback.queueResumeGroup(ids[0]));
+	playback.submit();
+	REQUIRE(playback.queueStopGroup(ids[0]));
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, 1 });
+	CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Ended);
+
+	// 送信前に参照した声が自然終了し、同じ枠が別の再生に使われた。
+	const auto other = playback.queuePlay(Sample(), { .loop = AudioLoop{} });
+	REQUIRE(other);
+	CHECK(other->slot == ids[0].slot);
+	CHECK_FALSE(playback.queueResumeGroup(ids[0]));
+	CHECK_FALSE(playback.queuePauseGroup(*other));
+	REQUIRE(playback.queuePauseGroup(ids[1]));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, -1 });
+	CHECK(playback.rejectedCommands() == 1);
+	REQUIRE(playback.queueStopGroup(ids[1]));
+	REQUIRE(playback.queueStop(*other));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK_FALSE(playback.contains(ids[1]));
+
+	// 開始前の取り消しは登録した全員に適用する。
+	REQUIRE(playback.queueSynchronized(tracks, 20, ids));
+	REQUIRE(playback.queueStopGroup(ids[1], 20));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	for (const auto id : ids)
+	{
+		CHECK(playback.snapshot(id)->state == Playback::VoiceState::Stopped);
+	}
+	// 1 声だけの一括予約も同じ操作を利用できる。開始までに一時停止を取り消す。
+	REQUIRE(playback.queueSynchronized(std::span{ tracks }.first(1), 8, std::span{ ids }.first(1)));
+	REQUIRE(playback.queuePauseGroup(ids[0], 8));
+	REQUIRE(playback.queueResumeGroup(ids[0]));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 0, 0, 1, 0 });
+	CHECK(playback.rejectedCommands() == 1);
+}
+
 TEST_CASE("AudioPlayback.gain_conflict_keeps_the_original_fade")
 {
 	Playback playback{ 1, 3 };

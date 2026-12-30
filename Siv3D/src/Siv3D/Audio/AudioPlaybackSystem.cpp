@@ -172,6 +172,21 @@ namespace s3d::detail
 		return true;
 	}
 
+	bool AudioPlaybackSystem::queuePauseGroup(const VoiceID member, const uint64 frame) noexcept
+	{
+		return (m_playback && m_playback->queuePauseGroup(member, frame));
+	}
+
+	bool AudioPlaybackSystem::queueResumeGroup(const VoiceID member, const uint64 frame) noexcept
+	{
+		return (m_playback && m_playback->queueResumeGroup(member, frame));
+	}
+
+	bool AudioPlaybackSystem::queueStopGroup(const VoiceID member, const uint64 frame) noexcept
+	{
+		return (m_playback && m_playback->queueStopGroup(member, frame));
+	}
+
 	bool AudioPlaybackSystem::queueCrossfade(const VoiceID outgoing, const VoiceID incoming, const uint64 begin, const uint64 end,
 		const float targetGain, const FadeOutAction action) noexcept
 	{

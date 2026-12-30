@@ -199,6 +199,12 @@ namespace s3d::detail
 		[[nodiscard]]
 		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup) noexcept;
 
+		[[nodiscard]]
+		bool setGroupPaused(VoiceID member, uint64 frame, bool paused) noexcept;
+
+		[[nodiscard]]
+		bool stopGroup(VoiceID member, uint64 frame) noexcept;
+
 		struct Gain
 		{
 			float from;
@@ -256,6 +262,8 @@ namespace s3d::detail
 			uint64 elapsed = 0;
 			bool muted = false;
 			bool detached = false;
+			bool groupPause = false;
+			bool stopAfterFade = false;
 			bool submitSeek = false;
 			bool exitAfterSeek = false;
 			uint64 seekTarget = Never;
@@ -263,6 +271,30 @@ namespace s3d::detail
 			AudioLoop loop{ 0, none, 0 };
 			size_t boundary = source.size();
 			Optional<uint64> repeats = 0;
+
+			[[nodiscard]]
+			uint64 linkedGroup() const noexcept
+			{
+				return (detached ? 0 : syncGroup);
+			}
+
+			// 明示的な停止は絶対時刻。同期フェードに伴う停止だけがフェードとともに移動する。
+			[[nodiscard]]
+			uint64 stopFrame() const noexcept
+			{
+				return (stopAfterFade ? Min(stop, gain.end) : stop);
+			}
+
+			void replaceGain(Gain next, bool stopAtEnd = false) noexcept;
+
+			void detach() noexcept;
+
+			[[nodiscard]]
+			bool canPause(uint64 frame) const noexcept;
+
+			void resume(uint64 now, uint64 frame) noexcept;
+
+			void clearPause() noexcept;
 
 			void setCursor(size_t frame) noexcept;
 

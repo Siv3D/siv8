@@ -197,6 +197,26 @@ A finished or stopped layer no longer holds up its peers. A voice leaves
 the group when individually paused, restarted or repositioned. Use mute
 or zero gain to retain synchronization.
 
+### Pausing synchronized music
+
+Use `queuePauseGroup(member, frame)` to freeze the music during a menu,
+`queueResumeGroup(member, frame)` to continue, or `queueStopGroup(member, frame)`
+to end it. Omit the frame for the next submitted block. Use a live ID
+from `queueSynchronized()`, even if only one layer remains. Each operation
+uses one command and targets the layers still linked when the mixer
+applies it, across buses. A retired or detached member cannot address
+its former group. A pending individual pause conflicts with a group
+pause or resume, and vice versa. A conflict rejects the whole command.
+
+During the pause, the group consumes no PCM and counts no underruns.
+Active voice fades hold their progress. A future fade keeps its start
+time and waits there if the group is still paused. Queue a crossfade
+before scheduling an overlapping pause. Its `FadeOutAction::Stop` moves
+with the fade end. Replacing the ramp or detaching the outgoing layer
+fixes that stop at its then-current time. Explicit stops, instantaneous
+cuts and bus or master fades follow the mixer clock throughout. Other
+voices, including menu effects on the same bus, keep playing.
+
 ### Pausing and observing a voice
 
 Use `queuePause()` and `queueResume()` to hold one voice over a half-open

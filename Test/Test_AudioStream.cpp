@@ -131,6 +131,100 @@ TEST_CASE("AudioStream.synchronized_stop_during_underflow_is_sample_exact")
 	}
 }
 
+TEST_CASE("AudioStream.group_pause_during_underflow_holds_crossfade_and_stop")
+{
+	using Track = Playback::Track;
+	const Wave left{ Array<StereoSampleFloat32>(5, StereoSampleFloat32{ 1, 0 }) };
+	const auto right = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0, 0.25f }, { 0, 0.5f }, { 0, 0.75f }, { 0, 1 } });
+	for (const uint32 block : { 1u, 2u, 4u, 7u })
+	{
+		CAPTURE(block);
+		const auto stream = OpenWAV(left, 1);
+		REQUIRE(stream);
+		REQUIRE(stream->prefetch(1) == 1);
+		Playback playback{ 2, 5 };
+		const std::array tracks{ Track{ .stream = stream }, Track{ .wave = right, .gain = 0 } };
+		std::array<Playback::VoiceID, 2> ids{};
+		REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+		REQUIRE(playback.queueCrossfade(ids[0], ids[1], 0, 4, 1, Playback::FadeOutAction::Stop));
+		REQUIRE(playback.queuePauseGroup(ids[0], 2));
+		REQUIRE(playback.queueResumeGroup(ids[1], 6));
+		playback.submit();
+
+		// 欠落は 1 と 6 のみ。[2, 6) は先読みが空でもフェードと停止を保留する。
+		std::array<float, 14> output{};
+		for (uint32 i = 0; i < 7; i += block)
+		{
+			playback.render(output.data() + 2 * i, Min(block, 7u - i));
+		}
+		CHECK(output == std::array<float, 14>{ 1 });
+		CHECK(stream->underrunFrames() == 2);
+		for (const auto id : ids)
+		{
+			const auto waiting = playback.snapshot(id);
+			REQUIRE(waiting);
+			CHECK(waiting->state == Playback::VoiceState::Starved);
+			CHECK(waiting->elapsedFrames == 1);
+		}
+
+		// 原音位置 1 からフェードの最後の 1 フレームを合成し、出力位置 8 で左だけを停止。
+		REQUIRE(stream->prefetch(1) == 1);
+		CHECK(Render<3>(playback) == std::array<float, 6>{ 0.25f, 0.375f, 0, 0.75f, 0, 1 });
+		CHECK(stream->underrunFrames() == 2);
+		CHECK(playback.snapshot(ids[0])->state == Playback::VoiceState::Stopped);
+		CHECK(playback.snapshot(ids[1])->state == Playback::VoiceState::Ended);
+		CHECK(playback.rejectedCommands() == 0);
+	}
+}
+
+TEST_CASE("AudioStream.group_resume_waits_for_silent_layer_at_fractional_loop_boundary")
+{
+	using Track = Playback::Track;
+	const auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0.25f, 0.25f }, { 0.75f, 0.75f } });
+	const auto stream = OpenWAV(*source, 4, AudioLoop{});
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(2) == 2);
+	const std::array tracks{
+		Track{ .stream = stream, .gain = 0, .controls = { .pan = -1, .speed = 0.5f } },
+		Track{ .wave = source, .loop = AudioLoop{}, .controls = { .pan = 1, .speed = 0.5f } },
+	};
+	std::array<Playback::VoiceID, 2> ids{};
+	Playback playback{ 2, 3 };
+	REQUIRE(playback.queueSynchronized(tracks, 0, ids));
+	REQUIRE(playback.queuePauseGroup(ids[1], 3));
+	playback.submit();
+	CHECK(Render<5>(playback) == std::array<float, 10>{ 0, 0.25f, 0, 0.5f, 0, 0.75f, 0, 0, 0, 0 });
+	CHECK(stream->underrunFrames() == 0);
+	for (const auto id : ids)
+	{
+		const auto paused = playback.snapshot(id);
+		REQUIRE(paused);
+		CHECK(paused->state == Playback::VoiceState::Paused);
+		CHECK(paused->sourceFrame == 1);
+		CHECK(paused->elapsedFrames == 3);
+	}
+
+	// 左が無音でも、位置 1.5 の補間に必要な次周の先頭が届くまで右も待つ。
+	REQUIRE(playback.queueResumeGroup(ids[0]));
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{});
+	CHECK(stream->underrunFrames() == 2);
+	REQUIRE(stream->prefetch(2) == 2);
+	REQUIRE(playback.queueGain(ids[0], 1, 7, 7));
+	REQUIRE(playback.queueStopGroup(ids[1], 9));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0.5f, 0.5f, 0.25f, 0.25f, 0, 0 });
+	for (const auto id : ids)
+	{
+		const auto stopped = playback.snapshot(id);
+		REQUIRE(stopped);
+		CHECK(stopped->state == Playback::VoiceState::Stopped);
+		CHECK(stopped->elapsedFrames == 5);
+		CHECK(stopped->sourceFrame == 0);
+	}
+	CHECK(playback.rejectedCommands() == 0);
+}
+
 TEST_CASE("AudioStream.variable_speed_matches_resident_across_loop_and_ring_boundaries")
 {
 	const auto source = std::make_shared<const Wave>(Signal(10));
@@ -908,7 +1002,9 @@ TEST_CASE("AudioStream.live_seek_replaces_pending_target_and_expires_pause")
 	REQUIRE(playback.queuePause(*id, 1));
 	REQUIRE(playback.queueResume(*id, 2));
 	playback.submit();
-	CHECK(Render<2>(playback) == std::array<float, 4>{});
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
 
 	// シーク中に終了した一時停止区間は、次の予約を妨げない。
 	REQUIRE(playback.queuePause(*id, 3));
