@@ -786,7 +786,7 @@
 # include <Siv3D/IPv4Address.hpp> // IPv4 アドレスの判定と文字列変換
 # include <Siv3D/IPv4Endpoint.hpp> // IPv4 アドレスとポート番号の組
 
-// URL と HTTP
+// URL、HTTP、WebSocket
 # include <Siv3D/URL.hpp> // URL を表す文字列と文字列ビュー（URL・URLView）
 # include <Siv3D/HTTPStatusCode.hpp> // HTTP ステータスコードと成功・リダイレクト・エラーの判定
 # include <Siv3D/HTTPRequest.hpp> // HTTP の要求、ヘッダ、認証、タイムアウト（HTTPOptions）
@@ -794,6 +794,7 @@
 # include <Siv3D/HTTPProgress.hpp> // HTTP の送受信の進捗
 # include <Siv3D/AsyncHTTPTask.hpp> // 非同期 HTTP 通信の中止と結果の取得
 # include <Siv3D/SimpleHTTP.hpp> // HTTP 通信（GET・POST・JSON 送信）
+# include <Siv3D/WebSocket.hpp> // WebSocket クライアント（テキスト・バイナリ・JSON 送信とイベント受信）
 
 // Web サービス
 # include <Siv3D/Twitter.hpp> // X（旧 Twitter）の投稿・検索画面などをブラウザで開く

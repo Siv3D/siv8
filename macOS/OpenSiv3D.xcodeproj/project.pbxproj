@@ -3380,6 +3380,16 @@
 		2FEBED50E7CB4DE6A1C204DB /* HTTPFile.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F40E19F588A44D2C91371108 /* HTTPFile.cpp */; };
 		646F9CCE5CFA43C4918DF83F /* SivSimpleHTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */; };
 		873F5F5BD38841CA9B3DE201 /* Test_HTTP.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
+		D58949286A99408B8805807B /* HTTPURL.hpp in Headers */ = {isa = PBXBuildFile; fileRef = B41C0938E1594344993A551F /* HTTPURL.hpp */; };
+		84E25712FEB245B9B2463A9B /* WebSocket.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0FC5CC2EFF6C414DBA414EF0 /* WebSocket.hpp */; };
+		F60AF6DA50EC46009EF56AFB /* WebSocket.ipp in Headers */ = {isa = PBXBuildFile; fileRef = D5E46FDC668C4D3FA2ACFC9F /* WebSocket.ipp */; };
+		833076B8BFBD4EBD81DA2A78 /* IWebSocket.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1A5B79E8D8BE4EF2A5A657D9 /* IWebSocket.hpp */; };
+		CCE54E4066A44B0B9BF67C80 /* WebSocketState.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CF2D9C6AF91C41B890C004A4 /* WebSocketState.hpp */; };
+		832D69D986974330914BDB69 /* WebSocketTransport.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 4DE74FB8A7A04C5A964F3BF9 /* WebSocketTransport.hpp */; };
+		E5AAD22B5BA4443EABE6509E /* CWebSocket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD8B26327A90453BA89F43EA /* CWebSocket.cpp */; };
+		AFDF1526515D47BF841843C0 /* SivWebSocket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 394B587FAD574F8A969E14A8 /* SivWebSocket.cpp */; };
+		595F0C037C70474485D6524E /* WebSocketTransport_macOS.mm in Sources */ = {isa = PBXBuildFile; fileRef = 2458DB2D7FBD4DC599319FDE /* WebSocketTransport_macOS.mm */; settings = {COMPILER_FLAGS = "-fobjc-arc"; }; };
+		A98C5B7D91304F219F4B7C15 /* Test_WebSocket.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 9614495DE69E4471953C6B89 /* Test_WebSocket.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		49F8A61AE2A043E6B1B0C895 /* libcurl.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */; };
 		2A59579C1C7357B4B2428E49 /* SkASAN.h in Headers */ = {isa = PBXBuildFile; fileRef = 7750CE3024E253DC9807234F /* SkASAN.h */; };
 		81FC66D4FA0D52B194B09000 /* SkArenaAlloc.h in Headers */ = {isa = PBXBuildFile; fileRef = 50B2990164FF59FEB8EC0972 /* SkArenaAlloc.h */; };
@@ -6964,6 +6974,17 @@
 		4EDA8926F0794A82ABD6D478 /* SivSimpleHTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSimpleHTTP.cpp; sourceTree = "<group>"; };
 		8B247D86B3324DBBB22BC15B /* Test_HTTP.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HTTP.cpp; sourceTree = "<group>"; };
 		BC3C7AF9CD0545F0BA5F4A0F /* HTTPServer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPServer.hpp; sourceTree = "<group>"; };
+		B41C0938E1594344993A551F /* HTTPURL.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = HTTPURL.hpp; sourceTree = "<group>"; };
+		0FC5CC2EFF6C414DBA414EF0 /* WebSocket.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WebSocket.hpp; sourceTree = "<group>"; };
+		D5E46FDC668C4D3FA2ACFC9F /* WebSocket.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WebSocket.ipp; sourceTree = "<group>"; };
+		1A5B79E8D8BE4EF2A5A657D9 /* IWebSocket.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IWebSocket.hpp; sourceTree = "<group>"; };
+		CF2D9C6AF91C41B890C004A4 /* WebSocketState.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WebSocketState.hpp; sourceTree = "<group>"; };
+		4DE74FB8A7A04C5A964F3BF9 /* WebSocketTransport.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WebSocketTransport.hpp; sourceTree = "<group>"; };
+		CD8B26327A90453BA89F43EA /* CWebSocket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CWebSocket.cpp; sourceTree = "<group>"; };
+		394B587FAD574F8A969E14A8 /* SivWebSocket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivWebSocket.cpp; sourceTree = "<group>"; };
+		2458DB2D7FBD4DC599319FDE /* WebSocketTransport_macOS.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = WebSocketTransport_macOS.mm; sourceTree = "<group>"; };
+		9614495DE69E4471953C6B89 /* Test_WebSocket.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_WebSocket.cpp; sourceTree = "<group>"; };
+		5C689E77AC1D441B986554C1 /* WebSocketServer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = WebSocketServer.hpp; sourceTree = "<group>"; };
 		79A2CEDFF3F94DDEB6D30400 /* libcurl.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libcurl.tbd; path = usr/lib/libcurl.tbd; sourceTree = SDKROOT; };
 		FC6187AA2500748D48410E78 /* hb-aat-layout.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-aat-layout.h"; sourceTree = "<group>"; };
 		1034656E1B52A39AC07D8C1B /* hb-aat.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "hb-aat.h"; sourceTree = "<group>"; };
@@ -7682,6 +7703,7 @@
 				9858F990C7FF495F9A06AED9 /* Test_SceneHighResolution.cpp */,
 				49643C3C2FE04377A86D483C /* Test_SceneConfig.cpp */,
 				8F4ABAF46BD545F9B7B85634 /* Test_SceneBackground.cpp */,
+				9614495DE69E4471953C6B89 /* Test_WebSocket.cpp */,
 				95FCF25232CB422CB99D95C4 /* Test_WindowFullscreen.cpp */,
 				5367824C80784359BE8A50C4 /* Test_WindowMacOS.cpp */,
 				E450BA1048C14C68926AE6A2 /* Test_WindowSceneSync.cpp */,
@@ -7832,6 +7854,7 @@
 				F90704222B9DAEC900383E4D /* nanobench */,
 				F90702B52B9DAEB900383E4D /* Siv3DTest.hpp */,
 				BC3C7AF9CD0545F0BA5F4A0F /* HTTPServer.hpp */,
+				5C689E77AC1D441B986554C1 /* WebSocketServer.hpp */,
 				99C2D7D3E47B462F830B2EC7 /* CodecIOTest.hpp */,
 				48D4BD45B326489AA5F8A7BD /* WriterFaultInjection.hpp */,
 				F93BD7F63016950000B3542E /* Siv3DTestPCH.hpp */,
@@ -8399,6 +8422,7 @@
 				F9797E1D2F631E2300518D26 /* Wave.ipp */,
 				7AC063456DD742A9B9EE3244 /* WaveTime.hpp */,
 				DB0E95940CFA4D2EAEB7C3BF /* WaveView.ipp */,
+				D5E46FDC668C4D3FA2ACFC9F /* WebSocket.ipp */,
 				F9528A892BA0251E00222F45 /* Window.ipp */,
 				3EFDDC9964B140238988B0A2 /* XML.ipp */,
 				D0500AFDCE6A4090AE7D3609 /* XMLAttribute.ipp */,
@@ -8989,6 +9013,7 @@
 				F9797DC22F60272200518D26 /* StereoSamples.hpp */,
 				F9797E5F2F667E2F00518D26 /* WAVSaveFormat.hpp */,
 				F9F00A832CE06CD50097C165 /* BrowserApp.hpp */,
+				0FC5CC2EFF6C414DBA414EF0 /* WebSocket.hpp */,
 				F9070C3A2B9F175000383E4D /* Window.hpp */,
 				F9070C3B2B9F175000383E4D /* WindowState.hpp */,
 				F9070C3C2B9F175000383E4D /* WindowStyle.hpp */,
@@ -9498,6 +9523,18 @@
 			path = Vector4D;
 			sourceTree = "<group>";
 		};
+		8E8355A7CC564162B1F31932 /* WebSocket */ = {
+			isa = PBXGroup;
+			children = (
+				CD8B26327A90453BA89F43EA /* CWebSocket.cpp */,
+				1A5B79E8D8BE4EF2A5A657D9 /* IWebSocket.hpp */,
+				394B587FAD574F8A969E14A8 /* SivWebSocket.cpp */,
+				CF2D9C6AF91C41B890C004A4 /* WebSocketState.hpp */,
+				4DE74FB8A7A04C5A964F3BF9 /* WebSocketTransport.hpp */,
+			);
+			path = WebSocket;
+			sourceTree = "<group>";
+		};
 		F9070DAB2B9F175E00383E4D /* Window */ = {
 			isa = PBXGroup;
 			children = (
@@ -9828,6 +9865,7 @@
 				F9797E672F667E7300518D26 /* WaveProcessing */,
 				F9797E622F667E4A00518D26 /* WAVSaveFormat */,
 				F9F00A812CE06CC20097C165 /* BrowserApp */,
+				8E8355A7CC564162B1F31932 /* WebSocket */,
 				F9070DAB2B9F175E00383E4D /* Window */,
 				8925D6FD81E548A18071A14B /* XML */,
 			);
@@ -9887,6 +9925,7 @@
 				F9070E062B9F176B00383E4D /* Time */,
 				F986060C2BE71918006A4C0F /* UserInfo */,
 				F9F4A71F2CE1B58400FC5119 /* BrowserApp */,
+				E34DA9B66ECC4D4788AFB25E /* WebSocket */,
 				F9070E8A2B9F183100383E4D /* Window */,
 			);
 			path = Siv3D;
@@ -9987,6 +10026,14 @@
 				F9070E1F2B9F176B00383E4D /* macOS_Linux */,
 			);
 			path = "Siv3D-Platform";
+			sourceTree = "<group>";
+		};
+		E34DA9B66ECC4D4788AFB25E /* WebSocket */ = {
+			isa = PBXGroup;
+			children = (
+				2458DB2D7FBD4DC599319FDE /* WebSocketTransport_macOS.mm */,
+			);
+			path = WebSocket;
 			sourceTree = "<group>";
 		};
 		F9070E8A2B9F183100383E4D /* Window */ = {
@@ -11918,6 +11965,7 @@
 				31798D1CD9D74BD887C2A2D6 /* CurlRequest.hpp */,
 				C8A9E39565294DA088B2EC52 /* HTTPFile.hpp */,
 				D285C68FE8D24584AD5178B6 /* HTTPTask.hpp */,
+				B41C0938E1594344993A551F /* HTTPURL.hpp */,
 				3DE71443A5CE4F7BBCDC98AB /* IHTTP.hpp */,
 				098769AC592C48C38E22DD65 /* SivAsyncHTTPTask.cpp */,
 				139F30BF8E9744AEAED914B0 /* SivHTTPResponse.cpp */,
@@ -15598,6 +15646,12 @@
 				7AFBE4F294DE48E49F83B9E0 /* HTTPFile.hpp in Headers */,
 				E47842D0A394476190E63142 /* HTTPTask.hpp in Headers */,
 				E9328D4C35F4483FB876E492 /* IHTTP.hpp in Headers */,
+				D58949286A99408B8805807B /* HTTPURL.hpp in Headers */,
+				84E25712FEB245B9B2463A9B /* WebSocket.hpp in Headers */,
+				F60AF6DA50EC46009EF56AFB /* WebSocket.ipp in Headers */,
+				833076B8BFBD4EBD81DA2A78 /* IWebSocket.hpp in Headers */,
+				CCE54E4066A44B0B9BF67C80 /* WebSocketState.hpp in Headers */,
+				832D69D986974330914BDB69 /* WebSocketTransport.hpp in Headers */,
 				48828318812C4845BC0483BD /* JSONValidation.hpp in Headers */,
 				F9797E222F631E4800518D26 /* HTTPStatusCode.hpp in Headers */,
 				F902E0DF2E9E707F002C6B92 /* TextFileReader.hpp in Headers */,
@@ -17645,6 +17699,7 @@
 				F90703082B9DAEB900383E4D /* Test_TextFileReader.cpp in Sources */,
 				2CD68F9E75C941E39B7ABC3D /* Test_HardwareTickClock.cpp in Sources */,
 				873F5F5BD38841CA9B3DE201 /* Test_HTTP.cpp in Sources */,
+				A98C5B7D91304F219F4B7C15 /* Test_WebSocket.cpp in Sources */,
 				F90702FF2B9DAEB900383E4D /* Test_Hash.cpp in Sources */,
 				6757B2A74EB345059B17D481 /* Test_HLSL.cpp in Sources */,
 				8FB4128E7E924C45BC0603B9 /* Test_KDTree.cpp in Sources */,
@@ -18568,6 +18623,9 @@
 				BFD9D317747D49B3B1156C6A /* SivHTTPResponse.cpp in Sources */,
 				2FEBED50E7CB4DE6A1C204DB /* HTTPFile.cpp in Sources */,
 				646F9CCE5CFA43C4918DF83F /* SivSimpleHTTP.cpp in Sources */,
+				E5AAD22B5BA4443EABE6509E /* CWebSocket.cpp in Sources */,
+				AFDF1526515D47BF841843C0 /* SivWebSocket.cpp in Sources */,
+				595F0C037C70474485D6524E /* WebSocketTransport_macOS.mm in Sources */,
 				F9797E2F2F631E9600518D26 /* SivHTTPStatusCode.cpp in Sources */,
 				F98605832BDA7E32006A4C0F /* CCursor.mm in Sources */,
 				F9528C8B2BC05B5B00222F45 /* CImageDecoder.cpp in Sources */,

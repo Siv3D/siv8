@@ -22,7 +22,7 @@ For engine changes, choose a task or open the relevant subject below.
 | [Image](image/README.md) | CPU image processing, masks, gradients, sprite sheets, views, palettes and still or animated image I/O |
 | [JSON](json/README.md) | Data handling, ownership, representation limits, and validation |
 | [Mesh3D](mesh3d/README.md) | CPU modeling, assembly, export, and geometric validation |
-| [Network](network/README.md) | Connectivity, HTTP/1.1 with libcurl, asynchronous transfers, file downloads and release checks |
+| [Network](network/README.md) | Connectivity, HTTP/1.1 with libcurl, WebSocket clients, asynchronous transfers, file downloads and release checks |
 | [Physics2D](physics2d/README.md) | Ownership, simulation, performance, migration, and Box2D upgrades |
 | [Renderer2D](renderer2d/README.md) | Drawing, frame pacing, uploads, shaders, patterns, text, and particle effects |
 | [Time](time/README.md) | Timing and animation design, numeric boundaries, and compatibility |
