@@ -1357,6 +1357,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceFirst()
 		[[nodiscard]]
 		String replacedFirst(const RegExp& regexp, StringView replacement) const;
 
@@ -1370,6 +1371,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, StringView replacement) const;
 
@@ -1377,6 +1379,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) const;
 

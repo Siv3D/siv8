@@ -403,6 +403,9 @@
     <ClCompile Include="..\Test\Test_RandomVec3.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_RegExp.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_PerlinNoise.cpp">
       <Filter>Test</Filter>
     </ClCompile>

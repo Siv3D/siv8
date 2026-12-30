@@ -19,9 +19,10 @@ namespace s3d
 	{
 	public:
 
-		RegExpDetail() = default;
-
 		explicit RegExpDetail(StringView pattern);
+
+		RegExpDetail(const RegExpDetail&) = delete;
+		RegExpDetail& operator =(const RegExpDetail&) = delete;
 
 		~RegExpDetail();
 
@@ -51,6 +52,6 @@ namespace s3d
 
 	private:
 
-		regex_t* m_regex = nullptr;
+		OnigRegex m_regex = nullptr;
 	};
 }

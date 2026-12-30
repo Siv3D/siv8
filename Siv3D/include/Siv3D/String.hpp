@@ -2433,6 +2433,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return *this
+		/// @see RegExp::replaceFirst()
 		String& replaceFirst(const RegExp& regexp, StringView replacement) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2443,6 +2444,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceFirst()
 		[[nodiscard]]
 		String replacedFirst(const RegExp& regexp, StringView replacement) const;
 
@@ -2456,6 +2458,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return *this
+		/// @see RegExp::replaceAll()
 		String& replaceAll(const RegExp& regexp, StringView replacement) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2466,6 +2469,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return *this
+		/// @see RegExp::replaceAll()
 		String& replaceAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2476,6 +2480,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, StringView replacement) const;
 
@@ -2483,6 +2488,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) const;
 

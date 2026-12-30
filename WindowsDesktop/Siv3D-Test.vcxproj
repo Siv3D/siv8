@@ -261,6 +261,7 @@
     <ClCompile Include="..\Test\Test_Quaternion.cpp" />
     <ClCompile Include="..\Test\Test_Random.cpp" />
     <ClCompile Include="..\Test\Test_RandomVec3.cpp" />
+    <ClCompile Include="..\Test\Test_RegExp.cpp" />
     <ClCompile Include="..\Test\Test_PerlinNoise.cpp" />
     <ClCompile Include="..\Test\Test_Morton.cpp" />
     <ClCompile Include="..\Test\Test_Math.cpp" />
