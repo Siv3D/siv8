@@ -95,4 +95,21 @@ namespace s3d
 	{
 		return SIV3D_ENGINE(Emoji)->renderSilhouette(glyphIndex, size);
 	}
+
+	inline namespace Literals
+	{
+		inline namespace EmojiLiterals
+		{
+			////////////////////////////////////////////////////////////////
+			//
+			//	_emoji
+			//
+			////////////////////////////////////////////////////////////////
+
+			Emoji operator ""_emoji(const char32* s, const size_t length)
+			{
+				return Emoji{ StringView{ s, length } };
+			}
+		}
+	}
 }
