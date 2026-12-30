@@ -1,0 +1,130 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "AudioDevice.hpp"
+# include "AudioPlayback.hpp"
+# include "AudioStreamWorker.hpp"
+# include <chrono>
+
+namespace s3d::detail
+{
+	// 1 つの共有出力に対するゲーム側の操作。機器の再接続をまたいでミキサーと先読みを保つ。
+	class AudioPlaybackSystem
+	{
+	public:
+
+		using VoiceID = AudioPlayback::VoiceID;
+		using Readiness = AudioStreamWorker::Readiness;
+		using Clock = std::chrono::steady_clock;
+
+		struct Config
+		{
+			uint32 maxVoices = 128;
+			uint32 maxCommands = 1024;
+			uint32 maxStreams = 8;
+			uint32 startupFrames = 4096;
+		};
+
+		AudioPlaybackSystem() noexcept;
+
+		explicit AudioPlaybackSystem(Config config) noexcept;
+
+		~AudioPlaybackSystem();
+
+		// init はコンテキストだけを作成する。prepareOutput は初回の機器オープンを前倒しする。
+		[[nodiscard]]
+		ma_result init(Optional<ma_backend> backend = none, const ma_context_config* config = nullptr);
+
+		[[nodiscard]]
+		Array<MicrophoneInfo> enumerateMicrophones() const;
+
+		[[nodiscard]]
+		AudioDevice::State state() const;
+
+		[[nodiscard]]
+		ma_result prepareOutput();
+
+		// 先読みは再生予約と独立。Ready を確認してから同時に開始したい音をまとめて予約する。
+		[[nodiscard]]
+		bool prepareStream(const std::shared_ptr<AudioStream>& stream);
+
+		[[nodiscard]]
+		Readiness readiness(const AudioStream& stream) const;
+
+		// 再生に使わない準備を取り消す。再生予約後は discard / 停止 / 終了時に自動回収する。
+		[[nodiscard]]
+		bool cancelPreparation(AudioStream& stream);
+
+		[[nodiscard]]
+		Optional<VoiceID> queuePlay(const std::shared_ptr<const Wave>& source, AudioMixer::Playback playback = {});
+
+		[[nodiscard]]
+		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f);
+
+		[[nodiscard]]
+		bool queueStop(VoiceID id, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueExitLoop(VoiceID id) noexcept;
+
+		[[nodiscard]]
+		bool queueGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
+
+		// 初回の開始失敗時は未送信のまま残す。再試行または discard() できる。
+		[[nodiscard]]
+		ma_result submit();
+
+		void discard();
+
+		[[nodiscard]]
+		bool contains(VoiceID id) const noexcept;
+
+		[[nodiscard]]
+		uint64 positionFrames() const noexcept;
+
+		[[nodiscard]]
+		uint64 rejectedCommands() const noexcept;
+
+		// ゲーム側で完了した再生を回収する。切断時は OS の自動復帰を待ってから再接続する。
+		[[nodiscard]]
+		ma_result update(Optional<Clock::time_point> now = none);
+
+	private:
+
+		struct Registration
+		{
+			std::weak_ptr<AudioStream> stream; // 登録から解除完了までワーカーが所有
+			Optional<VoiceID> voice;
+			bool retiring = false;
+
+			[[nodiscard]]
+			bool matches(const AudioStream* target) const noexcept
+			{
+				return (stream.lock().get() == target);
+			}
+		};
+
+		const Config m_config;
+		std::unique_ptr<AudioPlayback> m_playback;
+		std::unique_ptr<AudioStreamWorker> m_worker;
+		Array<Registration> m_streams;
+		std::atomic<AudioPlayback*> m_output{ nullptr };
+		AudioDevice m_device;
+		bool m_started = false;
+		Optional<Clock::time_point> m_retryAt;
+
+		[[nodiscard]]
+		AudioPlayback* ensurePlayback();
+
+		void collect();
+	};
+}

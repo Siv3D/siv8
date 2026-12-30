@@ -14,6 +14,11 @@
 
 namespace s3d
 {
+	namespace detail
+	{
+		class AudioPlaybackSystem;
+	}
+
 	class SIV3D_NOVTABLE ISiv3DAudio
 	{
 	public:
@@ -24,6 +29,11 @@ namespace s3d
 		virtual ~ISiv3DAudio() = default;
 
 		virtual void init() = 0;
+
+		virtual void update() = 0;
+
+		[[nodiscard]]
+		virtual detail::AudioPlaybackSystem& playback() noexcept = 0;
 
 		////////////////////////////////////////////////////////////////
 		//

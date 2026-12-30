@@ -1274,6 +1274,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioLoop.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioMixer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioPlayback.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioPlaybackSystem.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioStream.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Audio\CAudio.hpp" />
@@ -2180,6 +2181,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioDevice.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioMixer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioPlayback.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioPlaybackSystem.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioStream.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\CAudio.cpp" />

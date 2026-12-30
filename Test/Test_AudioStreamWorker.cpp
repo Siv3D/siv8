@@ -9,62 +9,37 @@
 //
 //-----------------------------------------------
 
-# include "CodecIOTest.hpp"
+# include "AudioStreamTest.hpp"
 # include <array>
-# include <chrono>
-# include <future>
-# include <thread>
-# include <utility>
 # include <Siv3D/Audio/AudioPlayback.hpp>
-# include <Siv3D/Audio/AudioStream.hpp>
 # include <Siv3D/Audio/AudioStreamWorker.hpp>
 
 namespace
 {
 	using Stream = s3d::detail::AudioStream;
 	using Worker = s3d::detail::AudioStreamWorker;
+	using Readiness = Worker::Readiness;
 	using Status = s3d::detail::AudioReadStatus;
 	using Loop = s3d::detail::AudioLoop;
-
-	std::shared_ptr<Stream> Open(const Wave& wave, const uint32 capacity, const Optional<Loop> loop = none)
-	{
-		return Stream::Open(std::make_unique<MemoryReader>(wave.encodeWAV(WAVSaveFormat::Float32Stereo)),
-			AudioFormat::WAV, capacity, loop);
-	}
-
-	// 完了条件で同期する。期限はワーカーが停止した場合にテストを打ち切るためだけに使う。
-	bool WaitUntil(auto condition)
-	{
-		const auto deadline = (std::chrono::steady_clock::now() + std::chrono::seconds{ 5 });
-		while (not condition())
-		{
-			if (deadline <= std::chrono::steady_clock::now())
-			{
-				return false;
-			}
-			std::this_thread::sleep_for(std::chrono::milliseconds{ 1 });
-		}
-		return true;
-	}
 }
 
 TEST_CASE("AudioStreamWorker.registration_and_short_end")
 {
-	const auto stream = Open(Wave{ 5 }, 8);
-	const auto other = Open(Wave{ 16 }, 8);
+	const auto stream = Test::OpenAudioStream(Wave{ 5 }, 8);
+	const auto other = Test::OpenAudioStream(Wave{ 16 }, 8);
 	REQUIRE(stream);
 	REQUIRE(other);
 	REQUIRE(stream->prefetch(2) == 2);
 	Worker worker{ 1, 2 };
 	Worker second{ 1 };
 	CHECK_FALSE(worker.attach(nullptr));
-	CHECK_FALSE(worker.ready(*stream, 1));
+	CHECK(worker.readiness(*stream, 1) == Readiness::Unregistered);
 	REQUIRE(worker.attach(stream));
 	CHECK_FALSE(worker.attach(other));
 	CHECK_FALSE(second.attach(stream));
 	CHECK_FALSE(second.detach(*stream));
 	CHECK_FALSE(stream->seekFrame(1));
-	REQUIRE(WaitUntil([&] { return worker.ready(*stream, 8); }));
+	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*stream, 8); }));
 	CHECK(stream->status() == Status::End);
 	REQUIRE(worker.detach(*stream));
 	CHECK_FALSE(worker.detach(*stream));
@@ -72,9 +47,61 @@ TEST_CASE("AudioStreamWorker.registration_and_short_end")
 	CHECK(stream->bufferedFrames() == 5);
 	REQUIRE(stream->seekFrame(1));
 	REQUIRE(second.attach(stream));
-	REQUIRE(WaitUntil([&] { return second.ready(*stream, 8); }));
+	REQUIRE(Test::WaitForAudio([&] { return second.ready(*stream, 8); }));
 	REQUIRE(second.detach(*stream));
 	CHECK(stream->bufferedFrames() == 4);
+
+	// 最初の補充が終端でも、末尾の PCM があれば Empty としてはいけない。
+	REQUIRE(stream->seekFrame(4));
+	REQUIRE(worker.attach(stream));
+	REQUIRE(Test::WaitForAudio([&] { return (worker.readiness(*stream, 8) != Readiness::Buffering); }));
+	REQUIRE(worker.readiness(*stream, 8) == Readiness::Ready);
+	s3d::detail::AudioPlayback playback{ 1, 1 };
+	REQUIRE(playback.queueStream(stream));
+	playback.submit();
+	std::array<float, 2> output{};
+	playback.render(output.data(), 1);
+	CHECK(worker.readiness(*stream, 0) == Readiness::Empty);
+	playback.collect();
+	REQUIRE(worker.tryDetach(*stream));
+	REQUIRE(worker.attach(stream));
+	CHECK(worker.readiness(*stream, 1) == Readiness::Empty);
+}
+
+TEST_CASE("AudioStreamWorker.nonblocking_detach")
+{
+	auto reader = std::make_unique<Test::GatedAudioReader>(Wave{ 20 }.encodeWAV(WAVSaveFormat::Float32Stereo));
+	auto* const gate = reader.get();
+	auto stream = Stream::Open(std::move(reader), AudioFormat::WAV, 8);
+	const auto other = Test::OpenAudioStream(Wave{ 20 }, 8);
+	REQUIRE(stream);
+	REQUIRE(other);
+	Worker worker{ 2, 2 };
+	gate->armed = true;
+	auto started = gate->started.get_future();
+	REQUIRE(worker.attach(stream));
+	REQUIRE(started.wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	CHECK(worker.readiness(*stream, 0) == Readiness::Buffering);
+	CHECK_FALSE(worker.tryDetach(*stream));
+	CHECK_FALSE(worker.tryDetach(*stream));
+	CHECK(worker.readiness(*stream, 1) == Readiness::Retiring);
+	CHECK_FALSE(worker.attach(stream));
+	CHECK_FALSE(stream->seekFrame(0));
+
+	// 元の音源の参照はゲーム側が回収するまで保持する。後続の音源を複数巡で補充する。
+	const std::weak_ptr<Stream> held = stream;
+	REQUIRE(worker.attach(other));
+	gate->resume.set_value();
+	stream.reset();
+	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*other, 8); }));
+	stream = held.lock();
+	REQUIRE(stream);
+	REQUIRE(worker.tryDetach(*stream));
+	CHECK_FALSE(worker.tryDetach(*stream));
+	CHECK(stream->bufferedFrames() == 2);
+	REQUIRE(stream->seekFrame(0));
+	REQUIRE(worker.attach(stream));
+	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*stream, 8); }));
 }
 
 TEST_CASE("AudioStreamWorker.refill_exit_and_stop")
@@ -82,15 +109,15 @@ TEST_CASE("AudioStreamWorker.refill_exit_and_stop")
 	// 左はイントロ、区間ループ、アウトロ。右は全体ループを指定時刻で停止する。
 	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 }, { 2, 0 }, { 3, 0 }, { 4, 0 }, { 5, 0 }, { 6, 0 }, { 7, 0 } } };
 	const Wave right{ Array<StereoSampleFloat32>{ { 0, -1 }, { 0, -2 } } };
-	const auto a = Open(left, 9, Loop{ 2, 5 });
-	const auto b = Open(right, 9, Loop{});
+	const auto a = Test::OpenAudioStream(left, 9, Loop{ 2, 5 });
+	const auto b = Test::OpenAudioStream(right, 9, Loop{});
 	REQUIRE(a);
 	REQUIRE(b);
 	Worker worker{ 2, 4 };
 	REQUIRE(worker.attach(a));
 	REQUIRE(worker.attach(b));
 	const auto ready = [&] { return (worker.ready(*a, 9) && worker.ready(*b, 9)); };
-	REQUIRE(WaitUntil(ready));
+	REQUIRE(Test::WaitForAudio(ready));
 
 	s3d::detail::AudioPlayback playback{ 2, 2 };
 	const auto first = playback.queueStream(a);
@@ -100,14 +127,14 @@ TEST_CASE("AudioStreamWorker.refill_exit_and_stop")
 	playback.submit();
 	std::array<float, 54> output{};
 	playback.render(output.data(), 9);
-	REQUIRE(WaitUntil(ready));
+	REQUIRE(Test::WaitForAudio(ready));
 
 	// 18 フレームまでは先読み済み。左はその次の境界 (20) で解除して 2 フレーム続く。
 	REQUIRE(playback.queueExitLoop(*first));
 	REQUIRE(playback.queueStop(*second, 21));
 	playback.submit();
 	playback.render(output.data() + 18, 9);
-	REQUIRE(WaitUntil(ready));
+	REQUIRE(Test::WaitForAudio(ready));
 	playback.render(output.data() + 36, 9);
 	CHECK_FALSE(playback.contains(*first));
 	CHECK_FALSE(playback.contains(*second));
@@ -133,15 +160,16 @@ TEST_CASE("AudioStreamWorker.error_does_not_block_other_streams")
 {
 	const Blob bytes = Wave{ 8 }.encodeWAV(WAVSaveFormat::Float32Stereo);
 	const auto broken = Stream::Open(std::make_unique<Test::ChunkedReader>(bytes, bytes.ssize() - 1), AudioFormat::WAV, 8);
-	const auto good = Open(Wave{ 17 }, 8);
+	const auto good = Test::OpenAudioStream(Wave{ 17 }, 8);
 	REQUIRE(broken);
 	REQUIRE(good);
 	Worker worker{ 2, 4 };
 	REQUIRE(worker.attach(broken));
 	REQUIRE(worker.attach(good));
-	REQUIRE(WaitUntil([&] { return ((broken->status() == Status::Error) && worker.ready(*good, 8)); }));
+	REQUIRE(Test::WaitForAudio([&] { return ((broken->status() == Status::Error) && worker.ready(*good, 8)); }));
 	CHECK(worker.ready(*good, 16));
 	CHECK_FALSE(worker.ready(*broken, 1));
+	CHECK(worker.readiness(*broken, 1) == Readiness::Error);
 	REQUIRE(worker.detach(*broken));
 	CHECK(broken->bufferedFrames() == 4);
 	CHECK_FALSE(worker.attach(broken));
@@ -149,39 +177,14 @@ TEST_CASE("AudioStreamWorker.error_does_not_block_other_streams")
 
 TEST_CASE("AudioStreamWorker.registration_during_io_and_shutdown")
 {
-	class GatedReader final : public MemoryReader
-	{
-	public:
-
-		using MemoryReader::MemoryReader;
-		using MemoryReader::read;
-
-		int64 read(void* dst, const int64 bytes) override
-		{
-			if (std::exchange(armed, false))
-			{
-				started.set_value(std::this_thread::get_id());
-				if (resume.get_future().wait_for(std::chrono::seconds{ 5 }) != std::future_status::ready)
-				{
-					return 0;
-				}
-			}
-			return MemoryReader::read(dst, bytes);
-		}
-
-		bool armed = false;
-		std::promise<std::thread::id> started;
-		std::promise<void> resume;
-	};
-
 	const Blob bytes = Wave{ 20 }.encodeWAV(WAVSaveFormat::Float32Stereo);
-	auto reader = std::make_unique<GatedReader>(bytes);
+	auto reader = std::make_unique<Test::GatedAudioReader>(bytes);
 	auto* const gate = reader.get();
 	const auto blocked = Stream::Open(std::move(reader), AudioFormat::WAV, 8);
-	auto secondReader = std::make_unique<GatedReader>(bytes);
+	auto secondReader = std::make_unique<Test::GatedAudioReader>(bytes);
 	auto* const secondGate = secondReader.get();
 	const auto warm = Stream::Open(std::move(secondReader), AudioFormat::WAV, 8);
-	auto other = Open(Wave{ 20 }, 8);
+	auto other = Test::OpenAudioStream(Wave{ 20 }, 8);
 	REQUIRE(blocked);
 	REQUIRE(warm);
 	REQUIRE(warm->prefetch(4) == 4);
@@ -209,6 +212,7 @@ TEST_CASE("AudioStreamWorker.registration_during_io_and_shutdown")
 		CHECK(worker.attach(other));
 		other.reset();
 		CHECK_FALSE(held.expired());
+		CHECK_FALSE(worker.tryDetach(*warm));
 		secondGate->resume.set_value();
 		REQUIRE(worker.detach(*warm));
 		CHECK(warm->bufferedFrames() >= 6);

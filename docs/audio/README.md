@@ -82,6 +82,29 @@ See the [mixer tests](../../Test/Test_AudioMixer.cpp).
 
 ## Passing commands and retaining sources
 
+[CAudio](../../Siv3D/src/Siv3D/Audio/CAudio.hpp) owns one internal
+[AudioPlaybackSystem](../../Siv3D/src/Siv3D/Audio/AudioPlaybackSystem.hpp).
+Use `SIV3D_ENGINE(Audio)->playback()` from the game thread. The system
+creates the mixer and command storage on the first reservation attempt,
+and starts a decoder worker only for streaming. Keep the following
+operations on the same thread.
+
+1. Pass a shared, prepared 48 kHz wave to `queuePlay()`. For a stream,
+   call `prepareStream()` and check `readiness()` on later frames.
+   Preparation reserves a worker slot independently of voice capacity.
+   Other effects can start while a track is buffering.
+2. When all required streams are `Ready`, call `queueStream()` for each,
+   queue any fades and submit the batch explicitly. Use `discard()` to
+   cancel unsubmitted commands. A failed reservation leaves its stream
+   prepared. Call `cancelPreparation()` for unused, empty or failed streams.
+3. Both platform frame loops call `CAudio::update()` to release finished
+   voices and detach streams. A dropped preparation is reclaimed when the
+   worker is its only owner. An in-flight read can leave a stream
+   `Retiring` across frames. Wait for `Unregistered` before seeking or
+   releasing storage borrowed by the reader. A stop preserves unread PCM.
+
+See the [playback system tests](../../Test/Test_AudioPlaybackSystem.cpp).
+
 [AudioPlayback](../../Siv3D/src/Siv3D/Audio/AudioPlayback.hpp) has one game
 thread and one render thread. Keep both sides non-reentrant. Queue related
 commands together on the game thread, checking each result. Call `discard()`
@@ -134,9 +157,9 @@ silent. Count the missing frames separately, advance the mix clock and
 fades, and resume at the first unconsumed PCM frame. This preserves the
 audio but can shift it relative to other tracks.
 
-Stopping playback leaves unread frames in the ring. After `collect()` on
-the game thread, requeue the stream to resume. Detach it when done or
-before seeking. Detach waits for an in-flight read on this stream.
+For manual worker management, `detach()` waits for an in-flight read
+and `tryDetach()` retires the stream without waiting. Retry the latter
+on the game thread until it succeeds. Detach and collect before seeking.
 A successful seek clears the ring, conversion history and counters, and
 restores the original repeat policy. Seeking into the outro skips the loop.
 A failed seek that moved the decoder requires reopening the stream.
@@ -169,18 +192,23 @@ Keep enumeration and the copy of each name, ID and default flag under the
 same lock, since the next enumeration invalidates the returned pointers.
 
 The internal [AudioDevice](../../Siv3D/src/Siv3D/Audio/AudioDevice.hpp)
-opens the shared default output on preparation or first start. Its render
-function receives interleaved stereo floats at 48 kHz, with a variable
-frame count. Set up all render state before starting. A callback can run
-before the start call returns. Neither callback may acquire the control
-lock or call device management functions.
+opens the shared default output on `prepareOutput()` or the first nonempty
+submission. The callback receives interleaved stereo floats at 48 kHz
+with a variable frame count. Leave clipping to miniaudio after summation.
+A callback can run even when starting subsequently fails. Keep the output
+silent until start succeeds, including during recovery. On initial failure
+the batch remains private for retry or discard. Neither callback may
+acquire the control lock or call device management functions.
 
 Check the backend state as well as stop notifications. WASAPI can stop,
 reroute and restart automatically. A failed Core Audio reroute can leave
-the device stopped without a stop notification. Retry on the control side
-by reopening only the output. Keep the context and render state alive
-until device teardown returns. Use direct device uninitialization for
-final shutdown because an explicit stop can wait for a missing device.
+the device stopped without a stop notification. Allow one second for
+automatic recovery, then retry opening only the output at one-second
+intervals during frame updates. The mix clock advances only on accepted
+callbacks. Commands submitted while disconnected stay queued until output
+resumes. Use direct device uninitialization for final shutdown because
+an explicit stop can wait for a missing device. Wait for callbacks to
+finish before joining the decoder worker and releasing playback slots.
 Create and release the context on the same thread to balance COM on Windows.
 See the [scripted backend tests](../../Test/Test_AudioDevice.cpp) and
 [miniaudio update notes](../development/third-party.md#miniaudio).

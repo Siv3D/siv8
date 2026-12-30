@@ -1,0 +1,491 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "AudioDeviceBackend.hpp"
+# include "AudioStreamTest.hpp"
+# include <Siv3D/Audio/AudioPlaybackSystem.hpp>
+# include <Siv3D/Audio/CAudio.hpp>
+# include <Siv3D/Engine/Siv3DEngine.hpp>
+
+namespace
+{
+	using Backend = Test::AudioDeviceBackend;
+	using PlaybackSystem = s3d::detail::AudioPlaybackSystem;
+	using State = s3d::detail::AudioDevice::State;
+	using Stream = s3d::detail::AudioStream;
+	using Readiness = PlaybackSystem::Readiness;
+	using s3d::detail::AudioLoop;
+	using namespace std::chrono_literals;
+
+	void Init(PlaybackSystem& system, Backend& backend)
+	{
+		const auto config = backend.config();
+		REQUIRE(system.init(ma_backend_custom, &config) == MA_SUCCESS);
+	}
+
+	bool WaitForRelease(PlaybackSystem& system, const Stream& stream)
+	{
+		return Test::WaitForAudio([&]
+		{
+			return ((system.update() == MA_SUCCESS) && (system.readiness(stream) == Readiness::Unregistered));
+		});
+	}
+
+	template <size_t Frames>
+	std::array<float, 2 * Frames> Render(Backend& backend)
+	{
+		std::array<float, 2 * Frames> output;
+		output.fill(9);
+		REQUIRE(backend.currentDevice);
+		REQUIRE(ma_device_handle_backend_data_callback(backend.currentDevice, output.data(), nullptr, Frames) == MA_SUCCESS);
+		return output;
+	}
+
+	std::shared_ptr<const Wave> Sample(const float value)
+	{
+		return std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { value, -value } });
+	}
+}
+
+TEST_CASE("AudioPlaybackSystem.engine_stays_idle_until_first_submit")
+{
+	// 実機の有無にかかわらず、エンジンの起動だけでは出力を開かない。
+	const auto state = SIV3D_ENGINE(Audio)->playback().state();
+	CHECK(((state == State::Idle) || (state == State::Unavailable)));
+
+	Backend backend;
+	{
+		CAudio audio;
+		ISiv3DAudio& component = audio;
+		auto& system = component.playback();
+		Init(system, backend);
+		backend.count = 1;
+		CHECK(component.enumerateMicrophones().size() == 1);
+		CHECK(system.submit() == MA_SUCCESS);
+		component.update();
+		CHECK(backend.calls == "init");
+
+		auto source = Sample(0.25f);
+		const std::weak_ptr<const Wave> held = source;
+		const auto id = system.queuePlay(source);
+		REQUIRE(id);
+		source.reset();
+		component.update();
+		CHECK(backend.calls == "init");
+		REQUIRE(system.submit() == MA_SUCCESS);
+		CHECK(system.state() == State::Running);
+		CHECK(backend.calls == "init open start");
+		CHECK(system.positionFrames() == 0);
+		CHECK(Render<2>(backend) == std::array<float, 4>{ 0.25f, -0.25f, 0, 0 });
+		CHECK_FALSE(system.contains(*id));
+		CHECK_FALSE(held.expired());
+		component.update();
+		CHECK(held.expired());
+	}
+	CHECK(backend.calls == "init open start close uninit");
+}
+
+TEST_CASE("AudioPlaybackSystem.unavailable_then_prepare_and_discard")
+{
+	Backend backend;
+	PlaybackSystem system;
+	const auto stream = Test::OpenAudioStream(Wave{ 8 }, 8);
+	REQUIRE(stream);
+	CHECK(system.init(ma_backend_null) == MA_NO_BACKEND);
+	CHECK(system.prepareOutput() == MA_NO_BACKEND);
+	CHECK_FALSE(system.queuePlay(Sample(1)));
+	CHECK_FALSE(system.prepareStream(stream));
+	CHECK_FALSE(system.queueStream(stream));
+	CHECK_FALSE(system.queueStop({}));
+	CHECK(system.positionFrames() == 0);
+	CHECK(system.rejectedCommands() == 0);
+
+	Init(system, backend);
+	REQUIRE(system.prepareOutput() == MA_SUCCESS);
+	CHECK(system.state() == State::Prepared);
+	auto source = Sample(1);
+	const auto id = system.queuePlay(source);
+	REQUIRE(id);
+	system.discard();
+	CHECK_FALSE(system.contains(*id));
+	CHECK(system.submit() == MA_SUCCESS);
+	CHECK(backend.calls == "init open");
+}
+
+TEST_CASE("AudioPlaybackSystem.start_failure_consumes_no_audio")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const auto stream = Test::OpenAudioStream(Wave{ Array<StereoSampleFloat32>{ { 0, 0.5f }, { 0, 1 } } }, 8);
+	REQUIRE(stream);
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+	const auto id = system.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(system.queuePlay(Sample(0.25f)));
+	backend.count = 1;
+	for (const auto failure : { MA_FAILED_TO_OPEN_BACKEND_DEVICE, MA_FAILED_TO_START_BACKEND_DEVICE })
+	{
+		backend.failure = failure;
+		CHECK(system.submit() == failure);
+		CHECK(system.state() == State::Idle);
+		CHECK(system.enumerateMicrophones().size() == 1);
+		CHECK(system.contains(*id));
+	}
+
+	// バックエンドは停止通知を送り、さらに start が戻る前に出力を要求する。
+	backend.failure = MA_SUCCESS;
+	backend.disconnectOnStart = true;
+	backend.output.fill(1);
+	CHECK(system.submit() == MA_FAILED_TO_START_BACKEND_DEVICE);
+	CHECK(backend.output == std::array<float, 8>{});
+	CHECK(system.contains(*id));
+	CHECK(stream->positionFrames() == 0);
+	CHECK(system.positionFrames() == 0);
+	backend.disconnectOnStart = false;
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0.25f, 0.25f, 0, 1 });
+	CHECK_FALSE(system.contains(*id));
+	CHECK(stream->positionFrames() == 2);
+	system.discard();
+	CHECK(system.readiness(*stream) == Readiness::Unregistered);
+	CHECK(stream->seekFrame(0));
+}
+
+TEST_CASE("AudioPlaybackSystem.mix_then_clip_and_collect")
+{
+	Backend backend;
+	PlaybackSystem system{ { 3, 3 } };
+	Init(system, backend);
+	const auto positive = Sample(0.75f);
+	REQUIRE(system.queuePlay(positive, { 0, 1, AudioLoop{} }));
+	REQUIRE(system.queuePlay(positive, { 0, 1, AudioLoop{} }));
+	REQUIRE(system.queuePlay(Sample(-0.75f), { 1 }));
+	CHECK_FALSE(system.queuePlay(positive));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<3>(backend) == std::array<float, 6>{ 1, -1, 0.75f, -0.75f, 1, -1 });
+	CHECK(system.positionFrames() == 3);
+	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.reconnect_preserves_stream_and_commands")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, 0 }, { 0.5f, 0 }, { 0.25f, 0 }, { 0, 1 } } };
+	auto stream = Test::OpenAudioStream(source, 8, AudioLoop{ 1, 3 });
+	REQUIRE(stream);
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+	const auto id = system.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 1, 0, 0.5f, 0 });
+
+	const PlaybackSystem::Clock::time_point now{};
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start");
+	backend.notify(ma_device_notification_type_rerouted);
+	REQUIRE(system.update(now + 2s) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start");
+	CHECK(system.positionFrames() == 2);
+
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now + 3s) == MA_SUCCESS);
+	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	CHECK(system.update(now + 4s) == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	CHECK(system.update(now + 4100ms) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start close open");
+	REQUIRE(system.queueGain(*id, 0.5f, 2, 2));
+	REQUIRE(system.queueStop(*id, 5));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	backend.failure = MA_SUCCESS;
+	backend.disconnectOnStart = true;
+	CHECK(system.update(now + 5s) == MA_FAILED_TO_START_BACKEND_DEVICE);
+	CHECK(system.positionFrames() == 2);
+	CHECK(stream->positionFrames() == 2);
+	backend.disconnectOnStart = false;
+	REQUIRE(system.update(now + 6s) == MA_SUCCESS);
+	CHECK(system.state() == State::Running);
+	CHECK(system.positionFrames() == 2);
+	CHECK(Render<4>(backend) == std::array<float, 8>{ 0.125f, 0, 0.25f, 0, 0.125f, 0, 0, 0 });
+	CHECK(system.positionFrames() == 6);
+	CHECK(stream->positionFrames() == 5);
+	CHECK_FALSE(system.contains(*id));
+	REQUIRE(WaitForRelease(system, *stream));
+}
+
+TEST_CASE("AudioPlaybackSystem.preparation_cancel_during_io")
+{
+	Backend backend;
+	PlaybackSystem system{ { 1, 1, 1 } };
+	Init(system, backend);
+	auto reader = std::make_unique<Test::GatedAudioReader>(Wave{ 10 }.encodeWAV(WAVSaveFormat::Float32Stereo));
+	auto* const gate = reader.get();
+	const auto stream = Stream::Open(std::move(reader), AudioFormat::WAV, 8);
+	REQUIRE(stream);
+	CHECK_FALSE(system.queueStream(stream));
+	gate->armed = true;
+	auto started = gate->started.get_future();
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(started.wait_for(5s) == std::future_status::ready);
+	CHECK(system.readiness(*stream) == Readiness::Buffering);
+	CHECK_FALSE(system.queueStream(stream));
+	CHECK_FALSE(system.prepareStream(stream));
+	CHECK(system.cancelPreparation(*stream));
+	CHECK_FALSE(system.cancelPreparation(*stream));
+	CHECK(system.update() == MA_SUCCESS);
+	CHECK(system.readiness(*stream) == Readiness::Retiring);
+	CHECK_FALSE(stream->seekFrame(0));
+	CHECK(backend.calls == "init");
+	gate->resume.set_value();
+
+	REQUIRE(WaitForRelease(system, *stream));
+	CHECK(stream->seekFrame(0));
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+	REQUIRE(system.queuePlay(Sample(1)));
+	CHECK_FALSE(system.queueStream(stream));
+	system.discard();
+	REQUIRE(system.queueStream(stream));
+	CHECK_FALSE(system.cancelPreparation(*stream));
+	system.discard();
+	CHECK(system.readiness(*stream) == Readiness::Unregistered);
+	CHECK(stream->seekFrame(0));
+	CHECK(backend.calls == "init");
+}
+
+TEST_CASE("AudioPlaybackSystem.failed_stream_does_not_block_effects")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const Blob bytes = Wave{ 32 }.encodeWAV(WAVSaveFormat::Float32Stereo);
+	const auto broken = Stream::Open(std::make_unique<Test::ChunkedReader>(bytes, bytes.ssize() - 1), AudioFormat::WAV, 32);
+	REQUIRE(broken);
+	REQUIRE(system.prepareStream(broken));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*broken) == Readiness::Error); }));
+	CHECK_FALSE(system.queueStream(broken));
+	CHECK(system.cancelPreparation(*broken));
+	REQUIRE(system.queuePlay(Sample(0.5f)));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.5f, -0.5f });
+}
+
+TEST_CASE("AudioPlaybackSystem.abandoned_preparation_frees_its_slot")
+{
+	Backend backend;
+	PlaybackSystem system{ { 1, 1, 1 } };
+	Init(system, backend);
+	auto stream = Test::OpenAudioStream(Wave{ 5 }, 8);
+	REQUIRE(stream);
+	const std::weak_ptr<Stream> held = stream;
+	REQUIRE(system.prepareStream(stream));
+	stream.reset();
+	REQUIRE(Test::WaitForAudio([&] { return ((system.update() == MA_SUCCESS) && held.expired()); }));
+	const auto next = Test::OpenAudioStream(Wave{ 3 }, 8);
+	CHECK(system.prepareStream(next));
+	CHECK(backend.calls == "init");
+}
+
+TEST_CASE("AudioPlaybackSystem.stop_during_refill")
+{
+	Backend backend;
+	PlaybackSystem system{ { 1, 2, 1, 4 } };
+	Init(system, backend);
+	const Wave wave{ Array<StereoSampleFloat32>(16, StereoSampleFloat32{ 0.25f, -0.5f }) };
+	auto reader = std::make_unique<Test::GatedAudioReader>(wave.encodeWAV(WAVSaveFormat::Float32Stereo));
+	auto* const gate = reader.get();
+	const auto stream = Stream::Open(std::move(reader), AudioFormat::WAV, 8);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(4) == 4);
+	gate->armed = true;
+	auto started = gate->started.get_future();
+	REQUIRE(system.prepareStream(stream));
+	REQUIRE(started.wait_for(5s) == std::future_status::ready);
+	const auto id = system.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(system.queueStop(*id, 2));
+	REQUIRE(system.submit() == MA_SUCCESS);
+
+	// 復号が止まっている間も別スレッドの出力とゲーム側の回収を進められる。
+	std::array<float, 8> output{};
+	ma_result result = MA_ERROR;
+	std::jthread callback{ [&]
+	{
+		result = ma_device_handle_backend_data_callback(backend.currentDevice, output.data(), nullptr, 4);
+	} };
+	callback.join();
+	CHECK(result == MA_SUCCESS);
+	CHECK(output == std::array<float, 8>{ 0.25f, -0.5f, 0.25f, -0.5f, 0, 0, 0, 0 });
+	CHECK_FALSE(system.contains(*id));
+	CHECK(system.update() == MA_SUCCESS);
+	CHECK(system.readiness(*stream) == Readiness::Retiring);
+	CHECK_FALSE(stream->seekFrame(0));
+	gate->resume.set_value();
+	REQUIRE(WaitForRelease(system, *stream));
+	CHECK(stream->positionFrames() == 2);
+	CHECK(stream->bufferedFrames() == 6);
+	CHECK(stream->seekFrame(0));
+}
+
+TEST_CASE("AudioPlaybackSystem.reused_voice_retires_the_original_stream")
+{
+	Backend backend;
+	PlaybackSystem system{ { 1, 4, 2 } };
+	Init(system, backend);
+	const Wave wave{ Array<StereoSampleFloat32>{ { 1, 0 }, { 0, 1 }, { 0, -1 } } };
+	auto first = Test::OpenAudioStream(wave, 8);
+	const auto next = Test::OpenAudioStream(wave, 4, AudioLoop{ 1, 2 });
+	REQUIRE(first);
+	REQUIRE(next);
+	const std::weak_ptr<Stream> held = first;
+	REQUIRE(system.prepareStream(first));
+	REQUIRE(system.prepareStream(next));
+	REQUIRE(Test::WaitForAudio([&]
+	{
+		return ((system.readiness(*first) == Readiness::Ready) && (system.readiness(*next) == Readiness::Ready));
+	}));
+	const auto oldID = system.queueStream(first);
+	REQUIRE(oldID);
+	first.reset();
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<3>(backend) == std::array<float, 6>{ 1, 0, 0, 1, 0, -1 });
+	CHECK_FALSE(system.contains(*oldID));
+	CHECK_FALSE(held.expired());
+
+	const auto id = system.queueStream(next);
+	REQUIRE(id);
+	CHECK_FALSE(system.queueStop(*oldID));
+	CHECK_FALSE(system.queueExitLoop(*oldID));
+	CHECK(system.update() == MA_SUCCESS);
+	CHECK(held.expired());
+	REQUIRE(system.queueExitLoop(*id));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<4>(backend) == std::array<float, 8>{ 1, 0, 0, 1, 0, 1, 0, 1 });
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*next) == Readiness::Ready); }));
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0, -1 });
+	CHECK_FALSE(system.contains(*id));
+	CHECK(system.update() == MA_SUCCESS);
+	CHECK(next->seekFrame(0));
+}
+
+TEST_CASE("AudioPlaybackSystem.synchronized_wav_and_vorbis_crossfade")
+{
+	// 同じ時間のイントロとループを持つ異なるレートの 2 本。先読みが揃ってから同じバッチで開始する。
+	const auto signal = [](const uint32 rate)
+	{
+		Wave wave{ (rate / 2), Arg::sampleRate = rate };
+		for (size_t i = 0; i < wave.size(); ++i)
+		{
+			wave[i].set(static_cast<float>(i % 59 + 1) / 128, -static_cast<float>(i % 31 + 1) / 64);
+		}
+		return wave;
+	};
+	const auto reference = [](const Wave& source)
+	{
+		const size_t length = (source.sampleRate() / 5);
+		Wave joined = source.slice(0, 2 * length);
+		for (size_t i = 0; i < 5; ++i)
+		{
+			joined.append(source.subview(length, length));
+		}
+		joined.append(source.subview(2 * length));
+		return WaveProcessing::Resample(joined, 48'000);
+	};
+	const Wave wav = signal(48'000);
+	const Blob bytes = signal(44'100).encodeOggVorbis();
+	const Wave vorbis = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(vorbis.size() == 22'050);
+	const Wave a = reference(wav);
+	const Wave b = reference(vorbis);
+	REQUIRE(a.size() == 72'000);
+	REQUIRE(b.size() == a.size());
+
+	const auto first = Test::OpenAudioStream(wav, 8193, AudioLoop{ 9600, 19'200, 5 });
+	const auto next = Stream::Open(std::make_unique<MemoryReader>(bytes), AudioFormat::OggVorbis, 8193, AudioLoop{ 8820, 17'640, 5 });
+	REQUIRE(first);
+	REQUIRE(next);
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	REQUIRE(system.prepareStream(first));
+	REQUIRE(system.prepareStream(next));
+	const auto ready = [&]
+	{
+		return ((system.readiness(*first) == Readiness::Ready) && (system.readiness(*next) == Readiness::Ready));
+	};
+	REQUIRE(Test::WaitForAudio(ready));
+	const auto out = system.queueStream(first);
+	const auto in = system.queueStream(next, 0, 0.0f);
+	REQUIRE(out);
+	REQUIRE(in);
+	constexpr size_t Begin = 36'577, End = 50'023;
+	REQUIRE(system.queueGain(*out, 0, Begin, End));
+	REQUIRE(system.queueGain(*in, 1, Begin, End));
+	REQUIRE(system.submit() == MA_SUCCESS);
+
+	constexpr size_t Block = 509;
+	for (size_t pos = 0; pos < a.size(); pos += Block)
+	{
+		REQUIRE(Test::WaitForAudio(ready));
+		const auto output = Render<Block>(backend);
+		for (size_t i = 0; i < Block; ++i)
+		{
+			const size_t frame = (pos + i);
+			const double t = Clamp(((static_cast<double>(frame) - Begin) / (End - Begin)), 0.0, 1.0);
+			const float left = ((frame < a.size()) ? static_cast<float>(a[frame].left * (1 - t) + b[frame].left * t) : 0.0f);
+			const float right = ((frame < a.size()) ? static_cast<float>(a[frame].right * (1 - t) + b[frame].right * t) : 0.0f);
+			if ((not (std::abs(output[2 * i] - left) < 1e-6f)) || (not (std::abs(output[2 * i + 1] - right) < 1e-6f)))
+			{
+				CAPTURE(frame, left, right, output[2 * i], output[2 * i + 1]);
+				FAIL("Crossfade differs from the offline mix");
+			}
+		}
+	}
+	CHECK_FALSE(system.contains(*out));
+	CHECK_FALSE(system.contains(*in));
+	CHECK(first->positionFrames() == a.size());
+	CHECK(next->positionFrames() == b.size());
+	CHECK(first->underrunFrames() == 0);
+	CHECK(next->underrunFrames() == 0);
+	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.shutdown_without_another_update")
+{
+	Backend backend;
+	const auto stream = Test::OpenAudioStream(Wave{ 64 }, 8, AudioLoop{});
+	REQUIRE(stream);
+	std::weak_ptr<const Wave> pending;
+	{
+		PlaybackSystem system;
+		Init(system, backend);
+		REQUIRE(system.prepareStream(stream));
+		REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*stream) == Readiness::Ready); }));
+		REQUIRE(system.queueStream(stream));
+		REQUIRE(system.submit() == MA_SUCCESS);
+		(void) Render<8>(backend);
+		auto effect = Sample(1);
+		pending = effect;
+		REQUIRE(system.queuePlay(effect));
+		effect.reset();
+		backend.notify(ma_device_notification_type_stopped);
+		CHECK_FALSE(pending.expired());
+		CHECK_FALSE(stream->seekFrame(0));
+	}
+	CHECK(backend.calls == "init open start close uninit");
+	CHECK(pending.expired());
+	CHECK(stream->seekFrame(0));
+}

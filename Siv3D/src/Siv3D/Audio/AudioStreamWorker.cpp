@@ -62,33 +62,57 @@ namespace s3d::detail
 		return false;
 	}
 
-	bool AudioStreamWorker::ready(const AudioStream& stream, const uint32 minFrames) const
+	AudioStreamWorker::Readiness AudioStreamWorker::readiness(const AudioStream& stream, const uint32 minFrames) const
 	{
 		const std::lock_guard lock{ m_mutex };
 		for (const auto& slot : m_slots)
 		{
 			if (slot.stream.get() == &stream)
 			{
-				// 進行中の補充を合成側が先に消費していることもある。
-				const uint64 read = stream.positionFrames();
+				if (slot.retiring)
+				{
+					return Readiness::Retiring;
+				}
 				const auto status = stream.status();
-				return ((read < slot.written) && (status != AudioReadStatus::Error)
-					&& ((status == AudioReadStatus::End) || (Min(minFrames, stream.capacity()) <= (slot.written - read))));
+				if (status == AudioReadStatus::Error)
+				{
+					return Readiness::Error;
+				}
+
+				const uint64 read = stream.positionFrames();
+				// 末尾の PCM の公開と written の更新の間は、空と断定できない。
+				if ((status == AudioReadStatus::End) && (m_active != &stream))
+				{
+					return ((read < slot.written) ? Readiness::Ready : Readiness::Empty);
+				}
+
+				// 合成側が進行中の補充を先に消費していることもある。
+				const bool filled = ((read < slot.written) && (Min(minFrames, stream.capacity()) <= (slot.written - read)));
+				return (filled ? Readiness::Ready : Readiness::Buffering);
 			}
 		}
-		return false;
+		return Readiness::Unregistered;
 	}
 
-	bool AudioStreamWorker::detach(AudioStream& stream)
+	bool AudioStreamWorker::detachImpl(AudioStream& stream, const bool wait)
 	{
 		std::unique_lock lock{ m_mutex };
 		for (auto& slot : m_slots)
 		{
 			if (slot.stream.get() == &stream)
 			{
-				// 次の補充候補から外し、復号側の参照が切れるまではゲーム側で保持する。
+				if (m_active == &stream)
+				{
+					slot.retiring = true;
+					if (not wait)
+					{
+						return false;
+					}
+					m_changed.wait(lock, [&] { return (m_active != &stream); });
+				}
+
+				// 最後の参照はロックを外してからゲーム側で解放する。
 				const auto owner = std::move(slot.stream);
-				m_changed.wait(lock, [&] { return (m_active != &stream); });
 				stream.m_attached = false;
 				lock.unlock();
 				return true;
@@ -110,7 +134,7 @@ namespace s3d::detail
 			bool poll = false;
 			for (auto& slot : m_slots)
 			{
-				if ((not slot.stream) || (slot.stream->status() != AudioReadStatus::Data))
+				if ((not slot.stream) || slot.retiring || (slot.stream->status() != AudioReadStatus::Data))
 				{
 					continue;
 				}
@@ -140,7 +164,7 @@ namespace s3d::detail
 				lock.lock();
 				next->written += written;
 				m_active = nullptr;
-				if (not next->stream)
+				if (next->retiring)
 				{
 					m_changed.notify_one();
 				}

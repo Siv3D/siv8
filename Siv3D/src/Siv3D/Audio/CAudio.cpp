@@ -43,10 +43,23 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CAudio::init()");
 
-		if (const ma_result result = m_device.init(); result != MA_SUCCESS)
+		if (const ma_result result = m_playback.init(); result != MA_SUCCESS)
 		{
 			LOG_WARN(fmt::format("Audio devices unavailable ({}).", ma_result_description(result)));
 		}
+	}
+
+	void CAudio::update()
+	{
+		if (const ma_result result = m_playback.update(); result != MA_SUCCESS)
+		{
+			LOG_WARN(fmt::format("Audio output reconnect failed ({}).", ma_result_description(result)));
+		}
+	}
+
+	detail::AudioPlaybackSystem& CAudio::playback() noexcept
+	{
+		return m_playback;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -57,6 +70,6 @@ namespace s3d
 
 	Array<MicrophoneInfo> CAudio::enumerateMicrophones() const
 	{
-		return m_device.enumerateMicrophones();
+		return m_playback.enumerateMicrophones();
 	}
 }

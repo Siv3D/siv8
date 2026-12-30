@@ -1,0 +1,260 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "AudioPlaybackSystem.hpp"
+# include "AudioStream.hpp"
+# include <algorithm>
+
+namespace s3d::detail
+{
+	static_assert(std::atomic<AudioPlayback*>::is_always_lock_free);
+
+	AudioPlaybackSystem::AudioPlaybackSystem() noexcept
+		: AudioPlaybackSystem{ Config{} } {}
+
+	AudioPlaybackSystem::AudioPlaybackSystem(const Config config) noexcept
+		: m_config{ config }
+		, m_device{ [](void* userData, float* output, const uint32 frames) noexcept
+		{
+			// start() が失敗を返す前にも呼ばれる。開始成功までは機器側の無音を保つ。
+			auto& system = *static_cast<AudioPlaybackSystem*>(userData);
+			if (auto* const playback = system.m_output.load(std::memory_order_acquire))
+			{
+				playback->render(output, frames);
+			}
+		}, this } {}
+
+	AudioPlaybackSystem::~AudioPlaybackSystem()
+	{
+		m_output.store(nullptr, std::memory_order_release);
+		m_device.shutdown();
+		// コールバック終了後に復号を止め、最後にゲーム側で未送信分を含む再生枠を解放する。
+		m_worker.reset();
+	}
+
+	ma_result AudioPlaybackSystem::init(const Optional<ma_backend> backend, const ma_context_config* const config)
+	{
+		return m_device.init(backend, config);
+	}
+
+	Array<MicrophoneInfo> AudioPlaybackSystem::enumerateMicrophones() const
+	{
+		return m_device.enumerateMicrophones();
+	}
+
+	AudioDevice::State AudioPlaybackSystem::state() const
+	{
+		return m_device.state();
+	}
+
+	ma_result AudioPlaybackSystem::prepareOutput()
+	{
+		return m_device.prepare();
+	}
+
+	bool AudioPlaybackSystem::prepareStream(const std::shared_ptr<AudioStream>& stream)
+	{
+		if ((not stream) || (not m_config.maxStreams) || (state() == AudioDevice::State::Unavailable))
+		{
+			return false;
+		}
+
+		if (not m_worker)
+		{
+			m_streams.reserve(m_config.maxStreams);
+			m_worker = std::make_unique<AudioStreamWorker>(m_config.maxStreams);
+		}
+
+		if (not m_worker->attach(stream))
+		{
+			return false;
+		}
+		m_streams.push_back({ stream, none });
+		return true;
+	}
+
+	AudioPlaybackSystem::Readiness AudioPlaybackSystem::readiness(const AudioStream& stream) const
+	{
+		return (m_worker ? m_worker->readiness(stream, m_config.startupFrames) : Readiness::Unregistered);
+	}
+
+	bool AudioPlaybackSystem::cancelPreparation(AudioStream& stream)
+	{
+		const auto it = std::ranges::find_if(m_streams, [&](const Registration& entry) { return entry.matches(&stream); });
+		if ((it == m_streams.end()) || it->voice || it->retiring)
+		{
+			return false;
+		}
+		it->retiring = true;
+		collect();
+		return true;
+	}
+
+	AudioPlayback* AudioPlaybackSystem::ensurePlayback()
+	{
+		if (not m_playback)
+		{
+			if (state() == AudioDevice::State::Unavailable)
+			{
+				return nullptr;
+			}
+			m_playback = std::make_unique<AudioPlayback>(m_config.maxVoices, m_config.maxCommands);
+		}
+		return m_playback.get();
+	}
+
+	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::queuePlay(const std::shared_ptr<const Wave>& source, const AudioMixer::Playback playback)
+	{
+		auto* const player = ensurePlayback();
+		return (player ? player->queuePlay(source, playback) : none);
+	}
+
+	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame, const float gain)
+	{
+		const auto it = std::ranges::find_if(m_streams, [&](const Registration& entry) { return entry.matches(stream.get()); });
+		if ((it == m_streams.end()) || it->voice || it->retiring || (readiness(*stream) != Readiness::Ready))
+		{
+			return none;
+		}
+
+		if (auto* const player = ensurePlayback())
+		{
+			it->voice = player->queueStream(stream, startFrame, gain);
+		}
+		return it->voice;
+	}
+
+	bool AudioPlaybackSystem::queueStop(const VoiceID id, const uint64 frame) noexcept
+	{
+		return (m_playback && m_playback->queueStop(id, frame));
+	}
+
+	bool AudioPlaybackSystem::queueExitLoop(const VoiceID id) noexcept
+	{
+		return (m_playback && m_playback->queueExitLoop(id));
+	}
+
+	bool AudioPlaybackSystem::queueGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
+	{
+		return (m_playback && m_playback->queueGain(id, target, begin, end));
+	}
+
+	ma_result AudioPlaybackSystem::submit()
+	{
+		if ((not m_playback) || (not m_playback->hasPending()))
+		{
+			return MA_SUCCESS;
+		}
+
+		if (m_started)
+		{
+			// 再接続の待機中も順序を保ち、復帰後の最初のブロックに反映する。
+			m_playback->submit();
+			return MA_SUCCESS;
+		}
+
+		if (const auto result = m_device.start(); result != MA_SUCCESS)
+		{
+			return result;
+		}
+		m_started = true;
+		m_playback->submit();
+		m_output.store(m_playback.get(), std::memory_order_release);
+		return MA_SUCCESS;
+	}
+
+	void AudioPlaybackSystem::discard()
+	{
+		if (m_playback)
+		{
+			m_playback->discard();
+			collect();
+		}
+	}
+
+	bool AudioPlaybackSystem::contains(const VoiceID id) const noexcept
+	{
+		return (m_playback && m_playback->contains(id));
+	}
+
+	uint64 AudioPlaybackSystem::positionFrames() const noexcept
+	{
+		return (m_playback ? m_playback->positionFrames() : 0);
+	}
+
+	uint64 AudioPlaybackSystem::rejectedCommands() const noexcept
+	{
+		return (m_playback ? m_playback->rejectedCommands() : 0);
+	}
+
+	void AudioPlaybackSystem::collect()
+	{
+		// 枠が再利用されても世代で終了を検出する。進行中の I/O は待たず次回回収する。
+		for (auto& entry : m_streams)
+		{
+			// 予約前に呼び出し側が音源を手放し、所有者がワーカーだけになった場合も回収する。
+			if (entry.voice ? (not contains(*entry.voice)) : (entry.stream.use_count() == 1))
+			{
+				entry.retiring = true;
+			}
+		}
+		m_streams.erase_all_if([this](const Registration& entry)
+		{
+			if (not entry.retiring)
+			{
+				return false;
+			}
+			const auto stream = entry.stream.lock();
+			return ((not stream) || m_worker->tryDetach(*stream));
+		});
+
+		// 解除済みの音源が予約されたまま残らないよう、終了通知を確認した後で枠を解放する。
+		if (m_playback)
+		{
+			m_playback->collect();
+		}
+	}
+
+	ma_result AudioPlaybackSystem::update(const Optional<Clock::time_point> now)
+	{
+		if ((not m_playback) && (not m_worker))
+		{
+			return MA_SUCCESS;
+		}
+		collect();
+
+		if ((not m_started) || (state() == AudioDevice::State::Running))
+		{
+			m_retryAt.reset();
+			return MA_SUCCESS;
+		}
+
+		// 既定出力の切替中に停止通知だけが先に届く場合がある。毎フレームの再オープンも避ける。
+		constexpr auto Interval = std::chrono::seconds{ 1 };
+		const auto current = (now ? *now : Clock::now());
+		if (not m_retryAt)
+		{
+			m_retryAt = (current + Interval);
+		}
+		else if (*m_retryAt <= current)
+		{
+			m_output.store(nullptr, std::memory_order_release);
+			if (const auto result = m_device.start(); result != MA_SUCCESS)
+			{
+				m_retryAt = (current + Interval);
+				return result;
+			}
+			m_output.store(m_playback.get(), std::memory_order_release);
+			m_retryAt.reset();
+		}
+		return MA_SUCCESS;
+	}
+}

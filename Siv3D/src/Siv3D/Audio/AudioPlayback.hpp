@@ -55,6 +55,12 @@ namespace s3d::detail
 		// 未送信分をまとめて公開する。各指示の適用可否は合成側で個別に決まる。
 		void submit() noexcept;
 
+		[[nodiscard]]
+		bool hasPending() const noexcept
+		{
+			return (m_write != m_published.load(std::memory_order_relaxed));
+		}
+
 		// 未送信分だけを取り消し、対応する音源と再生枠を解放する。
 		void discard() noexcept;
 

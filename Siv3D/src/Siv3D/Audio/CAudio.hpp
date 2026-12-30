@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include "AudioDevice.hpp"
+# include "AudioPlaybackSystem.hpp"
 # include "IAudio.hpp"
 
 namespace s3d
@@ -43,6 +43,11 @@ namespace s3d
 
 		void init() override;
 
+		void update() override;
+
+		[[nodiscard]]
+		detail::AudioPlaybackSystem& playback() noexcept override;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	enumerateMicrophones
@@ -54,6 +59,6 @@ namespace s3d
 
 	private:
 
-		detail::AudioDevice m_device;
+		detail::AudioPlaybackSystem m_playback;
 	};
 }

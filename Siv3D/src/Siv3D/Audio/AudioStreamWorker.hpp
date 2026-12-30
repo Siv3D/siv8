@@ -25,6 +25,16 @@ namespace s3d::detail
 	{
 	public:
 
+		enum class Readiness : uint8
+		{
+			Unregistered,
+			Retiring,
+			Buffering,
+			Ready,
+			Empty,
+			Error,
+		};
+
 		explicit AudioStreamWorker(uint32 maxStreams, uint32 batchFrames = 2048);
 
 		~AudioStreamWorker();
@@ -34,12 +44,29 @@ namespace s3d::detail
 		bool attach(const std::shared_ptr<AudioStream>& stream);
 
 		// 再生前に 1 フレーム以上を確認する。必要量はバッファ容量または音源の終端まで。
+		// Empty は終端まで消費済み。Retiring は解除手続き中で、まだシークできない。
 		[[nodiscard]]
-		bool ready(const AudioStream& stream, uint32 minFrames) const;
+		Readiness readiness(const AudioStream& stream, uint32 minFrames) const;
+
+		[[nodiscard]]
+		bool ready(const AudioStream& stream, const uint32 minFrames) const
+		{
+			return (readiness(stream, minFrames) == Readiness::Ready);
+		}
+
+		// 補充対象から外す。復号中なら所有権を保って false を返すので、次の更新で再試行する。
+		[[nodiscard]]
+		bool tryDetach(AudioStream& stream)
+		{
+			return detachImpl(stream, false);
+		}
 
 		// この音源の復号が進行中ならその 1 回の完了を待つ。未再生の PCM は保持する。
 		[[nodiscard]]
-		bool detach(AudioStream& stream);
+		bool detach(AudioStream& stream)
+		{
+			return detachImpl(stream, true);
+		}
 
 	private:
 
@@ -48,6 +75,7 @@ namespace s3d::detail
 			std::shared_ptr<AudioStream> stream;
 			uint64 written = 0;
 			uint64 round = 0;
+			bool retiring = false;
 		};
 
 		Array<Slot> m_slots;
@@ -56,6 +84,9 @@ namespace s3d::detail
 		std::condition_variable m_changed;
 		AudioStream* m_active = nullptr;
 		std::jthread m_thread;
+
+		[[nodiscard]]
+		bool detachImpl(AudioStream& stream, bool wait);
 
 		void run(std::stop_token stop);
 	};
