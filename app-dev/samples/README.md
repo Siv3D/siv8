@@ -4,10 +4,10 @@
 各作品の `Main.cpp` 冒頭に起動方法と基本操作があります。コマンドはリポジトリのルートで実行します。
 環境の準備は[単独作例の実行方法](../README.md#単独作例をビルドして実行)を参照してください。
 
-| 作品 | 試せること | 参考になる実装 | 操作の再生 |
+| 作品 | 試せること | 参考になる実装 | 遊び方・操作の再生 |
 |---|---|---|---|
 | [SORA AIR](SoraAir/Main.cpp) | 空港間をドラッグして航路を引き、7 日間で全 12 島を結ぶ | `Spline2DMeasure` で曲線に沿って飛行、`Layer2D` で島を再利用、`FixedStepClock` で運航を更新 | [クリアまで](SoraAir/replay.json) |
-| [星の窓](StarWindow/Main.cpp) | 招待コードで 2 人が対戦し、星と月で一列か正方形を作る | `SimpleHTTP` で入室、`WebSocket` で盤面の同期と再接続、Durable Objects で勝敗を判定 | [ローカル対戦と自動テスト](StarWindow/README.md) |
+| [星の窓](StarWindow/Main.cpp) | 招待コードで 2 人が対戦し、星と月で一列か正方形を作る | `SimpleHTTP` で入室、`WebSocket` で盤面の同期と再接続、Durable Objects で勝敗を判定 | [1 台で試す](StarWindow/README.md#1-台で対戦する)・[Cloudflare で対戦する](StarWindow/README.md#インターネットで対戦する) |
 
 ## 作例を追加する
 

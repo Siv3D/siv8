@@ -14,7 +14,8 @@ namespace star
 
 	// ── 接続先と通信
 
-	// 公開時はホスト名だけに書き換える。平文を許すのはローカル開発用の接続先だけ。
+	// 1 台で試すときはこのまま。オンライン対戦では両者とも自分たちの Worker のホスト名だけを指定する。
+	// https:// や末尾の / は付けない。設定手順は StarWindow/README.md を参照。
 	constexpr StringView ServerHost = U"127.0.0.1:8787";
 	constexpr StringView Loopback = U"127.0.0.1:";
 	constexpr bool LocalServer = (ServerHost.starts_with(Loopback) && ServerHost.substr(Loopback.size()).all(IsDigit));
@@ -864,8 +865,7 @@ namespace star
 				text(room.advice).drawAt(20, 640, 307, Paper);
 				if (not invite.isEmpty() && button(640, 408, 304, U"コードを入力し直す", true))
 				{
-					room = Connection{};
-					notice.clear();
+					reset();
 					joining = true;
 				}
 				else if (button(640, 484, 304, U"タイトルへ戻る", invite.isEmpty()) || KeyEscape.down()) reset();

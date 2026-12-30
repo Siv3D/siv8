@@ -3,7 +3,7 @@
   "name": "siv8-star-window",
   "main": "index.ts",
   "compatibility_date": "2026-06-01",
-  // The sample runs on loopback. Do not create a public route or preview URL.
+  // オンライン対戦用の変更はコピーした wrangler.online.jsonc に書く。
   "workers_dev": false,
   "preview_urls": false,
   "durable_objects": {

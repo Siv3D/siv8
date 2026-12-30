@@ -67,13 +67,17 @@ void Main()
 
 ## Cloudflare で対戦部屋に入る
 
-[HTTPS](http.md) で部屋への短命な参加券を取得し、信頼する接続先にだけ渡します。
-例えば `WebSocket::ConnectAsync(url, { .headers = { { U"X-Room-Ticket", ticket } }, .protocols = { U"board.v1" } })`
-で接続すると、サーバーにも `board.v1` の選択が必要です。プロトコルの合意が不要なら `protocols` を省きます。
+[星の窓](../samples/StarWindow/README.md) は、1 台でも試せる 2 人用の対戦ゲームです。
+[クライアント](../samples/StarWindow/Main.cpp) はオンライン対戦時に [HTTPS](http.md) で部屋の参加券を取得し、
+`WebSocket::ConnectAsync(url, { .headers = { { U"X-Room-Ticket", ticket } } })` で同じホストに接続します。
+参加券は URL に含めず、信頼する接続先にだけ渡します。
 
-Worker が参加券を確認し、部屋 ID で [Durable Object](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) に振り分けます。
-初期盤面を受け取ったら、手番のプレイヤーが例えば `{"type":"move","id":17,"base":42,"cell":19}` を送ります。
-部屋が手番・版番号・着手を検証し、盤面と受理した操作 ID を一緒に保存して参加者へ返します。
+[Worker](../samples/StarWindow/worker/index.ts) は部屋 ID で [Durable Object](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) に振り分け、部屋が参加券を確認します。
+両者の入室後、先手が初手を左上に置くと `{"type":"move","id":1,"base":0,"cell":0}` を送ります。
+部屋は手番・盤面の版番号・着手を検証し、更新した盤面と受理した操作 ID を保存して両者に通知します。
 
 送信の受付後、サーバーの応答前に切断されることがあります。再入室は間隔を広げながら新しい接続を作り、
 最新の盤面と確定した操作 ID を照合してから未確定の手を扱います。
+
+別のサーバーでサブプロトコルが必要な場合は、接続オプションに例えば `.protocols = { U"board.v1" }` を指定します。
+サーバー側でも同じサブプロトコルを選択する必要があります。
