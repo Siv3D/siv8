@@ -1,0 +1,112 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include <Siv3D/Wave.hpp>
+
+namespace s3d::detail
+{
+	// すべての操作を合成側の 1 スレッドで行う。時刻はミキサーの絶対フレーム。
+	// 再生と出力は区間の終端まで uint64 で表せる範囲を指定する。
+	class AudioMixer
+	{
+	public:
+
+		static constexpr uint32 SampleRate = Wave::DefaultSampleRate;
+
+		// 同じミキサー内の 1 回の再生を識別する。終了後に別の再生を指すことはない。
+		enum class VoiceID : uint64 { Invalid = 0 };
+
+		struct Playback
+		{
+			uint64 startFrame = 0;
+			float gain = 1.0f;
+			bool loop = false;
+		};
+
+		explicit AudioMixer(size_t maxVoices, uint64 firstFrame = 0);
+
+		AudioMixer(const AudioMixer&) = delete;
+		AudioMixer& operator =(const AudioMixer&) = delete;
+
+		// 次に合成するフレーム。機器での発音位置や復号位置とは独立。
+		[[nodiscard]]
+		uint64 positionFrames() const noexcept
+		{
+			return m_position;
+		}
+
+		// 開始前の予約も含む。
+		[[nodiscard]]
+		size_t voiceCount() const noexcept
+		{
+			return m_voices.size();
+		}
+
+		[[nodiscard]]
+		bool contains(VoiceID id) const noexcept;
+
+		// 予約から終了まで source の内容と記憶領域を維持する。ループはビュー全体を繰り返す。
+		// 空、レート不一致、過去の開始時刻、空き不足では Invalid を返す。
+		[[nodiscard]]
+		VoiceID play(WaveView source, Playback playback) noexcept;
+
+		// frame 以降は合成しない。開始以前なら予約を取り消す。複数回の指定は最も早い停止を優先する。
+		[[nodiscard]]
+		bool stop(VoiceID id, uint64 frame) noexcept;
+
+		// [begin, end) で線形に変化し end で target に達する。同時刻なら即座に切り替える。
+		// 1 再生につき予約は 1 区間。現在位置からなら進行中の変化を上書きできる。
+		[[nodiscard]]
+		bool setGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
+
+		// 音源と重ならない左右交互の Float32 出力を、無音区間も含めて上書きする。
+		void render(float* output, uint32 frames) noexcept;
+
+	private:
+
+		struct Gain
+		{
+			float from;
+			float to;
+			uint64 begin = 0;
+			uint64 end = 0;
+			double step = 0;
+
+			// 区間内のゲインはブロックの分割位置によらず、開始からの経過フレームで求める。
+			[[nodiscard]]
+			float interpolate(const uint64 frame) const noexcept
+			{
+				return static_cast<float>(from + (step * static_cast<double>(frame - begin)));
+			}
+
+			[[nodiscard]]
+			float at(uint64 frame) const noexcept;
+		};
+
+		struct Voice
+		{
+			VoiceID id;
+			WaveView source;
+			uint64 start;
+			uint64 stop;
+			Gain gain;
+			size_t cursor = 0;
+
+			void mix(float* output, uint64 begin, uint64 end) noexcept;
+		};
+
+		Array<Voice> m_voices;
+		size_t m_maxVoices;
+		uint64 m_position;
+		uint64 m_lastID = 0;
+	};
+}

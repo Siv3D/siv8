@@ -1,0 +1,254 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+# include <algorithm>
+# include <array>
+# include <Siv3D/Audio/AudioMixer.hpp>
+
+namespace
+{
+	using Mixer = s3d::detail::AudioMixer;
+	constexpr auto Invalid = Mixer::VoiceID::Invalid;
+
+	static_assert(Mixer::SampleRate == 48'000);
+
+	template <size_t Frames>
+	[[nodiscard]]
+	std::array<float, (2 * Frames)> Render(Mixer& mixer)
+	{
+		std::array<float, (2 * Frames)> output;
+		output.fill(9.0f);
+		mixer.render(output.data(), static_cast<uint32>(Frames));
+		return output;
+	}
+}
+
+TEST_CASE("AudioMixer.silence_and_clock")
+{
+	Mixer mixer{ 0 };
+	const Wave source{ 1 };
+	CHECK(mixer.play(source, { 0 }) == Invalid);
+	mixer.render(nullptr, 0);
+	CHECK(mixer.positionFrames() == 0);
+
+	std::array<float, 8> output;
+	output.fill(3.0f);
+	mixer.render(output.data() + 1, 3);
+	CHECK(output == std::array<float, 8>{ 3, 0, 0, 0, 0, 0, 0, 3 });
+	CHECK(mixer.positionFrames() == 3);
+	CHECK(mixer.voiceCount() == 0);
+}
+
+TEST_CASE("AudioMixer.overlapping_plays_and_individual_stop")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, -1 }, { 0.5f, -0.25f }, { -1, 0 } } };
+	Mixer mixer{ 2 };
+	const auto a = mixer.play(source, { 1 });
+	const auto b = mixer.play(source, { 2, 2.0f });
+	REQUIRE(a != Invalid);
+	REQUIRE(b != Invalid);
+	CHECK(a != b);
+	REQUIRE(mixer.stop(a, 3));
+	mixer.render(nullptr, 0);
+	CHECK(mixer.voiceCount() == 2);
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0, 0, 1, -1, 2.5f, -2.25f });
+	CHECK_FALSE(mixer.contains(a));
+	CHECK(mixer.contains(b));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 1, -0.5f, -2, 0, 0, 0 });
+	CHECK(mixer.voiceCount() == 0);
+	CHECK(mixer.positionFrames() == 6);
+}
+
+TEST_CASE("AudioMixer.admission_cancellation_and_reuse")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 0.5f, 1 } } };
+	const Wave otherRate{ 1, Arg::sampleRate = 44'100 };
+	Mixer mixer{ 1, 12 };
+	CHECK(mixer.play(source.subview(1), { 12 }) == Invalid);
+	CHECK(mixer.play(otherRate, { 12 }) == Invalid);
+	CHECK(mixer.play(source, { 11 }) == Invalid);
+	CHECK_FALSE(mixer.contains(Invalid));
+
+	const auto queued = mixer.play(source, { 20 });
+	REQUIRE(queued != Invalid);
+	CHECK(mixer.play(source, { 12 }) == Invalid);
+	CHECK(mixer.contains(queued));
+	CHECK_FALSE(mixer.stop(queued, 11));
+	REQUIRE(mixer.stop(queued, 20));
+	CHECK_FALSE(mixer.contains(queued));
+
+	const auto first = mixer.play(source, { 12 });
+	REQUIRE(first != Invalid);
+	CHECK_FALSE(mixer.stop(queued, 12));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0.5f, 1 });
+	CHECK_FALSE(mixer.contains(first));
+
+	const auto second = mixer.play(source, { 13, 0.5f, true });
+	REQUIRE(second != Invalid);
+	CHECK_FALSE(mixer.setGain(first, 0, 13, 13));
+	CHECK_FALSE(mixer.stop(first, 13));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 0.25f, 0.5f, 0.25f, 0.5f });
+	REQUIRE(mixer.stop(second, mixer.positionFrames()));
+	CHECK(mixer.voiceCount() == 0);
+	CHECK(Render<1>(mixer) == std::array<float, 2>{});
+}
+
+TEST_CASE("AudioMixer.loop_subview_and_scheduled_stop")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 0, 9 }, { 1, 0 }, { 0, 1 }, { 9, 0 } } };
+	Mixer mixer{ 1 };
+	const auto id = mixer.play(source.subview(1, 2), { 2, 1.0f, true });
+	REQUIRE(id != Invalid);
+	REQUIRE(mixer.stop(id, 7));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{});
+	CHECK(mixer.contains(id));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 1, 0, 0, 1, 1, 0 });
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0, 1, 1, 0, 0, 0 });
+	CHECK_FALSE(mixer.contains(id));
+}
+
+TEST_CASE("AudioMixer.synchronized_crossfade")
+{
+	const Wave left{ Array<StereoSampleFloat32>{ { 1, 0 } } };
+	const Wave right{ Array<StereoSampleFloat32>{ { 0, 1 } } };
+	Mixer mixer{ 2 };
+	const auto a = mixer.play(left, { 0, 1.0f, true });
+	const auto b = mixer.play(right, { 2, 0.0f, true });
+	REQUIRE(mixer.setGain(a, 0, 2, 6));
+	REQUIRE(mixer.setGain(b, 1, 2, 6));
+	REQUIRE(mixer.stop(a, 6));
+
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 1, 0, 1, 0, 1, 0 });
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0.75f, 0.25f, 0.5f, 0.5f, 0.25f, 0.75f });
+	CHECK_FALSE(mixer.contains(a));
+	CHECK(mixer.contains(b));
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ 0, 1 });
+}
+
+TEST_CASE("AudioMixer.gain_retarget_and_step")
+{
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, -1 } } };
+	Mixer mixer{ 1 };
+	const auto id = mixer.play(source, { 1, 1.0f, true });
+	REQUIRE(mixer.stop(id, 10));
+	CHECK_FALSE(mixer.setGain(id, 0, 0, 1));
+	CHECK_FALSE(mixer.setGain(id, 0, 2, 1));
+	CHECK_FALSE(mixer.setGain(id, 0, 10, 11));
+	REQUIRE(mixer.setGain(id, 0, 1, 5));
+	CHECK_FALSE(mixer.setGain(id, 1, 4, 6));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0, 0, 1, -1, 0.75f, -0.75f });
+
+	// 直前の出力は 0.75 だが、次のフレームのゲイン 0.5 から切り替える。
+	CHECK_FALSE(mixer.setGain(id, 1, 2, 4));
+	REQUIRE(mixer.setGain(id, 1, 3, 5));
+	CHECK(Render<3>(mixer) == std::array<float, 6>{ 0.5f, -0.5f, 0.75f, -0.75f, 1, -1 });
+	REQUIRE(mixer.setGain(id, 0, 7, 7));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 1, -1, 0, 0 });
+	REQUIRE(mixer.setGain(id, 1, 8, 9));
+	CHECK(Render<2>(mixer) == std::array<float, 4>{ 0, 0, 1, -1 });
+	CHECK(mixer.voiceCount() == 0);
+}
+
+TEST_CASE("AudioMixer.stable_sum_when_a_voice_ends")
+{
+	constexpr float Small = 0x1p-25f;
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, 1 }, { 1, 1 } } };
+	Mixer mixer{ 4 };
+	REQUIRE(mixer.play(source.subview(0, 1), { 0, 0.0f }) != Invalid);
+	REQUIRE(mixer.play(source, { 0 }) != Invalid);
+	REQUIRE(mixer.play(source, { 0, -1.0f }) != Invalid);
+	REQUIRE(mixer.play(source, { 0, Small }) != Invalid);
+	// 末尾を空き位置へ移すと Small + 1 - 1 が 0 に丸められる。
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ Small, Small });
+	CHECK(Render<1>(mixer) == std::array<float, 2>{ Small, Small });
+}
+
+TEST_CASE("AudioMixer.partitioned_render_at_large_frame")
+{
+	// 絶対フレームを double に変換してから差を取ると、隣り合うフレームを区別できない。
+	constexpr uint64 Origin = ((uint64{ 1 } << 53) + 1);
+	constexpr uint32 Frames = 4097;
+	constexpr uint32 Chunks[] = { 1, 127, 128, 511, 512, 3, 64 };
+	Wave source{ 257 };
+	for (size_t i = 0; i < source.size(); ++i)
+	{
+		source[i].set(static_cast<float>(i % 61) / 64, -static_cast<float>(i % 31) / 32);
+	}
+
+	const auto render = [&](const uint64 origin, const bool split)
+	{
+		Mixer mixer{ 3, origin };
+		const auto a = mixer.play(source, { origin + 1, 1.0f, true });
+		const auto b = mixer.play(source.subview(4, 53), { origin + 128, 0.0f, true });
+		REQUIRE(mixer.play(source, { origin + 511 }) != Invalid);
+		REQUIRE(mixer.setGain(a, 0, origin + 128, origin + 3121));
+		REQUIRE(mixer.setGain(b, 1, origin + 128, origin + 3121));
+		REQUIRE(mixer.stop(a, origin + 3121));
+		REQUIRE(mixer.stop(b, origin + 4096));
+		REQUIRE(mixer.stop(b, origin + 5000));
+
+		Array<float> result((2 * Frames), 9.0f);
+		uint32 pos = 0;
+		size_t call = 0;
+		while (pos < Frames)
+		{
+			const uint32 block = (split ? Chunks[call++ % std::size(Chunks)] : Frames);
+			const uint32 count = Min(block, (Frames - pos));
+			mixer.render(result.data() + 2 * pos, count);
+			pos += count;
+			CHECK(mixer.positionFrames() == (origin + pos));
+		}
+		CHECK(mixer.voiceCount() == 0);
+		return result;
+	};
+
+	const auto whole = render(0, false);
+	const auto pieces = render(Origin, true);
+	CHECK(std::ranges::equal(whole, pieces));
+	CHECK(pieces[2 * 4095] == source[4 + ((4095 - 128) % 53)].left);
+	CHECK(pieces[2 * 4096] == 0);
+	CHECK(pieces[2 * 4096 + 1] == 0);
+}
+
+TEST_CASE("AudioMixer.prepared_effects_match_offline_mix")
+{
+	Wave source{ 441, Arg::sampleRate = 44'100 };
+	source.front().left = 1;
+	source[121].right = -1;
+	source.back().left = -0.5f;
+	const Wave effect = WaveProcessing::Resample(source, Mixer::SampleRate);
+	REQUIRE(effect.size() == 480);
+
+	// 準備済みの 1 音源を共有し、同時開始と時間差のある再生を混在させる。
+	constexpr size_t Voices = 64;
+	constexpr size_t Frames = 640;
+	Mixer mixer{ Voices };
+	Wave expected{ Frames };
+	for (size_t i = 0; i < Voices; ++i)
+	{
+		const size_t start = ((i / 4) * 7);
+		const float gain = ((i % 2) ? 0.125f : 0.25f);
+		REQUIRE(mixer.play(effect, { start, gain }) != Invalid);
+		WaveProcessing::Mix(effect, expected, start, gain);
+	}
+
+	CHECK(mixer.voiceCount() == Voices);
+	CHECK(mixer.play(effect, { 0 }) == Invalid);
+	const auto actual = Render<Frames>(mixer);
+	CHECK(mixer.voiceCount() == 0);
+	for (size_t i = 0; i < Frames; ++i)
+	{
+		CAPTURE(i);
+		REQUIRE(actual[2 * i] == expected[i].left);
+		REQUIRE(actual[2 * i + 1] == expected[i].right);
+	}
+}

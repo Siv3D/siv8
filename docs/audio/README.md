@@ -55,6 +55,31 @@ thread. Limit a read to available frames because the miniaudio data source
 can fill a short read with silence. Account for dropped frames separately.
 Keep allocation, file I/O and offline processing outside the callback.
 
+## Mixing and playback time
+
+The internal [mixer](../../Siv3D/src/Siv3D/Audio/AudioMixer.hpp) counts
+48 kHz stereo frames independently of the output device. Schedule starts,
+stops and gain changes on that clock. The next frame to mix can differ from
+both the decoder position and the frame currently audible. Keeping the clock
+fixed lets a device reopen without rebuilding prepared effects or retiming a
+crossfade. A converter after mixing needs special care. Every frame it reads
+ahead has already been mixed and cannot include a newly triggered effect.
+
+Prepare resident effects at the mix rate and keep their samples stable from
+reservation through completion. The mixer borrows each view and owns only
+the per-play state. Repeating a prepared view repeats its exact frame count.
+For a loop defined at another rate, use continuous conversion on the decoding
+side to avoid accumulating the rounding error of a single pass.
+
+Serialize commands and rendering on one thread. Reserve the voice limit
+before rendering. Pending starts occupy slots too. No device or decoder
+access is needed to produce the unclipped mix. Use half-open intervals for
+each block and voice. A fade reaches its target at the end boundary, where
+a synchronized stop already excludes the outgoing voice. Derive gains from
+integer frame differences and preserve summation order when retiring voices
+so callback boundaries do not affect the signal.
+See the [mixer tests](../../Test/Test_AudioMixer.cpp).
+
 ## Device lifetime
 
 [CAudio](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) initializes a context at

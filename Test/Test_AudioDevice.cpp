@@ -11,6 +11,7 @@
 
 # include "Siv3DTest.hpp"
 # include <Siv3D/Audio/AudioDevice.hpp>
+# include <Siv3D/Audio/AudioMixer.hpp>
 # include <array>
 # include <cstring>
 # include <string>
@@ -211,6 +212,36 @@ TEST_CASE("AudioDevice.lazy_open_and_restart")
 	audio.shutdown();
 	CHECK(backend.calls == "init open start stop start close uninit");
 	CHECK(audio.state() == DeviceState::Unavailable);
+}
+
+TEST_CASE("AudioDevice.reopen_keeps_mixer_position")
+{
+	Backend backend;
+	const auto config = backend.config();
+	const Wave source{ Array<StereoSampleFloat32>{ { 1, 0 }, { 0, -1 }, { 0.5f, 0 }, { 0, -0.5f } } };
+	using Mixer = s3d::detail::AudioMixer;
+	Mixer mixer{ 1 };
+	const auto id = mixer.play(source, { 3 });
+	REQUIRE(id != Mixer::VoiceID::Invalid);
+	AudioDevice audio{ [](void* data, float* output, const uint32 count) noexcept
+	{
+		static_cast<Mixer*>(data)->render(output, count);
+	}, &mixer };
+
+	REQUIRE(audio.init(ma_backend_custom, &config) == MA_SUCCESS);
+	REQUIRE(audio.start() == MA_SUCCESS);
+	CHECK(backend.output == std::array<float, 8>{ 0, 0, 0, 0, 0, 0, 1, 0 });
+	backend.notify(ma_device_notification_type_stopped);
+	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	CHECK(audio.start() == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	CHECK(mixer.positionFrames() == 4);
+	CHECK(mixer.contains(id));
+
+	backend.failure = MA_SUCCESS;
+	REQUIRE(audio.start() == MA_SUCCESS);
+	CHECK(backend.output == std::array<float, 8>{ 0, -1, 0.5f, 0, 0, -0.5f, 0, 0 });
+	CHECK(mixer.positionFrames() == 8);
+	CHECK_FALSE(mixer.contains(id));
 }
 
 TEST_CASE("AudioDevice.output_errors_release_only_initialized_resources")
