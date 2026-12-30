@@ -73,7 +73,11 @@ namespace s3d
 		AudioInfo audioInfo;
 		uint64 position = 0;
 		uint64 loopStart = 0;
-		Optional<Checkpoint> checkpoint;
+		Optional<Checkpoint> loopCheckpoint;
+		Optional<Checkpoint> seekCheckpoint;
+		// libogg の領域を次のパケット取得まで借用する。読み飛ばしの最後の 1 つだけを再合成する。
+		ogg_packet skipped{};
+		size_t quarterBlock[2]{};
 		AudioReadStatus status = AudioReadStatus::Data;
 		bool lastPacket = false;
 
@@ -114,38 +118,108 @@ namespace s3d
 				}
 			}
 
-			return (ogg.atPageEnd() && (packet.granulepos == 0)
-				&& (vorbis_synthesis_init(&dsp, &info) == 0) && (vorbis_block_init(&dsp, &block) == 0));
+			if ((not ogg.atPageEnd()) || (packet.granulepos != 0)
+				|| (vorbis_synthesis_init(&dsp, &info) != 0) || (vorbis_block_init(&dsp, &block) != 0))
+			{
+				return false;
+			}
+			quarterBlock[0] = static_cast<size_t>(vorbis_info_blocksize(&info, 0) / 4);
+			quarterBlock[1] = static_cast<size_t>(vorbis_info_blocksize(&info, 1) / 4);
+			return true;
 		}
 
 		// 直前のパケットを 1 つ復号して重なりを復元する。終端のトリミングに必要な
 		// granule は先頭から復号したときの値を使う。原音のフレーム位置とは限らない。
 		[[nodiscard]]
-		bool restore()
+		bool prime(ogg_packet packet, const int64 granule)
+		{
+			packet.granulepos = granule;
+			return ((vorbis_synthesis_restart(&dsp) == 0) && (vorbis_synthesis(&block, &packet) == 0)
+				&& (vorbis_synthesis_blockin(&dsp, &block) == 0));
+		}
+
+		[[nodiscard]]
+		const Checkpoint* checkpointBefore(const uint64 frame) const noexcept
+		{
+			const Checkpoint* const loop = ((loopCheckpoint && (loopCheckpoint->nextFrame <= frame)) ? &*loopCheckpoint : nullptr);
+			if (seekCheckpoint && (seekCheckpoint->nextFrame <= frame) && ((not loop) || (loop->nextFrame < seekCheckpoint->nextFrame)))
+			{
+				return &*seekCheckpoint;
+			}
+			return loop;
+		}
+
+		[[nodiscard]]
+		bool restore(const Checkpoint& checkpoint)
 		{
 			status = AudioReadStatus::Error;
+			skipped = {};
 			ogg_packet packet{};
-			if ((not ogg.seekPacket(checkpoint->packet)) || (not ogg.readPacket(packet))
-				|| packet.e_o_s || (vorbis_synthesis_restart(&dsp) != 0))
+			if ((not ogg.seekPacket(checkpoint.packet)) || (not ogg.readPacket(packet))
+				|| packet.e_o_s || (not prime(packet, checkpoint.granule)))
 			{
 				return false;
 			}
-
-			packet.granulepos = checkpoint->granule;
-			if ((vorbis_synthesis(&block, &packet) != 0) || (vorbis_synthesis_blockin(&dsp, &block) != 0))
-			{
-				return false;
-			}
-			position = checkpoint->nextFrame;
+			position = checkpoint.nextFrame;
 			lastPacket = false;
 			status = AudioReadStatus::Data;
 			return true;
 		}
 
+		// 読み飛ばしたパケットだけは PCM が発生しないため、ここで原音フレーム数に加算する。
+		[[nodiscard]]
+		bool readBlock(const bool canSkip, size_t& written)
+		{
+			// 入力が例外で中断された場合も、途中まで進んだ状態を再利用しない。
+			status = AudioReadStatus::Error;
+			if (skipped.packet)
+			{
+				if ((not canSkip) && (not prime(skipped, dsp.granulepos)))
+				{
+					return false;
+				}
+				skipped = {};
+			}
+
+			const auto packetStart = ogg.nextPacket();
+			ogg_packet packet{};
+			if (not ogg.readPacket(packet))
+			{
+				return false;
+			}
+
+			// EOS は最後の余白を除いた実際の長さが必要。canSkip なら出力はすべて読み捨てる。
+			lastPacket = (packet.e_o_s != 0);
+			const bool skip = (canSkip && (not lastPacket));
+			const auto synthesize = (skip ? vorbis_synthesis_trackonly : vorbis_synthesis);
+			if ((synthesize(&block, &packet) != 0) || (vorbis_synthesis_blockin(&dsp, &block) != 0))
+			{
+				return false;
+			}
+			status = AudioReadStatus::Data;
+			if (skip)
+			{
+				// 先頭と末尾のトリミングがない区間では、前後のブロック長の 1/4 ずつ進む。
+				written += (quarterBlock[dsp.lW] + quarterBlock[dsp.W]);
+				skipped = packet;
+				seekCheckpoint = Checkpoint{ packetStart, dsp.granulepos, (position + written) };
+			}
+			if (loopStart && (position + written <= loopStart) && (not lastPacket) && (0 <= dsp.granulepos))
+			{
+				const uint64 next = (position + written + static_cast<uint64>(vorbis_synthesis_pcmout(&dsp, nullptr)));
+				if (next <= loopStart)
+				{
+					loopCheckpoint = Checkpoint{ packetStart, dsp.granulepos, next };
+				}
+			}
+			return true;
+		}
+
 		// 全復号では Wave を伸ばし、逐次復号では呼び出し側の領域に書き込む。位置合わせではコピーしない。
 		[[nodiscard]]
-		AudioReadResult read(const size_t limit, auto getDestination)
+		AudioReadResult read(const size_t limit, auto getDestination, const bool moreToSkip = false)
 		{
+			constexpr bool Seeking = std::is_same_v<decltype(getDestination), std::nullptr_t>;
 			size_t written = 0;
 			while ((written < limit) && (status == AudioReadStatus::Data))
 			{
@@ -159,33 +233,25 @@ namespace s3d
 						break;
 					}
 
-					const auto packetStart = ogg.nextPacket();
-					ogg_packet packet{};
-					// 読み取りが例外で中断された場合も、途中まで進んだ入力を読み直さない。
-					status = AudioReadStatus::Error;
-					if ((not ogg.readPacket(packet)) || (vorbis_synthesis(&block, &packet) != 0)
-						|| (vorbis_synthesis_blockin(&dsp, &block) != 0))
+					// 最初の granule が確定するまでは先頭のトリミングも libvorbis に任せる。
+					// 以後、長ブロック 2 つの重なりでも目標を越えない区間は PCM の生成を省く。
+					const bool canSkip = (Seeking && (0 <= dsp.granulepos) && ((2 * quarterBlock[1]) <= (limit - written)));
+					if (moreToSkip && written && skipped.packet && (not canSkip))
+					{
+						// ワーカーの次の巡回で読み飛ばしを続ける。巡回ごとの再合成を避ける。
+						break;
+					}
+
+					if (not readBlock(canSkip, written))
 					{
 						return{ 0, status };
-					}
-					status = AudioReadStatus::Data;
-
-					// 最初のパケットではまだ PCM が得られない場合がある。
-					lastPacket = (packet.e_o_s != 0);
-					if ((position + written < loopStart) && (not lastPacket) && (0 <= dsp.granulepos))
-					{
-						const uint64 next = (position + written + static_cast<uint64>(vorbis_synthesis_pcmout(&dsp, nullptr)));
-						if (next <= loopStart)
-						{
-							checkpoint = Checkpoint{ packetStart, dsp.granulepos, next };
-						}
 					}
 					continue;
 				}
 
 				// 必要な分だけ消費する。残りを読み切るまで次のブロックを投入しない。
 				const size_t count = Min(static_cast<size_t>(available), (limit - written));
-				if constexpr (not std::is_same_v<decltype(getDestination), std::nullptr_t>)
+				if constexpr (not Seeking)
 				{
 					const float* const left = pcm[0];
 					const float* const right = pcm[audioInfo.channels - 1];
@@ -274,7 +340,7 @@ namespace s3d
 	void detail::OggVorbisReader::setLoopStart(const uint64 frame) noexcept
 	{
 		m_decoder->loopStart = frame;
-		m_decoder->checkpoint.reset();
+		m_decoder->loopCheckpoint.reset();
 	}
 
 	bool detail::OggVorbisReader::seekFrame(const uint64 frame)
@@ -291,17 +357,16 @@ namespace s3d
 
 		if (frame < m_decoder->position)
 		{
-			// 最初の granule が確定する前のループ始点では、先頭から復号する。
-			const auto& checkpoint = m_decoder->checkpoint;
-			const bool restart = (checkpoint && (checkpoint->nextFrame <= frame));
-			if (not (restart ? m_decoder->restore() : rewind()))
+			// ループ始点と直近の読み飛ばし位置のうち、目標を越えない近い方から再開する。
+			const auto* checkpoint = m_decoder->checkpointBefore(frame);
+			if (not (checkpoint ? m_decoder->restore(*checkpoint) : rewind()))
 			{
 				return false;
 			}
 		}
 
-		const uint64 count = Min((frame - m_decoder->position), maxFrames);
-		const auto result = m_decoder->read(static_cast<size_t>(count), nullptr);
+		const uint64 remaining = (frame - m_decoder->position);
+		const auto result = m_decoder->read(static_cast<size_t>(Min(remaining, maxFrames)), nullptr, (maxFrames < remaining));
 		return ((result.status != AudioReadStatus::Error)
 			&& ((result.status != AudioReadStatus::End) || (m_decoder->position == frame)));
 	}

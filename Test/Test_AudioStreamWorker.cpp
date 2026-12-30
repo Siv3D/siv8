@@ -11,6 +11,7 @@
 
 # include "AudioStreamTest.hpp"
 # include <array>
+# include <cmath>
 # include <Siv3D/Audio/AudioPlayback.hpp>
 # include <Siv3D/Audio/AudioStreamWorker.hpp>
 
@@ -226,6 +227,69 @@ TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 		(decoded[7218].left * 0.75f), (decoded[7218].right * 0.75f) });
 	CHECK(playback.snapshot(*id)->elapsedFrames == 2);
 	CHECK(playback.snapshot(*id)->sourceFrame == 7219);
+	CHECK(music->underrunFrames() == 0);
+}
+
+TEST_CASE("AudioStreamWorker.replace_long_vorbis_seek_during_read")
+{
+	using Playback = s3d::detail::AudioPlayback;
+	constexpr size_t Frames = 264'617;
+	constexpr size_t Target = (Frames - 147);
+	Wave wave{ Frames, Arg::sampleRate = 44'100 };
+	for (size_t i = 0; i < Frames; ++i)
+	{
+		wave[i].set(static_cast<float>(i % 83) / 128, -static_cast<float>(i % 97) / 128);
+	}
+	Blob bytes = wave.encodeOggVorbis();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == Frames);
+	const Wave expected = WaveProcessing::Resample(decoded.subview(Target), 48'000);
+	REQUIRE(expected.size() == 160);
+	auto reader = std::make_unique<Test::GatedAudioReader>(std::move(bytes));
+	auto* const gate = reader.get();
+	const auto music = Stream::Open(std::move(reader), AudioFormat::OggVorbis, 2048);
+	REQUIRE(music);
+	REQUIRE(music->prefetch(2048) == 2048);
+	Playback playback{ 1, 2 };
+	const auto id = playback.queueStream(music);
+	REQUIRE(id);
+	REQUIRE(playback.queueSeek(*id, Frames - 32'768));
+	playback.submit();
+	std::array<float, 2 * 160> output{};
+	playback.render(output.data(), 1);
+
+	// 最初の要求の読み取り中に移動先を変更する。先読み済みの音も古い要求の結果も再生しない。
+	gate->armed = true;
+	Worker worker{ 1, 2048 };
+	REQUIRE(worker.attach(music));
+	REQUIRE(gate->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	REQUIRE(playback.queueSeek(*id, Target));
+	playback.submit();
+	playback.render(output.data(), 1);
+	const auto seeking = playback.snapshot(*id);
+	REQUIRE(seeking);
+	CHECK(seeking->state == Playback::VoiceState::Seeking);
+	CHECK(seeking->sourceFrame == Target);
+	CHECK(seeking->elapsedFrames == 0);
+	CHECK(worker.readiness(*music, 1) == Readiness::Buffering);
+	gate->resume.set_value();
+	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*music, 2048); }));
+	REQUIRE(music->bufferedFrames() == expected.size());
+	playback.render(output.data(), 160);
+	for (size_t i = 0; i < expected.size(); ++i)
+	{
+		if ((not (std::abs(output[2 * i] - expected[i].left) < 1e-6f))
+			|| (not (std::abs(output[2 * i + 1] - expected[i].right) < 1e-6f)))
+		{
+			CAPTURE(i, output[2 * i], output[2 * i + 1], expected[i]);
+			FAIL("Replaced seek output differs from offline PCM");
+		}
+	}
+	const auto ended = playback.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == Playback::VoiceState::Ended);
+	CHECK(ended->sourceFrame == Frames);
+	CHECK(ended->elapsedFrames == expected.size());
 	CHECK(music->underrunFrames() == 0);
 }
 

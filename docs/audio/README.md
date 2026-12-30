@@ -290,6 +290,8 @@ by a fast step. Underruns count missing output frames, while the stream's
 `positionFrames()` counts whole 48 kHz input frames consumed. The worker gives
 each stream one batch per round, starting with the least buffered audio.
 Long Vorbis seeks also yield between batches of skipped source frames.
+A batch can end early at a packet boundary. Check the actual source
+position before starting playback or servicing a replacement seek.
 A blocked read delays other refills on the same worker. Keep worker
 operations off the audio callback, including readiness checks and teardown.
 See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
@@ -620,13 +622,21 @@ rest before submitting another block or reporting the end of the stream.
 libvorbis applies the final granule trim during synthesis. Position counts
 decoded source frames independently of page read-ahead.
 
-Initial seeks decode up to the target without copying discarded PCM.
-For a known loop start, remember one validated packet position and its
-granule before the target. Decode the preceding packet again to restore
-overlap and preserve the granule for final trimming. Before a usable
-granule is known, rewind to the original reader offset and rebuild the
-decoder. A stream caches short repeated regions in source PCM to avoid
-seeking on every pass. See the [Vorbis tests](../../Test/Test_OggVorbisReader.cpp).
+Seeking through new data still reads and validates the intervening Ogg
+pages. After the first known granule, `vorbis_synthesis_trackonly()` skips
+PCM synthesis for whole packets that fit within the seek budget. Leave
+initial and final trimming to libvorbis. Decode the last skipped packet
+again to restore overlap before returning PCM. Its data belongs to libogg
+and must be used before advancing the stream.
+
+Keep separate packet positions for the loop start and the most recent
+skip so that a seek past the loop preserves its fast return path. Each
+position needs both a source frame count and the synthesis granule.
+Their origins can differ, and substituting the frame count can change the
+final trim. On a backward seek, revalidate the closest usable packet or
+restart at the original reader offset. This keeps storage independent of
+track length. Short loops can also reuse cached source PCM. See the
+[Vorbis tests](../../Test/Test_OggVorbisReader.cpp).
 
 [Ogg Opus](../../Siv3D/include/Siv3D/AudioFormat/OpusDecoder.hpp) uses a 48 kHz
 clock. The input rate in `OpusHead` describes the source before encoding.

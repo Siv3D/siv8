@@ -50,7 +50,8 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool seekFrame(uint64 frame);
 
-		// 巻き戻し後を含め、最大 maxFrames だけ読み飛ばす。成功時は positionFrames() で到達を確認する。
+		// 復元位置から最大 maxFrames だけ読み飛ばす。途中のパケット境界で次の巡回に譲ることがある。
+		// 成功時は positionFrames() で到達を確認する。途中からも読み取りや再シークが可能。
 		[[nodiscard]]
 		bool seekTowards(uint64 frame, uint64 maxFrames);
 

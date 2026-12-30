@@ -11,6 +11,7 @@
 
 # include "CodecIOTest.hpp"
 # include <Siv3D/AudioFormat/OggVorbis/OggVorbisReader.hpp>
+# include <cstring>
 # include <string>
 # include <vorbis/vorbisenc.h>
 
@@ -39,7 +40,7 @@ namespace
 	}
 
 	// The engine encoder writes stereo. Create mono with a comment packet spanning pages.
-	Blob MakeContinuedMono(const bool omitEndFlag = false, const bool continuedAudio = false)
+	Blob MakeContinuedMono(const bool omitEndFlag = false, const bool continuedAudio = false, const int32 frames = 1234)
 	{
 		vorbis_info info{};
 		vorbis_comment comment{};
@@ -86,12 +87,14 @@ namespace
 		};
 		flush();
 
-		constexpr int32 Frames = 1234;
-		float** const pcm = vorbis_analysis_buffer(&dsp, Frames);
+		float** const pcm = vorbis_analysis_buffer(&dsp, frames);
 		REQUIRE(pcm);
-		std::fill_n(pcm[0], Frames, 0.0f);
-		pcm[0][512] = 0.75f;
-		REQUIRE(vorbis_analysis_wrote(&dsp, Frames) == 0);
+		std::fill_n(pcm[0], frames, 0.0f);
+		for (int32 i = 512; i < frames; i += 1024)
+		{
+			pcm[0][i] = 0.75f;
+		}
+		REQUIRE(vorbis_analysis_wrote(&dsp, frames) == 0);
 		REQUIRE(vorbis_analysis_wrote(&dsp, 0) == 0);
 		while (vorbis_analysis_blockout(&dsp, &block) == 1)
 		{
@@ -112,6 +115,19 @@ namespace
 		flush();
 		REQUIRE(ogg_stream_eos(&stream));
 		return bytes;
+	}
+
+	void CheckSeek(VorbisReader& reader, const Wave& expected, const size_t start, Wave& dst)
+	{
+		CAPTURE(start);
+		REQUIRE(reader.seekFrame(start));
+		CHECK(reader.positionFrames() == start);
+		const auto result = reader.readFrames(dst);
+		const size_t count = Min(dst.size(), (expected.size() - start));
+		REQUIRE(result.frames == count);
+		CHECK(result.status == ((start + count == expected.size()) ? Status::End : Status::Data));
+		CHECK(std::ranges::equal(dst.head_span(count), expected.subspan(start, count)));
+		CHECK(reader.positionFrames() == (start + count));
 	}
 }
 
@@ -200,19 +216,134 @@ TEST_CASE("OggVorbisReader.exact_frame_seek")
 	Wave dst{ 129 };
 	for (const size_t start : { 1001u, 1001u, 8195u, 8194u, 1u, 0u, 4095u })
 	{
-		CAPTURE(start);
-		REQUIRE(reader->seekFrame(start));
-		CHECK(reader->positionFrames() == start);
-		const auto result = reader->readFrames(dst);
-		const size_t count = Min(dst.size(), (expected.size() - start));
-		REQUIRE(result.frames == count);
-		CHECK(result.status == ((start + count == expected.size()) ? Status::End : Status::Data));
-		CHECK(std::ranges::equal(dst.head_span(count), expected.subspan(start, count)));
+		CheckSeek(*reader, expected, start, dst);
 	}
 	CHECK_FALSE(reader->seekFrame(8196));
 	CHECK(reader->positionFrames() == expected.size());
 	CHECK(reader->readFrames(dst).status == Status::End);
 	CHECK(reader->seekFrame(0));
+}
+
+TEST_CASE("OggVorbisReader.long_seek_across_audio_pages")
+{
+	constexpr size_t Frames = 441'017;
+	static const Blob bytes = MakeVorbis(Frames);
+	REQUIRE(bytes);
+
+	// 実際のページ境界を使う。入力を一度に渡し、各ページの参照を最後まで保つ。
+	ogg_sync_state sync{};
+	REQUIRE(ogg_sync_init(&sync) == 0);
+	const ScopeExit cleanup{ [&] { ogg_sync_clear(&sync); } };
+	const auto size = static_cast<long>(bytes.size());
+	char* const data = ogg_sync_buffer(&sync, size);
+	REQUIRE(data);
+	std::memcpy(data, bytes.data(), bytes.size());
+	REQUIRE(ogg_sync_wrote(&sync, size) == 0);
+	Array<ogg_page> pages;
+	ogg_page page{};
+	while (ogg_sync_pageout(&sync, &page) == 1)
+	{
+		if (0 < ogg_page_granulepos(&page))
+		{
+			pages.push_back(page);
+		}
+	}
+	REQUIRE(pages.size() > 8);
+	auto& middle = pages[pages.size() / 2];
+	const auto boundary = static_cast<size_t>(ogg_page_granulepos(&middle));
+	constexpr size_t Tail = (Frames - 1793);
+	REQUIRE((boundary + 4096) < Tail);
+
+	const auto reject = [&]
+	{
+		auto reader = VorbisReader::Open(std::make_unique<MemoryViewReader>(data, bytes.size()));
+		REQUIRE(reader);
+		CHECK_FALSE(reader->seekFrame(Tail));
+		CHECK(reader->readFrames({}).status == Status::Error);
+		CHECK_FALSE(reader->seekFrame(0));
+	};
+	SECTION("CRC error on a skipped page")
+	{
+		middle.header[22] ^= 1;
+		reject();
+	}
+	SECTION("Discontinuity with a valid CRC")
+	{
+		middle.header[18] ^= 1;
+		ogg_page_checksum_set(&middle);
+		reject();
+	}
+	SECTION("Non-audio packet on a skipped page with a valid CRC")
+	{
+		const auto it = std::ranges::find_if(pages.begin() + (pages.ssize() / 2), pages.end(), [](ogg_page& p)
+		{
+			return ((not ogg_page_continued(&p)) && (not ogg_page_eos(&p)) && (0 < p.body_len));
+		});
+		REQUIRE(it != pages.end());
+		it->body[0] |= 1;
+		ogg_page_checksum_set(&*it);
+		reject();
+	}
+	SECTION("Read or redirect at a worker batch boundary")
+	{
+		const Wave expected = AudioDecoder::Decode(MemoryViewReader{ data, bytes.size() });
+		REQUIRE(expected.size() == Frames);
+		auto reader = VorbisReader::Open(std::make_unique<MemoryViewReader>(data, bytes.size()));
+		REQUIRE(reader);
+		REQUIRE(reader->seekFrame(boundary));
+		Wave dst{ 127 };
+		for (const size_t budget : { 2048u, 2051u, 4096u, 31u })
+		{
+			CAPTURE(budget);
+			const uint64 before = reader->positionFrames();
+			REQUIRE(reader->seekTowards(Tail, budget));
+			const uint64 next = reader->positionFrames();
+			REQUIRE(before < next);
+			REQUIRE(next <= (before + budget));
+			REQUIRE(reader->readFrames(dst).frames == dst.size());
+			CHECK(std::ranges::equal(dst, expected.subspan(next, dst.size())));
+		}
+		REQUIRE(reader->seekTowards(Tail, 2048));
+		CheckSeek(*reader, expected, boundary - 9, dst);
+		REQUIRE(reader->seekTowards(Tail, 2048));
+		REQUIRE(reader->rewind());
+		CHECK(std::ranges::equal(reader->readRemaining(), expected));
+	}
+	SECTION("Page boundaries and final granule trim")
+	{
+		for (const bool shifted : { false, true })
+		{
+			CAPTURE(shifted);
+			if (shifted)
+			{
+				// 各音声ページの granule を 2^32 だけ進め、復号フレーム数とは異なる起点を作る。
+				for (auto& audio : pages)
+				{
+					audio.header[6 + 4] = 1;
+					ogg_page_checksum_set(&audio);
+				}
+			}
+
+			const Wave expected = AudioDecoder::Decode(MemoryViewReader{ data, bytes.size() });
+			REQUIRE(expected.size() == Frames);
+			Blob file{ 7 };
+			file.append(data, bytes.size());
+			auto input = std::make_unique<MemoryViewReader>(file.data(), file.size());
+			REQUIRE(input->setPos(7) == 7);
+			auto reader = VorbisReader::Open(std::move(input));
+			REQUIRE(reader);
+			reader->setLoopStart(boundary);
+			Wave dst{ 2051 };
+			for (const size_t start : { Tail, (boundary - 1), boundary, (boundary + 1), Tail, Frames, (Frames - 1) })
+			{
+				CheckSeek(*reader, expected, start, dst);
+			}
+			REQUIRE(reader->seekFrame(boundary));
+			CHECK(std::ranges::equal(reader->readRemaining(), expected.subspan(boundary)));
+			CHECK_FALSE(reader->seekFrame(Frames + 1));
+			CHECK(reader->positionFrames() == Frames);
+		}
+	}
 }
 
 TEST_CASE("OggVorbisReader.loop_checkpoint")
@@ -243,8 +374,26 @@ TEST_CASE("OggVorbisReader.loop_checkpoint")
 	auto reader = VorbisReader::Open(std::move(source));
 	REQUIRE(reader);
 	constexpr size_t Start = 80123;
-	reader->setLoopStart(Start);
-	REQUIRE(reader->seekFrame(96017));
+	SECTION("Preserve an explicit loop start across a longer seek")
+	{
+		reader->setLoopStart(Start);
+		REQUIRE(reader->seekFrame(96017));
+	}
+	SECTION("Reuse a seek position without a loop marker")
+	{
+		REQUIRE(reader->seekFrame(Start));
+		CHECK(input->lastSeek == 7);
+		CHECK(std::ranges::equal(reader->readRemaining(), expected.subspan(Start)));
+		// 走査済みのパケットから復元する。位置合わせの上限は復元地点から数える。
+		REQUIRE(reader->seekTowards(Start, 0));
+		CHECK(input->lastSeek > 16384);
+		const uint64 restored = reader->positionFrames();
+		REQUIRE(restored <= Start);
+		REQUIRE(reader->seekTowards(Start, 17));
+		const uint64 next = Min<uint64>(Start, (restored + 17));
+		CHECK(reader->positionFrames() == next);
+		CHECK(std::ranges::equal(reader->readRemaining(), expected.subspan(next)));
+	}
 	for (int32 pass = 0; pass < 3; ++pass)
 	{
 		REQUIRE(reader->seekFrame(Start));
@@ -268,7 +417,8 @@ TEST_CASE("OggVorbisReader.bounded_seek")
 	REQUIRE(expected.size() == 8195);
 	auto reader = VorbisReader::Open(std::make_unique<MemoryReader>(bytes));
 	REQUIRE(reader);
-	REQUIRE(reader->seekFrame(8195));
+	// 通常再生で終端まで進み、シーク用の復元位置がない状態から巻き戻す。
+	REQUIRE(reader->readRemaining().size() == expected.size());
 	// 巻き戻し後も 1 回の読み飛ばし量を制限する。途中で移動先を変更できる。
 	REQUIRE(reader->seekTowards(7801, 1024));
 	CHECK(reader->positionFrames() == 1024);
@@ -286,16 +436,17 @@ TEST_CASE("OggVorbisReader.bounded_seek")
 
 TEST_CASE("OggVorbisReader.seek_across_continued_audio_packets")
 {
-	const Blob bytes = MakeContinuedMono(false, true);
+	constexpr int32 Frames = 8195;
+	const Blob bytes = MakeContinuedMono(false, true, Frames);
 	const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
-	REQUIRE(expected.size() == 1234);
-	for (const size_t start : { 1u, 511u, 512u, 817u, 1233u })
+	REQUIRE(expected.size() == Frames);
+	for (const size_t start : { 1u, 511u, 512u, 817u, 1233u, 7679u, 7680u, 8194u })
 	{
 		CAPTURE(start);
 		auto reader = VorbisReader::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
 		REQUIRE(reader);
 		reader->setLoopStart(start);
-		REQUIRE(reader->seekFrame(1234));
+		REQUIRE(reader->seekFrame(Frames));
 		REQUIRE(reader->seekFrame(start));
 		CHECK(std::ranges::equal(reader->readRemaining(), expected.subspan(start)));
 	}

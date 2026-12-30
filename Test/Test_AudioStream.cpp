@@ -939,6 +939,40 @@ TEST_CASE("AudioStream.live_seek_resampled_vorbis")
 	CHECK(ended->sourceFrame == decoded.size());
 }
 
+TEST_CASE("AudioStream.deep_vorbis_seek_retains_loop_and_outro")
+{
+	constexpr size_t Frames = 352'817;
+	constexpr size_t First = 340'123;
+	constexpr size_t End = 350'117;
+	constexpr size_t Target = (End - 37);
+	const Blob bytes = Signal(Frames, 44'100).encodeOggVorbis();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == Frames);
+	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
+		AudioFormat::OggVorbis, 317, AudioLoop{ First, End, 2 });
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(317) == 317);
+	Playback playback{ 1, 1 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	playback.submit();
+	(void) Render<31>(playback);
+
+	// 長いイントロとループ始点を飛び越し、折り返し直前へ移動する。ループは PCM キャッシュより長い。
+	REQUIRE(playback.queueSeek(*id, Target));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
+	const Wave joined = WithRepeats(decoded, First, End, 2);
+	const Wave expected = WaveProcessing::Resample(joined.subview(Target), 48'000);
+	CheckOutput(playback, stream, expected);
+	const auto ended = playback.snapshot(*id);
+	REQUIRE(ended);
+	CHECK(ended->state == Playback::VoiceState::Ended);
+	CHECK(ended->sourceFrame == Frames);
+	CHECK(ended->elapsedFrames == (31 + expected.size()));
+}
+
 TEST_CASE("AudioStream.live_seek_paused_then_restart_loop")
 {
 	const Wave wave = Signal(7);
