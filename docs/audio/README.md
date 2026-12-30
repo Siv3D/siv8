@@ -213,6 +213,76 @@ Create and release the context on the same thread to balance COM on Windows.
 See the [scripted backend tests](../../Test/Test_AudioDevice.cpp) and
 [miniaudio update notes](../development/third-party.md#miniaudio).
 
+### Measuring real output
+
+Use the [standalone probe](../../tools/benchmarks/audio-playback/Main.cpp)
+on a machine with a working default output. It drives the internal playback
+system and instruments the device callbacks in the executable only. Run
+from the repository root with the [engine prerequisites](../development/README.md#build-and-test)
+and Boost headers installed. Use a separate output directory for each checkout.
+
+On Apple Silicon, build the Release archive and probe with Xcode and Python 3
+outside the sandbox.
+
+```sh
+work=$(mktemp -d)
+python3 -B tools/benchmarks/audio-playback/build.py "$work"
+"$work/audio-playback" 600 32
+```
+
+On Windows x64, use PowerShell 7 and the current Release library from the
+full test run. The build script uses Visual Studio's x64 tools.
+
+```powershell
+$work = Join-Path $env:TEMP ("siv8-audio-" + [guid]::NewGuid())
+./tools/benchmarks/audio-playback/build.ps1 -OutDir $work
+& "$work/audio-playback.exe" 600 32
+```
+
+The arguments are mix duration in seconds and extra looping resident
+voices. Both streams run throughout, including the silent side of each
+crossfade. A 48 kHz WAV and 44.1 kHz Vorbis file each have a one-second
+intro and a five-second loop. Each uses a 16,384-frame ring. The probe
+also starts four short effects roughly every quarter second. Temporary
+inputs under the system temp directory are removed on normal exit.
+Save stdout and stderr with the exit code. Remove the build directory
+when done.
+
+- For comparable loads, run `60 0`, `60 32` and `60 120` separately on
+  the same output. Use `600 32` or longer for a sustained run. Keep other
+  CPU load and device settings stable.
+- For a route change, run `60 32 --switch`. After playback starts, select
+  a different default output, leave it active for several seconds and
+  restore the original well before the end. The probe checks the endpoint
+  IDs observed during callbacks and requires at least one second of frames
+  on the other and restored endpoints. Duplicated notifications cannot
+  substitute for the round trip. Identify logical switches and physical
+  unplug tests separately. The probe never changes the system settings.
+- The signal is very quiet by default. For a short listening check, use
+  a comfortable device volume and append `--listen`. Record audible gaps
+  separately from callback timing.
+
+Expect exit code zero, `PASS`, both stream positions equal to `target`,
+zero missing frames, zero rejected commands and a finite nonzero peak.
+Record any reconnect errors. Compare callback duration with the block
+duration at 48 kHz. `p99_us_lt` gives the upper edge of a one-microsecond
+bin. `over_budget` counts renders longer than their block. Timing excludes
+the PCM scan and endpoint observation. Process CPU includes the probe and
+decoder, with one full core equal to 100%. The maximum interval between
+callback starts includes scheduling and route changes. An interruption
+can pause the mix clock with zero missing frames. Neither counter measures
+the time at the speakers.
+
+On WASAPI compare `backend_hz` and `ma_resampler` with `shared_mix_hz`
+from [GetMixFormat](https://learn.microsoft.com/en-us/windows/win32/api/audioclient/nf-audioclient-iaudioclient-getmixformat)
+for the observed endpoint. A zero shared rate means the query failed.
+The bundled [miniaudio](../../Siv3D/src/ThirdParty/miniaudio/miniaudio.h)
+can request [Windows sample rate conversion](https://learn.microsoft.com/en-us/windows/win32/coreaudio/audclnt-streamflags-xxx-constants)
+when opening a shared stream at 48 kHz. A matching shared mix avoids that
+conversion. A 48 kHz client rate alone leaves it undetermined. The shared
+mix can change when switching devices. Keep the source conversion on the
+decoder side independent of this final output path.
+
 ## Codec I/O
 
 The [reader cursor](../../Siv3D/src/Siv3D/AudioFormat/AudioReaderCursor.hpp)

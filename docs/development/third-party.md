@@ -708,6 +708,11 @@ or DLL, follow that library's deallocation contract.
   the common stop event if backend open fails. After a successful backend
   open, a later failure must close the backend even before the worker exists.
   The ordinary uninit guard still sees an uninitialized device at that point.
+- **WASAPI rerouting**. In 0.11.26, `ma_device_reinit__wasapi` drops the old
+  audio client without releasing it. The source describes a deadlock on
+  release inside the routing notification. Check for a deferred release
+  when updating. Use a single [output round trip](../audio/README.md#measuring-real-output)
+  for recovery checks and keep the sustained playback run on one endpoint.
 - **License**: Siv3D uses the **MIT-0** (MIT No Attribution) option. Check the
   copyright year in `miniaudio.h`'s license footer directly (upstream's separate
   `LICENSE` file can lag) and do not replace MIT-0 with attribution-requiring MIT.
