@@ -1,0 +1,299 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "Siv3DTest.hpp"
+# include <array>
+# include <barrier>
+# include <thread>
+# include <Siv3D/Audio/AudioPlayback.hpp>
+
+namespace
+{
+	using Playback = s3d::detail::AudioPlayback;
+
+	[[nodiscard]]
+	std::shared_ptr<const Wave> Sample(const float left = 1, const float right = -1)
+	{
+		return std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { left, right } });
+	}
+
+	template <size_t Frames>
+	[[nodiscard]]
+	std::array<float, (2 * Frames)> Render(Playback& playback)
+	{
+		std::array<float, (2 * Frames)> output;
+		output.fill(9.0f);
+		playback.render(output.data(), static_cast<uint32>(Frames));
+		return output;
+	}
+}
+
+TEST_CASE("AudioPlayback.submission_and_late_commands")
+{
+	Playback playback{ 1, 2 };
+	const auto id = playback.queuePlay(Sample(), { 1, 1.0f, true });
+	REQUIRE(id);
+	CHECK(playback.contains(*id));
+	CHECK(Render<3>(playback) == std::array<float, 6>{});
+	CHECK(playback.positionFrames() == 3);
+	REQUIRE(playback.queueGain(*id, 0, 1, 5));
+	playback.submit();
+	playback.render(nullptr, 0);
+	CHECK(playback.positionFrames() == 3);
+	CHECK_FALSE(playback.queueStop(*id));
+
+	// 開始は次の合成位置に繰り下げても、フェード終端の予約時刻は保つ。
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 1, -1, 0.5f, -0.5f, 0, 0 });
+	REQUIRE(playback.queueGain(*id, 0.25f, 3, 4));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.25f, -0.25f });
+	REQUIRE(playback.queueStop(*id));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+	CHECK_FALSE(playback.contains(*id));
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.capacity_and_discard")
+{
+	const auto source = Sample();
+	Playback noVoices{ 0, 1 };
+	Playback noCommands{ 1, 0 };
+	CHECK_FALSE(noVoices.queuePlay(source));
+	CHECK_FALSE(noCommands.queuePlay(source));
+	CHECK_FALSE(noVoices.contains({}));
+	CHECK_FALSE(noCommands.contains({}));
+
+	Playback playback{ 2, 2 };
+	CHECK_FALSE(playback.queuePlay(nullptr));
+	CHECK_FALSE(playback.queuePlay(std::make_shared<const Wave>()));
+	CHECK_FALSE(playback.queuePlay(std::make_shared<const Wave>(1, Arg::sampleRate = 44'100)));
+	const auto first = playback.queuePlay(source, { 0, 1.0f, true });
+	REQUIRE(first);
+	playback.submit();
+	CHECK_FALSE(playback.queueGain(*first, 1, 3, 1));
+	REQUIRE(playback.queueStop(*first));
+	CHECK_FALSE(playback.queuePlay(source));
+	CHECK(source.use_count() == 2);
+	playback.discard();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, -1 });
+
+	// 未公開の指示だけを取り消す。取り消した再生の ID と所有権はその場で失効する。
+	auto temporary = Sample();
+	const std::weak_ptr<const Wave> weak = temporary;
+	const auto second = playback.queuePlay(temporary);
+	REQUIRE(second);
+	temporary.reset();
+	CHECK_FALSE(weak.expired());
+	CHECK_FALSE(playback.queuePlay(source));
+	REQUIRE(playback.queueStop(*first));
+	CHECK_FALSE(playback.queueGain(*first, 0, 1, 1));
+	playback.discard();
+	CHECK(weak.expired());
+	CHECK_FALSE(playback.contains(*second));
+	CHECK(playback.contains(*first));
+	const auto replacement = playback.queuePlay(source);
+	REQUIRE(replacement);
+	CHECK(*replacement != *second);
+	CHECK_FALSE(playback.queueStop(*second));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 2, -2 });
+}
+
+TEST_CASE("AudioPlayback.shared_owner_survives_until_last_completion")
+{
+	Playback playback{ 3, 4 };
+	auto source = Sample();
+	const std::weak_ptr<const Wave> weak = source;
+	const auto first = playback.queuePlay(source);
+	const auto second = playback.queuePlay(source, { 2, 0.5f, true });
+	const auto cancelled = playback.queuePlay(source, { 50 });
+	REQUIRE(first);
+	REQUIRE(second);
+	REQUIRE(cancelled);
+	REQUIRE(playback.queueStop(*cancelled, 49));
+	source.reset();
+	playback.collect();
+	CHECK(weak.use_count() == 3);
+	playback.submit();
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 1, -1, 0, 0 });
+	CHECK_FALSE(playback.contains(*first));
+	CHECK_FALSE(playback.contains(*cancelled));
+	CHECK(playback.contains(*second));
+	CHECK(weak.use_count() == 3);
+	playback.collect();
+	CHECK(weak.use_count() == 1);
+	REQUIRE(playback.queueStop(*second, 4));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0.5f, -0.5f, 0.5f, -0.5f, 0, 0 });
+	CHECK_FALSE(playback.contains(*second));
+	CHECK_FALSE(weak.expired());
+	playback.collect();
+	CHECK(weak.expired());
+}
+
+TEST_CASE("AudioPlayback.stale_commands_precede_reuse")
+{
+	Playback playback{ 1, 3 };
+	auto source = Sample();
+	const std::weak_ptr<const Wave> weak = source;
+	const auto first = playback.queuePlay(source);
+	REQUIRE(first);
+	source.reset();
+	playback.submit();
+	REQUIRE(playback.queueStop(*first));
+	REQUIRE(playback.queueGain(*first, 0, 0, 0));
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 1, -1 });
+	CHECK_FALSE(playback.contains(*first));
+
+	// ゲーム側で枠を再利用しても、送信待ちだった古い指示は次の再生に触れない。
+	const auto second = playback.queuePlay(Sample(0.25f, 0.75f));
+	REQUIRE(second);
+	CHECK(weak.expired());
+	CHECK_FALSE(playback.queueGain(*first, 1, 2, 2));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.25f, 0.75f });
+	CHECK(playback.rejectedCommands() == 2);
+	CHECK_FALSE(playback.contains(*second));
+}
+
+TEST_CASE("AudioPlayback.crossfade_across_queue_wrap")
+{
+	Playback playback{ 2, 4 };
+	const auto a = playback.queuePlay(Sample(1, 0), { 0, 1.0f, true });
+	REQUIRE(a);
+	REQUIRE(playback.queueGain(*a, 0.5f, 0, 0));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 0 });
+
+	const auto b = playback.queuePlay(Sample(0, 1), { 3, 0.0f, true });
+	REQUIRE(b);
+	REQUIRE(playback.queueGain(*a, 0, 3, 5));
+	REQUIRE(playback.queueGain(*b, 1, 3, 5));
+	REQUIRE(playback.queueStop(*a, 5));
+	CHECK_FALSE(playback.queueStop(*b));
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0.5f, 0 });
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0.5f, 0, 0.5f, 0, 0.25f, 0.5f });
+	CHECK(Render<1>(playback) == std::array<float, 2>{ 0, 1 });
+	CHECK_FALSE(playback.contains(*a));
+	CHECK(playback.contains(*b));
+	CHECK(playback.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlayback.gain_conflict_keeps_the_original_fade")
+{
+	Playback playback{ 1, 3 };
+	const auto id = playback.queuePlay(Sample(), { 0, 1.0f, true });
+	REQUIRE(id);
+	REQUIRE(playback.queueGain(*id, 0, 0, 4));
+	playback.submit();
+	REQUIRE(playback.queueGain(*id, 1, 2, 3));
+	playback.submit();
+	CHECK(playback.rejectedCommands() == 0);
+	CHECK(Render<2>(playback) == std::array<float, 4>{ 1, -1, 0.75f, -0.75f });
+	CHECK(playback.rejectedCommands() == 1);
+
+	// 現在位置からの変更は進行中のフェードを引き継げる。
+	REQUIRE(playback.queueGain(*id, 1, 2, 4));
+	playback.submit();
+	CHECK(Render<3>(playback) == std::array<float, 6>{ 0.5f, -0.5f, 0.75f, -0.75f, 1, -1 });
+	CHECK(playback.rejectedCommands() == 1);
+}
+
+TEST_CASE("AudioPlayback.teardown_with_unconsumed_commands")
+{
+	const auto source = Sample();
+	{
+		Playback playback{ 4, 2 };
+		REQUIRE(playback.queuePlay(source, { 0, 1.0f, true }));
+		REQUIRE(playback.queuePlay(source));
+		playback.submit();
+		(void) Render<1>(playback);
+		REQUIRE(playback.queuePlay(source));
+		playback.submit();
+		REQUIRE(playback.queuePlay(source));
+		CHECK(source.use_count() == 5);
+	}
+	CHECK(source.use_count() == 1);
+}
+
+TEST_CASE("AudioPlayback.final_release_runs_on_game_thread")
+{
+	std::thread::id destroyedOn;
+	Playback playback{ 1, 1 };
+	{
+		const std::shared_ptr<const Wave> source{ new Wave{ 1 }, [&](const Wave* wave)
+		{
+			destroyedOn = std::this_thread::get_id();
+			delete wave;
+		} };
+		REQUIRE(playback.queuePlay(source));
+	}
+	playback.submit();
+	std::jthread consumer{ [&] { (void) Render<1>(playback); } };
+	consumer.join();
+	CHECK(destroyedOn == std::thread::id{});
+	playback.collect();
+	CHECK(destroyedOn == std::this_thread::get_id());
+}
+
+TEST_CASE("AudioPlayback.concurrent_batch_publication")
+{
+	// 送信と最初のブロックはどちらが先でもよい。2 番目のブロックの前には必ず送信が済む。
+	constexpr size_t Iterations = 512;
+	const auto source = Sample();
+	Playback playback{ 1, 2 };
+	std::barrier phase{ 2 };
+	std::array<std::array<float, 4>, Iterations> output{};
+	std::jthread consumer{ [&]
+	{
+		for (auto& row : output)
+		{
+			phase.arrive_and_wait();
+			playback.render(row.data(), 1);
+			phase.arrive_and_wait();
+			playback.render(row.data() + 2, 1);
+			phase.arrive_and_wait();
+		}
+	} };
+
+	bool accepted = true;
+	for (size_t i = 0; i < Iterations; ++i)
+	{
+		phase.arrive_and_wait();
+		const auto id = playback.queuePlay(source, { 0, 0.0f });
+		const float gain = (static_cast<float>(i + 1) / Iterations);
+		if ((not id) || (not playback.queueGain(*id, gain, 0, 0)))
+		{
+			accepted = false;
+		}
+		playback.submit();
+		phase.arrive_and_wait();
+		playback.collect();
+		phase.arrive_and_wait();
+	}
+	consumer.join();
+
+	REQUIRE(accepted);
+	CHECK(playback.positionFrames() == (2 * Iterations));
+	CHECK(playback.rejectedCommands() == 0);
+	playback.collect();
+	CHECK(source.use_count() == 1);
+	for (size_t i = 0; i < Iterations; ++i)
+	{
+		CAPTURE(i);
+		const float gain = (static_cast<float>(i + 1) / Iterations);
+		const std::array<float, 4> first{ gain, -gain, 0, 0 };
+		const std::array<float, 4> second{ 0, 0, gain, -gain };
+		REQUIRE(((output[i] == first) || (output[i] == second)));
+	}
+}

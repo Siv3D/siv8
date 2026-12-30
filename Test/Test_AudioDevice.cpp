@@ -11,7 +11,7 @@
 
 # include "Siv3DTest.hpp"
 # include <Siv3D/Audio/AudioDevice.hpp>
-# include <Siv3D/Audio/AudioMixer.hpp>
+# include <Siv3D/Audio/AudioPlayback.hpp>
 # include <array>
 # include <cstring>
 # include <string>
@@ -218,15 +218,18 @@ TEST_CASE("AudioDevice.reopen_keeps_mixer_position")
 {
 	Backend backend;
 	const auto config = backend.config();
-	const Wave source{ Array<StereoSampleFloat32>{ { 1, 0 }, { 0, -1 }, { 0.5f, 0 }, { 0, -0.5f } } };
-	using Mixer = s3d::detail::AudioMixer;
-	Mixer mixer{ 1 };
-	const auto id = mixer.play(source, { 3 });
-	REQUIRE(id != Mixer::VoiceID::Invalid);
+	using Playback = s3d::detail::AudioPlayback;
+	Playback playback{ 1, 1 };
+	auto source = std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 1, 0 }, { 0, -1 }, { 0.5f, 0 }, { 0, -0.5f } });
+	const std::weak_ptr<const Wave> weak = source;
+	const auto id = playback.queuePlay(source, { 3 });
+	REQUIRE(id);
+	source.reset();
+	playback.submit();
 	AudioDevice audio{ [](void* data, float* output, const uint32 count) noexcept
 	{
-		static_cast<Mixer*>(data)->render(output, count);
-	}, &mixer };
+		static_cast<Playback*>(data)->render(output, count);
+	}, &playback };
 
 	REQUIRE(audio.init(ma_backend_custom, &config) == MA_SUCCESS);
 	REQUIRE(audio.start() == MA_SUCCESS);
@@ -234,14 +237,20 @@ TEST_CASE("AudioDevice.reopen_keeps_mixer_position")
 	backend.notify(ma_device_notification_type_stopped);
 	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
 	CHECK(audio.start() == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
-	CHECK(mixer.positionFrames() == 4);
-	CHECK(mixer.contains(id));
+	playback.collect();
+	CHECK_FALSE(weak.expired());
+	CHECK(playback.positionFrames() == 4);
+	CHECK(playback.contains(*id));
+	REQUIRE(playback.queueGain(*id, 0.5f, 4, 4));
+	playback.submit();
 
 	backend.failure = MA_SUCCESS;
 	REQUIRE(audio.start() == MA_SUCCESS);
-	CHECK(backend.output == std::array<float, 8>{ 0, -1, 0.5f, 0, 0, -0.5f, 0, 0 });
-	CHECK(mixer.positionFrames() == 8);
-	CHECK_FALSE(mixer.contains(id));
+	CHECK(backend.output == std::array<float, 8>{ 0, -0.5f, 0.25f, 0, 0, -0.25f, 0, 0 });
+	CHECK(playback.positionFrames() == 8);
+	CHECK_FALSE(playback.contains(*id));
+	playback.collect();
+	CHECK(weak.expired());
 }
 
 TEST_CASE("AudioDevice.output_errors_release_only_initialized_resources")

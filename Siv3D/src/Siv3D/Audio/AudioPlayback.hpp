@@ -1,0 +1,133 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include "AudioMixer.hpp"
+# include <memory>
+# include <Siv3D/Optional.hpp>
+
+namespace s3d::detail
+{
+	// ゲーム側 1 スレッドから合成側 1 スレッドへ指示を送る。各側の操作は再入不可。
+	// 時刻は AudioMixer と共通。再生と出力は区間の終端まで uint64 で表せる範囲を指定する。
+	// render() の呼び出しがすべて終了した後にゲーム側で破棄する。
+	class AudioPlayback
+	{
+	public:
+
+		struct VoiceID
+		{
+			uint32 slot = 0;
+			uint64 generation = 0;
+
+			bool operator ==(const VoiceID&) const noexcept = default;
+		};
+
+		explicit AudioPlayback(uint32 maxVoices, uint32 maxCommands);
+
+		// 以下はゲーム側専用。登録から再生終了まで音源を別の参照からも変更しない。
+		// 戻り値はキューへの登録結果。失敗時はそれまでに登録した指示を維持する。
+		[[nodiscard]]
+		Optional<VoiceID> queuePlay(const std::shared_ptr<const Wave>& source, AudioMixer::Playback playback = {}) noexcept;
+
+		[[nodiscard]]
+		bool queueStop(VoiceID id, uint64 frame = 0) noexcept;
+
+		[[nodiscard]]
+		bool queueGain(VoiceID id, float target, uint64 begin, uint64 end) noexcept;
+
+		// 未送信分をまとめて公開する。各指示の適用可否は合成側で個別に決まる。
+		void submit() noexcept;
+
+		// 未送信分だけを取り消し、対応する音源と再生枠を解放する。
+		void discard() noexcept;
+
+		// 未送信・開始待ちを含み、合成側で終了通知済みのものは含まない。
+		[[nodiscard]]
+		bool contains(VoiceID id) const noexcept;
+
+		// 終了した再生の音源を解放する。未回収の枠も次の queuePlay() で再利用できる。
+		void collect() noexcept;
+
+		// 直近の合成済み区間の終端。受信時に過去になった時刻は次の合成位置まで繰り下げる。
+		[[nodiscard]]
+		uint64 positionFrames() const noexcept
+		{
+			return m_position.load(std::memory_order_acquire);
+		}
+
+		// 送信後に再生が終了していた場合や、ゲインの予約が競合した場合などの累計。
+		[[nodiscard]]
+		uint64 rejectedCommands() const noexcept
+		{
+			return m_rejected.load(std::memory_order_relaxed);
+		}
+
+		// 合成側専用。ブロック先頭で公開済みの指示だけを取り込む。
+		void render(float* output, uint32 frames) noexcept;
+
+	private:
+
+		struct Slot
+		{
+			// ゲーム側だけが所有権と世代を操作し、合成側だけがミキサーの ID を操作する。
+			std::shared_ptr<const Wave> source;
+			uint64 generation = 0;
+			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
+			std::atomic<bool> finished{ true };
+		};
+
+		enum class Operation : uint8
+		{
+			Play,
+			Stop,
+			Gain,
+		};
+
+		struct Command
+		{
+			Operation op;
+			uint32 slot;
+			uint64 begin;
+			uint64 end = 0;
+			float gain = 0;
+			bool loop = false;
+			const Wave* source = nullptr;
+		};
+
+		std::unique_ptr<Slot[]> m_slots;
+		const uint32 m_maxVoices;
+		uint32 m_nextSlot = 0;
+
+		// 1 要素を空けて満杯と空を区別する。[read, published) は合成側、
+		// [published, write) はゲーム側の未送信分。各区間は末尾で折り返す。
+		std::unique_ptr<Command[]> m_commands;
+		const size_t m_ringSize;
+		size_t m_write = 0;
+		std::atomic<size_t> m_published{ 0 };
+		std::atomic<size_t> m_read{ 0 };
+		std::atomic<uint64> m_position{ 0 };
+		std::atomic<uint64> m_rejected{ 0 };
+		AudioMixer m_mixer;
+
+		[[nodiscard]]
+		size_t next(size_t index) const noexcept
+		{
+			return ((index + 1 == m_ringSize) ? 0 : (index + 1));
+		}
+
+		[[nodiscard]]
+		bool enqueue(const Command& command) noexcept;
+
+		[[nodiscard]]
+		bool apply(const Command& command) noexcept;
+	};
+}

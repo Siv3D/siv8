@@ -1,0 +1,179 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "AudioPlayback.hpp"
+# include <type_traits>
+
+namespace s3d::detail
+{
+	static_assert(std::atomic<bool>::is_always_lock_free);
+	static_assert(std::atomic<size_t>::is_always_lock_free);
+	static_assert(std::atomic<uint64>::is_always_lock_free);
+
+	AudioPlayback::AudioPlayback(const uint32 maxVoices, const uint32 maxCommands)
+		: m_slots{ std::make_unique<Slot[]>(maxVoices) }
+		, m_maxVoices{ maxVoices }
+		, m_commands{ std::make_unique_for_overwrite<Command[]>(size_t{ maxCommands } + 1) }
+		, m_ringSize{ size_t{ maxCommands } + 1 }
+		, m_mixer{ maxVoices }
+	{
+		static_assert(std::is_trivially_copyable_v<Command>);
+	}
+
+	bool AudioPlayback::enqueue(const Command& command) noexcept
+	{
+		const size_t after = next(m_write);
+		if (after == m_read.load(std::memory_order_acquire))
+		{
+			return false;
+		}
+
+		m_commands[m_write] = command;
+		m_write = after;
+		return true;
+	}
+
+	Optional<AudioPlayback::VoiceID> AudioPlayback::queuePlay(const std::shared_ptr<const Wave>& source, const AudioMixer::Playback playback) noexcept
+	{
+		if ((not source) || source->empty() || (source->sampleRate() != AudioMixer::SampleRate))
+		{
+			return none;
+		}
+
+		for (uint32 i = 0; i < m_maxVoices; ++i)
+		{
+			const uint32 index = m_nextSlot;
+			m_nextSlot = ((index + 1 == m_maxVoices) ? 0 : (index + 1));
+			auto& slot = m_slots[index];
+			if (not slot.finished.load(std::memory_order_acquire))
+			{
+				continue;
+			}
+
+			if (not enqueue({ Operation::Play, index, playback.startFrame, 0, playback.gain, playback.loop, source.get() }))
+			{
+				return none;
+			}
+
+			// submit() までは合成側に見えない。音源を保持してから公開する。
+			slot.source = source;
+			slot.finished.store(false, std::memory_order_relaxed);
+			return VoiceID{ index, ++slot.generation };
+		}
+
+		return none;
+	}
+
+	bool AudioPlayback::queueStop(const VoiceID id, const uint64 frame) noexcept
+	{
+		return (contains(id) && enqueue({ Operation::Stop, id.slot, frame }));
+	}
+
+	bool AudioPlayback::queueGain(const VoiceID id, const float target, const uint64 begin, const uint64 end) noexcept
+	{
+		return ((begin <= end) && contains(id) && enqueue({ Operation::Gain, id.slot, begin, end, target }));
+	}
+
+	void AudioPlayback::submit() noexcept
+	{
+		m_published.store(m_write, std::memory_order_release);
+	}
+
+	void AudioPlayback::discard() noexcept
+	{
+		const size_t first = m_published.load(std::memory_order_relaxed);
+		for (size_t i = first; i != m_write; i = next(i))
+		{
+			const auto& command = m_commands[i];
+			if (command.op == Operation::Play)
+			{
+				auto& slot = m_slots[command.slot];
+				slot.finished.store(true, std::memory_order_relaxed);
+				slot.source.reset();
+			}
+		}
+		m_write = first;
+	}
+
+	bool AudioPlayback::contains(const VoiceID id) const noexcept
+	{
+		return ((id.slot < m_maxVoices) && (m_slots[id.slot].generation == id.generation)
+			&& (not m_slots[id.slot].finished.load(std::memory_order_acquire)));
+	}
+
+	void AudioPlayback::collect() noexcept
+	{
+		for (uint32 i = 0; i < m_maxVoices; ++i)
+		{
+			auto& slot = m_slots[i];
+			if (slot.source && slot.finished.load(std::memory_order_acquire))
+			{
+				slot.source.reset();
+			}
+		}
+	}
+
+	bool AudioPlayback::apply(const Command& command) noexcept
+	{
+		auto& slot = m_slots[command.slot];
+		const uint64 begin = Max(command.begin, m_mixer.positionFrames());
+
+		// 枠の再利用後も、以前の停止・音量指示は次の Play より必ず先に届く。
+		// 新しい Play を受け取るまでは、終了済みの ID をそのまま使う。
+		switch (command.op)
+		{
+		case Operation::Play:
+			slot.voice = m_mixer.play(*command.source, { begin, command.gain, command.loop }, &slot.finished);
+			if (slot.voice == AudioMixer::VoiceID::Invalid)
+			{
+				slot.finished.store(true, std::memory_order_release);
+				return false;
+			}
+			return true;
+		case Operation::Stop:
+			return m_mixer.stop(slot.voice, begin);
+		case Operation::Gain:
+			return m_mixer.setGain(slot.voice, command.gain, begin, Max(begin, command.end));
+		}
+		return false;
+	}
+
+	void AudioPlayback::render(float* const output, const uint32 frames) noexcept
+	{
+		if (frames == 0)
+		{
+			return;
+		}
+
+		size_t read = m_read.load(std::memory_order_relaxed);
+		const size_t end = m_published.load(std::memory_order_acquire);
+		if (read != end)
+		{
+			uint64 rejected = 0;
+			do
+			{
+				if (not apply(m_commands[read]))
+				{
+					++rejected;
+				}
+				read = next(read);
+			} while (read != end);
+			if (rejected)
+			{
+				m_rejected.fetch_add(rejected, std::memory_order_relaxed);
+			}
+			m_read.store(read, std::memory_order_release);
+		}
+
+		m_mixer.render(output, frames);
+		m_position.store(m_mixer.positionFrames(), std::memory_order_release);
+	}
+}

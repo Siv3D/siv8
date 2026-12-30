@@ -27,7 +27,7 @@ namespace s3d::detail
 		return (std::ranges::find(m_voices, id, &Voice::id) != m_voices.end());
 	}
 
-	AudioMixer::VoiceID AudioMixer::play(const WaveView source, const Playback playback) noexcept
+	AudioMixer::VoiceID AudioMixer::play(const WaveView source, const Playback playback, std::atomic<bool>* const finished) noexcept
 	{
 		if (source.empty() || (source.sampleRate() != SampleRate)
 			|| (playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
@@ -39,7 +39,7 @@ namespace s3d::detail
 		const uint64 start = playback.startFrame;
 		constexpr uint64 Last = std::numeric_limits<uint64>::max();
 		const uint64 stop = (playback.loop ? Last : (start + source.size()));
-		m_voices.push_back(Voice{ id, source, start, stop, { playback.gain, playback.gain } });
+		m_voices.push_back(Voice{ id, source, start, stop, { playback.gain, playback.gain }, finished });
 		return id;
 	}
 
@@ -53,6 +53,7 @@ namespace s3d::detail
 
 		if ((frame == m_position) || (frame <= it->start))
 		{
+			it->finish();
 			m_voices.erase(it);
 		}
 		else
@@ -149,7 +150,11 @@ namespace s3d::detail
 			{
 				const uint64 begin = Max(m_position, voice.start);
 				voice.mix((output + 2 * (begin - m_position)), begin, Min(end, voice.stop));
-				finished |= (voice.stop <= end);
+				if (voice.stop <= end)
+				{
+					voice.finish();
+					finished = true;
+				}
 			}
 		}
 

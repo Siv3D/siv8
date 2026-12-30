@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <atomic>
 # include <Siv3D/Wave.hpp>
 
 namespace s3d::detail
@@ -56,8 +57,9 @@ namespace s3d::detail
 
 		// 予約から終了まで source の内容と記憶領域を維持する。ループはビュー全体を繰り返す。
 		// 空、レート不一致、過去の開始時刻、空き不足では Invalid を返す。
+		// finished を渡す場合は false で用意し、終了通知かミキサーの破棄まで保持する。
 		[[nodiscard]]
-		VoiceID play(WaveView source, Playback playback) noexcept;
+		VoiceID play(WaveView source, Playback playback, std::atomic<bool>* finished = nullptr) noexcept;
 
 		// frame 以降は合成しない。開始以前なら予約を取り消す。複数回の指定は最も早い停止を優先する。
 		[[nodiscard]]
@@ -99,9 +101,18 @@ namespace s3d::detail
 			uint64 start;
 			uint64 stop;
 			Gain gain;
+			std::atomic<bool>* finished;
 			size_t cursor = 0;
 
 			void mix(float* output, uint64 begin, uint64 end) noexcept;
+
+			void finish() const noexcept
+			{
+				if (finished)
+				{
+					finished->store(true, std::memory_order_release);
+				}
+			}
 		};
 
 		Array<Voice> m_voices;

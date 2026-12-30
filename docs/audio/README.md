@@ -80,6 +80,34 @@ integer frame differences and preserve summation order when retiring voices
 so callback boundaries do not affect the signal.
 See the [mixer tests](../../Test/Test_AudioMixer.cpp).
 
+## Passing commands and retaining sources
+
+[AudioPlayback](../../Siv3D/src/Siv3D/Audio/AudioPlayback.hpp) has one game
+thread and one render thread. Keep both sides non-reentrant. Queue related
+commands together on the game thread, checking each result. Call `discard()`
+if a group cannot fit, or `submit()` to make the group visible together.
+The render thread takes one snapshot per nonempty block. It can process at
+most the queue capacity even if the producer continues submitting work.
+
+Publication preserves order and a common block boundary. Each command
+still has to be valid when the mixer applies it. A voice may already have
+ended, or a pending fade may prevent a second one. Check
+`rejectedCommands()` for these cases. A clock sample taken on the game
+thread may be stale by the next block. Late commands take effect at the
+first frame still available, keeping any future fade endpoint. For a
+synchronized transition, reserve enough lead time for the entire group.
+
+Each accepted play retains an immutable wave on the game side. Only a
+borrowed pointer crosses the queue. The mixer signals completion after its
+last sample access, including cancellation before a scheduled start. The
+game thread can then release that reference in `collect()` or reuse the
+slot. Generation checks reject old handles. Commands already queued for a
+retired slot precede its next play, so only the render thread may replace
+the slot's mixer ID. Keep the playback object alive across device retries.
+On final shutdown, tear down the device before destroying playback on the
+game thread. This also releases pending sources if no callback runs again.
+See the [handoff tests](../../Test/Test_AudioPlayback.cpp).
+
 ## Device lifetime
 
 [CAudio](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) initializes a context at
