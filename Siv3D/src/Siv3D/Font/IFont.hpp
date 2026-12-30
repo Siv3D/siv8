@@ -353,8 +353,6 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual bool newFace(FilePathView path, uint32 faceIndex, FT_Face& face) = 0;
-		
 		virtual bool newFace(const void* data, size_t size_bytes, uint32 faceIndex, FT_Face& face) = 0;
 
 		////////////////////////////////////////////////////////////////

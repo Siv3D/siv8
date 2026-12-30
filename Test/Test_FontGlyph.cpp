@@ -382,6 +382,29 @@ TEST_CASE("FontGlyph.atlas_updates_and_growth")
 	CheckAtlasPixels(grown.back(), japanese.generateBitmapGlyph(U'園').image);
 }
 
+TEST_CASE("FontGlyph.material_design_icons")
+{
+	constexpr char32 home = U'\U000F02DC';
+	const Font font{ FontMethod::Bitmap, 32, Typeface::Icon_MaterialDesign };
+	REQUIRE(font);
+	const GlyphIndex index = font.getGlyphIndex(home);
+	REQUIRE(index != GlyphIndexNotdef);
+	CHECK(Icon::HasGlyph(home));
+	CHECK(Icon::GetGlyphIndex(home) == index);
+	CHECK_FALSE(Icon::HasGlyph(U'A'));
+	CHECK(Icon::GetGlyphIndex(U'A') == GlyphIndexNotdef);
+
+	const Image bitmap = font.generateBitmapGlyph(home).image;
+	REQUIRE(bitmap);
+	CHECK(Icon::CreateImage(home, 32) == bitmap);
+	const Image msdf = Icon::CreateMSDFImageByGlyphIndex(index, 32, 4);
+	REQUIRE(msdf);
+	CHECK(Icon::CreateImageByGlyphIndex(index, 32) == bitmap);
+	CHECK(Icon::CreateImage(home, 60).size() != bitmap.size());
+	CHECK(Icon::CreateMSDFImage(home, 32, 4) == msdf);
+	CHECK(Icon::CreateImage(home, 32) == bitmap);
+}
+
 TEST_CASE("FontGlyph.colrv1")
 {
 	const Font font{ FontMethod::Bitmap, 48, Typeface::ColorEmoji };

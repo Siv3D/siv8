@@ -11,37 +11,14 @@
 
 # include "CIcon.hpp"
 # include <Siv3D/EngineLog.hpp>
-# include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Font/IFont.hpp>
+# include <Siv3D/Font/TypefaceUtility.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/CacheDirectory/CacheDirectory.hpp>
 # include <Siv3D/Font/GlyphRenderer/BitmapGlyphRenderer.hpp>
 # include <Siv3D/Font/GlyphRenderer/MSDFGlyphRenderer.hpp>
 
 namespace s3d
 {
-	namespace
-	{
-		[[nodiscard]]
-		static GlyphIndex GetSingleGlyphIndex(hb_font_t* hbFont, hb_buffer_t* hbBuffer, const uint32 code)
-		{
-			::hb_buffer_reset(hbBuffer);
-			::hb_buffer_add_utf32(hbBuffer, &code, 1, 0, 1);
-			::hb_buffer_guess_segment_properties(hbBuffer);
-			::hb_shape(hbFont, hbBuffer, nullptr, 0);
-
-			uint32 glyphCount = 0;
-			const hb_glyph_info_t* glyphInfo = ::hb_buffer_get_glyph_infos(hbBuffer, &glyphCount);
-
-			if ((glyphCount != 1) || (glyphInfo == nullptr))
-			{
-				return GlyphIndexNotdef;
-			}
-
-			return static_cast<GlyphIndex>(glyphInfo[0].codepoint);
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	(destructor)
@@ -51,18 +28,6 @@ namespace s3d
 	CIcon::~CIcon()
 	{
 		LOG_SCOPED_DEBUG("CIcon::~CIcon()");
-
-		if (m_hbBuffer)
-		{
-			::hb_buffer_destroy(m_hbBuffer);
-			m_hbBuffer = nullptr;
-		}
-
-		if (m_hbFont)
-		{
-			::hb_font_destroy(m_hbFont);
-			m_hbFont = nullptr;
-		}
 
 		if (m_face)
 		{
@@ -81,31 +46,24 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CIcon::init()");
 
-		const FilePath iconFilePath = (CacheDirectory::Engine() + U"font/materialdesignicons/materialdesignicons-webfont.ttf");
-
-		if (not FileSystem::Exists(iconFilePath))
+		const auto source = GetTypefaceInfo(Typeface::Icon_MaterialDesign, FontMethod::Bitmap);
+		ReadOnlyMemoryMappedFile file{ source.path };
+		if (not file)
 		{
-			LOG_INFO("Icon font file not found");
+			LOG_INFO("Could not open the icon font file");
 			return;
 		}
 
-		if (not SIV3D_ENGINE(Font)->newFace(iconFilePath, 0, m_face))
+		const auto mapped = file.mapAll();
+		FT_Face face = nullptr;
+		if ((not mapped) || (not SIV3D_ENGINE(Font)->newFace(mapped.data, mapped.size, source.faceIndex, face)))
 		{
-			LOG_FAIL(U"Failed to load the icon font file: {}"_fmt(iconFilePath));
+			LOG_FAIL(U"Failed to load the icon font file: {}"_fmt(source.path));
 			return;
 		}
 
-		m_hbFont = ::hb_ft_font_create_referenced(m_face);
-
-		if (not m_hbFont)
-		{
-			LOG_FAIL("hb_ft_font_create_referenced (): failed");
-			return;
-		}
-
-		m_hbBuffer = ::hb_buffer_create();
-
-		m_available = true;
+		m_file = std::move(file);
+		m_face = face;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -116,12 +74,7 @@ namespace s3d
 
 	bool CIcon::hasGlyph(const char32 icon) const
 	{
-		if (not m_available)
-		{
-			return false;
-		}
-
-		return (GetSingleGlyphIndex(m_hbFont, m_hbBuffer, icon) != GlyphIndexNotdef);
+		return (getGlyphIndex(icon) != GlyphIndexNotdef);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -132,12 +85,8 @@ namespace s3d
 
 	GlyphIndex CIcon::getGlyphIndex(const char32 icon) const
 	{
-		if (not m_available)
-		{
-			return GlyphIndexNotdef;
-		}
-
-		return GetSingleGlyphIndex(m_hbFont, m_hbBuffer, icon);
+		// Material Design Icons の各アイコンは 1 コードポイントで指定できる。
+		return (m_face ? ::FT_Get_Char_Index(m_face, icon) : GlyphIndexNotdef);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -148,20 +97,9 @@ namespace s3d
 
 	Image CIcon::render(const GlyphIndex glyphIndex, const int32 size)
 	{
-		if (not m_available)
+		if (not setPixelSize(size))
 		{
 			return{};
-		}
-
-		if (::FT_Set_Pixel_Sizes(m_face, 0, size))
-		{
-			return{};
-		}
-
-		{
-			m_faceInfo.baseSize		= static_cast<int16>(size);
-			m_faceInfo.ascender		= (m_face->size->metrics.ascender / 64.0f);
-			m_faceInfo.descender	= -(m_face->size->metrics.descender / 64.0f);
 		}
 
 		if (auto glyph = RenderBitmapGlyph(m_face, glyphIndex, m_faceInfo, ReadingDirection::LeftToRight, nullptr))
@@ -179,20 +117,9 @@ namespace s3d
 
 	Image CIcon::renderMSDF(const GlyphIndex glyphIndex, const int32 size, const int32 bufferSize)
 	{
-		if (not m_available)
+		if (not setPixelSize(size))
 		{
 			return{};
-		}
-
-		if (::FT_Set_Pixel_Sizes(m_face, 0, size))
-		{
-			return{};
-		}
-
-		{
-			m_faceInfo.baseSize		= static_cast<int16>(size);
-			m_faceInfo.ascender		= (m_face->size->metrics.ascender / 64.0f);
-			m_faceInfo.descender	= -(m_face->size->metrics.descender / 64.0f);
 		}
 
 		if (auto glyph = RenderMSDFGlyph(m_face, glyphIndex, m_faceInfo, bufferSize, ReadingDirection::LeftToRight))
@@ -200,5 +127,36 @@ namespace s3d
 			return std::move(glyph->image);
 		}
 		return{};
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	setPixelSize
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool CIcon::setPixelSize(const int32 size)
+	{
+		if (not m_face)
+		{
+			return false;
+		}
+
+		if (m_pixelSize == size)
+		{
+			return true;
+		}
+
+		if (::FT_Set_Pixel_Sizes(m_face, 0, size))
+		{
+			m_pixelSize.reset();
+			return false;
+		}
+
+		m_pixelSize				= size;
+		m_faceInfo.baseSize		= static_cast<int16>(size);
+		m_faceInfo.ascender		= (m_face->size->metrics.ascender / 64.0f);
+		m_faceInfo.descender	= -(m_face->size->metrics.descender / 64.0f);
+		return true;
 	}
 }

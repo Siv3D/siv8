@@ -734,29 +734,6 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CFont::newFace(const FilePathView path, const uint32 faceIndex, FT_Face& face)
-	{
-		const std::string pathUTF8 = Unicode::ToUTF8(path);
-
-		std::lock_guard lock{ m_freeTypeMutex };
-
-		if (const ::FT_Error error = ::FT_New_Face(m_freeType, pathUTF8.c_str(), static_cast<::FT_Long>(faceIndex), &face))
-		{
-			if (error == ::FT_Err_Unknown_File_Format)
-			{
-				LOG_FAIL("FT_New_Face(): FT_Err_Unknown_File_Format");
-			}
-			else
-			{
-				LOG_FAIL("FT_New_Face(): failed");
-			}
-
-			return false;
-		}
-
-		return true;
-	}
-
 	bool CFont::newFace(const void* data, const size_t size_bytes, const uint32 faceIndex, FT_Face& face)
 	{
 		std::lock_guard lock{ m_freeTypeMutex };

@@ -358,8 +358,6 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool newFace(FilePathView path, uint32 faceIndex, FT_Face& face) override;
-
 		bool newFace(const void* data, size_t size_bytes, uint32 faceIndex, FT_Face& face) override;
 
 		////////////////////////////////////////////////////////////////
