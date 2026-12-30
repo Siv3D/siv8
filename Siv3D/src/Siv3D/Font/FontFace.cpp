@@ -367,10 +367,23 @@ namespace s3d
 
 	double FontFace::getXAdvanceAdjustment(const GlyphIndex glyphIndex)
 	{
+		// サイズと合成設定が固定のフェイスごとに、補正が必要になったときだけ確保する。
+		if (not m_advanceAdjustments)
+		{
+			m_advanceAdjustments = std::make_unique<AdvanceAdjustments>();
+		}
+		auto& entry = (*m_advanceAdjustments)[glyphIndex % m_advanceAdjustments->size()];
+		if (entry.valid && (entry.glyphIndex == glyphIndex))
+		{
+			return entry.value;
+		}
+
 		// 合成太字や埋め込み画像によって変わる単体の送りの差だけを加え、ペアの位置調整を残す。
 		if (const auto advance = getXAdvanceByGlyphIndex(glyphIndex, m_info.hinting))
 		{
-			return (*advance - ::hb_font_get_glyph_h_advance(m_hbObjects->hbFont, glyphIndex) / 64.0);
+			const double adjustment = (*advance - ::hb_font_get_glyph_h_advance(m_hbObjects->hbFont, glyphIndex) / 64.0);
+			entry = { glyphIndex, true, adjustment };
+			return adjustment;
 		}
 		return 0.0;
 	}

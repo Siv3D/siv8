@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <array>
 # include <span>
 # include <Siv3D/PredefinedYesNo.hpp>
 # include <Siv3D/StringView.hpp>
@@ -85,6 +86,15 @@ namespace s3d
 
 	private:
 
+		struct AdvanceAdjustment
+		{
+			GlyphIndex glyphIndex = 0;
+			bool valid = false;
+			double value = 0;
+		};
+
+		using AdvanceAdjustments = std::array<AdvanceAdjustment, 128>;
+
 		struct HarfBuzzObjects
 		{
 			::hb_font_t* hbFont = nullptr;
@@ -104,6 +114,8 @@ namespace s3d
 		std::unique_ptr<HarfBuzzObjects> m_hbObjects;
 
 		std::unique_ptr<COLRv1Renderer> m_colrv1;
+
+		std::unique_ptr<AdvanceAdjustments> m_advanceAdjustments;
 
 		FontFaceInfo m_info;
 	};

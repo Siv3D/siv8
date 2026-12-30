@@ -521,9 +521,11 @@ TEST_CASE("FontGlyph.embedded_bitmaps")
 			CHECK(bitmap.getXAdvance(U'A') == glyph.advance);
 			CHECK(msdf.getXAdvance(U'A') == reference.advance);
 			CHECK(msdf.generateMSDFGlyph(U'A').advance == reference.advance);
-			const auto advances = bitmap(U"A").getXAdvances();
-			REQUIRE(advances.size() == 1);
-			CHECK(advances.front() == glyph.advance);
+			// The two faces use the same glyph IDs but may have different horizontal adjustments.
+			CHECK(TextLine{ bitmap, U"AAA" }.width() == (3 * glyph.advance));
+			CHECK(TextLine{ outline, U"AAA" }.width() == (3 * reference.advance));
+			CHECK(TextLine{ bitmap, U"A" }.width() == glyph.advance);
+			CHECK(bitmap(U"A").getXAdvances() == Array<double>{ glyph.advance });
 			if (size == 17)
 			{
 				CHECK(glyph.image == reference.image);
