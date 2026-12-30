@@ -11,11 +11,10 @@
 
 # include "CEmoji.hpp"
 # include <Siv3D/EngineLog.hpp>
-# include <Siv3D/Emoji.hpp>
-# include <Siv3D/FileSystem.hpp>
-# include <Siv3D/Font/IFont.hpp>
-# include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/CacheDirectory/CacheDirectory.hpp>
+# include <Siv3D/Font/TypefaceUtility.hpp>
+# include <Siv3D/ScopeExit.hpp>
+# include <algorithm>
+# include <limits>
 
 namespace s3d
 {
@@ -24,12 +23,15 @@ namespace s3d
 		[[nodiscard]]
 		static GlyphIndex GetSingleGlyphIndex(hb_font_t* hbFont, hb_buffer_t* hbBuffer, const StringView emoji)
 		{
-			::hb_buffer_reset(hbBuffer);
+			::hb_buffer_clear_contents(hbBuffer);
 			::hb_buffer_add_utf32(hbBuffer,
 				reinterpret_cast<const uint32*>(emoji.data()),
 				static_cast<int32>(emoji.size()), 0, static_cast<int32>(emoji.size()));
 			::hb_buffer_guess_segment_properties(hbBuffer);
-			::hb_shape(hbFont, hbBuffer, nullptr, 0);
+			if (not ::hb_shape_full(hbFont, hbBuffer, nullptr, 0, nullptr))
+			{
+				return GlyphIndexNotdef;
+			}
 
 			uint32 glyphCount = 0;
 			const hb_glyph_info_t* glyphInfo = ::hb_buffer_get_glyph_infos(hbBuffer, &glyphCount);
@@ -53,25 +55,7 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CEmoji::~CEmoji()");
 
-		m_renderer.reset();
-
-		if (m_hbBuffer)
-		{
-			::hb_buffer_destroy(m_hbBuffer);
-			m_hbBuffer = nullptr;
-		}
-
-		if (m_hbFont)
-		{
-			::hb_font_destroy(m_hbFont);
-			m_hbFont = nullptr;
-		}
-
-		if (m_face)
-		{
-			::FT_Done_Face(m_face);
-			m_face = nullptr;
-		}
+		::hb_buffer_destroy(m_hbBuffer);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -84,32 +68,43 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CEmoji::init()");
 
-		const FilePath emojiFilePath = (CacheDirectory::Engine() + U"font/noto-emoji/Noto-COLRv1.ttf");
-
-		if (not FileSystem::Exists(emojiFilePath))
+		const auto source = GetTypefaceInfo(Typeface::ColorEmoji, FontMethod::Bitmap);
+		ReadOnlyMemoryMappedFile file{ source.path };
+		if (not file)
 		{
 			LOG_INFO("Emoji font file not found");
 			return;
 		}
 
-		if (not SIV3D_ENGINE(Font)->newFace(emojiFilePath, 0, m_face))
+		const auto bytes = file.mapAll();
+		if ((not bytes) || (std::numeric_limits<unsigned>::max() < bytes.size))
 		{
-			LOG_FAIL(U"Failed to load the emoji font file: {}"_fmt(emojiFilePath));
+			LOG_FAIL("Failed to map the emoji font");
 			return;
 		}
 
-		// hb-ft はフェイスのサイズを参照する。画像ごとの倍率は描画用フォントにだけ適用する。
-		if (::FT_Set_Pixel_Sizes(m_face, 0, Emoji::DefaultSize))
+		// 字形番号だけを使うため、画像の倍率に依存しない OpenType フォントを描画と共有する。
+		auto* blob = ::hb_blob_create_or_fail(static_cast<const char*>(bytes.data),
+			static_cast<unsigned>(bytes.size), HB_MEMORY_MODE_READONLY, nullptr, nullptr);
+		if (not blob)
 		{
-			LOG_FAIL("FT_Set_Pixel_Sizes (): failed");
+			LOG_FAIL("hb_blob_create_or_fail (): failed");
 			return;
 		}
 
-		m_hbFont = ::hb_ft_font_create_referenced(m_face);
-
-		if (m_hbFont == ::hb_font_get_empty())
+		auto* face = ::hb_face_create_or_fail(blob, source.faceIndex);
+		::hb_blob_destroy(blob);
+		if (not face)
 		{
-			LOG_FAIL("hb_ft_font_create_referenced (): failed");
+			LOG_FAIL("hb_face_create_or_fail (): failed");
+			return;
+		}
+
+		const ScopeExit releaseFace{ [face] { ::hb_face_destroy(face); } };
+		auto renderer = COLRv1Renderer::Create(face);
+		if (not renderer)
+		{
+			LOG_FAIL("Failed to initialize the emoji renderer");
 			return;
 		}
 
@@ -121,11 +116,8 @@ namespace s3d
 			return;
 		}
 
-		m_renderer = COLRv1Renderer::Create(m_hbFont);
-		if (not m_renderer)
-		{
-			LOG_FAIL("Failed to initialize the emoji renderer");
-		}
+		m_file = std::move(file);
+		m_renderer = std::move(renderer);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -147,12 +139,25 @@ namespace s3d
 
 	GlyphIndex CEmoji::getGlyphIndex(const StringView emoji) const
 	{
-		if (not m_renderer)
+		if ((not m_renderer) || emoji.isEmpty())
 		{
 			return GlyphIndexNotdef;
 		}
 
-		return GetSingleGlyphIndex(m_hbFont, m_hbBuffer, emoji);
+		// HasGlyph() の直後の画像生成などで同じ列を再形成しない。長い入力もそのまま形成する。
+		if (emoji == StringView{ m_lastEmoji.data(), m_lastLength })
+		{
+			return m_lastGlyphIndex;
+		}
+
+		const GlyphIndex index = GetSingleGlyphIndex(m_renderer->getFont(), m_hbBuffer, emoji);
+		if ((index != GlyphIndexNotdef) && (emoji.size() <= m_lastEmoji.size()))
+		{
+			std::copy(emoji.begin(), emoji.end(), m_lastEmoji.begin());
+			m_lastLength = emoji.size();
+			m_lastGlyphIndex = index;
+		}
+		return index;
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -70,6 +70,18 @@ TEST_CASE("Emoji.composed_glyphs")
 	CHECK(((blue.a == 255) && (blue.b > 140) && (blue.r < 60)));
 	CHECK(((yellow.a == 255) && (yellow.r > 180) && (yellow.g > 140) && (yellow.b < 60)));
 
+	// Odd row widths exercise the trailing pixels in both conversions. Returned pixels are independent.
+	Image mask = Emoji::CreateSilhouetteImage(flag, side);
+	REQUIRE(mask.size() == image.size());
+	CHECK(std::ranges::equal(image, mask, [](Color c, Color a) { return a == Color{ c.a, c.a }; }));
+	mask.fill(Color{ 0, 0 });
+	CHECK(Emoji::CreateSilhouetteImage(flag, side) != mask);
+	CHECK(Emoji::CreateImage(flag, side) == image);
+	CHECK(Emoji::CreateImage(U"🇯🇵", side) != image);
+	CHECK(Emoji::CreateImage(flag, side) == image);
+	CHECK(Emoji::CreateImage(flag, 32).size() == Size{ 32, 32 });
+	CHECK(Emoji::CreateImage(flag, side) == image);
+
 	// Vary the glyph and target size before using the same flag again.
 	const Image astronaut = Emoji::CreateImage(U"👩🏽‍🚀", 31);
 	REQUIRE(astronaut.size() == Size{ 31, 31 });

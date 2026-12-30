@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
+# include <array>
 # include "IEmoji.hpp"
+# include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Font/GlyphRenderer/BitmapGlyphRenderer.hpp>
 
 namespace s3d
@@ -33,12 +35,17 @@ namespace s3d
 
 	private:
 
-		FT_Face m_face = nullptr;
-
-		hb_font_t* m_hbFont = nullptr;
+		// HarfBuzz が参照するマップは描画用フォントより長く保持する。
+		ReadOnlyMemoryMappedFile m_file;
 
 		hb_buffer_t* m_hbBuffer = nullptr;
 
 		std::unique_ptr<COLRv1Renderer> m_renderer;
+
+		mutable std::array<char32, 16> m_lastEmoji{};
+
+		mutable size_t m_lastLength = 0;
+
+		mutable GlyphIndex m_lastGlyphIndex = GlyphIndexNotdef;
 	};
 }

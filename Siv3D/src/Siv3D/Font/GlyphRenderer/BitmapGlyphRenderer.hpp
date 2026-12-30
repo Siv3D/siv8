@@ -16,13 +16,17 @@
 # include "../FontUtility.hpp"
 
 struct hb_raster_paint_t;
+struct hb_raster_image_t;
 
 namespace s3d
 {
-	// シェーピング用の hb-ft とフェイスを共有し、描画用のサイズと作業領域は独立させる。
+	// Font では hb-ft とフェイスを共有し、Emoji ではこのフォントで字形形成も行う。
 	class COLRv1Renderer
 	{
 	public:
+
+		[[nodiscard]]
+		static std::unique_ptr<COLRv1Renderer> Create(hb_face_t* face);
 
 		[[nodiscard]]
 		static std::unique_ptr<COLRv1Renderer> Create(hb_font_t* shapingFont);
@@ -34,6 +38,9 @@ namespace s3d
 		~COLRv1Renderer();
 
 		[[nodiscard]]
+		hb_font_t* getFont() const noexcept { return m_font; }
+
+		[[nodiscard]]
 		Image renderEmoji(GlyphIndex glyphIndex, int32 size, bool silhouette);
 
 		[[nodiscard]]
@@ -43,6 +50,16 @@ namespace s3d
 
 		enum class Output { Glyph, Emoji, Silhouette };
 
+		struct RasterKey
+		{
+			GlyphIndex glyphIndex;
+			Size size;
+			float scale, x, y;
+			bool glyph;
+
+			bool operator ==(const RasterKey&) const = default;
+		};
+
 		COLRv1Renderer() = default;
 
 		[[nodiscard]]
@@ -51,6 +68,10 @@ namespace s3d
 		hb_font_t* m_font = nullptr;
 
 		hb_raster_paint_t* m_paint = nullptr;
+
+		hb_raster_image_t* m_lastRaster = nullptr;
+
+		RasterKey m_lastKey{};
 	};
 
 	[[nodiscard]]

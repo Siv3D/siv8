@@ -848,6 +848,41 @@ TEST_CASE("TextShaping.unhinted_outline_metrics")
 	CHECK(differs);
 }
 
+TEST_CASE("TextShaping.emoji")
+{
+	const auto source = GetTypefaceInfo(Typeface::ColorEmoji, FontMethod::Bitmap);
+	const Test::ShapingFont ref{ source.path, Emoji::DefaultSize, source.faceIndex };
+	const auto check = [&](const StringView text)
+	{
+		CAPTURE(text);
+		const Array<uint32> input(text.begin(), text.end());
+		hb_buffer_reset(ref.buffer);
+		hb_buffer_add_utf32(ref.buffer, input.data(), static_cast<int32>(input.size()), 0, static_cast<int32>(input.size()));
+		hb_buffer_guess_segment_properties(ref.buffer);
+		hb_shape(ref.font, ref.buffer, nullptr, 0);
+		REQUIRE(hb_buffer_allocation_successful(ref.buffer));
+		uint32 count = 0;
+		const auto* info = hb_buffer_get_glyph_infos(ref.buffer, &count);
+		const GlyphIndex expected = ((count == 1) ? info[0].codepoint : GlyphIndexNotdef);
+		CHECK(Emoji::HasGlyph(text) == (expected != GlyphIndexNotdef));
+		CHECK(Emoji::GetGlyphIndex(text) == expected);
+	};
+
+	for (const StringView text : { U"", U"🍎", U"🍎🍊", U"❤\uFE0F", U"🇯🇵", U"👩🏽‍🚀", U"1\uFE0F\u20E3",
+		U"\u200D", U"\U000E0030", U"🏴\U000E0067\U000E0062\U000E0065\U000E006E\U000E0067\U000E007F" })
+	{
+		check(text);
+	}
+	// Reuse the same storage with different contents and a longer input with the same prefix.
+	String text = U"🍎";
+	check(text);
+	text[0] = U'🍊';
+	check(text);
+	text.append(20, U'🍊');
+	check(text);
+	check(U"🍎\0"_sv);
+}
+
 TEST_CASE("TextShaping.embedded_bitmap_positions")
 {
 	// At 16 px A has an 8 px strike and a 12 px outline. At 17 px only the outline is available.

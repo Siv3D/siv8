@@ -75,12 +75,42 @@ namespace s3d
 			}
 		}
 
+		// 乗算済み BGRA を転記しながら、シルエットでは全成分をアルファ値にそろえる。
+		template <bool Silhouette = false>
 		void CopyBGRAPixels(const uint8* src, Color* dst, const size_t count)
 		{
-			for (size_t i = 0; i < count; ++i)
+			size_t i = 0;
+
+		# if SIV3D_INTRINSIC(SSE)
+			const __m128i mask = (Silhouette
+				? ::_mm_setr_epi8(3, 3, 3, 3, 7, 7, 7, 7, 11, 11, 11, 11, 15, 15, 15, 15)
+				: ::_mm_setr_epi8(2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15));
+			for (; (i + 4) <= count; i += 4)
 			{
-				dst[i].set(src[2], src[1], src[0], src[3]);
-				src += 4;
+				const __m128i bgra = ::_mm_loadu_si128(reinterpret_cast<const __m128i*>(src + i * 4));
+				::_mm_storeu_si128(reinterpret_cast<__m128i*>(dst + i), ::_mm_shuffle_epi8(bgra, mask));
+			}
+		# elif SIV3D_INTRINSIC(NEON)
+			for (; (i + 8) <= count; i += 8)
+			{
+				const uint8x8x4_t bgra = vld4_u8(src + i * 4);
+				const uint8x8x4_t rgba{ { bgra.val[Silhouette ? 3 : 2], bgra.val[Silhouette ? 3 : 1],
+					bgra.val[Silhouette ? 3 : 0], bgra.val[3] } };
+				vst4_u8(reinterpret_cast<uint8*>(dst + i), rgba);
+			}
+		# endif
+
+			for (; i < count; ++i)
+			{
+				const auto* pixel = (src + i * 4);
+				if constexpr (Silhouette)
+				{
+					dst[i] = Color{ pixel[3], pixel[3] };
+				}
+				else
+				{
+					dst[i].set(pixel[2], pixel[1], pixel[0], pixel[3]);
+				}
 			}
 		}
 
@@ -91,15 +121,10 @@ namespace s3d
 			const uint8* src = ::hb_raster_image_get_buffer(raster);
 			for (uint32 row = 0; row < rect.height; ++row)
 			{
-				// HarfBuzz の BGRA は乗算済み。シルエットの RGB もアルファ値にそろえる。
 				Color* dst = (image[rect.y_origin + row] + rect.x_origin);
 				if (silhouette)
 				{
-					for (uint32 i = 0; i < rect.width; ++i)
-					{
-						const uint8 a = src[i * 4 + 3];
-						dst[i] = Color{ a, a };
-					}
+					CopyBGRAPixels<true>(src, dst, rect.width);
 				}
 				else
 				{
@@ -110,21 +135,27 @@ namespace s3d
 		}
 	}
 
-	std::unique_ptr<COLRv1Renderer> COLRv1Renderer::Create(hb_font_t* shapingFont)
+	std::unique_ptr<COLRv1Renderer> COLRv1Renderer::Create(hb_face_t* face)
 	{
 		std::unique_ptr<COLRv1Renderer> renderer{ new COLRv1Renderer };
-		renderer->m_font = ::hb_font_create_without_funcs_or_fail(::hb_font_get_face(shapingFont));
+		renderer->m_font = ::hb_font_create_without_funcs_or_fail(face);
 		renderer->m_paint = ::hb_raster_paint_create_or_fail();
 		if ((not renderer->m_font) || (not renderer->m_paint))
 		{
 			return{};
 		}
 
-		// hb-ft で選択済みの可変軸だけを引き継ぎ、描画用の OpenType フォントは設計単位で使う。
 		::hb_ot_font_set_funcs(renderer->m_font);
+		return renderer;
+	}
+
+	std::unique_ptr<COLRv1Renderer> COLRv1Renderer::Create(hb_font_t* shapingFont)
+	{
+		// hb-ft で選択済みの可変軸だけを引き継ぎ、描画用の OpenType フォントは設計単位で使う。
+		auto renderer = Create(::hb_font_get_face(shapingFont));
 		unsigned count = 0;
 		const int* coords = ::hb_font_get_var_coords_normalized(shapingFont, &count);
-		if (count)
+		if (renderer && count)
 		{
 			::hb_font_set_var_coords_normalized(renderer->m_font, coords, count);
 		}
@@ -134,6 +165,7 @@ namespace s3d
 
 	COLRv1Renderer::~COLRv1Renderer()
 	{
+		::hb_raster_image_destroy(m_lastRaster);
 		::hb_raster_paint_destroy(m_paint);
 		::hb_font_destroy(m_font);
 	}
@@ -214,6 +246,19 @@ namespace s3d
 
 		// 内部マスクの一辺の上限は 4096。再利用する BGRA バッファを 1 枚 4 MiB 以内に抑える。
 		constexpr int32 TileSize = 1024;
+		const RasterKey key{ glyphIndex, size, scale, x, y, (output == Output::Glyph) };
+		if (m_lastRaster)
+		{
+			// 色とシルエットは転記時に分ける。別の字形を描く直前に同じバッファを返す。
+			if (m_lastKey == key)
+			{
+				CopyRasterTile(m_lastRaster, image, (output == Output::Silhouette));
+				return image;
+			}
+			::hb_raster_paint_recycle_image(m_paint, m_lastRaster);
+			m_lastRaster = nullptr;
+		}
+
 		::hb_raster_paint_set_transform(m_paint, scale, 0, 0, -scale, x, y);
 		for (int32 top = 0; top < size.y; top += TileSize)
 		{
@@ -240,6 +285,12 @@ namespace s3d
 					return{};
 				}
 				CopyRasterTile(raster, image, (output == Output::Silhouette));
+				if ((size.x <= TileSize) && (size.y <= TileSize))
+				{
+					m_lastRaster = raster;
+					m_lastKey = key;
+					return image;
+				}
 				::hb_raster_paint_recycle_image(m_paint, raster);
 			}
 		}
