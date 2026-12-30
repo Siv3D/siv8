@@ -24,6 +24,20 @@ namespace
 	using Playback = s3d::detail::AudioPlayback;
 	using Status = s3d::detail::AudioReadStatus;
 
+	class SeekFailureReader final : public MemoryViewReader
+	{
+	public:
+
+		using MemoryViewReader::MemoryViewReader;
+
+		int64 setPos(const int64 pos) override
+		{
+			return (fail ? getPos() : MemoryViewReader::setPos(pos));
+		}
+
+		bool fail = false;
+	};
+
 	Wave Signal(const size_t count, const uint32 rate = 48'000)
 	{
 		Wave wave{ count, Arg::sampleRate = rate };
@@ -536,6 +550,7 @@ TEST_CASE("AudioStream.empty_loop_and_invalid_sources")
 	CHECK_FALSE(OpenWAV(Signal(3), 0));
 	auto stream = Stream::Open(std::make_unique<MemoryViewReader>(EmptyAIFF, sizeof(EmptyAIFF)), AudioFormat::AIFF, 7, AudioLoop{});
 	REQUIRE(stream);
+	CHECK(stream->sourceFrameCount() == 0);
 	CHECK(stream->prefetch(7) == 0);
 	CHECK(stream->status() == Status::End);
 	CHECK(stream->prefetch(7) == 0);
@@ -712,12 +727,13 @@ TEST_CASE("AudioStream.source_frame_loop_with_intro_and_outro")
 
 TEST_CASE("AudioStream.source_position_through_resampled_vorbis_loops")
 {
-	// 全長不明の Vorbis。イントロ 147、終端までの 294 フレームを計 3 回。
+	// イントロ 147、終端までの 294 フレームを計 3 回。全長には反復とレート変換を含めない。
 	const Blob bytes = Signal(441, 44'100).encodeOggVorbis();
 	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
 		AudioFormat::OggVorbis, 1200, AudioLoop{ 147, none, 2 });
 	REQUIRE(stream);
 	CHECK(stream->sourceSampleRate() == 44'100);
+	CHECK(stream->sourceFrameCount() == 441);
 	REQUIRE(stream->prefetch(1200) == 1120);
 	REQUIRE(stream->status() == Status::End);
 	CHECK(stream->sourcePositionFrames() == 0);
@@ -773,6 +789,7 @@ TEST_CASE("AudioStream.source_position_through_resampled_vorbis_loops")
 	CHECK(final->elapsedFrames == 747);
 	CHECK(final->sourceFrame == 441);
 	CHECK(stream->positionFrames() == 1120);
+	CHECK(stream->sourceFrameCount() == 441);
 }
 
 TEST_CASE("AudioStream.source_position_after_seek_and_rounded_end")
@@ -848,19 +865,15 @@ TEST_CASE("AudioStream.exit_preserves_prefetched_pcm_and_seek_restarts_loop")
 TEST_CASE("AudioStream.reject_invalid_loop_ranges")
 {
 	const Wave source = Signal(17);
-	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 4, 4 }));
-	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 9, 8 }));
-	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 2, 18 }));
-	CHECK_FALSE(OpenWAV(source, 37, AudioLoop{ 17 }));
-
-	// Vorbis の全長は最初の読み出し時には分からない。
-	const Blob bytes = source.encodeOggVorbis();
-	for (const auto loop : { AudioLoop{ 2, 18 }, AudioLoop{ 17 } })
+	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::OggVorbis })
 	{
-		auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 37, loop);
-		REQUIRE(stream);
-		CHECK(stream->prefetch(37) == 0);
-		CHECK(stream->status() == Status::Error);
+		CAPTURE(format);
+		const Blob bytes = source.encode(format);
+		REQUIRE(bytes);
+		for (const auto loop : { AudioLoop{ 4, 4 }, AudioLoop{ 9, 8 }, AudioLoop{ 2, 18 }, AudioLoop{ 17 } })
+		{
+			CHECK_FALSE(Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), format, 37, loop));
+		}
 	}
 }
 
@@ -951,6 +964,8 @@ TEST_CASE("AudioStream.deep_vorbis_seek_retains_loop_and_outro")
 	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
 		AudioFormat::OggVorbis, 317, AudioLoop{ First, End, 2 });
 	REQUIRE(stream);
+	CHECK(stream->sourceFrameCount() == Frames);
+	CHECK_FALSE(stream->seekFrame(Frames + 1));
 	REQUIRE(stream->prefetch(317) == 317);
 	Playback playback{ 1, 1 };
 	const auto id = playback.queueStream(stream);
@@ -1060,20 +1075,21 @@ TEST_CASE("AudioStream.live_seek_to_end_of_implicit_loop")
 	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::OggVorbis })
 	{
 		CAPTURE(format);
-		const Blob bytes = ((format == AudioFormat::WAV) ? wave.encodeWAV()
-			: (format == AudioFormat::AIFF) ? wave.encodeAIFF() : wave.encodeOggVorbis());
+		const Blob bytes = wave.encode(format);
 		const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), format, 8, AudioLoop{ 3 });
 		REQUIRE(stream);
+		CHECK(stream->sourceFrameCount() == wave.size());
 		REQUIRE(stream->prefetch(8) == 8);
+		CHECK_FALSE(stream->seekFrame(wave.size() + 1));
+		CHECK(stream->bufferedFrames() == 8);
+		CHECK(stream->status() == Status::Data);
 		Playback playback{ 1, 1 };
 		const auto id = playback.queueStream(stream);
 		REQUIRE(id);
 		playback.submit();
 		(void) Render<1>(playback);
-		if (format != AudioFormat::OggVorbis)
-		{
-			CHECK_FALSE(playback.queueSeek(*id, wave.size() + 1));
-		}
+		CHECK_FALSE(playback.queueSeek(*id, wave.size() + 1));
+		CHECK_FALSE(playback.hasPending());
 		REQUIRE(playback.queueSeek(*id, wave.size()));
 		playback.submit();
 		CHECK(Render<1>(playback) == std::array<float, 2>{});
@@ -1088,10 +1104,12 @@ TEST_CASE("AudioStream.live_seek_to_end_of_implicit_loop")
 	}
 }
 
-TEST_CASE("AudioStream.live_seek_beyond_unknown_end")
+TEST_CASE("AudioStream.failed_live_vorbis_rewind_discards_buffer")
 {
 	const Blob bytes = Signal(257).encodeOggVorbis();
-	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 8);
+	auto reader = std::make_unique<SeekFailureReader>(bytes.data(), bytes.size());
+	auto* const input = reader.get();
+	const auto stream = Stream::Open(std::move(reader), AudioFormat::OggVorbis, 8);
 	REQUIRE(stream);
 	REQUIRE(stream->prefetch(8) == 8);
 	Playback playback{ 1, 1 };
@@ -1099,7 +1117,9 @@ TEST_CASE("AudioStream.live_seek_beyond_unknown_end")
 	REQUIRE(id);
 	playback.submit();
 	(void) Render<2>(playback);
-	REQUIRE(playback.queueSeek(*id, 258));
+	// 全長の範囲内でも、実際の読み戻しに失敗した場合は移動前の PCM を再生しない。
+	input->fail = true;
+	REQUIRE(playback.queueSeek(*id, 0));
 	playback.submit();
 	CHECK(Render<1>(playback) == std::array<float, 2>{});
 	CHECK(stream->prefetch(8) == 0);
@@ -1214,23 +1234,14 @@ TEST_CASE("AudioStream.physical_seek_failure_is_terminal")
 
 TEST_CASE("AudioStream.failed_vorbis_loop_rewind")
 {
-	class ForwardReader final : public MemoryViewReader
-	{
-	public:
-
-		using MemoryViewReader::MemoryViewReader;
-
-		int64 setPos(int64) override
-		{
-			return getPos();
-		}
-	};
-
 	const Blob bytes = Signal(257).encodeOggVorbis();
-	auto stream = Stream::Open(std::make_unique<ForwardReader>(bytes.data(), bytes.size()), AudioFormat::OggVorbis, 300, AudioLoop{});
+	auto reader = std::make_unique<SeekFailureReader>(bytes.data(), bytes.size());
+	auto* const input = reader.get();
+	auto stream = Stream::Open(std::move(reader), AudioFormat::OggVorbis, 300, AudioLoop{});
 	REQUIRE(stream);
 	REQUIRE(stream->prefetch(257) == 257);
 	CHECK(stream->status() == Status::Data);
+	input->fail = true;
 	CHECK(stream->prefetch(43) == 0);
 	CHECK(stream->status() == Status::Error);
 	CHECK(stream->bufferedFrames() == 257);

@@ -128,6 +128,45 @@ namespace s3d
 			return true;
 		}
 
+		[[nodiscard]]
+		Optional<uint64> readFrameCount()
+		{
+			// 最初に granule が確定するまでの重なりを PCM 合成なしで数える。
+			// 最初の 1 パケットは次のパケットに重ねるだけで、単独では出力しない。
+			int64 previous = 0;
+			int64 frames = 0;
+			int64 first = 0;
+			bool eos = false;
+			if (not ogg.peekFirstPackets([&](ogg_packet& packet)
+			{
+				const long size = vorbis_packet_blocksize(&info, &packet);
+				if ((size <= 0) || ((0 <= packet.granulepos) && (packet.granulepos < frames)))
+				{
+					return false;
+				}
+				if (previous)
+				{
+					frames += ((previous + size) / 4);
+				}
+				previous = size;
+				first = packet.granulepos;
+				eos = (packet.e_o_s != 0);
+				return true;
+			}))
+			{
+				return none;
+			}
+
+			// 正の起点だけを引く。先頭の切り詰めや 1 ページの音源の末尾調整は granule に反映済み。
+			const int64 origin = Max<int64>(0, (first - frames));
+			const auto end = (eos ? Optional<int64>{ first } : ogg.endGranule());
+			if ((not end) || (*end < first))
+			{
+				return none;
+			}
+			return static_cast<uint64>(*end - origin);
+		}
+
 		// 直前のパケットを 1 つ復号して重なりを復元する。終端のトリミングに必要な
 		// granule は先頭から復号したときの値を使う。原音のフレーム位置とは限らない。
 		[[nodiscard]]
@@ -275,7 +314,14 @@ namespace s3d
 				}
 			}
 
-			position += written;
+			// 全長取得で飛ばした区間も通常の復号で検証し、宣言と実際の出力長の不一致を検出する。
+			const uint64 next = (position + written);
+			if (const auto length = audioInfo.frameCount; length && ((*length < next) || ((status == AudioReadStatus::End) && (*length != next))))
+			{
+				status = AudioReadStatus::Error;
+				return{ 0, status };
+			}
+			position = next;
 			return{ written, status };
 		}
 	};
@@ -302,6 +348,23 @@ namespace s3d
 			return none;
 		}
 
+		return result;
+	}
+
+	Optional<detail::OggVorbisReader> detail::OggVorbisReader::OpenForStreaming(std::unique_ptr<IReader> reader)
+	{
+		auto result = Open(std::move(reader));
+		if (not result)
+		{
+			return none;
+		}
+
+		auto& decoder = *result->m_decoder;
+		decoder.audioInfo.frameCount = decoder.readFrameCount();
+		if (not decoder.audioInfo.frameCount)
+		{
+			return none;
+		}
 		return result;
 	}
 
@@ -390,6 +453,7 @@ namespace s3d
 			return false;
 		}
 
+		decoder->audioInfo.frameCount = m_decoder->audioInfo.frameCount;
 		decoder->loopStart = m_decoder->loopStart;
 		m_decoder = std::move(decoder);
 		return true;

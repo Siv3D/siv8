@@ -11,10 +11,13 @@
 
 # pragma once
 # include "AudioReaderCursor.hpp"
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/Utility.hpp>
 # include <ogg/ogg.h>
 # include <climits>
 # include <cstring>
+# include <memory>
+# include <string_view>
 
 namespace s3d::detail
 {
@@ -97,6 +100,74 @@ namespace s3d::detail
 			return (m_stream.lacing_returned == m_stream.lacing_fill);
 		}
 
+		// ヘッダーの直後から、最初にパケットが完結するページまで先読みする。
+		[[nodiscard]]
+		bool peekFirstPackets(auto inspect)
+		{
+			const auto first = nextPacket();
+			int32 result;
+			while ((result = ogg_stream_packetpeek(&m_stream, nullptr)) == 0)
+			{
+				if (ogg_stream_eos(&m_stream) || (not readPage()))
+				{
+					return false;
+				}
+			}
+			if (result < 0)
+			{
+				return false;
+			}
+
+			// packetout は読み出し位置だけを進める。バッファを借りたコピーでは pagein / clear しない。
+			auto packets = m_stream;
+			ogg_packet packet{};
+			while (ogg_stream_packetout(&packets, &packet) == 1)
+			{
+				if (not inspect(packet))
+				{
+					return false;
+				}
+				if (0 <= packet.granulepos)
+				{
+					// 最初のパケットがページをまたぐ場合も、復元用の位置はその先頭ページを指す。
+					return ((0 <= m_page.skip) || seekPacket(first));
+				}
+			}
+			return false;
+		}
+
+		// 最初の音声ページより後の EOS を探す。先読み中のページと Reader の位置は維持する。
+		[[nodiscard]]
+		Optional<int64> endGranule()
+		{
+			constexpr int64 MaxPageSize = (27 + 255 + 255 * 255);
+			const int64 size = Min(MaxPageSize, (m_cursor.size() - m_pageEnd));
+			const int64 pos = m_cursor.pos();
+			if (pos == m_cursor.size())
+			{
+				return findEndGranule((m_sync.data + m_sync.fill - size), size);
+			}
+
+			// 通常は末尾の 8 KiB に収まる。大きなページの場合だけ手前を追加で読む。
+			auto bytes = std::make_unique_for_overwrite<uint8[]>(static_cast<size_t>(size));
+			const int64 prefix = (size - Min<int64>(size, 8 * 1024));
+			const int64 start = (m_cursor.size() - size);
+			if ((not m_cursor.setPos(start + prefix)) || (not m_cursor.readFully((bytes.get() + prefix), (size - prefix))))
+			{
+				return none;
+			}
+			auto granule = findEndGranule((bytes.get() + prefix), (size - prefix));
+			if ((not granule) && prefix)
+			{
+				if ((not m_cursor.setPos(start)) || (not m_cursor.readFully(bytes.get(), prefix)))
+				{
+					return none;
+				}
+				granule = findEndGranule(bytes.get(), size);
+			}
+			return (m_cursor.setPos(pos) ? granule : none);
+		}
+
 		[[nodiscard]]
 		PacketPosition nextPacket() const noexcept
 		{
@@ -141,6 +212,26 @@ namespace s3d::detail
 		PacketPosition m_page{};
 		int64 m_pageEnd = 0;
 		bool m_continued = false;
+
+		[[nodiscard]]
+		Optional<int64> findEndGranule(uint8* data, const int64 size) const noexcept
+		{
+			// パケット内に OggS が現れても、末尾に一致し CRC が正しいページだけを採用する。
+			const std::string_view bytes{ reinterpret_cast<const char*>(data), static_cast<size_t>(size) };
+			for (size_t pos = bytes.rfind("OggS"); pos != std::string_view::npos; pos = bytes.substr(0, pos).rfind("OggS"))
+			{
+				const int32 length = static_cast<int32>(bytes.size() - pos);
+				ogg_sync_state sync{ .data = (data + pos), .storage = length, .fill = length };
+				ogg_page page{};
+				if ((ogg_sync_pageseek(&sync, &page) == length) && (ogg_page_version(&page) == 0)
+					&& ogg_page_eos(&page) && (not ogg_page_bos(&page)) && (ogg_page_serialno(&page) == m_stream.serialno)
+					&& (0 < ogg_page_packets(&page)) && (page.header[page.header_len - 1] != 255))
+				{
+					return ogg_page_granulepos(&page);
+				}
+			}
+			return none;
+		}
 
 		[[nodiscard]]
 		bool fill(const long bytes)

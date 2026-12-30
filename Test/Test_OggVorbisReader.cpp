@@ -104,9 +104,15 @@ namespace
 			Array<uint8> padded;
 			if (continuedAudio)
 			{
-				padded.resize(70000);
-				REQUIRE(packet.bytes < padded.ssize());
+				// 最後は継続ページも最大長に近づける。パディング内にも同期パターンを入れる。
+				if (packet.e_o_s)
+				{
+					flush();
+				}
+				padded.resize(packet.e_o_s ? (2 * 255 * 255 - 1) : 70'000);
+				REQUIRE(packet.bytes <= (padded.ssize() - 64));
 				std::copy_n(packet.packet, packet.bytes, padded.data());
+				std::memcpy((padded.data() + padded.size() - 64), "OggS", 4);
 				packet.packet = padded.data();
 				packet.bytes = static_cast<long>(padded.size());
 			}
@@ -206,6 +212,33 @@ TEST_CASE("OggVorbisReader.mono_continued_header_and_rewind")
 	CHECK(std::ranges::all_of(output.subspan(1, 1234), [](auto s) { return (s.left == s.right); }));
 }
 
+TEST_CASE("OggVorbisReader.streaming_length_and_first_pcm")
+{
+	for (const size_t frames : { 1u, 127u, 128u, 129u, 8195u, 96017u })
+	{
+		CAPTURE(frames);
+		const Blob bytes = MakeVorbis(frames);
+		const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(expected.size() == frames);
+
+		// 短い最終ページの切り詰め、途中から始まる入力、分割読み取りを含めて全復号と比較する。
+		Blob file{ 7 };
+		file.append(bytes);
+		auto input = std::make_unique<Test::ChunkedReader>(file, file.ssize());
+		REQUIRE(input->setPos(7) == 7);
+		auto reader = VorbisReader::OpenForStreaming(std::move(input));
+		REQUIRE(reader);
+		CHECK(reader->info().frameCount == frames);
+		CHECK(reader->positionFrames() == 0);
+		CHECK(std::ranges::equal(reader->readRemaining(), expected));
+		REQUIRE(reader->rewind());
+		CHECK(reader->info().frameCount == frames);
+		Wave dst{ 3 };
+		CheckSeek(*reader, expected, frames - 1, dst);
+	}
+	CHECK_FALSE(VorbisReader::OpenForStreaming(nullptr));
+}
+
 TEST_CASE("OggVorbisReader.exact_frame_seek")
 {
 	const Blob bytes = MakeVorbis(8195);
@@ -256,12 +289,112 @@ TEST_CASE("OggVorbisReader.long_seek_across_audio_pages")
 
 	const auto reject = [&]
 	{
-		auto reader = VorbisReader::Open(std::make_unique<MemoryViewReader>(data, bytes.size()));
+		// 全長の取得では検査しない中間ページの破損は、実際に読み飛ばすときに検出する。
+		auto reader = VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(data, bytes.size()));
 		REQUIRE(reader);
+		CHECK(reader->info().frameCount == Frames);
 		CHECK_FALSE(reader->seekFrame(Tail));
 		CHECK(reader->readFrames({}).status == Status::Error);
 		CHECK_FALSE(reader->seekFrame(0));
 	};
+	SECTION("Only read the beginning and the end on open")
+	{
+		class BoundedReader final : public MemoryViewReader
+		{
+		public:
+
+			using MemoryViewReader::MemoryViewReader;
+			using MemoryViewReader::read;
+
+			int64 read(void* dst, const int64 count) override
+			{
+				if ((32 * 1024 < (getPos() + count)) && (getPos() < (size() - 65536)))
+				{
+					return 0;
+				}
+				total += count;
+				return MemoryViewReader::read(dst, count);
+			}
+
+			int64 total = 0;
+		};
+
+		REQUIRE(bytes.size() > 128 * 1024);
+		auto input = std::make_unique<BoundedReader>(data, bytes.size());
+		auto* const observed = input.get();
+		auto reader = VorbisReader::OpenForStreaming(std::move(input));
+		REQUIRE(reader);
+		const int64 total = observed->total;
+		CHECK(total <= (32 * 1024 + 65536));
+		CHECK(reader->info().frameCount == Frames);
+		CHECK(observed->total == total);
+	}
+	SECTION("The tail and the previous read position must both be reachable")
+	{
+		class FailingReader final : public MemoryViewReader
+		{
+		public:
+
+			using MemoryViewReader::MemoryViewReader;
+
+			int64 setPos(const int64 pos) override
+			{
+				return ((failForward == (getPos() < pos)) ? getPos() : MemoryViewReader::setPos(pos));
+			}
+
+			bool failForward = true;
+		};
+
+		for (const bool forward : { true, false })
+		{
+			CAPTURE(forward);
+			auto input = std::make_unique<FailingReader>(data, bytes.size());
+			input->failForward = forward;
+			CHECK_FALSE(VorbisReader::OpenForStreaming(std::move(input)));
+		}
+	}
+	SECTION("Invalid first audio packet")
+	{
+		auto& first = pages.front();
+		REQUIRE(first.body_len > 0);
+		first.body[0] |= 1;
+		ogg_page_checksum_set(&first);
+		CHECK_FALSE(VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(data, bytes.size())));
+	}
+	SECTION("Invalid final page or impossible granule")
+	{
+		auto& last = pages.back();
+		REQUIRE(ogg_page_eos(&last));
+		SECTION("Foreign serial number")
+		{
+			last.header[14] ^= 1;
+		}
+		SECTION("Missing end flag")
+		{
+			last.header[5] &= 0xFB;
+		}
+		SECTION("Final granule before the first audio page")
+		{
+			std::memset(last.header + 6, 0, 8);
+		}
+		SECTION("Unknown final granule")
+		{
+			std::memset(last.header + 6, 0xFF, 8);
+		}
+		ogg_page_checksum_set(&last);
+		CHECK_FALSE(VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(data, bytes.size())));
+	}
+	SECTION("The actual output must reach the declared end")
+	{
+		auto& last = pages.back();
+		last.header[10] = 1;
+		ogg_page_checksum_set(&last);
+		auto reader = VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(data, bytes.size()));
+		REQUIRE(reader);
+		CHECK(reader->info().frameCount == ((uint64{ 1 } << 32) + Frames));
+		CHECK(reader->readRemaining().isEmpty());
+		CHECK(reader->readFrames({}).status == Status::Error);
+	}
 	SECTION("CRC error on a skipped page")
 	{
 		middle.header[22] ^= 1;
@@ -309,6 +442,24 @@ TEST_CASE("OggVorbisReader.long_seek_across_audio_pages")
 		REQUIRE(reader->rewind());
 		CHECK(std::ranges::equal(reader->readRemaining(), expected));
 	}
+	SECTION("Initial trim")
+	{
+		for (auto& audio : pages)
+		{
+			const uint64 granule = static_cast<uint64>(ogg_page_granulepos(&audio) - 1);
+			for (size_t i = 0; i < 8; ++i)
+			{
+				audio.header[6 + i] = static_cast<uint8>(granule >> (8 * i));
+			}
+			ogg_page_checksum_set(&audio);
+		}
+		const Wave expected = AudioDecoder::Decode(MemoryViewReader{ data, bytes.size() });
+		REQUIRE(expected.size() == (Frames - 1));
+		auto reader = VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(data, bytes.size()));
+		REQUIRE(reader);
+		CHECK(reader->info().frameCount == expected.size());
+		CHECK(std::ranges::equal(reader->readRemaining(), expected));
+	}
 	SECTION("Page boundaries and final granule trim")
 	{
 		for (const bool shifted : { false, true })
@@ -330,8 +481,9 @@ TEST_CASE("OggVorbisReader.long_seek_across_audio_pages")
 			file.append(data, bytes.size());
 			auto input = std::make_unique<MemoryViewReader>(file.data(), file.size());
 			REQUIRE(input->setPos(7) == 7);
-			auto reader = VorbisReader::Open(std::move(input));
+			auto reader = VorbisReader::OpenForStreaming(std::move(input));
 			REQUIRE(reader);
+			CHECK(reader->info().frameCount == Frames);
 			reader->setLoopStart(boundary);
 			Wave dst{ 2051 };
 			for (const size_t start : { Tail, (boundary - 1), boundary, (boundary + 1), Tail, Frames, (Frames - 1) })
@@ -438,13 +590,17 @@ TEST_CASE("OggVorbisReader.seek_across_continued_audio_packets")
 {
 	constexpr int32 Frames = 8195;
 	const Blob bytes = MakeContinuedMono(false, true, Frames);
+	constexpr size_t LastPageSize = (27 + 255 + 255 * 255 - 1);
+	REQUIRE(bytes.size() > LastPageSize);
+	REQUIRE(std::memcmp((bytes.data() + bytes.size() - LastPageSize), "OggS", 4) == 0);
 	const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 	REQUIRE(expected.size() == Frames);
 	for (const size_t start : { 1u, 511u, 512u, 817u, 1233u, 7679u, 7680u, 8194u })
 	{
 		CAPTURE(start);
-		auto reader = VorbisReader::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
+		auto reader = VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
 		REQUIRE(reader);
+		CHECK(reader->info().frameCount == Frames);
 		reader->setLoopStart(start);
 		REQUIRE(reader->seekFrame(Frames));
 		REQUIRE(reader->seekFrame(start));
@@ -462,15 +618,22 @@ TEST_CASE("OggVorbisReader.bounded_input_and_late_failure")
 	SECTION("Truncated read")
 	{
 		--stop;
+		CHECK_FALSE(VorbisReader::OpenForStreaming(std::make_unique<Test::ChunkedReader>(bytes, stop)));
 	}
 	SECTION("Invalid final page CRC")
 	{
 		bytes.data()[bytes.size() - 1] ^= Byte{ 1 };
+		CHECK_FALSE(VorbisReader::OpenForStreaming(std::make_unique<Test::ChunkedReader>(bytes, stop)));
 	}
 	SECTION("Chained streams")
 	{
 		bytes.append(valid);
 		stop = bytes.ssize();
+		// 同じシリアル番号の連結は、途中の EOS を読み取った時点で拒否する。
+		auto stream = VorbisReader::OpenForStreaming(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
+		REQUIRE(stream);
+		CHECK(stream->readRemaining().isEmpty());
+		CHECK(stream->readFrames({}).status == Status::Error);
 	}
 
 	auto source = std::make_unique<Test::ChunkedReader>(bytes, stop);

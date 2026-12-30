@@ -250,6 +250,10 @@ TEST_CASE("AudioStreamWorker.replace_long_vorbis_seek_during_read")
 	const auto music = Stream::Open(std::move(reader), AudioFormat::OggVorbis, 2048);
 	REQUIRE(music);
 	REQUIRE(music->prefetch(2048) == 2048);
+	Worker worker{ 1, 2048 };
+	CHECK_FALSE(worker.attach(music, Frames + 1));
+	CHECK(worker.readiness(*music, 1) == Readiness::Unregistered);
+	CHECK(music->bufferedFrames() == 2048);
 	Playback playback{ 1, 2 };
 	const auto id = playback.queueStream(music);
 	REQUIRE(id);
@@ -260,7 +264,6 @@ TEST_CASE("AudioStreamWorker.replace_long_vorbis_seek_during_read")
 
 	// 最初の要求の読み取り中に移動先を変更する。先読み済みの音も古い要求の結果も再生しない。
 	gate->armed = true;
-	Worker worker{ 1, 2048 };
 	REQUIRE(worker.attach(music));
 	REQUIRE(gate->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
 	REQUIRE(playback.queueSeek(*id, Target));

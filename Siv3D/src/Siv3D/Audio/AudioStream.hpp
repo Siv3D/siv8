@@ -72,6 +72,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		uint32 sourceSampleRate() const noexcept;
 
+		// オープン時に確定した、レート変換と反復を行う前の原音の全フレーム数。
+		[[nodiscard]]
+		uint64 sourceFrameCount() const noexcept;
+
 		// シークとループを反映した次の原音位置。端数は切り捨て、自然終了時は原音の末尾。
 		[[nodiscard]]
 		uint64 sourcePositionFrames(double fraction = 0) const noexcept;

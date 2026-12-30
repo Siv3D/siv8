@@ -27,6 +27,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		static Optional<OggVorbisReader> Open(std::unique_ptr<IReader> reader);
 
+		// 再生用。先頭と末尾から原音の全フレーム数を確定できない場合は失敗する。
+		[[nodiscard]]
+		static Optional<OggVorbisReader> OpenForStreaming(std::unique_ptr<IReader> reader);
+
 		OggVorbisReader(OggVorbisReader&&) noexcept;
 		OggVorbisReader& operator =(OggVorbisReader&&) noexcept;
 		~OggVorbisReader();

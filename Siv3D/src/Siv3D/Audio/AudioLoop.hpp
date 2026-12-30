@@ -23,15 +23,15 @@ namespace s3d::detail
 		Optional<uint64> repeats = none; // 初回の後に戻る回数。省略時は無限
 
 		[[nodiscard]]
-		bool isValid(const Optional<uint64> length) const noexcept
+		bool isValid(const uint64 length) const noexcept
 		{
 			if (end)
 			{
-				return ((begin < *end) && ((not length) || (*end <= *length)));
+				return ((begin < *end) && (*end <= length));
 			}
 
 			// 空音源の全体ループは巻き戻さず終了する。
-			return ((begin == 0) || (not length) || (begin < *length));
+			return ((begin == 0) || (begin < length));
 		}
 	};
 }

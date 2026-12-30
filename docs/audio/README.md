@@ -260,9 +260,9 @@ silent in `Seeking` until the decoder resets its conversion history and
 publishes the first refill. Hold the fade during this wait. A newer target
 supersedes unfinished work. Use `snapshot()` for the voice and `readiness()`
 for preparation. Individual decoder counters can change during a reset.
-Known out-of-range positions are rejected before queuing. For Vorbis the
-worker can discover an invalid target only after decoding. A failed live
-seek discards old PCM and ends the voice as `Failed`.
+Positions beyond the source length are rejected before queuing, leaving
+buffered playback intact. An I/O or decode failure during an accepted
+live seek discards the old PCM and ends the voice as `Failed`.
 
 After stop or natural end, reserve a fresh ID. For a stream, wait for
 `Unregistered`, call `prepareStream(stream, 0)` for a replay or supply
@@ -274,9 +274,15 @@ prepare all positions in advance.
 ## Streaming playback
 
 Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per
-playback cursor. WAV, AIFF and Ogg Vorbis share the same fixed-capacity
-ring of 48 kHz stereo frames. Give each stream one producer. For manual
-decoding keep a reference throughout `prefetch()`. Its budget limits
+playback cursor. Opening a WAV, AIFF or [Ogg Vorbis](#ogg-vorbis-and-opus)
+stream determines its length and validates loop bounds. Divide
+`sourceFrameCount()` by `sourceSampleRate()` in floating point for the
+original duration in seconds before rate conversion and repetition.
+Both values are available without I/O as soon as the stream opens.
+
+All streams use a fixed-capacity ring of 48 kHz stereo frames. Give each
+stream one producer. For manual decoding keep a reference throughout
+`prefetch()`. Its budget limits
 output frames, and the decoder or filter can read further into its input.
 
 For background decoding, attach streams to an [AudioStreamWorker](../../Siv3D/src/Siv3D/Audio/AudioStreamWorker.hpp)
@@ -607,8 +613,8 @@ See the [Xiph library build notes](../development/third-party.md#libflac-libogg-
 
 Select the decoder by the first packet in the Ogg container. An `.ogg` file
 can carry either codec. Extension-based saving uses `.ogg` for Vorbis and
-`.opus` for Opus. The identification page has no duration, so inspection
-leaves the frame count unknown and never seeks to the last page.
+`.opus` for Opus. The identification page has no duration, so
+`GetAudioInfo()` leaves the frame count unknown and never seeks to the last page.
 
 The [shared Ogg reader](../../Siv3D/src/Siv3D/AudioFormat/OggReader.hpp)
 requires a single complete logical stream. Keep CRC, continuity and end-of-stream
@@ -621,6 +627,19 @@ the frames written to the caller with `vorbis_synthesis_read()`. Drain the
 rest before submitting another block or reporting the end of the stream.
 libvorbis applies the final granule trim during synthesis. Position counts
 decoded source frames independently of page read-ahead.
+
+Use `OpenForStreaming()` to determine the Vorbis length before playback.
+The final granule can include a positive starting offset. Derive that
+offset from the first known audio granule and the overlap of the initial
+packets. Preserve any trim already reflected in the granules. The tail
+probe checks the stream serial number and CRC within one maximum Ogg page
+of EOF. Reuse the length on rewind. Ordinary sequential decoding via
+`Open()` needs no tail probe.
+
+Opening does not validate the entire file. A damaged middle page or a
+second stream with the same serial number can remain undetected until a
+read or seek reaches it. Treat a mismatch between the decoded frame count
+and the declared length as a decode failure.
 
 Seeking through new data still reads and validates the intervening Ogg
 pages. After the first known granule, `vorbis_synthesis_trackonly()` skips
