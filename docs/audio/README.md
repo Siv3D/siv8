@@ -108,6 +108,32 @@ On final shutdown, tear down the device before destroying playback on the
 game thread. This also releases pending sources if no callback runs again.
 See the [handoff tests](../../Test/Test_AudioPlayback.cpp).
 
+## Streaming playback
+
+Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per
+playback cursor. WAV, AIFF and Ogg Vorbis share the same fixed-capacity
+ring of 48 kHz stereo frames. The decoder thread keeps its own reference
+while calling `prefetch()`. Fill ahead of the scheduled start and refill
+on that thread. The budget limits output frames, and the decoder or filter
+can read further into its input. Leave file access, conversion and loop
+rewinds on the producer side.
+
+Publish the write position and terminal status together. The mixer reads
+one snapshot and adds at most two spans directly from the ring before
+releasing space. Finish a voice only after draining the published frames,
+including when a later read fails. During starvation only this voice is
+silent. Count the missing frames separately, advance the mix clock and
+fades, and resume at the first unconsumed PCM frame. This preserves the
+audio but can shift it relative to other tracks.
+
+Stopping playback leaves unread frames in the ring. After `collect()` on
+the game thread, requeue the stream to resume, or pause the producer and
+seek before refilling. Seek positions use source frames. A successful seek
+clears the ring, conversion history and consumed-frame counters. Vorbis
+supports rewinding to zero. A physical seek failure requires reopening.
+Keep continuous loops inside the decoder so resampling spans the boundary.
+See the [stream tests](../../Test/Test_AudioStream.cpp).
+
 ## Device lifetime
 
 [CAudio](../../Siv3D/src/Siv3D/Audio/CAudio.cpp) initializes a context at

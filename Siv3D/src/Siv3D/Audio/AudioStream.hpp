@@ -1,0 +1,103 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include <atomic>
+# include <memory>
+# include <span>
+# include <Siv3D/AudioFormat.hpp>
+# include <Siv3D/FunctionRef.hpp>
+# include <Siv3D/IReader.hpp>
+# include <Siv3D/StereoSampleFloat32.hpp>
+# include "../AudioFormat/AudioReadResult.hpp"
+
+namespace s3d::detail
+{
+	// 1 再生分の復号器と先読み領域。復号側 1 スレッドから合成側 1 スレッドへ渡す。
+	class AudioStream
+	{
+	public:
+
+		// capacity は変換後のステレオフレーム数。ループは原音の先頭に戻る。
+		[[nodiscard]]
+		static std::shared_ptr<AudioStream> Open(std::unique_ptr<IReader> reader, AudioFormat format, uint32 capacity, bool loop = false);
+
+		~AudioStream();
+
+		// 復号側専用。復号側も呼び出し中は所有権を保持する。
+		// 呼び出し時点の空きと maxFrames の範囲で補充し、追加したフレーム数を返す。
+		[[nodiscard]]
+		uint32 prefetch(uint32 maxFrames) noexcept;
+
+		// 復号側で補充の目安に使う。再生中は取得後に減ることがある。
+		[[nodiscard]]
+		uint32 bufferedFrames() const noexcept;
+
+		// ゲーム側で再生枠を回収し、復号を止めてから呼ぶ。Vorbis は 0 のみ。
+		[[nodiscard]]
+		bool seekFrame(uint64 sourceFrame) noexcept;
+
+		// 復号側の状態。End / Error でも公開済みの音は最後まで再生する。
+		[[nodiscard]]
+		AudioReadStatus status() const noexcept
+		{
+			return m_published.load(std::memory_order_acquire).status;
+		}
+
+		// シーク以降、実際に合成に使った 48 kHz フレーム数。ループしても累積する。
+		[[nodiscard]]
+		uint64 positionFrames() const noexcept
+		{
+			return m_position.load(std::memory_order_acquire);
+		}
+
+		[[nodiscard]]
+		uint64 underrunFrames() const noexcept
+		{
+			return m_underruns.load(std::memory_order_relaxed);
+		}
+
+	private:
+
+		friend class AudioMixer;
+		friend class AudioPlayback;
+
+		struct Decoder;
+
+		// 末尾の PCM と終端を同じスナップショットで受け取る。
+		struct Publication
+		{
+			uint32 write = 0;
+			AudioReadStatus status = AudioReadStatus::Data;
+		};
+
+		static_assert(std::atomic<Publication>::is_always_lock_free);
+
+		std::unique_ptr<Decoder> m_decoder;
+		const size_t m_size;
+		std::unique_ptr<StereoSampleFloat32[]> m_buffer;
+		std::atomic<Publication> m_published{ Publication{} };
+		std::atomic<uint64> m_position{ 0 };
+		std::atomic<uint64> m_underruns{ 0 };
+
+		// ゲーム側のみ。複数の再生から同じ読み取り位置を使わせない。
+		bool m_reserved = false;
+
+		AudioStream(std::unique_ptr<Decoder> decoder, uint32 capacity);
+
+		[[nodiscard]]
+		size_t available(size_t read, size_t write) const noexcept;
+
+		// 合成側専用。最大 2 区間を直接加算し、終端まで消費したら true を返す。
+		[[nodiscard]]
+		bool consume(size_t frames, FunctionRef<void(std::span<const StereoSampleFloat32>)> mix) noexcept;
+	};
+}

@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "AudioPlayback.hpp"
+# include "AudioStream.hpp"
 # include <type_traits>
 
 namespace s3d::detail
@@ -17,6 +18,21 @@ namespace s3d::detail
 	static_assert(std::atomic<bool>::is_always_lock_free);
 	static_assert(std::atomic<size_t>::is_always_lock_free);
 	static_assert(std::atomic<uint64>::is_always_lock_free);
+
+	AudioPlayback::Slot::~Slot()
+	{
+		release();
+	}
+
+	void AudioPlayback::Slot::release() noexcept
+	{
+		if (stream)
+		{
+			stream->m_reserved = false;
+			stream.reset();
+		}
+		source.reset();
+	}
 
 	AudioPlayback::AudioPlayback(const uint32 maxVoices, const uint32 maxCommands)
 		: m_slots{ std::make_unique<Slot[]>(maxVoices) }
@@ -48,6 +64,32 @@ namespace s3d::detail
 			return none;
 		}
 
+		const auto id = reserve({ Operation::Play, 0, playback.startFrame, 0, playback.gain, playback.loop, source.get() });
+		if (id)
+		{
+			m_slots[id->slot].source = source;
+		}
+		return id;
+	}
+
+	Optional<AudioPlayback::VoiceID> AudioPlayback::queueStream(const std::shared_ptr<AudioStream>& stream, const uint64 startFrame, const float gain) noexcept
+	{
+		if ((not stream) || stream->m_reserved)
+		{
+			return none;
+		}
+
+		const auto id = reserve({ Operation::Play, 0, startFrame, 0, gain, false, nullptr, stream.get() });
+		if (id)
+		{
+			stream->m_reserved = true;
+			m_slots[id->slot].stream = stream;
+		}
+		return id;
+	}
+
+	Optional<AudioPlayback::VoiceID> AudioPlayback::reserve(Command command) noexcept
+	{
 		for (uint32 i = 0; i < m_maxVoices; ++i)
 		{
 			const uint32 index = m_nextSlot;
@@ -58,13 +100,14 @@ namespace s3d::detail
 				continue;
 			}
 
-			if (not enqueue({ Operation::Play, index, playback.startFrame, 0, playback.gain, playback.loop, source.get() }))
+			command.slot = index;
+			if (not enqueue(command))
 			{
 				return none;
 			}
 
 			// submit() までは合成側に見えない。音源を保持してから公開する。
-			slot.source = source;
+			slot.release();
 			slot.finished.store(false, std::memory_order_relaxed);
 			return VoiceID{ index, ++slot.generation };
 		}
@@ -97,7 +140,7 @@ namespace s3d::detail
 			{
 				auto& slot = m_slots[command.slot];
 				slot.finished.store(true, std::memory_order_relaxed);
-				slot.source.reset();
+				slot.release();
 			}
 		}
 		m_write = first;
@@ -114,9 +157,9 @@ namespace s3d::detail
 		for (uint32 i = 0; i < m_maxVoices; ++i)
 		{
 			auto& slot = m_slots[i];
-			if (slot.source && slot.finished.load(std::memory_order_acquire))
+			if ((slot.source || slot.stream) && slot.finished.load(std::memory_order_acquire))
 			{
-				slot.source.reset();
+				slot.release();
 			}
 		}
 	}
@@ -131,7 +174,9 @@ namespace s3d::detail
 		switch (command.op)
 		{
 		case Operation::Play:
-			slot.voice = m_mixer.play(*command.source, { begin, command.gain, command.loop }, &slot.finished);
+			slot.voice = (command.stream
+				? m_mixer.playStream(*command.stream, begin, command.gain, &slot.finished)
+				: m_mixer.play(*command.source, { begin, command.gain, command.loop }, &slot.finished));
 			if (slot.voice == AudioMixer::VoiceID::Invalid)
 			{
 				slot.finished.store(true, std::memory_order_release);

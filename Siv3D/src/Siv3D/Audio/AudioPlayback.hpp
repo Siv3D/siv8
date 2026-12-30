@@ -38,6 +38,10 @@ namespace s3d::detail
 		[[nodiscard]]
 		Optional<VoiceID> queuePlay(const std::shared_ptr<const Wave>& source, AudioMixer::Playback playback = {}) noexcept;
 
+		// 同じストリームの同時再生は不可。ループは復号側で設定する。
+		[[nodiscard]]
+		Optional<VoiceID> queueStream(const std::shared_ptr<AudioStream>& stream, uint64 startFrame = 0, float gain = 1.0f) noexcept;
+
 		[[nodiscard]]
 		bool queueStop(VoiceID id, uint64 frame = 0) noexcept;
 
@@ -78,8 +82,13 @@ namespace s3d::detail
 
 		struct Slot
 		{
+			~Slot();
+
+			void release() noexcept;
+
 			// ゲーム側だけが所有権と世代を操作し、合成側だけがミキサーの ID を操作する。
 			std::shared_ptr<const Wave> source;
+			std::shared_ptr<AudioStream> stream;
 			uint64 generation = 0;
 			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
 			std::atomic<bool> finished{ true };
@@ -101,6 +110,7 @@ namespace s3d::detail
 			float gain = 0;
 			bool loop = false;
 			const Wave* source = nullptr;
+			AudioStream* stream = nullptr;
 		};
 
 		std::unique_ptr<Slot[]> m_slots;
@@ -126,6 +136,9 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		bool enqueue(const Command& command) noexcept;
+
+		[[nodiscard]]
+		Optional<VoiceID> reserve(Command command) noexcept;
 
 		[[nodiscard]]
 		bool apply(const Command& command) noexcept;

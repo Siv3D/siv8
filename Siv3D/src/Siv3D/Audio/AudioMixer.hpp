@@ -15,6 +15,8 @@
 
 namespace s3d::detail
 {
+	class AudioStream;
+
 	// すべての操作を合成側の 1 スレッドで行う。時刻はミキサーの絶対フレーム。
 	// 再生と出力は区間の終端まで uint64 で表せる範囲を指定する。
 	class AudioMixer
@@ -75,6 +77,12 @@ namespace s3d::detail
 
 	private:
 
+		friend class AudioPlayback;
+
+		// 先読みバッファの読み取りは 1 再生に限る。AudioPlayback が予約と所有権を管理する。
+		[[nodiscard]]
+		VoiceID playStream(AudioStream& stream, uint64 start, float gain, std::atomic<bool>* finished) noexcept;
+
 		struct Gain
 		{
 			float from;
@@ -102,6 +110,7 @@ namespace s3d::detail
 			uint64 stop;
 			Gain gain;
 			std::atomic<bool>* finished;
+			AudioStream* stream = nullptr;
 			size_t cursor = 0;
 
 			void mix(float* output, uint64 begin, uint64 end) noexcept;

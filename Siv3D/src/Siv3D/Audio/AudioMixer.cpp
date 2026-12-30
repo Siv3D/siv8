@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "AudioMixer.hpp"
+# include "AudioStream.hpp"
 # include <algorithm>
 # include <limits>
 
@@ -40,6 +41,18 @@ namespace s3d::detail
 		constexpr uint64 Last = std::numeric_limits<uint64>::max();
 		const uint64 stop = (playback.loop ? Last : (start + source.size()));
 		m_voices.push_back(Voice{ id, source, start, stop, { playback.gain, playback.gain }, finished });
+		return id;
+	}
+
+	AudioMixer::VoiceID AudioMixer::playStream(AudioStream& stream, const uint64 start, const float gain, std::atomic<bool>* const finished) noexcept
+	{
+		if ((start < m_position) || (m_voices.size() == m_maxVoices))
+		{
+			return VoiceID::Invalid;
+		}
+
+		const auto id = static_cast<VoiceID>(++m_lastID);
+		m_voices.push_back(Voice{ id, {}, start, std::numeric_limits<uint64>::max(), { gain, gain }, finished, &stream });
 		return id;
 	}
 
@@ -99,39 +112,55 @@ namespace s3d::detail
 
 	void AudioMixer::Voice::mix(float* output, uint64 begin, const uint64 end) noexcept
 	{
-		// ゲインが一定の区間と補間する区間で、入力の折り返しと加算処理を共有する。
-		const auto mixUntil = [&](const uint64 limit, const auto weight)
+		// 常駐音源のループ、リングの折り返しのどちらでも、連続する入力区間を同じ時計で加算する。
+		const auto mixFrames = [&](const std::span<const StereoSampleFloat32> input) noexcept
 		{
-			while (begin < limit)
+			const uint64 limit = (begin + input.size());
+			const auto* src = input.data();
+			const auto mixUntil = [&](const uint64 until, const auto weight)
 			{
-				const auto* input = (source.data() + cursor);
-				const size_t count = Min((source.size() - cursor), static_cast<size_t>(limit - begin));
+				const size_t count = static_cast<size_t>(until - begin);
 				for (size_t i = 0; i < count; ++i)
 				{
 					const float g = weight(begin + i);
-					output[2 * i] += (input[i].left * g);
-					output[2 * i + 1] += (input[i].right * g);
+					output[2 * i] += (src[i].left * g);
+					output[2 * i + 1] += (src[i].right * g);
 				}
-
 				output += (2 * count);
-				begin += count;
-				cursor += count;
-				if (cursor == source.size())
-				{
-					cursor = 0;
-				}
+				src += count;
+				begin = until;
+			};
+
+			if (begin < gain.begin)
+			{
+				mixUntil(Min(limit, gain.begin), [g = gain.from](uint64) { return g; });
 			}
+			if (begin < gain.end)
+			{
+				mixUntil(Min(limit, gain.end), [this](const uint64 frame) { return gain.interpolate(frame); });
+			}
+			mixUntil(limit, [g = gain.to](uint64) { return g; });
 		};
 
-		if (begin < gain.begin)
+		if (stream)
 		{
-			mixUntil(Min(end, gain.begin), [g = gain.from](uint64) { return g; });
+			if (stream->consume(static_cast<size_t>(end - begin), mixFrames))
+			{
+				stop = begin;
+			}
+			return;
 		}
-		if (begin < gain.end)
+
+		while (begin < end)
 		{
-			mixUntil(Min(end, gain.end), [this](const uint64 frame) { return gain.interpolate(frame); });
+			const size_t count = Min((source.size() - cursor), static_cast<size_t>(end - begin));
+			mixFrames({ source.data() + cursor, count });
+			cursor += count;
+			if (cursor == source.size())
+			{
+				cursor = 0;
+			}
 		}
-		mixUntil(end, [g = gain.to](uint64) { return g; });
 	}
 
 	void AudioMixer::render(float* const output, const uint32 frames) noexcept
