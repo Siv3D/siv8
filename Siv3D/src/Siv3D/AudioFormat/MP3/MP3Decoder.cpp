@@ -175,27 +175,35 @@ namespace s3d
 			bool m_failed = false;
 
 			[[nodiscard]]
-			static size_t OnRead(void* userData, void* dst, const size_t bytes)
+			static size_t OnRead(void* userData, void* dst, const size_t bytes) noexcept
 			{
 				auto& self = *static_cast<MP3StreamDecoder*>(userData);
 				auto& cursor = self.m_cursor;
 				const size_t count = Min(bytes, self.m_remaining, static_cast<size_t>(cursor.size() - cursor.pos()));
 
 				// dr_mp3 は要求より少ないバイト数を EOF とみなすため、分割読み込みをまとめる。
-				if (self.m_failed || (not cursor.readFully(dst, static_cast<int64>(count))))
+				try
 				{
-					self.m_failed = true;
-					return 0;
+					if ((not self.m_failed) && cursor.readFully(dst, static_cast<int64>(count)))
+					{
+						self.m_remaining -= count;
+						return count;
+					}
+				}
+				catch (...)
+				{
+					// drmp3_init() が確保済みのバッファを解放できるよう、例外も読み取り失敗として返す。
 				}
 
-				self.m_remaining -= count;
-				return count;
+				self.m_failed = true;
+				return 0;
 			}
 
 			[[nodiscard]]
-			static drmp3_bool32 OnSeek(void* userData, const int offset, const drmp3_seek_origin origin)
+			static drmp3_bool32 OnSeek(void* userData, const int offset, const drmp3_seek_origin origin) noexcept
 			{
-				auto& cursor = static_cast<MP3StreamDecoder*>(userData)->m_cursor;
+				auto& self = *static_cast<MP3StreamDecoder*>(userData);
+				auto& cursor = self.m_cursor;
 				int64 start = 0;
 				switch (origin)
 				{
@@ -211,11 +219,20 @@ namespace s3d
 					return DRMP3_FALSE;
 				}
 
-				return ((offset <= (cursor.size() - start)) && cursor.setPos(start + offset));
+				try
+				{
+					return ((not self.m_failed) && (offset <= (cursor.size() - start)) && cursor.setPos(start + offset));
+				}
+				catch (...)
+				{
+					// 末尾タグの確認など、シークに失敗しても dr_mp3 が処理を続ける場合がある。
+					self.m_failed = true;
+					return DRMP3_FALSE;
+				}
 			}
 
 			[[nodiscard]]
-			static drmp3_bool32 OnTell(void* userData, drmp3_int64* pos)
+			static drmp3_bool32 OnTell(void* userData, drmp3_int64* pos) noexcept
 			{
 				*pos = static_cast<MP3StreamDecoder*>(userData)->m_cursor.pos();
 				return DRMP3_TRUE;

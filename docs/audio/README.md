@@ -268,8 +268,14 @@ Without a group seek, preserve the layers' individual start positions.
 When cancelling a preparation, check which group last requested it.
 An independent seek can reuse the very same frame.
 
-For a stopped group, reserve the intended start of each layer (zero for
-`restart()`) without discarding existing prefetch. Only redirect displaced
+When seeking a stopped group, reattach displaced preloads at their old
+positions before moving any layer or changing who owns its start position.
+Unprepared layers and preloads already at the target need no extra slots.
+A retiring registration cannot service a new seek. A preparation waiting
+for that registration to be released can still take a new target.
+
+To play a stopped group, reserve the intended start of each layer (zero
+for `restart()`) without discarding existing prefetch. Only redirect displaced
 prefetch after the device has started and before publishing the batch.
 This preserves ready PCM on a failed start while allowing newly acquired
 streams to retire without waiting for I/O.
@@ -1014,6 +1020,11 @@ and the audio end before trailing APEv2 and ID3v1 tags. The APEv2 size
 includes the footer and excludes the optional header. Both whole-file
 and streaming decoders rely on this boundary to recognize the last audio
 packet. See the [codec tests](../../Test/Test_AudioCodecIO.cpp).
+
+Keep reader exceptions inside the dr_mp3 callbacks so initialization can
+release its own buffers on failure. Record the error even on optional tag
+seeks. A successful initialization still requires cleanup if the reader
+failed during one of those probes.
 
 The [MP3 reader](../../Siv3D/src/Siv3D/AudioFormat/MP3/MP3Reader.hpp) uses
 the same tag parser. Without a count, it walks the compressed frames once

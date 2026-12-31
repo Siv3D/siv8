@@ -176,6 +176,7 @@ namespace s3d
 
 		/// @brief 全曲を原音上の同じ時刻に移動します。
 		/// @param time 全曲の範囲に収まる時刻
+		/// @return 要求を受理すると true。停止中に先読み枠が不足した場合は、各曲の開始位置と先読みを保って false を返します。
 		/// @remark 停止中に指定した時刻は同期再生の開始または stop() まで保持します。
 		/// 途中で一部の曲を単独再生して停止しても、prepare() または play() で全曲をこの時刻に揃えます。
 		bool seek(Duration time) const;

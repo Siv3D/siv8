@@ -382,6 +382,73 @@ TEST_CASE("AudioCodecIO.MP3.chunked_and_embedded")
 	}
 }
 
+TEST_CASE("AudioCodecIO.MP3.reader_exceptions_during_initialization")
+{
+	struct ThrowingReader final : MemoryViewReader
+	{
+		using MemoryViewReader::lookahead;
+		using MemoryViewReader::read;
+
+		bool& interrupted;
+		bool failSeek = false;
+
+		ThrowingReader(const Blob& bytes, bool& failed)
+			: MemoryViewReader{ bytes.data(), bytes.size() }
+			, interrupted{ failed } {}
+
+		void checkRead(const int64 count) const
+		{
+			// 通常のタグ確認は通し、dr_mp3 が作業領域を確保した後の読み取りで失敗させる。
+			if ((not failSeek) && (256 < count))
+			{
+				interrupted = true;
+				throw Error{ U"Injected MP3 read failure" };
+			}
+		}
+
+		int64 lookahead(void* dst, const int64 pos, const int64 count) const override
+		{
+			checkRead(count);
+			return MemoryViewReader::lookahead(dst, pos, count);
+		}
+
+		int64 read(void* dst, const int64 count) override
+		{
+			checkRead(count);
+			return MemoryViewReader::read(dst, count);
+		}
+
+		int64 setPos(const int64 pos) override
+		{
+			if (failSeek && (not interrupted) && (pos == size()))
+			{
+				interrupted = true;
+				throw Error{ U"Injected MP3 seek failure" };
+			}
+			return MemoryViewReader::setPos(pos);
+		}
+	};
+
+	const Blob bytes = Test::MakeSilentMP3(5, true);
+	bool interrupted = false;
+	auto reader = std::make_unique<ThrowingReader>(bytes, interrupted);
+	SECTION("Inspect via lookahead")
+	{
+		CHECK_FALSE(MP3Decoder{}.getAudioInfo(*reader));
+		CHECK(reader->getPos() == 0);
+	}
+	SECTION("Open a stream")
+	{
+		CHECK_FALSE(s3d::detail::MP3Reader::Open(std::move(reader)));
+	}
+	SECTION("An optional tag seek must not hide a reader exception")
+	{
+		reader->failSeek = true;
+		CHECK_FALSE(MP3Decoder{}.decode(std::move(reader)));
+	}
+	CHECK(interrupted);
+}
+
 TEST_CASE("AudioCodecIO.MP3.detect_mpeg_2_5")
 {
 	// MPEG-2.5 Layer III, 16 kbit/s at 12 kHz also uses 96-byte packets.

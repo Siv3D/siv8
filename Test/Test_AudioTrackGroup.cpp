@@ -452,6 +452,176 @@ TEST_CASE("AudioTrackGroup.staged_seek_respects_other_requests")
 	}
 }
 
+TEST_CASE("AudioTrackGroup.stopped_seek_after_yielding_a_stream_slot")
+{
+	Output audio{ { 4, 8, 1 } };
+	const auto a = audio.constant(0.5f, 0);
+	auto wave = ConstantWave(0, 0);
+	wave[4] = { 0, 0.25f };
+	wave[8] = { 0, 0.5f };
+	const auto stream = Test::OpenAudioStream(wave, 64);
+	const auto b = audio.system.makeTrack(stream);
+	const auto c = audio.constant(0, 0.25f);
+	const AudioTrackGroup group{ a, b, c };
+	REQUIRE(group.seek(FrameTime(4)));
+	REQUIRE(group.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*stream) == PlaybackSystem::Readiness::Ready); }));
+
+	const auto otherStream = Test::OpenAudioStream(ConstantWave(0.25f, 0), 64);
+	const auto other = audio.system.makeTrack(otherStream);
+	REQUIRE(other.play());
+	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*otherStream) == PlaybackSystem::Readiness::Ready); }));
+	audio.frame(0.25f, 0);
+	REQUIRE(audio.system.readiness(*stream) == PlaybackSystem::Readiness::Unregistered);
+	REQUIRE(group.isReady());
+
+	CHECK_FALSE(group.seek(FrameTime(8)));
+	CHECK(group.state() == State::Stopped);
+	CHECK(group.position() == FrameTime(4));
+	CHECK(group.isReady());
+	CHECK(a.positionFrames() == 4);
+	CHECK(b.positionFrames() == 4);
+	CHECK(c.positionFrames() == 4);
+	SECTION("Stop still owns every layer")
+	{
+		REQUIRE(group.stop());
+		CHECK(a.positionFrames() == 0);
+		CHECK(b.positionFrames() == 0);
+		CHECK(c.positionFrames() == 0);
+		CHECK_FALSE(group.isReady());
+		audio.frame(0.25f, 0);
+	}
+	SECTION("Play after the slot is free")
+	{
+		REQUIRE(other.stop());
+		audio.frame(0, 0);
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		uint32 start = 4;
+		SECTION("Play the original prefetch")
+		{
+			REQUIRE(group.isReady());
+		}
+		SECTION("Retry the seek")
+		{
+			REQUIRE(group.seek(FrameTime(8)));
+			start = 8;
+		}
+		REQUIRE(group.play(b));
+		REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+		audio.frame(0, wave[start].right);
+		CHECK(a.positionFrames() == (start + 1));
+		CHECK(b.positionFrames() == (start + 1));
+		CHECK(c.positionFrames() == (start + 1));
+	}
+}
+
+TEST_CASE("AudioTrackGroup.stopped_seek_only_needs_slots_for_prepared_layers_that_move")
+{
+	Output audio{ { 4, 8, 1 } };
+	const auto stream = Test::OpenAudioStream(ConstantWave(0.5f, 0), 64);
+	const auto a = audio.system.makeTrack(stream);
+	const auto b = audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0, 0.5f), 64));
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.seek(FrameTime(4)));
+	REQUIRE(a.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*stream) == PlaybackSystem::Readiness::Ready); }));
+	REQUIRE(group.seek(FrameTime(8)));
+	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*stream) == PlaybackSystem::Readiness::Ready); }));
+	CHECK(a.positionFrames() == 8);
+	CHECK(b.positionFrames() == 8);
+	CHECK_FALSE(b.isReady());
+
+	const auto other = audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0.25f, 0), 64));
+	REQUIRE(other.play());
+	REQUIRE(audio.system.readiness(*stream) == PlaybackSystem::Readiness::Unregistered);
+	REQUIRE(b.seekFrame(0));
+	REQUIRE(group.seek(FrameTime(8)));
+	CHECK(a.isReady());
+	CHECK(b.positionFrames() == 8);
+	CHECK_FALSE(group.prepare());
+}
+
+TEST_CASE("AudioTrackGroup.stopped_seek_reserves_all_missing_preloads")
+{
+	Output audio{ { 4, 8, 2 } };
+	const auto a = Test::OpenAudioStream(ConstantWave(0.5f, 0), 64);
+	const auto b = Test::OpenAudioStream(ConstantWave(0, 0.5f), 64);
+	const AudioTrackGroup group{ audio.system.makeTrack(a), audio.system.makeTrack(b) };
+	REQUIRE(group.seek(FrameTime(4)));
+	REQUIRE(group.prepare());
+	const auto ready = [&](const auto& stream) { return (audio.system.readiness(*stream) == PlaybackSystem::Readiness::Ready); };
+	REQUIRE(Test::WaitForAudio([&] { return (ready(a) && ready(b)); }));
+
+	const auto otherStream = Test::OpenAudioStream(ConstantWave(0.25f, 0), 64);
+	const auto other = audio.system.makeTrack(otherStream);
+	REQUIRE(other.play());
+	const auto idle = Test::OpenAudioStream(ConstantWave(0, 0.25f), 64);
+	const auto next = audio.system.makeTrack(idle);
+	REQUIRE(next.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return (ready(idle) && ready(otherStream)); }));
+	REQUIRE(audio.system.readiness(*a) == PlaybackSystem::Readiness::Unregistered);
+	REQUIRE(audio.system.readiness(*b) == PlaybackSystem::Readiness::Unregistered);
+	CHECK_FALSE(group.seek(FrameTime(8)));
+	CHECK(group.position() == FrameTime(4));
+	CHECK(group.isReady());
+	CHECK(ready(idle));
+	REQUIRE(other.stop());
+	audio.frame(0, 0);
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	REQUIRE(group.seek(FrameTime(8)));
+	REQUIRE(Test::WaitForAudio([&] { return (ready(a) && ready(b)); }));
+	CHECK(next.isReady());
+	CHECK(audio.system.readiness(*idle) == PlaybackSystem::Readiness::Unregistered);
+	REQUIRE(group.play());
+	audio.frame(0.5f, 0);
+	CHECK(group.position() == FrameTime(9));
+}
+
+TEST_CASE("AudioTrackGroup.stopped_seek_rejects_a_retiring_preload")
+{
+	Output audio{ { 2, 4, 1, 1 } };
+	BlockedStream input{ 1 };
+	const auto a = audio.constant(0.5f, 0);
+	const auto b = audio.system.makeTrack(input.stream);
+	const AudioTrackGroup group{ a, b };
+	const auto other = audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0.25f, 0), 64));
+	REQUIRE(group.prepare());
+	input.wait();
+	REQUIRE(group.isReady());
+	REQUIRE(other.play());
+	REQUIRE(audio.system.readiness(*input.stream) == PlaybackSystem::Readiness::Retiring);
+	const bool accepted = group.seek(FrameTime(8));
+	input.gate->resume.set_value();
+	CHECK_FALSE(accepted);
+	CHECK(a.positionFrames() == 0);
+	CHECK(b.positionFrames() == 0);
+	CHECK(group.isReady());
+	REQUIRE(Test::WaitForAudio([&] { return ((audio.system.update() == MA_SUCCESS) && other.isReady()); }));
+	audio.frame(0.25f, 0);
+}
+
+TEST_CASE("AudioTrackGroup.stopped_seek_replaces_a_pending_preparation")
+{
+	Output audio{ { 2, 4, 1 } };
+	auto wave = ConstantWave(0, 0);
+	wave[8] = { 0, 0.5f };
+	BlockedStream input{ wave, 0, 64 };
+	const auto track = audio.system.makeTrack(input.stream);
+	const AudioTrackGroup group{ audio.constant(0.5f, 0), track };
+	REQUIRE(track.prepare());
+	input.wait();
+	// 旧位置の読み取りが進行中でも、登録解除待ちの先読み要求を新しい位置に移せる。
+	REQUIRE(track.stop());
+	REQUIRE(track.prepare());
+	const bool accepted = group.seek(FrameTime(8));
+	input.gate->resume.set_value();
+	REQUIRE(accepted);
+	REQUIRE(Test::WaitForAudio([&] { return ((audio.system.update() == MA_SUCCESS) && group.isReady()); }));
+	REQUIRE(group.play(track));
+	audio.frame(0, 0.5f);
+	CHECK(group.position() == FrameTime(9));
+}
+
 TEST_CASE("AudioTrackGroup.stop_preserves_later_start_requests")
 {
 	Output audio;

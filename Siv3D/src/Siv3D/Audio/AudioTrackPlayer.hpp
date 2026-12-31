@@ -180,7 +180,7 @@ namespace s3d::detail
 		[[nodiscard]] bool active() const noexcept;
 		[[nodiscard]] bool allLinked() const noexcept;
 		[[nodiscard]] static uint64 StartFrame(const AudioTrackPlayer& track, Optional<Duration> time) noexcept;
-		[[nodiscard]] bool makeRoomForStreams(AudioPlaybackSystem& system) const;
+		[[nodiscard]] bool makeRoomForStreams(AudioPlaybackSystem& system, Optional<Duration> seekTime = none) const;
 		bool start(size_t selected, uint64 frames, Optional<Duration> time) const;
 		bool changeMode(Control::Mode mode, uint64 frames) const noexcept;
 	};
