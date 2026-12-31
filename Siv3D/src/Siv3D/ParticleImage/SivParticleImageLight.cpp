@@ -12,11 +12,14 @@
 # include <algorithm>
 # include <array>
 # include <cmath>
+# include <limits>
+# include <span>
 # include <Siv3D/ParticleImageLight.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Random.hpp>
 # include <Siv3D/Utility.hpp>
+# include "GemPalette.hpp"
 
 namespace s3d::ParticleImage
 {
@@ -57,37 +60,94 @@ namespace s3d::ParticleImage
 			return (width * w / (Square(w) + Square(distance)));
 		}
 
-		// Signed distance to a facet edge in output pixels, positive inside.
-		struct FacetEdge
+		struct ShardVertex
 		{
-			Vec2 normal;
-			double offset;
-
-			FacetEdge(const Vec2 a, const Vec2 b) noexcept
-				: normal{ (b - a).rotated90().normalized() }
-				, offset{ normal.dot(a) } {}
-
-			[[nodiscard]]
-			double distance(const Vec2 p) const noexcept
-			{
-				return (p.dot(normal) - offset);
-			}
-		};
-
-		struct Facet
-		{
-			FacetEdge ab, bc, ca;
+			Vec2 pos;
 			Vec3 color;
-
-			Facet(const Vec2 a, const Vec2 b, const Vec2 c, const Vec3 rgb) noexcept
-				: ab{ a, b }, bc{ b, c }, ca{ c, a }, color{ rgb } {}
-
-			[[nodiscard]]
-			double distance(const Vec2 p) const noexcept
-			{
-				return Min(ab.distance(p), bc.distance(p), ca.distance(p));
-			}
 		};
+
+		struct ShardFacet
+		{
+			ShardVertex top, middle, bottom;
+		};
+
+		struct ShardPixel
+		{
+			Vec3 color{ 0, 0, 0 };
+			double coverage = 0.0;
+		};
+
+		// Traverse shared edges in the same direction so adjacent faces meet
+		// at the same subpixel coordinate. Horizontal edges are never sampled.
+		[[nodiscard]]
+		ShardVertex IntersectShardEdge(const ShardVertex& a, const ShardVertex& b, const double y) noexcept
+		{
+			const double t = ((y - a.pos.y) / (b.pos.y - a.pos.y));
+			return{ a.pos.lerp(b.pos, t), a.color.lerp(b.color, t) };
+		}
+
+		void AddShardSpan(ShardPixel* row, const ShardFacet& face, const double y) noexcept
+		{
+			if ((y < face.top.pos.y) || (face.bottom.pos.y <= y))
+			{
+				return;
+			}
+
+			ShardVertex left = IntersectShardEdge(face.top, face.bottom, y);
+			ShardVertex right = (y < face.middle.pos.y)
+				? IntersectShardEdge(face.top, face.middle, y)
+				: IntersectShardEdge(face.middle, face.bottom, y);
+			if (right.pos.x < left.pos.x)
+			{
+				std::swap(left, right);
+			}
+			const double x0 = left.pos.x, x1 = right.pos.x;
+			if (x0 == x1)
+			{
+				return;
+			}
+
+			// The mean of the linear color over a clipped pixel is its midpoint color.
+			const Vec3 slope = ((right.color - left.color) / (x1 - x0));
+			for (int32 x = static_cast<int32>(x0); x < x1; ++x)
+			{
+				const double a = Max(x0, static_cast<double>(x));
+				const double b = Min(x1, x + 1.0);
+				const Vec3 color = (left.color + slope * ((a + b) * 0.5 - x0));
+				row[x].color += (color * (b - a));
+				row[x].coverage += (b - a);
+			}
+		}
+
+		void RasterizeShard(const MutableImageView dst, const std::span<const ShardFacet> facets, const double alpha)
+		{
+			constexpr int32 Samples = 4;
+			const double gain = (alpha / Samples);
+			Array<ShardPixel> row(dst.width());
+			for (int32 y = 0; y < dst.height(); ++y)
+			{
+				row.fill(ShardPixel{});
+				for (int32 k = 0; k < Samples; ++k)
+				{
+					const double scan = (y + (k + 0.5) / Samples);
+					for (const auto& facet : facets)
+					{
+						AddShardSpan(row.data(), facet, scan);
+					}
+				}
+
+				// Resolve shared pixels once. A sum rounded just below full coverage
+				// would turn half opacity into 127 instead of 128 along a cut.
+				constexpr double FullCoverage = (Samples * (1.0 - 64 * std::numeric_limits<double>::epsilon()));
+				Color* out = dst[y];
+				for (int32 x = 0; x < dst.width(); ++x)
+				{
+					const Vec3 rgb = (row[x].color * gain);
+					const double a = ((FullCoverage <= row[x].coverage) ? alpha : (row[x].coverage * gain));
+					out[x] = ColorF{ rgb, a }.toColor();
+				}
+			}
+		}
 
 		// Resolve the brightest contribution once at crossings and junctions.
 		void BoltSegment(Grid<float>& light, const Vec2 start, const Vec2 end, const double width)
@@ -415,77 +475,86 @@ namespace s3d::ParticleImage
 		}
 
 		const double width = Math::Saturate(options.width);
-		if (width == 0.0)
+		const double opacity = Math::Saturate(options.color.a);
+		if ((width == 0.0) || (opacity == 0.0))
 		{
 			dst.fill(Color{ 0, 0 });
 			return true;
 		}
 
+		// Rotate a hexagonal bipyramid with a tilted rim. A vertex is always
+		// within pi/6 + 0.125 of either projected extreme of the rim ellipse.
+		// Even the shallowest cut retains 0.76 * cos(pi/6 + 0.125) > 60% of its span.
+		constexpr double radius = 0.97;
 		DefaultRNG rng{ options.seed };
-		const Vec2 halfSize{ (dst.width() * 0.5), (dst.height() * 0.5) };
-		const Vec2 scale{ (halfSize.x * width), halfSize.y };
-		// Keep each facet clockwise even at the corners of the sampling ranges.
-		const Vec2 top = scale * Vec2{ Random(-0.22, 0.22, rng), -0.95 };
-		const Vec2 right = scale * Vec2{ Random(0.66, 0.95, rng), Random(-0.52, -0.19, rng) };
-		const Vec2 lowerRight = scale * Vec2{ Random(0.48, 0.83, rng), Random(0.21, 0.56, rng) };
-		const Vec2 bottom = scale * Vec2{ Random(-0.24, 0.24, rng), 0.92 };
-		const Vec2 lowerLeft = scale * Vec2{ Random(-0.92, -0.58, rng), Random(0.19, 0.52, rng) };
-		const Vec2 left = scale * Vec2{ Random(-0.94, -0.63, rng), Random(-0.48, -0.16, rng) };
-		const Vec2 crown = scale * Vec2{ Random(-0.15, 0.14, rng), Random(-0.38, -0.20, rng) };
-		const Vec2 keel = scale * Vec2{ Random(-0.18, 0.12, rng), Random(0.20, 0.38, rng) };
-
-		const Vec3 color = Math::Saturate(options.color.rgb());
-		const Vec3 light = color.lerp(Vec3::One(), 0.64);
-		const Vec3 prism = color.lerp(Vec3{ color.z, color.x, color.y }, 0.65);
-		const double opacity = (Math::Saturate(options.color.a) * Min(1.0, width * dst.width()));
-		const Facet facets[]{
-			{ top, right, crown, color },
-			{ top, crown, left, light },
-			{ crown, right, lowerRight, prism * 0.63 },
-			{ crown, lowerRight, keel, color * 0.75 },
-			{ keel, lowerRight, bottom, prism },
-			{ keel, bottom, lowerLeft, light },
-			{ keel, lowerLeft, left, color },
-			{ keel, left, crown, color.lerp(light, 0.57) },
+		const auto jitter = [&]() { return (2.0 * rng.generateReal() - 1.0); };
+		const double tilt = (0.23 * jitter());
+		const double depth = (radius * (0.80 + 0.04 * jitter()));
+		const double skew = (-0.33 + 0.14 * jitter());
+		const double first = (0.16 + 0.17 * jitter());
+		const double angle = ((options.phase - std::floor(options.phase)) * Math::TwoPi);
+		const double c = std::cos(angle), s = std::sin(angle);
+		const auto rotate = [=](const Vec3 p)
+		{
+			return Vec3{ (c * p.x + s * p.z), p.y, (c * p.z - s * p.x) };
 		};
 
-		const double bevel = Max(0.85, Min(halfSize.x * width, halfSize.y) * 0.035);
-		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
+		const Vec3 top = rotate({ tilt, -1.90, 0.0 });
+		const Vec3 bottom = rotate({ -0.8 * tilt, 1.88, 0.0 });
+		std::array<Vec3, 6> rim;
+		for (size_t i = 0; i < rim.size(); ++i)
 		{
-			const Vec2 local = Centered(uv);
-			const Vec2 p = (local * halfSize);
-			if (halfSize.x * width + 0.5 < std::abs(p.x))
+			const double a = (first + static_cast<double>(i) * Math::Pi / 3 + 0.125 * jitter());
+			const double x = (radius * std::sin(a));
+			const double z = (depth * std::cos(a));
+			rim[i] = rotate({ x, (skew * x + 0.32 * z), z });
+		}
+
+		// The rim's horizontal radius never exceeds 0.97. Every projected
+		// vertex stays inside the view, even at full width.
+		const auto project = [&](const Vec3 p)
+		{
+			return Vec2{ (0.5 + 0.5 * width * p.x) * dst.width(), (0.5 + 0.25 * p.y) * dst.height() };
+		};
+
+		const detail::GemPalette palette{ options.color };
+		const Vec3 key = Vec3{ -0.57, -0.41, 0.79 }.normalized();
+		const Vec3 bounce = Vec3{ 0.60, 0.49, 0.74 }.normalized();
+		std::array<ShardFacet, 12> facets;
+		size_t count = 0;
+		const auto addFacet = [&](const Vec3 apex, const Vec3 a, const Vec3 b, const bool upper)
+		{
+			const Vec3 normal = (a - apex).cross(b - apex);
+			if (normal.z <= 0.0)
 			{
-				return Color{ 0, 0 };
+				return;
 			}
 
-			// Blend coverage before applying alpha. Compositing individual
-			// translucent triangles would leave seams along the internal cuts.
-			Vec3 sum = Vec3::Zero();
-			double coverage = 0.0;
-			for (const auto& facet : facets)
+			// The light above the crystal and the reflected light below
+			// stay fixed in view space as the facets turn.
+			const double d = Math::Saturate(normal.normalized().dot(upper ? key : bounce));
+			const double highlight = Math::Smoothstep(0.90, 0.997, d);
+			const double value = (0.11 + 0.60 * d * d);
+			const Vec3 glint = palette(value + 0.19).lerp(Vec3::One(), highlight * (upper ? 1.0 : 0.60));
+			const Vec3 tip = palette(0.48 + 0.35 * d).lerp(glint, 0.71);
+			const Vec3 outer = palette(value + 0.058).lerp(glint, 0.15 + 0.82 * highlight);
+			const ShardVertex pole{ project(apex), tip };
+			ShardVertex firstEdge{ project(a), outer };
+			ShardVertex secondEdge{ project(b), palette(value - 0.095) };
+			if (secondEdge.pos.y < firstEdge.pos.y)
 			{
-				const double d = facet.distance(p);
-				if (d <= -0.5)
-				{
-					continue;
-				}
-				const double weight = Min(1.0, d + 0.5);
-				const double shine = (1.0 - Math::Smoothstep(0.0, bevel, d));
-				sum += (facet.color.lerp(Vec3::One(), 0.63 * shine) * weight);
-				coverage += weight;
-				if (0.5 <= d)
-				{
-					break;
-				}
+				std::swap(firstEdge, secondEdge);
 			}
-			if (coverage == 0.0)
-			{
-				return Color{ 0, 0 };
-			}
-			const double reflection = (0.45 / (1.0 + Square(12.0 * (local.y + 0.7 * local.x + 0.25))));
-			return Pixel((sum / coverage).lerp(Vec3::One(), reflection), opacity * Min(coverage, 1.0));
-		});
+			facets[count++] = (upper ? ShardFacet{ pole, firstEdge, secondEdge } : ShardFacet{ firstEdge, secondEdge, pole });
+		};
+		for (size_t i = 0; i < rim.size(); ++i)
+		{
+			const Vec3 a = rim[i], b = rim[(i + 1) % rim.size()];
+			addFacet(top, b, a, true);
+			addFacet(bottom, a, b, false);
+		}
+
+		RasterizeShard(dst, std::span{ facets }.first(count), opacity);
 		return true;
 	}
 

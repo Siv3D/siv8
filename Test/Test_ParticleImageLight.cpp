@@ -162,6 +162,45 @@ TEST_CASE("ParticleImage.shard_seed_and_width")
 	CHECK(crystal[48, 48].a == 255);
 	CHECK(crystal[48, 8].a == 0);
 	CHECK(PI::Shard(96, { .width = 0 }) == Image{ 96, Color{ 0, 0 } });
+	CHECK(PI::Shard(32, { .width = 2 }) == PI::Shard(32, { .width = 1 }));
+	const Image thin = PI::Shard(32, { .width = 0.02 });
+	CHECK(std::ranges::any_of(thin, [](Color c) { return (c.a > 0); }));
+	CHECK(std::ranges::none_of(thin, [](Color c) { return (c.a == 255); }));
+}
+
+TEST_CASE("ParticleImage.shard_rotation_and_opacity")
+{
+	const Image front = PI::Shard(48);
+	const Image side = PI::Shard(48, { .phase = 0.25 });
+	CHECK(front == PI::Shard(48, { .phase = 1.0 }));
+	CHECK(side != PI::Shard(48, { .phase = -0.25 }));
+	CHECK(side == PI::Shard(48, { .phase = -0.75 }));
+	const auto frontBounds = ImageProcessing::AlphaBounds(front);
+	const auto sideBounds = ImageProcessing::AlphaBounds(side);
+	REQUIRE(frontBounds);
+	REQUIRE(sideBounds);
+	CHECK(sideBounds->w < frontBounds->w);
+
+	// Internal facet boundaries must not attenuate a fully covered pixel.
+	Image frame{ 32, 48 };
+	int32 minWidth = frame.width(), maxWidth = 0;
+	for (int32 i = 0; i < 16; ++i)
+	{
+		CAPTURE(i);
+		REQUIRE(PI::Shard(frame, { .color = ColorF{ 1.0, 0.5 }, .seed = 4, .phase = (i / 16.0) }));
+		const auto bounds = ImageProcessing::AlphaBounds(frame);
+		REQUIRE(bounds);
+		minWidth = Min(minWidth, bounds->w);
+		maxWidth = Max(maxWidth, bounds->w);
+		CHECK(frame[24, 16].a == 128);
+		CHECK(std::ranges::all_of(frame, [](Color c)
+		{
+			return (c.r == c.g) && (c.g == c.b) && (c.b <= c.a) && (c.a <= 128);
+		}));
+	}
+
+	// The crystal should keep its volume as it turns through the narrowest angle.
+	CHECK(minWidth >= (0.60 * maxWidth));
 }
 
 TEST_CASE("ParticleImage.lightning_fixed_endpoints_and_cycle")

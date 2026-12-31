@@ -158,6 +158,7 @@
     <ClCompile Include="..\Test\Test_ParticleImageShapes.cpp" />
     <ClCompile Include="..\Test\Test_ParticleImageFields.cpp" />
     <ClCompile Include="..\Test\Test_ParticleImageLight.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleImageGem.cpp" />
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
     <ClCompile Include="..\Test\Test_ImageColor.cpp" />
     <ClCompile Include="..\Test\Test_ImageQuantization.cpp" />

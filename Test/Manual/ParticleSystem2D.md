@@ -3,7 +3,7 @@
 ## Particle studies
 
 Each study is a self-contained struct that draws over the caller's scene.
-The gallery supplies the background gradient and the playback controls.
+The gallery supplies the background and the playback controls.
 The separate [Twin Pulsars](#twin-pulsars) program below isolates layer
 visibility, restyling and replay at an exact tick. [Particle flow fields](#particle-flow-fields)
 compares four ways of changing a particle's velocity during its lifetime.
@@ -16,12 +16,16 @@ compares four ways of changing a particle's velocity during its lifetime.
    the tour. The window title shows the active study and playback mode.
 3. Press **Space** to pause, **R** to restart the current study and
    **Right** to advance one tick (1/120 s) while paused.
-4. In Petals, change the rotation range from `{ 0, 360_deg }` to
+4. Select **2** for Gems. Use **Down** and **Up** to generate the images
+   at 16, 32, 64 or 128 px. Press **N** for the next seed, **Q** to switch
+   between High and Fast, **B** for the other background and **T** to turn
+   the shards. Press **R** to restore the initial comparison.
+5. In Petals, change the rotation range from `{ 0, 360_deg }` to
    `{ 90_deg, 450_deg }`. Replay at the same tick and compare the sway.
-5. In Sigil, watch the eight bursts just after a restart. Compare the
+6. In Sigil, watch the eight bursts just after a restart. Compare the
    random arm assigned by `setEmitter()` with the fixed source number
    assigned to every spark in one `emit()` call.
-6. Try Pixel Burst with a light bottom color such as `U"#FFEAC6"` in its
+7. Try Pixel Burst with a light bottom color such as `U"#FFEAC6"` in its
    preview gradient. Check the smoke after the flash fades.
 
 ### Expected results
@@ -29,7 +33,7 @@ compares four ways of changing a particle's velocity during its lifetime.
 | Group | Key | Study | What to look for |
 | --- | --- | --- | --- |
 | Flash | 1 | Hanabi | Each spark sheds a fine trail. The flash and the trail fade at different rates. |
-| Flash | 2 | Prism | A turning crystal splits a beam into a spectrum. Sparks trail off as the smaller crystals spin and shrink. |
+| Materials | 2 | Gems | Each row shows a shard and six gem shapes with the same color and seed. Fast preserves silhouettes but may change small reflections. Only the shard turns, showing different facets and a narrower profile edge-on. |
 | Atmosphere | 3 | Ember | Burning fuel feeds a single flame between the logs. The two smoke loops start at different phases. Sparks drift away. |
 | Atmosphere | 4 | Petals | Petals sway and turn edge-on at different times. Changing the rotation range above turns the petals without moving their centers. |
 | Arcana | 5 | Sigil | Dots spiral inward along eight arms. A highlight travels clockwise through the outward bursts, one source every 100 ms. |
@@ -55,7 +59,9 @@ All use a 1280 × 720 scene and a fixed 120 Hz update.
   call `update()` per tick and `draw()` per frame.
   Call `burst(pos)`, `slash(pos, angle, color)` or `show(pos, amount, heal)`
   on game events. Leave the gallery's `Trigger` functions and `Repeating` wrapper out.
-- For **1** through **8**, call `update(++tick)` starting with `int32 tick = 0`,
+- For **2** (`Gems`), see the [material guide](../../app-dev/guides/particle-image.md#素材を選んで組み合わせる)
+  to choose a shape or prepare a loop for your own particles.
+- For **1** and **3** through **8**, call `update(++tick)` starting with `int32 tick = 0`,
   then `draw(tick / 120.0)` once per frame. Use `SweetComet` and `MoonJellies`
   as the struct names for the two multi-word titles.
 
@@ -133,139 +139,82 @@ struct Hanabi
 	}
 };
 
-struct Prism
+struct Gems
 {
-	ParticleSystem2D shards, rays, flecks;
-	GlowLayer2D light{ { 1280, 720 }, GlowQuality::High };
-	const Vec2 c{ 578, 360 };
-	const ColorF hues[4]{ ColorF{ U"#39F2FF" }, ColorF{ U"#FF178D" }, ColorF{ U"#904CFF" }, ColorF{ U"#FFB65C" } };
-	const Texture streak{ ParticleImage::Streak(96, { .width = 0.85, .taper = 0.6, .falloff = 0.85 }) };
-	const Texture halo{ ParticleImage::SoftDot(128) }, glint{ ParticleImage::Sparkle(64, { .color = Palette::White, .width = 2.4 }) };
-	const Texture wave{ ParticleImage::SoftRing(384, { .thickness = 0.022, .softness = 1 }) };
-	const Texture dust{ ParticleImage::Dust(256, { .grainSize = 0.012 }) };
-	static constexpr SpriteSheetLayout cut{ { 64, 96 }, 8, 8, 8 };
-	const SpriteSheet crystals{ ParticleImage::GenerateSheet(cut, [this](MutableImageView cell, const ParticleImage::SheetFrame& f)
-	{
-		ParticleImage::Shard(cell, { .color = hues[f.variant], .width = 0.63 + 0.32 * Math::Sin(f.phase * 360_deg),
-			.seed = uint64(f.variant) });
-	}, { .variants = 4 }), cut };
-	uint32 cycle = 0;
-	double phase = 0;
+	using Shape = ParticleImage::GemShape;
+	using Quality = ParticleImage::GemQuality;
+	static constexpr Shape Shapes[]{ Shape::Sliver, Shape::Rough, Shape::Grain, Shape::Chips, Shape::Round, Shape::Oval };
+	static constexpr StringView Colors[]{ U"#168DE3", U"#E89024", U"#9264D8", U"#FFFFFF", U"#000000" };
+	static constexpr int32 Rows = std::size(Colors), Columns = std::size(Shapes), Frames = 16;
 
-	Prism()
+	int32 size = 128;
+	uint64 seed = 7;
+	Quality quality = Quality::High;
+	bool light = false, turn = false;
+	const Font label{ 18, Typeface::Medium }, note{ 16, Typeface::Regular };
+
+	SpriteSheet makeGems() const
 	{
-		flecks.restart(171);
-		rays.restart(33);
-		for (int32 i = -20; i <= 0; ++i) { update(i); }
+		const SpriteSheetLayout layout{ { size, size }, Columns, Rows, 1 };
+		return { ParticleImage::GenerateSheet(layout, [this](MutableImageView cell, const ParticleImage::SheetFrame& f)
+		{
+			ParticleImage::Gem(cell, { .color = ColorF{ Colors[f.variant] }, .shape = Shapes[f.index],
+				.seed = seed, .quality = quality });
+		}, { .variants = Rows }), layout };
 	}
 
-	void update(int32 tick)
+	SpriteSheet makeShards() const
 	{
-		tick += 20;
-		cycle = tick / 228;
-		phase = (tick % 228) / 228.0;
-		shards.update(1.0 / 120);
-		rays.update(1.0 / 120);
-		flecks.update(1.0 / 120);
-		if (tick % 228) { return; }
-		for (uint32 i = 0; i < 61; ++i)
+		const SpriteSheetLayout layout{ { size, size }, Frames, Rows, 1 };
+		return { ParticleImage::GenerateSheet(layout, [this](MutableImageView cell, const ParticleImage::SheetFrame& f)
 		{
-			const Vec2 v = Vec2{ 0, 260 + (i * 173 % 560) }.rotated(i * 2.39996 + cycle);
-			shards.add({ .pos = c + v.normalized() * 65, .velocity = v, .acceleration = -v * 0.56, .lifeTime = 1750ms,
-				.size = 9.0 + (i * 31 % 40), .rotation = i * 2.4, .angularVelocity = i % 2 ? 4.1 : -5.3,
-				.tag = (i + cycle) % 4 + 4 * ((i * 7 + i / 4) % 16) });
-		}
-		for (const auto& hue : hues)
-		{
-			rays.emit(24, c, { .speed = { 500, 2200 }, .lifeTime = { 320ms, 880ms }, .size = { 1, 3 }, .color = hue });
-			flecks.emit(65, c, { .speed = { 95, 960 }, .lifeTime = { 950ms, 1760ms }, .size = { 1, 6 },
-				.color = hue, .rotation = 45_deg, .angularVelocity = 3 });
-		}
+			ParticleImage::Shard(cell, { .color = ColorF{ Colors[f.variant] }, .seed = seed, .phase = f.phase });
+		}, { .variants = Rows }), layout };
 	}
 
-	void drawBurst()
+	SpriteSheet gems = makeGems(), shards = makeShards();
+
+	void controls()
 	{
-		light.render([&]
-		{
-			{
-				const ScopedRenderStates2D add{ BlendState::Additive };
-				rays.draw(streak, { .scaleX = 2.5, .scaleY = { 72, 2 }, .alpha = { 0.89, 0 }, .alignToVelocity = true });
-				flecks.draw(glint, { .scale = { 4.6, 0.3 }, .alpha = { 1, 0, EaseInQuad } });
-			}
-			shards.draw(crystals, ParticleFrame2D::Loop(24_Hz, { .variants = 4, .phaseByTag = true }),
-				{ .scale = { 1, 0, EaseInQuart }, .alpha = { 1, 0, EaseInQuad } });
-		}).draw(12, 0.25);
+		const int32 oldSize = size;
+		if (KeyDown.down()) { size = Max(16, size / 2); }
+		if (KeyUp.down()) { size = Min(128, size * 2); }
+		if (KeyN.down()) { ++seed; }
+		if (KeyQ.down()) { quality = (quality == Quality::High) ? Quality::Fast : Quality::High; }
+		if (KeyB.down()) { light = !light; }
+		if (KeyT.down()) { turn = !turn; }
+
+		const bool changed = (oldSize != size || KeyN.down());
+		if (changed || KeyQ.down()) { gems = makeGems(); }
+		if (changed) { shards = makeShards(); }
 	}
 
-	void gem(double t, double flash)
-	{
-		const Transformer2D lean{ Mat3x2::Scale(1 + 0.09 * flash).rotated(0.19 + 0.12 * Math::Sin(t)).translated(c) };
-		const Vec2 tip{ 0, -166 }, foot{ 0, 166 };
-		const ColorF ice{ U"#BCFCFF" }, blue{ U"#277CFF" }, ink{ U"#261057" }, pink{ U"#F683EB" };
-		for (int32 i : step(6))
-		{
-			const double a = i * 60_deg + 0.72 * t;
-			const auto at = [&](double angle, double y)
-			{
-				return Vec2{ 78 * Math::Sin(angle), y + 22 * Math::Cos(angle) };
-			};
-			const Vec2 l = at(a, -54), r = at(a + 60_deg, -54);
-			const Vec2 b = l.movedBy(0, 106), d = r.movedBy(0, 106);
-			const double shine = Math::Pow(Max(0.0, Math::Cos(a + 68_deg)), 14.0);
-			const auto edge = ice.withAlpha(0.52);
-			const auto tint = blue.lerp(ice, shine);
-			if ((l - tip).cross(r - tip) < 0)
-			{
-				Triangle{ tip, r, l }.draw(ice, ink, tint).drawFrame(1.2, edge);
-			}
-			if (l.x < r.x)
-			{
-				Triangle{ l, r, b }.draw(tint, ink, pink.lerp(ice, shine));
-				Triangle{ b, r, d }.draw(ink, tint, ice.lerp(blue, shine));
-				Quad{ l, r, d, b }.drawFrame(1.3, edge);
-			}
-			if ((b - foot).cross(d - foot) > 0)
-			{
-				Triangle{ b, d, foot }.draw(tint, ink, pink).drawFrame(1.2, edge);
-			}
-		}
-		const ScopedRenderStates2D add{ BlendState::Additive };
-		dust.resized(136, 244).drawAt(0, 0, ice.withAlpha(0.82));
-		halo.resized(176, 92).drawAt(25, -6, pink.withAlpha(0.26));
-		glint.resized(98 + 45 * flash).rotated(-0.29).drawAt(tip, ice);
-		glint.resized(88).drawAt(foot, pink);
-	}
+	void update(int32) {}
 
-	void draw(double t)
+	void draw(double t) const
 	{
-		const double flash = Math::Pow(1 - phase, 5.0);
-		const ColorF frost{ U"#73D9FF" };
-		{
-			const ScopedRenderStates2D add{ BlendState::Additive };
-			halo.resized(1152, 860).drawAt(c, frost.withAlpha(0.15 + 0.24 * flash));
-			const Vec2 a = c + Vec2{ -960, 254 };
-			halo.resized(1780, 47).rotated(-0.259).drawAt(a.lerp(c, 0.5), frost.withAlpha(0.55));
-			Line{ a, c }.draw(3, frost, Palette::White);
-			constexpr Color spectrum[]{ Color{ 255, 27, 75 }, Color{ 255, 147, 30 }, Color{ 254, 251, 104 },
-				Color{ 38, 249, 173 }, Color{ 35, 180, 255 }, Color{ 98, 48, 255 }, Color{ 230, 52, 255 } };
-			for (int32 i : step(7))
-			{
-				const double angle = -0.46 + 0.13 * Math::Sin(t) + i * 0.091;
-				const auto color = ColorF{ spectrum[i] };
-				const auto end = c + Vec2{ 980, 0 }.rotated(angle);
-				halo.resized(1820, 103).rotated(angle).drawAt(c.lerp(end, 0.49), color.withAlpha(0.22 + 0.24 * flash));
-				Line{ c, end }.draw(2, color, color.withAlpha(0.06));
-			}
-			const double diameter = 328 + 1260 * EaseOutQuad(phase);
-			wave.resized(diameter).drawAt(c, hues[cycle % 4].withAlpha(0.33 * (1 - phase)));
-		}
+		const ColorF ink{ light ? U"#242832" : U"#F0F1F4" };
+		const ColorF muted = ink.withAlpha(0.73), line = ink.withAlpha(0.17);
+		Rect{ 32, 40, 1216, 1 }.draw(line);
+		Rect{ 32, 680, 1216, 1 }.draw(line);
+		Rect{ 318, 8, 1, 664 }.draw(line);
 
-		drawBurst();
-		gem(t, flash);
-		const ScopedRenderStates2D add{ BlendState::Additive };
-		halo.resized(280 + 420 * flash, 19 + 26 * flash).rotated(-0.19).drawAt(c, frost.withAlpha(0.60 + flash));
-		glint.resized(91 + 80 * flash).rotated(0.27).drawAt(c + Vec2{ -62, 16 }, frost);
-		glint.resized(133 + 72 * flash).rotated(-0.19).drawAt(c + Vec2{ 66, -11 }, ColorF{ 1.0, 0.67, 0.87 });
+		constexpr StringView names[]{ U"Sliver", U"Rough", U"Grain", U"Chips", U"Round", U"Oval" };
+		label(U"ColorF").drawAt(90, 20, ink);
+		label(U"Shard").drawAt(234, 20, ink);
+		for (int32 col : step(Columns)) { label(names[col]).drawAt(402 + 152 * col, 20, ink); }
+
+		const int32 frame = turn ? (shards.loopedIndexAt(t, 16_Hz) % Frames) : 0;
+		for (int32 row : step(Rows))
+		{
+			const int32 y = 104 + 128 * row;
+			Rect{ 36, y - 10, 20, 20 }.draw(ColorF{ Colors[row] }).drawFrame(0, 1, line);
+			note(Colors[row]).drawAt(109, y, muted);
+			shards[row * Frames + frame].drawAt(234, y);
+			for (int32 col : step(Columns)) { gems[row * Columns + col].drawAt(402 + 152 * col, y); }
+		}
+		note(size, U" px    /    Seed ", seed, U"    /    Gem ", (quality == Quality::High ? U"High" : U"Fast")).draw(34, 689, ink);
+		note(U"↑ ↓   Size       N   New seed       Q   Quality       B   Background       T   Turn shard").drawAt(900, 700, muted);
 	}
 };
 
@@ -1172,7 +1121,7 @@ void Main()
 	struct Preview { Input key; StringView name; ColorF top, bottom; };
 	const Preview previews[]{
 		{ Key1, U"Hanabi", ColorF{ U"#02051A" }, ColorF{ U"#26356A" } },
-		{ Key2, U"Prism", ColorF{ U"#050A29" }, ColorF{ U"#210D41" } },
+		{ Key2, U"Gems", ColorF{ U"#202329" }, ColorF{ U"#F4F5F7" } },
 		{ Key3, U"Ember", ColorF{ U"#263557" }, ColorF{ U"#070918" } },
 		{ Key4, U"Petals", ColorF{ U"#76C9E5" }, ColorF{ U"#FFF0D8" } },
 		{ Key5, U"Sigil", ColorF{ U"#040219" }, ColorF{ U"#071536" } },
@@ -1185,7 +1134,7 @@ void Main()
 		{ KeyD, U"Combat Text", ColorF{ U"#241535" }, ColorF{ U"#643562" } },
 	};
 	constexpr int32 count = static_cast<int32>(std::size(previews));
-	std::variant<Hanabi, Prism, Ember, Petals, Sigil, Current, SweetComet, MoonJellies,
+	std::variant<Hanabi, Gems, Ember, Petals, Sigil, Current, SweetComet, MoonJellies,
 		Repeating<PixelBurst>, Repeating<InkSlash>, Repeating<Splash>, Repeating<CombatText>> scene;
 	FixedStepClock clock{ 120_Hz };
 	int32 index = 0, tick = 0;
@@ -1209,7 +1158,7 @@ void Main()
 			switch (index)
 			{
 			case 0: scene.emplace<Hanabi>(); break;
-			case 1: scene.emplace<Prism>(); break;
+			case 1: scene.emplace<Gems>(); break;
 			case 2: scene.emplace<Ember>(); break;
 			case 3: scene.emplace<Petals>(); break;
 			case 4: scene.emplace<Sigil>(); break;
@@ -1224,7 +1173,15 @@ void Main()
 		}
 		Window::SetTitle(U"ParticleSystem2D  /  ", previews[index].name, tour ? U"   ·   Tour" : U"", paused ? U"   ·   Paused" : U"");
 		const int32 steps = paused ? int32(KeyRight.down()) : clock.advance().count;
-		Scene::Rect().draw(Arg::top = previews[index].top, Arg::bottom = previews[index].bottom);
+		if (auto* gems = std::get_if<Gems>(&scene))
+		{
+			gems->controls();
+			Scene::Rect().draw(gems->light ? previews[index].bottom : previews[index].top);
+		}
+		else
+		{
+			Scene::Rect().draw(Arg::top = previews[index].top, Arg::bottom = previews[index].bottom);
+		}
 		std::visit([&](auto& effect)
 		{
 			for (int32 i = 0; i < steps; ++i) { effect.update(++tick); }

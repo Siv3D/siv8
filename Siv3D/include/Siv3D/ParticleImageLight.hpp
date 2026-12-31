@@ -189,23 +189,27 @@ namespace s3d::ParticleImage
 		/// @brief 結晶の基調色
 		ColorF color{ 0.22, 0.82, 1.0 };
 
-		/// @brief 出力先の幅に対する破片の幅の上限（0～1 に制限）。0 で全体が透明になります。
+		/// @brief 出力先の幅に対する破片の幅の上限（0～1 に制限）。見える幅は回転に応じて変わります。0 で全体が透明になります。
 		double width = 0.56;
 
-		/// @brief 破片の輪郭とカットの位置を決めるシード
+		/// @brief 結晶の形を決めるシード
 		uint64 seed = 0;
+
+		/// @brief 縦軸まわりの回転の位相（1 周を 1 とし、小数部分を使用）。値を増やすと手前の面が右に動きます。
+		double phase = 0.0;
 	};
 
-	/// @brief 上を向いた結晶の破片を作ります。面ごとに色と明るさが変わります。
+	/// @brief 両端が尖った結晶の破片を、面の向きに応じた明暗で描きます。
+	/// @remark 回転の連番は seed をそろえ、各コマの phase に SheetFrame::phase を指定します。
 	/// @param size 一辺の長さ（ピクセル）
-	/// @param options 破片の形と色の設定
+	/// @param options 破片の形、色、回転の設定
 	/// @see @ref particle_image_light
 	[[nodiscard]]
 	Image Shard(int32 size, const ShardOptions& options = {});
 
 	/// @brief 出力先全体に結晶の破片を生成します。
 	/// @param dst 出力先
-	/// @param options 破片の形と色の設定
+	/// @param options 破片の形、色、回転の設定
 	/// @see @ref particle_image_light
 	bool Shard(MutableImageView dst, const ShardOptions& options = {});
 

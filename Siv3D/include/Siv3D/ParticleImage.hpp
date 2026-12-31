@@ -13,6 +13,7 @@
 # include "ParticleImageShapes.hpp"
 # include "ParticleImageFields.hpp"
 # include "ParticleImageLight.hpp"
+# include "ParticleImageGem.hpp"
 # include "ColorGradient.hpp"
 # include "FunctionRef.hpp"
 # include "Image.hpp"

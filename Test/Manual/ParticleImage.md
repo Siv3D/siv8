@@ -17,9 +17,12 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 - Compare the first three stars. Follow the curvature of the sides and tips
   through the white border and the reflections. The heart uses an independent
   shape mask with the same finish. Grain stays attached to the painted shapes.
-- The brush has broken strands along the sweep. Look for the cuts in the feather,
-  colored facets inside the crystals and the background through the soap film.
-- The third row includes a rounded blob, a cloud of dust, and four white masks.
+- The brush has broken strands along the sweep. Look for the cuts in the feather
+  and the background through the soap film.
+- The third row starts with a pointed shard and an oval gem. Compare the broad
+  facets of the shard with the reflections inside the gem. For more shapes,
+  select **2** in [Particle studies](ParticleSystem2D.md#particle-studies).
+  The row continues with a rounded blob, a cloud of dust, and four white masks.
   Compare the diffuse dot, tapered streak, hollow ring and bright-edged bokeh.
 - The bottom row moves through twelve frames per loop. The two flames share an
   outline. Watch the transition from the last frame to the first. The turbulent
@@ -86,7 +89,7 @@ Image MakeMaterials()
 	PI::Bubble(cell(14));
 	PI::Bubble(cell(15), { .color = ColorF{ 0.99, 0.37, 0.48 }, .iridescence = 0.18, .angle = 85_deg });
 	PI::Shard(cell(16));
-	PI::Shard(cell(17), { .color = ColorF{ 1, 0.32, 0.66 }, .width = 0.80, .seed = 81 });
+	PI::Gem(cell(17), { .color = ColorF{ 1, 0.32, 0.66 }, .shape = PI::GemShape::Oval, .seed = 81 });
 
 	PI::Blob(cell(18), { .lobes = 6, .irregularity = 0.97, .seed = 48 });
 	PI::Paint(cell(18), { .gradient = { { 0.1, Color{ 178, 255, 137 } }, { 0.89, Color{ 11, 164, 161 } } },
@@ -136,7 +139,7 @@ void Main()
 	constexpr StringView names[]{
 		U"Straight", U"Sticker", U"Gold leaf", U"Four points", U"Crayon", U"Heart mask",
 		U"Petal", U"Leaf", U"Feather", U"Ink", U"Dry brush", U"Vermilion",
-		U"Sparkle", U"Diffraction", U"Soap film", U"Rose glass", U"Ice", U"Tourmaline",
+		U"Sparkle", U"Diffraction", U"Soap film", U"Rose glass", U"Shard", U"Oval gem",
 		U"Blob", U"Dust", U"Soft dot", U"Streak", U"Soft ring", U"Bokeh",
 		U"Cloud", U"Nebula", U"Flame", U"Cold flame", U"Shockwave", U"Lightning", U"Wisp", U"Aura"
 	};
@@ -144,7 +147,7 @@ void Main()
 	ParticleSystem2D particles{ 96 };
 	particles.restart(17).setEmitter(18_Hz, { .speed = { 52, 86 }, .lifeTime = { 1.2, 1.72 },
 		.size = { 24, 76 }, .rotation = { -0.8, 0.8 }, .angularVelocity = { -1.5, 1.5 }, .tag = { 0, 2 } }).update(2s);
-	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Prism", U"Drift", U"Afterglow" };
+	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Gems", U"Drift", U"Afterglow" };
 	constexpr int32 picks[][3]{ { 1, 5, 2 }, { 6, 7, 8 }, { 9, 10, 4 }, { 16, 17, 13 }, { 19, 30, 23 }, { 25, 14, 31 } };
 	bool paused = false, invert = false;
 	double t = 0;

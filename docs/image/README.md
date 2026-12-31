@@ -128,6 +128,15 @@ void Main()
 粒子の見た目を比較するときは同じシミュレーションを繰り返し描き、発生順・時刻・姿勢を固定する。
 負荷を比較するときは初期化時の素材生成、ミップ生成と転送、[毎フレームの描画](../renderer2d/particle-system-2d.md#同じシートから粒子ごとに選ぶ)を分ける。
 
+[Gems の比較](../../Test/Manual/ParticleSystem2D.md#particle-studies)では、原石の大きな面、薄片の側面、単粒と小片の輪郭を同じシードで確認する。
+[Gem](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageGem.cpp) は内部反射の光路を面ごとに束ねる。
+Fast は輪郭と縁取りを横切りうる画素では High と同じ位置をサンプリングする。
+細長いセルでも被覆率を保つため、判定には正規化した画素の長い方の辺を使う。
+[Shard](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageLight.cpp) は多数の回転コマを作るため、
+固定した光源と回転する面の法線から色を求める。半透明の面を別々に合成すると継ぎ目が出るので、画素内の面積と色を集計してからアルファを掛ける。
+両者の[配色](../../Siv3D/src/Siv3D/ParticleImage/GemPalette.cpp)は、6 色の基準パレットから OKLab で基調色に対する明度・彩度・色相の変化を補間する。
+無彩色の近くでは色相の重みを弱め、色域外では明度と色相を保ってクロマを下げる。
+
 Apple M2 の Release ビルドで、確保済みの正方形の Image への生成を各 1 回予熱し、続く 24 回の平均を取った例。
 64 px / 160 px の順に、星は約 0.06 / 0.20 ms、星と Sticker 仕上げは約 0.27 / 1.76 ms、
 炎は約 0.23 / 1.35 ms、煙は約 0.34 / 2.10 ms。既定の設定で、連番は `phase = i / 24.0` の 1 周分を測る。

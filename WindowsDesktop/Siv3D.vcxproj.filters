@@ -5373,6 +5373,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageLight.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageGem.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageProcessing.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
@@ -6512,6 +6515,12 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StereoSampleInt16.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\GemGeometry.hpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.hpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\CPDFRenderer.hpp">
       <Filter>src\Siv3D\PDFRenderer</Filter>
@@ -9057,6 +9066,12 @@
       <Filter>src\Siv3D\ParticleImage</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageGem.cpp">
       <Filter>src\Siv3D\ParticleImage</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp">

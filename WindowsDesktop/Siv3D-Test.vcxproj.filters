@@ -250,6 +250,9 @@
     <ClCompile Include="..\Test\Test_ParticleImageLight.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_ParticleImageGem.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp">
       <Filter>Test</Filter>
     </ClCompile>

@@ -39,12 +39,11 @@ while (System::Update())
 
 ### 時間に合わせて動かす
 
-花火 `Hanabi`、結晶 `Prism`、焚き火 `Ember`、花吹雪 `Petals`、魔法陣 `Sigil`、波面 `Current`、
+花火 `Hanabi`、焚き火 `Ember`、花吹雪 `Petals`、魔法陣 `Sigil`、波面 `Current`、
 虹の彗星 `SweetComet`、クラゲ `MoonJellies` は時刻を使います。
 上の例で `fx` の型を置き換え、ループの外で `int32 tick = 0;` を用意します。
 固定更新で `fx.update(++tick);`、描画で `fx.draw(tick / 120.0);` を呼びます。クリック処理は省きます。
 
-- `Prism` の破片と光跡だけを重ねるときは `fx.drawBurst();` を使います。
 - `Ember` は `fx.draw(tick / 120.0, pos);` で薪の位置を指定できます。炎だけなら `Ember::FlameField fire;` と `int32 frame = 0;` を用意し、
   60 Hz で `fire.advance(++frame);` を呼び、`fire.draw(pos);` で根元を合わせます。熱を進めた後の最初の描画で画像を更新します。
   多数の火元に同じ絵を使うときは、[炎の連番](#炎のループを作る) を一度生成して共有できます。
@@ -208,7 +207,7 @@ void Main()
 |---|---|---|
 | 絵柄ごとに形や配色を選ぶ | `f.variant` | 先頭の連番で 0、次の連番で 1 |
 | コマごとに別のシードを使う | `f.index` | 各連番で 0～7 |
-| ループする煙や風を作る | `f.phase` | 0～7/8。次の先頭で 0 に戻る |
+| 結晶の回転や煙の動きを繰り返す | `f.phase` | 0～7/8。次の先頭で 0 に戻る |
 | 寿命に沿って 1 回だけ変化させる | `f.progress` | 0～1。末尾で目標に達する |
 
 手持ちの画像に書くときは `PI::GenerateSheet(atlas, layout, generate, { .first = 4, .count = 16, .variants = 2 })`
@@ -280,7 +279,8 @@ void Main()
 | 紙吹雪、花吹雪 | [Petal・Leaf・Feather](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) の幅や反りを変えて数コマ作り、粒子の発生時に選びます。 |
 | 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ParticleImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
 | 漫画の煙、星雲 | [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の roughness と softness を両方低くすると輪郭のはっきりした雲になります。両方を高くし、濃度ごとに色を変えると渦が際立ちます。 |
-| 結晶、シャボン玉、閃光 | [Shard・Bubble・Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) に反射や光条を描き込みます。色違いの結晶と白い閃光を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
+| 宝石、結晶片 | [Gem](../../Siv3D/include/Siv3D/ParticleImageGem.hpp) でカット石や原石の内部の反射を、[Shard](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) で回転する破片の大きな明暗を表現できます。[宝石を砕く](#宝石を砕く) |
+| シャボン玉、閃光 | [Bubble・Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) に反射や光条を描き込みます。破片と白い閃光を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
 | 衝撃、放電 | [Shockwave](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の模様は位相で動かし、輪全体の大きさは描画時に変えます。[Lightning](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は両端を固定したまま揺らせます。 |
 
 異なる素材を混ぜる場合は `Image atlas{ layout.size(), Color{ 0, 0 } };` を用意し、
@@ -288,3 +288,49 @@ void Main()
 8～16 px では羽根の切れ込みや筆跡の筋が見えにくくなるので、色や輪郭でも絵柄を区別できるようにします。
 [ギャラリー](../../Test/Manual/ParticleImage.md)の 3 キーで大きさを、B キーで背景とのコントラストを確認できます。
 小さく描くときは[縮小と余白](../../docs/image/README.md#スプライトシートの縮小と余白)も確認してください。
+
+### 宝石を砕く
+
+[パーティクル作例集](../../Test/Manual/ParticleSystem2D.md#particle-studies) の 2 キーで、同じ色とシードを使った
+`Shard` と `Gem` の 6 形状を見比べられます。原石は `Rough`、薄い断面を見せる破片は `Sliver`、
+1 粒ずつ飛ばすなら `Grain`、小片の集まりをまとめて動かすなら `Chips` が向いています。
+多数の絵柄を用意するときは、Q キーで `GemQuality::Fast` に切り替え、使う大きさで細い反射の違いを確認してください。
+
+次の例ではクリックで宝石が砕け、破片がすべて消えると元に戻ります。
+宝石と飛び散る破片に同じ基調色を使います。回転中も破片の形を保つには、
+連番の `seed` を固定して `phase` だけを変えます。
+
+```cpp
+# include <Siv3D.hpp>
+
+namespace PI = ParticleImage;
+
+void Main()
+{
+	const ColorF blue{ U"#168DE3" };
+	const Texture gem{ PI::Gem(128, { .color = blue, .shape = PI::GemShape::Round }) };
+	constexpr SpriteSheetLayout layout{ { 64, 96 }, 8, 2, 8 };
+	const SpriteSheet pieces{ PI::GenerateSheet(layout, [&](MutableImageView cell, const PI::SheetFrame& f)
+	{
+		PI::Shard(cell, { .color = blue, .phase = f.phase });
+	}), layout };
+	ParticleSystem2D shards;
+
+	while (System::Update())
+	{
+		Scene::Rect().draw(Color{ 32, 35, 41 });
+		shards.update();
+		if (shards.isEmpty() && MouseL.down())
+		{
+			shards.emit(24, Scene::Center(), { .speed = { 130, 450 }, .lifeTime = { 0.6, 1.3 },
+				.acceleration = { 0, 380 }, .size = { 12, 36 }, .rotation = { 0_deg, 360_deg },
+				.angularVelocity = { -5, 5 }, .tag = { 0, 15 } });
+		}
+		if (shards.isEmpty()) { gem.drawAt(Scene::Center()); }
+		else { shards.draw(pieces, ParticleFrame2D::Loop(24_Hz, { .phaseByTag = true })); }
+	}
+}
+```
+
+`angularVelocity` が画面内の回転を、16 コマの連番が奥行き方向の回転を受け持ちます。
+24 Hz なら 1 秒間に 1.5 回転し、`tag` で破片ごとに開始コマがずれます。

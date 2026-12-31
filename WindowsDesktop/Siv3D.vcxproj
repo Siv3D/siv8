@@ -724,6 +724,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageShapes.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageFields.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageLight.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageGem.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INI.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INIItem.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INISection.hpp" />
@@ -1363,6 +1364,8 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCMessage\OSCMessageDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCReceiver\OSCPacketListener.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCReceiver\OSCReceiverDetail.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\GemGeometry.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\CPDFRenderer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\IPDFRenderer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\PDFDocumentData.hpp" />
@@ -2728,6 +2731,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageShapes.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFields.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageGem.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleFillMode\SivTriangleFillMode.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\TriangleIndex32\SivTriangleIndex32.cpp" />
