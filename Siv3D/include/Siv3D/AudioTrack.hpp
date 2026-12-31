@@ -248,12 +248,13 @@ namespace s3d
 		/// @param duration 両方のフェードにかける時間
 		/// @param curve 音量変化の曲線
 		/// @return 要求を受理すると true。同じトラックのコピー同士や再生枠が不足する場合などは false
-		/// @remark 切り替え先の先読みが必要な間は現在の曲を継続し、準備が整うと両方のフェードを同時に開始します。
-		/// 開始前に next をシークすると、移動先の準備を待ちます。末尾を指定した場合は next だけが自然終了します。
-		/// 受理後は切り替え元を破棄できます。切り替え先は再生する間保持してください。
-		/// 切り替え開始後に next が先に終わっても元の曲のフェードアウトは続きます。
-		/// 切り替え前に復号に失敗した場合は next.state() が State::Failed になり、保持している元の曲は継続します。
-		/// 先に next.prepare() を呼んでおくと待ち時間を短縮できます。両方を同期再生し続けるには AudioTrackGroup を使います。
+		/// @remark 枠不足で受理されなかった場合は next の開始位置と先読みを保ち、空きができたら再試行できます。
+		/// 受理後は元の曲を破棄できます。next は再生する間保持してください。
+		/// @remark next の準備が整うと両方のフェードを同時に開始します。待つ間に元の曲が通常再生のまま自然終了した場合は、
+		/// 準備が整い次第 next だけをフェードインします。無音の時間を減らすには、早めに next.prepare() を呼んでください。
+		/// 開始前に next をシークすると移動先の準備を待ち、末尾を指定すると next だけが自然終了します。
+		/// 切り替え開始前に next の復号に失敗すると next.state() は State::Failed になり、保持している元の曲は継続します。
+		/// 開始後に next が先に終わっても元の曲のフェードアウトは続きます。両方を同期再生し続けるには AudioTrackGroup を使います。
 		bool crossfadeTo(const AudioTrack& next, Duration duration, AudioFadeCurve curve = AudioFadeCurve::Linear) const&;
 
 		bool crossfadeTo(const AudioTrack&, Duration, AudioFadeCurve = AudioFadeCurve::Linear) const&& = delete;
@@ -283,6 +284,7 @@ namespace s3d
 		bool isPaused() const noexcept;
 
 		/// @brief 再生や停止、音量変更、曲の切り替えによるフェード中かを返します。
+		/// @remark フェードインを指定した再生の開始待ちを含みます。一時停止中は false です。
 		[[nodiscard]]
 		bool isFading() const noexcept;
 

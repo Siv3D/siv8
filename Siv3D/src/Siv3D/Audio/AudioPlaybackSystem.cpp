@@ -89,6 +89,16 @@ namespace s3d::detail
 		return (m_worker ? m_worker->readiness(stream, m_config.startupFrames) : Readiness::Unregistered);
 	}
 
+	bool AudioPlaybackSystem::Registration::canYield(const uint32 startupFrames) const noexcept
+	{
+		if ((not preload) || voice || retiring)
+		{
+			return false;
+		}
+		const auto source = stream.lock();
+		return (source && source->startupStatus(startupFrames));
+	}
+
 	bool AudioPlaybackSystem::cancelPreparation(AudioStream& stream)
 	{
 		const auto it = std::ranges::find_if(m_streams, [&](const Registration& entry) { return entry.matches(&stream); });

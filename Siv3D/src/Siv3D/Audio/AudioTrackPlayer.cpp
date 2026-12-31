@@ -328,15 +328,11 @@ namespace s3d::detail
 				{
 					return true;
 				}
-				if (entry.preload && (not entry.voice))
+				if (entry.canYield(control->startupFrames))
 				{
-					const auto other = entry.stream.lock();
-					if (other && other->startupStatus(control->startupFrames))
-					{
-						entry.retiring = true;
-						system.collect();
-						return (system.m_streams.size() == system.m_config.maxStreams);
-					}
+					entry.retiring = true;
+					system.collect();
+					return (system.m_streams.size() == system.m_config.maxStreams);
 				}
 			}
 			return false;
@@ -345,12 +341,16 @@ namespace s3d::detail
 		bool start(AudioPlaybackSystem& system, const std::shared_ptr<Control::Group>& group = {}, const size_t layer = 0,
 			const Optional<Control::Transition> transition = none)
 		{
-			voice.reset();
+			const bool coordinated = (group || transition);
+			if (not coordinated)
+			{
+				voice.reset();
+			}
 			if (not track.isValid(true))
 			{
 				return false;
 			}
-			const bool explicitPreparation = (intent == State::Stopped);
+			const bool explicitPreparation = ((not coordinated) && (intent == State::Stopped));
 			auto* const player = (explicitPreparation ? nullptr : system.ensurePlayback());
 			if ((not explicitPreparation) && ((not player) || (not player->canReserve(1))))
 			{
@@ -400,6 +400,12 @@ namespace s3d::detail
 				entry = &*it;
 			}
 
+			// 交代先と同期メンバーは、発音・コマンド・先読みの各枠を確保できるまで前回の状態を保つ。
+			if (coordinated)
+			{
+				intent = State::Starting;
+				startFade = 0;
+			}
 			desired = { .frame = startFrame, .mode = ((intent == State::Paused) ? Mode::Pause : Mode::Play),
 				.exitLoop = exitOnStart, .controls = track.controls, .fadeSerial = 1, .fadeFrames = startFade };
 			control->group = group;
@@ -671,11 +677,9 @@ namespace s3d::detail
 		{
 			return false;
 		}
-		incoming.intent = State::Starting;
-		incoming.startFade = 0;
-		if (not incoming.start(system, {}, 0, Detail::Control::Transition{ m_detail->voice->slot, *frames, curve }))
+		const auto& source = system.m_playback->m_slots[m_detail->voice->slot].progress;
+		if (not incoming.start(system, {}, 0, Detail::Control::Transition{ &source, *frames, curve }))
 		{
-			incoming.intent = State::Failed;
 			return false;
 		}
 		owner->handoffs.push_back({ m_detail, *m_detail->voice, *incoming.voice, m_detail->desired.fadeSerial });
@@ -1012,8 +1016,66 @@ namespace s3d::detail
 		{
 			return false;
 		}
+		auto& system = owner->system;
+		system.collect();
+		if (not makeRoomForStreams(system, streams))
+		{
+			return false;
+		}
 		m_staged = true;
 		return std::ranges::all_of(m_tracks, [](const auto& track) { return track.prepare(); });
+	}
+
+	bool AudioTrackPlayer::Group::makeRoomForStreams(AudioPlaybackSystem& system, const size_t streams) const
+	{
+		const size_t freeSlots = (system.m_config.maxStreams - system.m_streams.size());
+		if (streams <= freeSlots)
+		{
+			return true;
+		}
+
+		// 先読み済みでも登録をほかの曲に譲っている場合がある。現在の登録だけを数える。
+		const auto member = [&](const std::shared_ptr<AudioStream>& stream)
+		{
+			return std::ranges::any_of(m_tracks, [&](const auto& track) { return (track.m_detail->track.stream == stream); });
+		};
+		size_t needed = (streams - freeSlots);
+		size_t candidates = 0;
+		for (const auto& entry : system.m_streams)
+		{
+			if (member(entry.stream.lock()))
+			{
+				if (--needed == 0)
+				{
+					return true;
+				}
+			}
+			else if (entry.canYield(system.m_config.startupFrames))
+			{
+				++candidates;
+			}
+		}
+		if (candidates < needed)
+		{
+			return false;
+		}
+
+		// グループ外の曲から不足分だけ譲り受ける。補充中の曲は待たず次の候補を試す。
+		system.m_streams.erase_all_if([&](const auto& entry)
+		{
+			if ((not needed) || (not entry.canYield(system.m_config.startupFrames)))
+			{
+				return false;
+			}
+			const auto stream = entry.stream.lock();
+			if (member(stream) || (not system.m_worker->tryDetachIdle(*stream)))
+			{
+				return false;
+			}
+			--needed;
+			return true;
+		});
+		return (needed == 0);
 	}
 
 	bool AudioTrackPlayer::Group::start(const size_t selected, const uint64 frames) const
@@ -1024,7 +1086,6 @@ namespace s3d::detail
 			return false;
 		}
 		auto& system = owner->system;
-		system.collect();
 		auto* const playback = system.ensurePlayback();
 		if ((not playback) || playback->hasPending() || (not playback->canReserve(m_tracks.size())))
 		{
@@ -1066,12 +1127,8 @@ namespace s3d::detail
 		size_t reserved = 0;
 		for (; reserved < m_tracks.size(); ++reserved)
 		{
-			auto& item = *m_tracks[reserved].m_detail;
-			item.intent = State::Starting;
-			item.startFade = 0;
-			if (not item.start(system, group, reserved))
+			if (not m_tracks[reserved].m_detail->start(system, group, reserved))
 			{
-				item.intent = State::Stopped;
 				break;
 			}
 		}

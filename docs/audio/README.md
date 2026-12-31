@@ -221,19 +221,31 @@ the ramps. A speed change affects the source cursor only. Resolve EOF at
 the actual frame, including a tie with the fade endpoint. A stop resets
 the cursor even if the source runs out first. A pause needs a frame to resume.
 
-For a change of song, reserve the destination with the outgoing voice ID.
+For a change of song, preserve the destination's previous state, cursor and
+prefetch until voice, command and stream capacity are available. On the
+render thread, capture the outgoing mixer ID when applying the play command.
+Remember the last ID to end naturally in each slot. A waiting destination
+checks for that ID each block, even while paused, before another voice can
+finish in the reused slot. A missing voice alone cannot distinguish natural
+completion from a stop or a decoder failure.
+
 Wait for PCM at the latest requested position before starting either ramp.
-Both durations start at that block boundary, even if prefetch took longer
-than the fade. Recheck voice identity because the old slot may have been
-reused. Before the switch, a failed destination cancels the handoff. Once
-the mixer starts the outgoing stop, retain that track across scene changes
-until its own fade or playback ends, even if the destination is shorter.
+If the original ended naturally while waiting, fade in the destination alone
+for the full duration. A failed destination cancels the handoff before the
+switch. Once the mixer starts the outgoing stop, retain that track across
+scene changes until its own fade or playback ends, even if the destination
+is shorter. See the [handoff tests](../../Test/Test_AudioTrack.cpp).
 
 [AudioTrackGroup](../../Siv3D/include/Siv3D/AudioTrackGroup.hpp) reserves
-all layers in one batch. Keep staged positions and prefetch available for
-retry if submission fails. Read the shared selection, playback and seek
-request once per block. Wait for every decoder before consuming the first
-frame after start or seek. Preserve the common output clock even when the
+all layers in one batch. Count existing worker registrations for the whole
+group before reclaiming slots. A track can have ready PCM without a
+registration. Reclaim only idle preloads outside the group, skipping any
+read in progress. Keep staged positions and prefetch for retry.
+
+Read the shared selection, playback and seek request once per block. Wait
+for every decoder before consuming the first frame after start or seek.
+Publish the remaining fades even on blocks that hold all cursors and
+produce no PCM. Preserve the common output clock even when the
 original sample rates differ. Bound the common mix interval by the selected
 layer's end before summing any layer. A shortage in another stream can
 still postpone that end. Retarget every layer from its current gain

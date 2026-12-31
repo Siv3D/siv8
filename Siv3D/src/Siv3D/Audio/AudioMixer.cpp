@@ -58,7 +58,7 @@ namespace s3d::detail
 	}
 
 	AudioMixer::VoiceID AudioMixer::addVoice(const WaveView source, AudioStream* const stream, const Playback playback,
-		Progress* const progress, const uint64 syncGroup, TrackControl* const control, const VoiceID outgoing) noexcept
+		Progress* const progress, const uint64 syncGroup, TrackControl* const control) noexcept
 	{
 		if ((playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
 		{
@@ -66,8 +66,12 @@ namespace s3d::detail
 		}
 		const auto id = static_cast<VoiceID>(++m_lastID);
 		Voice voice{ id, source, playback.startFrame, { playback.gain, playback.gain }, progress, stream, syncGroup, playback.controls, control };
-		voice.outgoing = outgoing;
-		voice.transitionFailed = (control && control->transition && (outgoing == VoiceID::Invalid));
+		if (control && control->transition)
+		{
+			// 元の枠に別の Play が届く前に、切り替え元の再生 ID を固定する。
+			voice.outgoing = control->transition->source->voice;
+			voice.transitionFailed = (voice.outgoing == VoiceID::Invalid);
+		}
 		voice.volume = { playback.controls.volume, playback.controls.volume };
 		if (stream)
 		{
@@ -101,7 +105,7 @@ namespace s3d::detail
 	{
 		if ((frame == m_position) || (frame <= it->start))
 		{
-			it->publish(VoiceState::Stopped);
+			it->publish(VoiceState::Stopped, m_position);
 			m_voices.erase(it);
 		}
 		else
@@ -122,13 +126,13 @@ namespace s3d::detail
 		const uint64 group = it->linkedGroup();
 		if ((frame == m_position) || (frame <= it->start))
 		{
-			m_voices.erase_all_if([group](const Voice& voice)
+			m_voices.erase_all_if([group, frame](const Voice& voice)
 			{
 				if (voice.linkedGroup() != group)
 				{
 					return false;
 				}
-				voice.publish(VoiceState::Stopped);
+				voice.publish(VoiceState::Stopped, frame);
 				return true;
 			});
 		}
@@ -423,7 +427,7 @@ namespace s3d::detail
 		it->exitLoop();
 		if ((not it->stream) && (it->cursor == it->source.size()))
 		{
-			it->publish(VoiceState::Ended);
+			it->publish(VoiceState::Ended, m_position);
 			m_voices.erase(it);
 		}
 		return true;
@@ -935,6 +939,9 @@ namespace s3d::detail
 	void AudioMixer::beginTransition(Voice& incoming) noexcept
 	{
 		using Mode = TrackControl::Mode;
+		const auto& transition = *incoming.control->transition;
+		// 先読みや一時停止中も毎ブロック確認する。再利用された枠で次の曲が終わっても結果を保つ。
+		incoming.outgoingEnded |= (transition.source->lastNaturalEnd == incoming.outgoing);
 		// 切り替え待ちの間は通常の合成に入らない。一時停止中も移動先の先読みは進める。
 		if (incoming.mode != Mode::Stop)
 		{
@@ -958,7 +965,11 @@ namespace s3d::detail
 				incoming.outgoing = VoiceID::Invalid;
 				return;
 			}
-			incoming.transitionFailed = (*ready == AudioReadStatus::Error);
+			if (*ready == AudioReadStatus::Error)
+			{
+				incoming.transitionFailed = true;
+				return;
+			}
 		}
 		else if (incoming.cursor == incoming.source.size())
 		{
@@ -966,22 +977,24 @@ namespace s3d::detail
 			incoming.outgoing = VoiceID::Invalid;
 			return;
 		}
-		const auto it = std::ranges::find(m_voices, incoming.outgoing, &Voice::id);
-		if (incoming.transitionFailed || (it == m_voices.end()) || (it->mode != Mode::Play))
+		if (not incoming.outgoingEnded)
 		{
-			incoming.transitionFailed = true;
-			return;
-		}
-		if ((it->outgoing != VoiceID::Invalid) || (it->seekTarget != Voice::Never)
-			|| (it->stream && (not it->elapsed) && (it->stream->startupStatus(it->control->startupFrames) != AudioReadStatus::Data)))
-		{
-			return;
+			const auto it = std::ranges::find(m_voices, incoming.outgoing, &Voice::id);
+			if ((it == m_voices.end()) || (it->mode != Mode::Play))
+			{
+				incoming.transitionFailed = true;
+				return;
+			}
+			if ((it->outgoing != VoiceID::Invalid) || (it->seekTarget != Voice::Never)
+				|| (it->stream && (not it->elapsed) && (it->stream->startupStatus(it->control->startupFrames) != AudioReadStatus::Data)))
+			{
+				return;
+			}
+			it->mode = Mode::Stop;
+			it->transport.fade(0, m_position, transition.frames, transition.curve);
 		}
 
 		incoming.outgoing = VoiceID::Invalid;
-		const auto& transition = *incoming.control->transition;
-		it->mode = Mode::Stop;
-		it->transport.fade(0, m_position, transition.frames, transition.curve);
 		incoming.transport = { 0, 0 };
 		incoming.transport.fade(1, m_position, transition.frames, transition.curve);
 	}
@@ -1092,7 +1105,7 @@ namespace s3d::detail
 		return ((resume == end) ? VoiceState::Playing : mixRange(resume, end));
 	}
 
-	void AudioMixer::Voice::publish(const VoiceState state) const noexcept
+	void AudioMixer::Voice::publish(const VoiceState state, const uint64 end) const noexcept
 	{
 		if (progress)
 		{
@@ -1103,6 +1116,8 @@ namespace s3d::detail
 			}
 			const uint64 position = (stream ? ((seekTarget == Never) ? stream->sourcePositionFrames(phase) : seekTarget)
 				: (((cursor == boundary) && (repeats != 0)) ? loop.begin : cursor));
+			// 同期開始やシークで合成を保留したブロックも、保持したフェードの残り時間を反映する。
+			const bool fading = ((end < transport.end) || (end < gain.end) || (end < volume.end));
 			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position, controls,
 				fadeSerial, volumeSerial, layerSerial, fading, (mode == TrackControl::Mode::Stop) });
 			// 確認後にゲーム側が巻き戻し前の位置や経過時間を読み戻さないようにする。
@@ -1113,6 +1128,10 @@ namespace s3d::detail
 			}
 			if ((state == VoiceState::Ended) || (state == VoiceState::Stopped) || (state == VoiceState::Failed))
 			{
+				if (control && (state == VoiceState::Ended) && (mode == TrackControl::Mode::Play))
+				{
+					progress->lastNaturalEnd = id;
+				}
 				progress->finished.store(true, std::memory_order_release);
 			}
 		}
@@ -1134,7 +1153,6 @@ namespace s3d::detail
 			state = ((mode == Mode::Stop) ? VoiceState::Stopped : VoiceState::Paused);
 			holdFades(transport.end, end);
 		}
-		fading = ((end < transport.end) || (end < gain.end) || (end < volume.end));
 		if ((state == VoiceState::Stopped) || (state == VoiceState::Ended) || (state == VoiceState::Failed))
 		{
 			stop = end;
@@ -1152,7 +1170,7 @@ namespace s3d::detail
 		{
 			detach();
 		}
-		publish(state);
+		publish(state, end);
 		return (stop <= end);
 	}
 
@@ -1254,7 +1272,7 @@ namespace s3d::detail
 				{
 					voice.stop = end;
 				}
-				voice.publish(state);
+				voice.publish(state, end);
 			}
 			return retire;
 		}
@@ -1263,7 +1281,7 @@ namespace s3d::detail
 			for (auto& voice : voices)
 			{
 				voice.holdFades(m_position, end);
-				voice.publish(VoiceState::Paused);
+				voice.publish(VoiceState::Paused, end);
 			}
 			return false;
 		}

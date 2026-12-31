@@ -177,6 +177,7 @@ namespace s3d::detail
 		[[nodiscard]] size_t index(const AudioTrackPlayer& track) const noexcept;
 		[[nodiscard]] bool active() const noexcept;
 		[[nodiscard]] bool allLinked() const noexcept;
+		[[nodiscard]] bool makeRoomForStreams(AudioPlaybackSystem& system, size_t streams) const;
 		bool start(size_t selected, uint64 frames) const;
 		bool changeMode(Control::Mode mode, uint64 frames) const noexcept;
 	};

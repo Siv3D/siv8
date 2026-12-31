@@ -103,7 +103,7 @@ namespace s3d::detail
 		return Readiness::Unregistered;
 	}
 
-	bool AudioStreamWorker::detachImpl(AudioStream& stream, const bool wait)
+	bool AudioStreamWorker::detachImpl(AudioStream& stream, const WhenBusy whenBusy)
 	{
 		std::unique_lock lock{ m_mutex };
 		for (auto& slot : m_slots)
@@ -112,8 +112,12 @@ namespace s3d::detail
 			{
 				if (m_active == &stream)
 				{
+					if (whenBusy == WhenBusy::Keep)
+					{
+						return false;
+					}
 					slot.retiring = true;
-					if (not wait)
+					if (whenBusy == WhenBusy::Retire)
 					{
 						return false;
 					}

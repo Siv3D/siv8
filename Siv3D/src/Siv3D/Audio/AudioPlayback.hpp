@@ -195,7 +195,6 @@ namespace s3d::detail
 			std::shared_ptr<AudioMixer::TrackControl> control;
 			uint64 syncGroup = 0;
 			uint64 generation = 0;
-			AudioMixer::VoiceID voice = AudioMixer::VoiceID::Invalid;
 			AudioMixer::Progress progress;
 		};
 

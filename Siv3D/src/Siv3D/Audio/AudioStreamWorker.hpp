@@ -59,14 +59,21 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool tryDetach(AudioStream& stream)
 		{
-			return detachImpl(stream, false);
+			return detachImpl(stream, WhenBusy::Retire);
+		}
+
+		// 先読み済みの登録をほかの曲に譲る。復号中なら登録を変更せず、別の候補を試せる。
+		[[nodiscard]]
+		bool tryDetachIdle(AudioStream& stream)
+		{
+			return detachImpl(stream, WhenBusy::Keep);
 		}
 
 		// この音源の復号が進行中ならその 1 回の完了を待つ。未再生の PCM は保持する。
 		[[nodiscard]]
 		bool detach(AudioStream& stream)
 		{
-			return detachImpl(stream, true);
+			return detachImpl(stream, WhenBusy::Wait);
 		}
 
 	private:
@@ -86,8 +93,10 @@ namespace s3d::detail
 		AudioStream* m_active = nullptr;
 		std::jthread m_thread;
 
+		enum class WhenBusy : uint8 { Keep, Retire, Wait };
+
 		[[nodiscard]]
-		bool detachImpl(AudioStream& stream, bool wait);
+		bool detachImpl(AudioStream& stream, WhenBusy whenBusy);
 
 		void run(std::stop_token stop);
 	};

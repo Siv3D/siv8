@@ -219,6 +219,9 @@ namespace s3d::detail
 			{
 				return (stream.lock().get() == target);
 			}
+
+			[[nodiscard]]
+			bool canYield(uint32 startupFrames) const noexcept;
 		};
 
 		const Config m_config;

@@ -345,7 +345,7 @@ namespace s3d::detail
 	bool AudioPlayback::apply(const Command& command) noexcept
 	{
 		const uint64 begin = Max(command.begin, m_mixer.positionFrames());
-		const auto voice = [&]() noexcept { return m_slots[command.target].voice; };
+		const auto voice = [&]() noexcept { return m_slots[command.target].progress.voice; };
 
 		// 枠の再利用後も、以前の停止・音量指示は次の Play より必ず先に届く。
 		// 新しい Play を受け取るまでは、終了済みの ID をそのまま使う。
@@ -357,11 +357,8 @@ namespace s3d::detail
 			const auto& track = slot.track;
 			const WaveView wave = (track.wave ? WaveView{ *track.wave } : WaveView{});
 			const AudioMixer::Playback playback{ begin, track.gain, track.loop, track.controls };
-			// ここでミキサー ID を固定する。先読み中に元の枠が再利用されても別の音には遷移しない。
-			const auto outgoing = ((slot.control && slot.control->transition)
-				? m_slots[slot.control->transition->sourceSlot].voice : AudioMixer::VoiceID::Invalid);
-			slot.voice = m_mixer.addVoice(wave, track.stream.get(), playback, &slot.progress, slot.syncGroup, slot.control.get(), outgoing);
-			if (slot.voice == AudioMixer::VoiceID::Invalid)
+			slot.progress.voice = m_mixer.addVoice(wave, track.stream.get(), playback, &slot.progress, slot.syncGroup, slot.control.get());
+			if (slot.progress.voice == AudioMixer::VoiceID::Invalid)
 			{
 				slot.progress.publish({ VoiceState::Failed });
 				slot.progress.finished.store(true, std::memory_order_release);
@@ -371,7 +368,7 @@ namespace s3d::detail
 		}
 		case Operation::Crossfade:
 		case Operation::CrossfadeAndStop:
-			return m_mixer.crossfade(voice(), m_slots[command.destination].voice, begin, Max(begin, command.end), command.value,
+			return m_mixer.crossfade(voice(), m_slots[command.destination].progress.voice, begin, Max(begin, command.end), command.value,
 				((command.op == Operation::CrossfadeAndStop) ? FadeOutAction::Stop : FadeOutAction::KeepPlaying));
 		case Operation::Seek:
 		case Operation::Restart:

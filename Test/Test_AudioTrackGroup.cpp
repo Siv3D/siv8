@@ -372,6 +372,86 @@ TEST_CASE("AudioTrackGroup.prepared_stream_and_resident_layer")
 	CHECK_FALSE(b.isPlaying());
 }
 
+TEST_CASE("AudioTrackGroup.reclaims_stream_slots_outside_the_group")
+{
+	Output audio{ { 3, 4, 2 } };
+	const auto prepare = [&](const float left, const float right)
+	{
+		const auto stream = Test::OpenAudioStream(ConstantWave(left, right), 64);
+		const auto track = audio.system.makeTrack(stream);
+		REQUIRE(track.seekFrame(5));
+		REQUIRE(track.prepare());
+		REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*stream) == PlaybackSystem::Readiness::Ready); }));
+		return track;
+	};
+	const auto a = prepare(0.5f, 0);
+	const auto b = prepare(0, 0.5f);
+	const AudioTrackGroup group{ a, b };
+	// 先読み済みの a が登録を譲り、残る 2 枠を b と c が占めている。
+	const auto c = prepare(0.25f, 0);
+	REQUIRE(group.isReady());
+	SECTION("Keep the registered member")
+	{
+		REQUIRE(group.play(a));
+		CHECK(c.isReady());
+	}
+	SECTION("Reclaim both registrations")
+	{
+		const auto d = prepare(0, 0.25f);
+		REQUIRE(group.play(a));
+		CHECK(c.isReady());
+		CHECK(d.isReady());
+	}
+	SECTION("Retry after an unrelated voice releases its stream")
+	{
+		REQUIRE(c.play());
+		REQUIRE_FALSE(group.play(a));
+		CHECK_FALSE(a.isPlaying());
+		CHECK_FALSE(b.isPlaying());
+		CHECK(group.isReady());
+		CHECK(a.positionFrames() == 5);
+		CHECK(b.positionFrames() == 5);
+		audio.frame(0.25f, 0);
+		REQUIRE(c.stop());
+		audio.frame(0, 0);
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		REQUIRE(group.play(a));
+	}
+	audio.frame(0.5f, 0);
+	REQUIRE(group.crossfadeTo(b, 0s));
+	audio.frame(0, 0.5f);
+	CHECK(a.positionFrames() == 7);
+	CHECK(b.positionFrames() == 7);
+}
+
+TEST_CASE("AudioTrackGroup.reclaims_an_idle_stream_while_another_is_reading")
+{
+	Output audio{ { 2, 2, 2, 1 } };
+	BlockedStream busy{ 1 };
+	const auto first = audio.system.makeTrack(busy.stream);
+	REQUIRE(first.prepare());
+	busy.wait();
+	REQUIRE(first.isReady());
+
+	// 先に登録した曲の補充を待たず、次の曲の登録だけを譲ってもらう。
+	const auto idle = Test::OpenAudioStream(ConstantWave(0.5f, 0), 64);
+	const auto second = audio.system.makeTrack(idle);
+	REQUIRE(idle->prefetch(32) == 32);
+	REQUIRE(second.prepare());
+	const auto next = Test::OpenAudioStream(ConstantWave(0, 0.5f), 64);
+	REQUIRE(next->prefetch(32) == 32);
+	const auto a = audio.system.makeTrack(next);
+	const auto b = audio.constant(0.25f, 0);
+	const AudioTrackGroup group{ a, b };
+	const bool started = group.play(a);
+	busy.gate->resume.set_value();
+	REQUIRE(started);
+	CHECK(audio.system.readiness(*idle) == PlaybackSystem::Readiness::Unregistered);
+	CHECK(second.isReady());
+	CHECK(audio.system.readiness(*busy.stream) == PlaybackSystem::Readiness::Ready);
+	audio.frame(0, 0.5f);
+}
+
 TEST_CASE("AudioTrackGroup.waits_for_every_layer_before_fading")
 {
 	Output audio;
@@ -382,13 +462,19 @@ TEST_CASE("AudioTrackGroup.waits_for_every_layer_before_fading")
 	REQUIRE(group.play(a));
 	input.wait();
 	REQUIRE(group.crossfadeTo(b, FrameTime(2)));
+	CHECK(group.isFading());
 	CHECK(audio.render<4>() == std::array<float, 8>{});
+	CHECK(group.isFading());
 	CHECK(a.positionFrames() == 0);
 	CHECK(b.positionFrames() == 0);
 	CHECK(group.elapsed() == Duration{});
 	input.gate->resume.set_value();
 	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
-	CHECK(audio.render<3>() == std::array<float, 6>{ 0.5f, 0, 0.25f, 0.25f, 0, 0.5f });
+	audio.frame(0.5f, 0);
+	CHECK(group.isFading());
+	audio.frame(0.25f, 0.25f);
+	CHECK_FALSE(group.isFading());
+	audio.frame(0, 0.5f);
 	CHECK(a.positionFrames() == 3);
 	CHECK(b.positionFrames() == 3);
 	CHECK(input.stream->underrunFrames() == 0);
@@ -408,7 +494,9 @@ TEST_CASE("AudioTrackGroup.pause_and_stream_seek_keep_layers_synchronized")
 	REQUIRE(group.pause());
 	CHECK(audio.render<4>() == std::array<float, 8>{});
 	CHECK(group.elapsed() == FrameTime(3));
+	CHECK_FALSE(group.isFading());
 	REQUIRE(group.play());
+	CHECK(group.isFading());
 	CHECK(audio.render<3>() == std::array<float, 6>{ 0.25f, 0.25f, 0.125f, 0.375f, 0, 0.5f });
 
 	uint32 target = 0;
@@ -421,11 +509,16 @@ TEST_CASE("AudioTrackGroup.pause_and_stream_seek_keep_layers_synchronized")
 	{
 		REQUIRE(group.restart());
 	}
+	REQUIRE(group.crossfadeTo(a, FrameTime(2)));
 	audio.frame(0, 0);
 	input.wait();
+	CHECK(group.isFading());
 	CHECK_FALSE(group.isReady());
 	CHECK(a.positionFrames() == target);
 	CHECK(b.positionFrames() == target);
+	REQUIRE(group.crossfadeTo(b, 0s));
+	audio.frame(0, 0);
+	CHECK_FALSE(group.isFading());
 	input.gate->resume.set_value();
 	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*input.stream) == PlaybackSystem::Readiness::Ready); }));
 	CHECK(group.isReady());

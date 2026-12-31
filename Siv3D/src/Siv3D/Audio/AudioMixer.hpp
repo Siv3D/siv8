@@ -123,6 +123,9 @@ namespace s3d::detail
 		struct Progress : Latest<Snapshot>
 		{
 			std::atomic<bool> finished{ true };
+			// 合成側専用。再生枠を再利用しても、直前の曲の自然終了を切り替え先が確認できる。
+			VoiceID voice = VoiceID::Invalid;
+			VoiceID lastNaturalEnd = VoiceID::Invalid;
 		};
 
 		// 出力の開始前から設定できる。通常の再生コマンドや未送信の予約とは独立。
@@ -192,7 +195,7 @@ namespace s3d::detail
 
 			struct Transition
 			{
-				uint32 sourceSlot;
+				const Progress* source;
 				uint64 frames;
 				AudioFadeCurve curve;
 			};
@@ -354,7 +357,7 @@ namespace s3d::detail
 		// 音源を検証してから呼ぶ。ストリームの予約と所有権は AudioPlayback が管理する。
 		[[nodiscard]]
 		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup,
-			TrackControl* control = nullptr, VoiceID outgoing = VoiceID::Invalid) noexcept;
+			TrackControl* control = nullptr) noexcept;
 
 		[[nodiscard]]
 		bool setGroupPaused(VoiceID member, uint64 frame, bool paused) noexcept;
@@ -422,7 +425,7 @@ namespace s3d::detail
 			uint64 volumeSerial = 0;
 			uint64 layerSerial = 0;
 			bool transitionFailed = false;
-			bool fading = false;
+			bool outgoingEnded = false;
 			// 許容範囲の float 倍率を正確に表せる固定小数点。整数部は音源側のカーソル。
 			static constexpr uint64 Unit = (uint64{ 1 } << 25);
 			uint64 fraction = 0;
@@ -508,7 +511,7 @@ namespace s3d::detail
 			[[nodiscard]]
 			VoiceState render(float* output, uint64 begin, uint64 end) noexcept;
 
-			void publish(VoiceState state) const noexcept;
+			void publish(VoiceState state, uint64 end) const noexcept;
 
 			// 合成区間の終端と、先読みが揃う位置のうち早い方まで消費する。
 			[[nodiscard]]

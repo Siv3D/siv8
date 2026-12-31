@@ -91,7 +91,7 @@ namespace s3d
 
 		/// @brief 最初のトラックを聞こえる状態で同期再生を開始します。一時停止中は再開します。
 		/// @param fadeIn フェードインの時間。0 秒で即時に再生
-		/// @remark 出力機器の開始に失敗した場合、停止中にシークした位置から再試行できます。
+		/// @remark 再生に必要な枠が不足した場合や出力機器の開始に失敗した場合、停止中にシークした位置から再試行できます。
 		bool play(Duration fadeIn = {}) const&;
 
 		bool play(Duration = {}) const&& = delete;
@@ -136,7 +136,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 全曲の先読みの準備ができているかを返します。
+		/// @brief 全曲の先読みの準備ができているかを返します。全曲分の再生枠の確保は保証しません。
 		[[nodiscard]]
 		bool isReady() const;
 
@@ -152,7 +152,8 @@ namespace s3d
 		[[nodiscard]]
 		bool isPaused() const noexcept;
 
-		/// @brief フェード中かを返します。
+		/// @brief グループ内でフェード中かを返します。先読みやシークのために保留中のフェードも含みます。
+		/// @remark 一時停止中は false です。中断した曲の切り替えは再生を再開すると続きます。
 		[[nodiscard]]
 		bool isFading() const noexcept;
 
