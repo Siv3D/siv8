@@ -164,14 +164,24 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool muteBus(uint32 bus, bool muted) noexcept;
 
+		// 公開 API の double はミキサー用の float に丸める前に同じ範囲で検査する。
 		[[nodiscard]]
-		static bool ValidVolume(float volume) noexcept;
+		static constexpr bool ValidVolume(const auto volume) noexcept
+		{
+			return ((0 <= volume) && (volume <= std::numeric_limits<float>::max()));
+		}
 
 		[[nodiscard]]
-		static bool ValidPan(float pan) noexcept;
+		static constexpr bool ValidPan(const auto pan) noexcept
+		{
+			return ((-1 <= pan) && (pan <= 1));
+		}
 
 		[[nodiscard]]
-		static bool ValidSpeed(float speed) noexcept;
+		static constexpr bool ValidSpeed(const auto speed) noexcept
+		{
+			return ((0.25f <= speed) && (speed <= MaxSpeed));
+		}
 
 		// 現在のブロックの先頭で原音位置を変更する。再スタート時は一時停止と累積時間もリセットする。
 		[[nodiscard]]

@@ -1366,6 +1366,9 @@
     <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\TextToSpeech">
       <UniqueIdentifier>{bdb2b50f-9aca-4e76-bee1-aee5b61d31fa}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\SoundEffect">
+      <UniqueIdentifier>{35d84337-a34e-417b-84b9-9da0608f1c90}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\StereoSampleFloat32">
       <UniqueIdentifier>{d45a3611-5485-4c57-a056-ec6f0572a60a}</UniqueIdentifier>
     </Filter>
@@ -4848,6 +4851,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Smooth.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\SoundEffect.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\BasicCamera2D.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -5053,6 +5059,9 @@
       <Filter>include\Siv3D\Pattern</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Smooth.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\SoundEffect.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Choice.hpp">
@@ -6604,6 +6613,9 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioInfo.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioPlaybackOptions.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioDecoder.hpp">
@@ -9835,6 +9847,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\TextToSpeech\CTextToSpeech.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\TextToSpeech</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SoundEffect\SivSoundEffect.cpp">
+      <Filter>src\Siv3D\SoundEffect</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\StereoSampleFloat32\SivStereoSampleFloat32.cpp">
       <Filter>src\Siv3D\StereoSampleFloat32</Filter>

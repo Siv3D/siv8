@@ -55,6 +55,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioInfo.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioPlaybackOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\M4AEncoder.hpp" />
@@ -220,6 +221,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SimdFloat4.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\SimpleGUI.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Smooth.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\SoundEffect.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Spline.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StereoSampleFloat32.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StereoSampleInt16.ipp" />
@@ -962,6 +964,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\SimpleGUI\SimpleTooltip.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SinCosResult.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Smooth.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\SoundEffect.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\SpecialFolder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Spline.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Spherical.hpp" />
@@ -2689,6 +2692,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SivSimpleDismissibleTooltip.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SivSimpleGUI.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\SimpleGUI\SivSimpleTooltip.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\SoundEffect\SivSoundEffect.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\StereoSampleFloat32\SivStereoSampleFloat32.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\StereoSampleInt16\SivStereoSampleInt16.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\StringView\SivStringView.cpp" />

@@ -944,6 +944,10 @@
 # include <Siv3D/WaveView.hpp> // サンプリング周波数を保って波形の区間をコピーせずに参照
 # include <Siv3D/WaveProcessing.hpp> // 波形の合成・音量解析・無音除去・波形表示用の集計・リサンプリング
 
+// 音声再生
+# include <Siv3D/AudioPlaybackOptions.hpp> // 再生時の音量・左右のバランス・再生速度
+# include <Siv3D/SoundEffect.hpp> // 効果音の多重再生と 1 音ごとの操作
+
 // ステレオサンプル
 # include <Siv3D/StereoSamples.hpp> // 整数と浮動小数点のステレオサンプル型を集約
 # include <Siv3D/StereoSampleInt16.hpp> // 左右各 16 ビット整数の音声サンプル

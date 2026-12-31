@@ -16,8 +16,15 @@
 # include "AudioTrackPlayer.hpp"
 # include <chrono>
 
+namespace s3d
+{
+	class SoundEffect;
+}
+
 namespace s3d::detail
 {
+	struct AudioPlaybackContext;
+
 	// 1 つの共有出力に対するゲーム側の操作。機器の再接続をまたいでミキサーと先読みを保つ。
 	class AudioPlaybackSystem
 	{
@@ -58,6 +65,9 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		ma_result prepareOutput();
+
+		// この出力を効果音の再生先にする。素材の構築時には機器を開かない。
+		void bindSoundEffect(SoundEffect& effect) const noexcept;
 
 		// 先読みは再生予約と独立。Ready を確認してから同時に開始したい音をまとめて予約する。
 		// 原音位置を指定すると復号側で移動してから先読みし、省略時は未再生の PCM を引き継ぐ。
@@ -171,6 +181,7 @@ namespace s3d::detail
 	private:
 
 		friend class AudioTrackPlayer;
+		friend struct AudioPlaybackContext;
 
 		struct Registration
 		{
@@ -191,6 +202,7 @@ namespace s3d::detail
 		std::unique_ptr<AudioStreamWorker> m_worker;
 		Array<Registration> m_streams;
 		std::shared_ptr<AudioTrackPlayer::Context> m_players;
+		std::shared_ptr<AudioPlaybackContext> m_effects;
 		std::atomic<AudioPlayback*> m_output{ nullptr };
 		AudioDevice m_device;
 		bool m_started = false;
@@ -205,5 +217,7 @@ namespace s3d::detail
 		void collect();
 
 		void updatePlayers();
+
+		void initEffects();
 	};
 }

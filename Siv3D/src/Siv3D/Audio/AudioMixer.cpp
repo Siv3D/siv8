@@ -53,21 +53,6 @@ namespace s3d::detail
 		return ((not source.empty()) && (source.sampleRate() == SampleRate) && ((not loop) || loop->isValid(source.size())));
 	}
 
-	bool AudioMixer::ValidVolume(const float volume) noexcept
-	{
-		return ((0 <= volume) && std::isfinite(volume));
-	}
-
-	bool AudioMixer::ValidPan(const float pan) noexcept
-	{
-		return ((-1 <= pan) && (pan <= 1));
-	}
-
-	bool AudioMixer::ValidSpeed(const float speed) noexcept
-	{
-		return ((0.25f <= speed) && (speed <= MaxSpeed));
-	}
-
 	bool AudioMixer::SupportsSpeed(const AudioStream* const stream, const float speed) noexcept
 	{
 		return ((speed == 1.0f) || (not stream) || (MinSpeedBuffer <= stream->capacity()));

@@ -39,6 +39,7 @@ namespace s3d::detail
 			track.stream.reset();
 		}
 		track.wave.reset();
+		effect.reset();
 	}
 
 	AudioPlayback::AudioPlayback(const uint32 maxVoices, const uint32 maxCommands)

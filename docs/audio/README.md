@@ -144,10 +144,23 @@ when the command queue is full. Only reuse a stopped cursor after the voice
 and its worker registration have retired. `update()` services a replay
 requested during that interval.
 
-For an independent effect, `playOneShot()` submits immediately and keeps
-the source alive even if the caller drops the ID. Immediate plays reject
-an outstanding unsubmitted batch to preserve its boundary. See the
-[track tests](../../Test/Test_AudioTrackPlayer.cpp).
+See the [track tests](../../Test/Test_AudioTrackPlayer.cpp).
+
+[SoundEffect](../../Siv3D/include/Siv3D/SoundEffect.hpp) prepares one
+resident wave per construction. Copies share it. Each `playOneShot()`
+submits independently and retains the wave even if the caller drops both
+handles. A slot belongs to that effect only while it has accepted effect
+settings. Keep these game-side values separate from the mixer's applied
+controls so all copies of a Voice observe the original double values and
+an accepted stop immediately. Physical slot reuse still waits for the
+mixer to finish. Check the generation before acting on a saved Voice.
+
+Keep an outstanding explicit batch intact when handling immediate requests.
+Publish the stops for an entire effect together, and invalidate its handles
+only after the whole batch fits. The [effect tests](../../Test/Test_SoundEffect.cpp)
+drive a custom output one frame at a time. A standalone caller should also
+check the default engine binding by playing a silent wave and observing
+natural completion through the public API.
 
 ### Explicit batches
 
@@ -416,7 +429,10 @@ python3 -B tools/benchmarks/audio-playback/build.py "$work"
 ```
 
 On Windows x64, use PowerShell 7 and the current Release library from the
-full test run. The build script uses Visual Studio's x64 tools.
+full test run. The build script uses Visual Studio's x64 tools. When adapting
+the probe for a separate console check, keep the global `void Main() {}`
+alongside `int main(...)`. The [Windows startup helper](../../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Siv3DMainHelper.cpp)
+can still reference `Main` when linking the static library.
 
 ```powershell
 $work = Join-Path $env:TEMP ("siv8-audio-" + [guid]::NewGuid())

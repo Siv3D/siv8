@@ -34,6 +34,7 @@ namespace s3d::detail
 
 	AudioPlaybackSystem::~AudioPlaybackSystem()
 	{
+		m_effects.reset();
 		m_players.reset();
 		m_output.store(nullptr, std::memory_order_release);
 		m_device.shutdown();
@@ -43,6 +44,7 @@ namespace s3d::detail
 
 	ma_result AudioPlaybackSystem::init(const Optional<ma_backend> backend, const ma_context_config* const config)
 	{
+		initEffects();
 		return m_device.init(backend, config);
 	}
 
