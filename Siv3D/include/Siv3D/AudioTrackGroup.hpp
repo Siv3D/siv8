@@ -91,6 +91,7 @@ namespace s3d
 
 		/// @brief 最初のトラックを聞こえる状態で同期再生を開始します。一時停止中は再開します。
 		/// @param fadeIn フェードインの時間。0 秒で即時に再生
+		/// @remark 一時停止へのフェード中に呼ぶと、一時停止を取り消してその時点の音量から戻します。
 		/// @remark 再生に必要な枠が不足した場合や出力機器の開始に失敗した場合、停止中にシークした位置から再試行できます。
 		bool play(Duration fadeIn = {}) const&;
 
@@ -109,7 +110,7 @@ namespace s3d
 		bool pause(Duration fadeOut = {}) const;
 
 		/// @brief 全曲を停止し、グループの再生位置と経過時間を 0 に戻します。
-		/// @param fadeOut 停止までのフェードアウト時間
+		/// @param fadeOut 停止までのフェードアウト時間。一時停止中はすぐに停止します。
 		/// @remark 同期再生の開始前に、あとから単独または別グループでシークした曲は、その開始位置と先読みを保ちます。
 		bool stop(Duration fadeOut = {}) const;
 
@@ -130,6 +131,8 @@ namespace s3d
 		/// @param next 切り替え先。グループに含まれるトラックまたはそのコピー
 		/// @param duration 切り替えにかける時間。0 秒で即時に切り替え
 		/// @param curve 音量変化の曲線
+		/// @remark グループと next が同期再生中の場合に切り替えられます。一時停止や停止へのフェード中は受け付けません。
+		/// 選択中の曲をもう一度指定してもフェードはやり直しません。最初に聞こえる曲は play(initial) で指定します。
 		bool crossfadeTo(const AudioTrack& next, Duration duration, AudioFadeCurve curve = AudioFadeCurve::Linear) const;
 
 		////////////////////////////////////////////////////////////////

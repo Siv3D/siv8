@@ -96,6 +96,34 @@ TEST_CASE("AudioPlaybackSystem.engine_stays_idle_until_first_submit")
 	CHECK(backend.calls == "init open start close uninit");
 }
 
+// 実機出力を開くため、起動直後の状態を確認する通常テストとは別のプロセスで単独実行する。
+TEST_CASE("Playback.default_output_and_silent_voice", "[.audio-device]")
+{
+	const auto& system = SIV3D_ENGINE(Audio)->playback();
+	constexpr auto bus = AudioMixer::Effects;
+	const double original = bus.getVolume();
+	const ScopeExit restore{ [=] { bus.setVolume(original); } };
+	REQUIRE(bus.setVolume(0.75, 100ms));
+	REQUIRE(bus.isFading());
+
+	const bool prepared = AudioMixer::PrepareOutput();
+	CHECK(bus.getVolume() == 0.75);
+	CHECK(bus.isFading());
+	CHECK(system.positionFrames() == 0);
+	INFO("This test requires a working default output device");
+	REQUIRE(prepared);
+	REQUIRE(system.state() == State::Prepared);
+
+	// 既定のエンジンに接続されたまま、初回の発音と自然終了を公開 API から観測する。
+	const SoundEffect silent{ Wave{ 500ms } };
+	const auto voice = silent.playOneShot();
+	REQUIRE(voice.isPlaying());
+	CHECK(silent.activeVoiceCount() == 1);
+	REQUIRE(Test::WaitForAudio([&] { return (not voice.isPlaying()); }));
+	CHECK(silent.activeVoiceCount() == 0);
+	CHECK_FALSE(bus.isFading());
+}
+
 TEST_CASE("AudioPlaybackSystem.unavailable_then_prepare_and_discard")
 {
 	Backend backend;
@@ -173,9 +201,13 @@ TEST_CASE("AudioPlaybackSystem.first_play_can_reopen_an_unavailable_prepared_out
 	Init(system, backend);
 	SECTION("Preparation failed")
 	{
+		constexpr uint32 bus = AudioMixer::Effects.index();
+		REQUIRE(system.setBusVolume(bus, 0.75, 100ms));
 		backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
 		CHECK(system.prepareOutput() == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
 		CHECK(system.state() == State::Idle);
+		CHECK(system.getBusVolume(bus) == 0.75);
+		CHECK(system.isBusFading(bus));
 		backend.failure = MA_SUCCESS;
 	}
 	SECTION("Prepared device was lost before the first play")

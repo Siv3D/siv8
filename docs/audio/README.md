@@ -223,9 +223,8 @@ changes before reusing the slot.
 Keep an outstanding explicit batch intact when handling immediate requests.
 Publish the stops for an entire effect together, and invalidate its handles
 only after the whole batch fits. The [effect tests](../../Test/Test_SoundEffect.cpp)
-drive a custom output one frame at a time. A standalone caller should also
-check the default engine binding by playing a silent wave and observing
-natural completion through the public API.
+drive a custom output one frame at a time. Check the default engine binding
+separately on a [working output device](#checking-the-default-output).
 
 ### Public fades and synchronized arrangements
 
@@ -601,6 +600,26 @@ finish before joining the decoder worker and releasing playback slots.
 Create and release the context on the same thread to balance COM on Windows.
 See the [scripted backend tests](../../Test/Test_AudioDevice.cpp) and
 [miniaudio update notes](../development/third-party.md#miniaudio).
+
+### Checking the default output
+
+Run [the opt-in playback test](../../Test/Test_AudioPlaybackSystem.cpp) alone
+in a fresh process on a machine with a working default output. It opens the
+engine's device, so running it alongside the startup tests would affect
+their initial state. Use the command for the host.
+
+```sh
+./macOS/run-tests.sh '--test-case=Playback.default_output_and_silent_voice'
+```
+
+```powershell
+./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=Playback.default_output_and_silent_voice'
+```
+
+The test plays silence. It checks that the first voice finishes naturally
+and a pending bus fade advances only after playback starts. If the device
+cannot be opened, report the playback check as unverified. The default
+suite uses a scripted backend to cover preparation failure and retry.
 
 ### Measuring real output
 

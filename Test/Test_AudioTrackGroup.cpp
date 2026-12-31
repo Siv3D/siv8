@@ -748,6 +748,45 @@ TEST_CASE("AudioTrackGroup.shared_transport_and_individual_levels")
 	audio.frame(0, 0.5f);
 }
 
+TEST_CASE("AudioTrackGroup.layer_selection_during_pause_and_stop")
+{
+	Output audio;
+	const auto a = audio.constant(0.5f, 0);
+	const auto b = audio.constant(0, 0.5f);
+	const AudioTrackGroup group{ a, b };
+	CHECK_FALSE(group.crossfadeTo(b, 0s));
+	REQUIRE(group.play(a));
+	audio.frame(0.5f, 0);
+	REQUIRE(group.pause(FrameTime(4)));
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0.5f, 0, 0.375f, 0 });
+	CHECK(group.isPlaying());
+	CHECK_FALSE(group.crossfadeTo(b, 0s));
+
+	SECTION("Resume before the pause completes")
+	{
+		// 一時停止を取り消すと、現在の音量から戻り、再び曲を選べる。
+		REQUIRE(group.play(FrameTime(2)));
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0.25f, 0, 0.375f, 0, 0.5f, 0 });
+		REQUIRE(group.crossfadeTo(b, FrameTime(2)));
+		audio.frame(0.5f, 0);
+		REQUIRE(group.crossfadeTo(b, 0s)); // 同じ切り替え先の再指定は進行中のフェードを変えない。
+		audio.frame(0.25f, 0.25f);
+		audio.frame(0, 0.5f);
+		REQUIRE(group.stop(FrameTime(2)));
+		CHECK_FALSE(group.crossfadeTo(a, 0s));
+		CHECK(audio.render<2>() == std::array<float, 4>{ 0, 0.5f, 0, 0.25f });
+	}
+	SECTION("A paused group stops immediately")
+	{
+		(void)audio.render<2>();
+		REQUIRE(group.isPaused());
+		CHECK_FALSE(group.crossfadeTo(b, 0s));
+		REQUIRE(group.stop(1s));
+	}
+	CHECK(group.state() == State::Stopped);
+	CHECK(group.position() == Duration{});
+}
+
 TEST_CASE("AudioTrackGroup.individual_buses_during_crossfade")
 {
 	Output audio;
@@ -895,6 +934,37 @@ TEST_CASE("AudioTrackGroup.prepared_stream_and_resident_layer")
 	CHECK(audio.render<3>() == std::array<float, 6>{ 0, 0.5f, 0, 0.25f, 0, 0 });
 	CHECK_FALSE(a.isPlaying());
 	CHECK_FALSE(b.isPlaying());
+}
+
+TEST_CASE("AudioTrackGroup.resident_rate_conversion_shares_stream_slots")
+{
+	// 発音枠は 3 本分あるが、変換に必要な先読み枠は別の曲が使っている。
+	Output audio{ { 3, 4, 1 } };
+	const auto stream = Test::OpenAudioStream(ConstantWave(0, 0.5f), 64);
+	const auto other = audio.system.makeTrack(stream);
+	REQUIRE(other.play());
+	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*stream) == PlaybackSystem::Readiness::Ready); }));
+	const auto direct = audio.system.makeTrack(std::make_shared<const Wave>(480));
+	const auto converted = audio.system.makeTrack(std::make_shared<const Wave>(441, Arg::sampleRate = 44'100));
+	const AudioTrackGroup group{ direct, converted };
+	REQUIRE(group.seek(FrameTime(160)));
+	CHECK_FALSE(group.prepare());
+	CHECK_FALSE(group.play(direct));
+	CHECK(group.state() == State::Stopped);
+	CHECK(direct.positionFrames() == 160);
+	CHECK(converted.positionFrames() == 147);
+	audio.frame(0, 0.5f);
+
+	// 48 kHz の曲には先読み枠が不要なので、1 枠空けば両方とも指定位置から開始できる。
+	REQUIRE(other.stop());
+	audio.frame(0, 0);
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	REQUIRE(group.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	REQUIRE(group.play(direct));
+	(void)audio.render<160>();
+	CHECK(direct.positionFrames() == 320);
+	CHECK(converted.positionFrames() == 294);
 }
 
 TEST_CASE("AudioTrackGroup.reclaims_stream_slots_outside_the_group")

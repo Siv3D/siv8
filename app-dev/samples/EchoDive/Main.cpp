@@ -11,8 +11,8 @@
 // Space 長押しで探信音を連射。P で海鳴りだけを一時停止・再開。M で探信音だけをミュート。
 // S でフェードアウトして浮上。停止後は Enter で再び潜航できる。外部素材は不要。
 //
-// 操作を再生する。音声は実時間で進むので、各コマの再生位置は環境によって異なる。
-// python3 app-dev/run.py app-dev/samples/EchoDive/Main.cpp --seed 41 --fixed-fps 60 --input app-dev/samples/EchoDive/replay.json --capture 0,80,150,239,364,420,548,590
+// 42、44 コマ目で P を押し直すと、操作案内が RESUME から PAUSE に戻る。音声の再生位置は実時間で進む。
+// python3 app-dev/run.py app-dev/samples/EchoDive/Main.cpp --seed 41 --fixed-fps 60 --input app-dev/samples/EchoDive/replay.json --capture 0,42,44,80,150,239,364,420,548,590
 namespace
 {
 	constexpr uint32 Rate = Wave::DefaultSampleRate;
@@ -160,6 +160,7 @@ void Main()
 	const Font font{ FontMethod::MSDF, 56, Typeface::Oxanium_ExtraBold };
 	const ColorF blue{ U"#5CF2DF" }, coral{ U"#FF7861" };
 	bool danger = false, stopping = false, retry = false;
+	bool pauseRequested = false;
 	std::array<double, 4> pulses{ 1, 1, 1, 1 };
 
 	while (System::Update())
@@ -170,6 +171,7 @@ void Main()
 		{
 			stopping = false;
 			danger = false;
+			pauseRequested = false;
 			if (KeyEnter.down()) { retry = not sea.play(calm, 400ms); }
 		}
 		else if (not stopping)
@@ -177,12 +179,16 @@ void Main()
 			if (KeyS.down())
 			{
 				stopping = sea.stop(800ms);
+				if (stopping) { pauseRequested = false; }
 			}
 			else if (KeyP.down())
 			{
-				if (sea.isPaused()) { sea.play(120ms); }
-				else { sea.pause(120ms); }
-				click.playOneShot(AudioMixer::UI);
+				// フェード中に押し直せるよう、最後に受理された操作を基準に切り替える。
+				if (pauseRequested ? sea.play(120ms) : sea.pause(120ms))
+				{
+					pauseRequested = not pauseRequested;
+					click.playOneShot(AudioMixer::UI);
+				}
 			}
 			else if (KeyB.down() && sea.isPlaying()
 				&& sea.crossfadeTo(danger ? calm : alert, 800ms, AudioFadeCurve::EqualPower))
@@ -228,7 +234,7 @@ void Main()
 		key(64, U"ENTER", U"DIVE", 84);
 		key(274, U"B", U"SWITCH");
 		key(470, U"SPACE", U"PING", 82);
-		key(684, U"P", sea.isPaused() ? U"RESUME" : U"PAUSE");
+		key(684, U"P", pauseRequested ? U"RESUME" : U"PAUSE");
 		key(878, U"M", muted ? U"UNMUTE" : U"MUTE");
 		key(1084, U"S", U"STOP");
 	}

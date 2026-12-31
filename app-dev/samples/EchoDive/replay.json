@@ -1,6 +1,10 @@
 [
   { "frame": 10, "keys": ["Enter"] },
   { "frame": 11, "keys": [] },
+  { "frame": 42, "keys": ["P"] },
+  { "frame": 43, "keys": [] },
+  { "frame": 44, "keys": ["P"] },
+  { "frame": 45, "keys": [] },
   { "frame": 60, "keys": ["Space"] },
   { "frame": 110, "keys": ["B", "Space"] },
   { "frame": 111, "keys": ["Space"] },
