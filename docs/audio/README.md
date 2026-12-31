@@ -261,11 +261,18 @@ is shorter. See the [handoff tests](../../Test/Test_AudioTrack.cpp).
 all layers in one batch. Count existing worker registrations for the whole
 group before reclaiming slots. A track can have ready PCM without a
 registration. Reclaim only idle preloads outside the group, skipping any
-read in progress. Keep staged positions and prefetch for retry. A stopped
-group's explicit seek belongs to the group until a successful start or an
-explicit stop. Keep the requested time across independent use of a layer,
-convert it at each source rate and refresh only displaced prefetch. Without
-a group seek, preserve the layers' individual start positions.
+read in progress. A stopped group's explicit seek belongs to the group
+until a successful start or an explicit stop. Keep the requested time
+across independent use of a layer and convert it at each source rate.
+Without a group seek, preserve the layers' individual start positions.
+When cancelling a preparation, check which group last requested it.
+An independent seek can reuse the very same frame.
+
+For a stopped group, reserve the intended start of each layer (zero for
+`restart()`) without discarding existing prefetch. Only redirect displaced
+prefetch after the device has started and before publishing the batch.
+This preserves ready PCM on a failed start while allowing newly acquired
+streams to retire without waiting for I/O.
 
 Read the shared selection, playback and seek request once per block. Wait
 for every decoder before consuming the first frame after start or seek.

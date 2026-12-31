@@ -243,6 +243,12 @@ namespace s3d::detail
 		[[nodiscard]]
 		AudioPlayback* ensurePlayback();
 
+		// 同期再生では出力の開始に成功してから、未送信の曲の先読み位置を確定する。
+		[[nodiscard]]
+		ma_result startOutputIfNeeded();
+
+		void publishBatch() noexcept;
+
 		[[nodiscard]]
 		Registration* availableStream(const AudioStream& stream);
 

@@ -363,21 +363,28 @@ namespace s3d::detail
 			return MA_SUCCESS;
 		}
 
-		if (m_hasStarted)
-		{
-			// 再接続の待機中も順序を保ち、復帰後の最初のブロックに反映する。
-			m_playback->submit();
-			return MA_SUCCESS;
-		}
-
-		if (const auto result = m_device.start(); result != MA_SUCCESS)
+		if (const auto result = startOutputIfNeeded(); result != MA_SUCCESS)
 		{
 			return result;
 		}
-		m_hasStarted = true;
-		m_playback->submit();
-		m_output.store(m_playback.get(), std::memory_order_release);
+		publishBatch();
 		return MA_SUCCESS;
+	}
+
+	ma_result AudioPlaybackSystem::startOutputIfNeeded()
+	{
+		// 再接続の待機中も順序を保ち、復帰後の最初のブロックに反映する。
+		return (m_hasStarted ? MA_SUCCESS : m_device.start());
+	}
+
+	void AudioPlaybackSystem::publishBatch() noexcept
+	{
+		m_playback->submit();
+		if (not m_hasStarted)
+		{
+			m_hasStarted = true;
+			m_output.store(m_playback.get(), std::memory_order_release);
+		}
 	}
 
 	void AudioPlaybackSystem::discard()

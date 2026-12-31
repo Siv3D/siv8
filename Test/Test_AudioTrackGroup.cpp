@@ -452,6 +452,47 @@ TEST_CASE("AudioTrackGroup.staged_seek_respects_other_requests")
 	}
 }
 
+TEST_CASE("AudioTrackGroup.stop_preserves_later_start_requests")
+{
+	Output audio;
+	auto wave = ConstantWave(0, 0);
+	wave[0] = { 0.5f, 0 };
+	wave[8] = { 0, 0.25f };
+	const auto a = audio.constant(0.5f, 0);
+	const auto b = audio.system.makeTrack(Test::OpenAudioStream(wave, 64));
+	const AudioTrackGroup group{ a, b };
+	const auto copy = group;
+	const AudioTrackGroup other{ b, audio.constant(0, 0.5f) };
+	bool playOther = false;
+	SECTION("The old group prepared without a common time")
+	{
+		REQUIRE(a.seekFrame(4));
+	}
+	SECTION("The track independently requests the same position")
+	{
+		REQUIRE(group.seek(FrameTime(8)));
+	}
+	SECTION("Another group prepares the same position")
+	{
+		REQUIRE(group.seek(FrameTime(8)));
+		playOther = true;
+	}
+	REQUIRE(group.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	REQUIRE((playOther ? other.seek(FrameTime(8)) : b.seekFrame(8)));
+	REQUIRE(Test::WaitForAudio([&] { return ((audio.system.update() == MA_SUCCESS) && b.isReady()); }));
+	REQUIRE(b.positionFrames() == 8);
+	REQUIRE(a.setVolume(0.5));
+	REQUIRE(copy.stop());
+	CHECK(group.position() == Duration{});
+	CHECK(a.positionFrames() == 0);
+	CHECK(b.positionFrames() == 8);
+	CHECK(b.isReady());
+	REQUIRE((playOther ? other.play() : b.play()));
+	REQUIRE(Test::WaitForAudio([&] { return b.isReady(); }));
+	audio.frame(0, 0.25f);
+}
+
 TEST_CASE("AudioTrackGroup.switching_to_a_third_layer_keeps_all_cursors")
 {
 	Output audio;
@@ -869,4 +910,119 @@ TEST_CASE("AudioTrackGroup.retry_device_start_preserves_staged_seek")
 	CHECK(a.positionFrames() == 6);
 	CHECK(b.positionFrames() == 6);
 	CHECK(group.elapsed() == FrameTime(1));
+}
+
+TEST_CASE("AudioTrackGroup.rejected_restart_keeps_staged_pcm")
+{
+	Output audio{ { 2, 2, 1 } };
+	auto wave = ConstantWave(0, 0);
+	wave[0] = { 0.5f, 0 };
+	wave[8] = { 0, 0.25f };
+	const auto stream = Test::OpenAudioStream(wave, 64);
+	const auto a = audio.system.makeTrack(stream);
+	const auto b = audio.constant(0.5f, 0);
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.seek(FrameTime(8)));
+	REQUIRE(group.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	REQUIRE(stream->bufferedFrames() == 24);
+	SECTION("Device start failed")
+	{
+		audio.backend.failure = MA_FAILED_TO_START_BACKEND_DEVICE;
+		REQUIRE_FALSE(group.restart());
+		audio.backend.failure = MA_SUCCESS;
+	}
+	SECTION("Another track occupies one voice")
+	{
+		const auto other = audio.constant(0, 0.5f);
+		REQUIRE(other.play());
+		audio.frame(0, 0.5f);
+		REQUIRE_FALSE(group.restart());
+		REQUIRE(other.stop());
+		audio.frame(0, 0);
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+	}
+	CHECK(group.state() == State::Stopped);
+	CHECK(group.position() == FrameTime(8));
+	CHECK(a.positionFrames() == 8);
+	CHECK(b.positionFrames() == 8);
+	CHECK(group.isReady());
+	CHECK(stream->bufferedFrames() == 24);
+	REQUIRE(group.play());
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	audio.frame(0, 0.25f);
+	CHECK(a.positionFrames() == 9);
+	CHECK(b.positionFrames() == 9);
+}
+
+TEST_CASE("AudioTrackGroup.failed_start_releases_only_new_preparations")
+{
+	Output audio{ { 2, 2, 2 } };
+	auto wave = ConstantWave(0, 0);
+	wave[0] = { 0.5f, 0 };
+	wave[8] = { 0, 0.25f };
+	const auto first = Test::OpenAudioStream(wave, 64);
+	const auto second = Test::OpenAudioStream(wave, 64);
+	const auto a = audio.system.makeTrack(first);
+	const auto b = audio.system.makeTrack(second);
+	REQUIRE(a.seekFrame(8));
+	REQUIRE(a.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return a.isReady(); }));
+	REQUIRE(b.seekFrame(8));
+	const AudioTrackGroup group{ a, b };
+	audio.backend.failure = MA_FAILED_TO_START_BACKEND_DEVICE;
+	SECTION("Play")
+	{
+		REQUIRE_FALSE(group.play());
+	}
+	SECTION("Restart")
+	{
+		REQUIRE_FALSE(group.restart());
+	}
+	audio.backend.failure = MA_SUCCESS;
+	REQUIRE(group.stop());
+	CHECK(a.isReady());
+	CHECK(a.positionFrames() == 8);
+	CHECK(first->bufferedFrames() == 24);
+	CHECK(b.positionFrames() == 8);
+	CHECK(b.setLoopFrames(0, 16));
+	REQUIRE(Test::WaitForAudio([&]
+	{
+		return ((audio.system.update() == MA_SUCCESS) && (audio.system.readiness(*second) == PlaybackSystem::Readiness::Unregistered));
+	}));
+	REQUIRE(group.play(b));
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	audio.frame(0, 0.25f);
+	CHECK(a.positionFrames() == 9);
+	CHECK(b.positionFrames() == 9);
+}
+
+TEST_CASE("AudioTrackGroup.restart_rewinds_prepared_layers")
+{
+	Output audio{ { 2, 2, 1 } };
+	auto wave = ConstantWave(0, 0);
+	wave[0] = { 0.5f, 0 };
+	wave[1] = { 0, 0.25f };
+	const auto a = audio.system.makeTrack(Test::OpenAudioStream(wave, 64));
+	const auto b = audio.system.makeTrack(std::make_shared<const Wave>(wave));
+	const AudioTrackGroup group{ a, b };
+	SECTION("Staged end")
+	{
+		REQUIRE(group.seek(FrameTime(32)));
+	}
+	SECTION("Independent starting positions")
+	{
+		REQUIRE(a.seekFrame(8));
+		REQUIRE(b.seekFrame(4));
+	}
+	REQUIRE(group.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	REQUIRE(group.restart());
+	CHECK(a.positionFrames() == 0);
+	CHECK(b.positionFrames() == 0);
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	audio.frame(0.5f, 0);
+	REQUIRE(group.crossfadeTo(b, 0s));
+	audio.frame(0, 0.25f);
+	CHECK(group.elapsed() == FrameTime(2));
 }

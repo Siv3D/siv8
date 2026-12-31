@@ -110,10 +110,12 @@ namespace s3d
 
 		/// @brief 全曲を停止し、グループの再生位置と経過時間を 0 に戻します。
 		/// @param fadeOut 停止までのフェードアウト時間
+		/// @remark 同期再生の開始前に、あとから単独または別グループでシークした曲は、その開始位置と先読みを保ちます。
 		bool stop(Duration fadeOut = {}) const;
 
 		/// @brief 一時停止を解除し、全曲を先頭から再生します。
 		/// @param fadeIn フェードインの時間
+		/// @remark 停止中に再スタートが受理されなかった場合は、シーク済みの位置から play() で再試行できます。
 		bool restart(Duration fadeIn = {}) const&;
 
 		bool restart(Duration = {}) const&& = delete;

@@ -117,6 +117,7 @@ namespace s3d::detail
 		friend class AudioMixer;
 		friend class AudioPlayback;
 		friend class AudioStreamWorker;
+		friend class AudioTrackPlayer;
 
 		struct Decoder;
 
