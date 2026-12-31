@@ -1,0 +1,21 @@
+[
+  { "frame": 10, "keys": ["Enter"] },
+  { "frame": 11, "keys": [] },
+  { "frame": 60, "keys": ["Space"] },
+  { "frame": 110, "keys": ["B", "Space"] },
+  { "frame": 111, "keys": ["Space"] },
+  { "frame": 180, "keys": ["P"] },
+  { "frame": 181, "keys": [] },
+  { "frame": 210, "keys": ["M", "Space"] },
+  { "frame": 211, "keys": ["Space"] },
+  { "frame": 260, "keys": ["M"] },
+  { "frame": 261, "keys": [] },
+  { "frame": 275, "keys": ["P"] },
+  { "frame": 276, "keys": [] },
+  { "frame": 325, "keys": ["B"] },
+  { "frame": 326, "keys": [] },
+  { "frame": 390, "keys": ["S"] },
+  { "frame": 391, "keys": [] },
+  { "frame": 570, "keys": ["Enter"] },
+  { "frame": 571, "keys": [] }
+]

@@ -967,6 +967,12 @@
     <ClCompile Include="..\Test\Test_AudioBus.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioLoopInfo.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioLoopTags.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AudioPlayback.cpp">
       <Filter>Test</Filter>
     </ClCompile>

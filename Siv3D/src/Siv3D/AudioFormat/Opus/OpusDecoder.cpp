@@ -11,6 +11,7 @@
 
 # include <Siv3D/AudioFormat/OpusDecoder.hpp>
 # include "OpusReader.hpp"
+# include "../AudioLoopTags.hpp"
 # include "../AudioSeekCheckpoints.hpp"
 # include "../OggReader.hpp"
 # include <opus.h>
@@ -54,57 +55,19 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static uint32 ReadLength(const uint8* data) noexcept
-		{
-			return (static_cast<uint32>(data[0]) | (static_cast<uint32>(data[1]) << 8)
-				| (static_cast<uint32>(data[2]) << 16) | (static_cast<uint32>(data[3]) << 24));
-		}
-
-		[[nodiscard]]
-		static bool ReadTags(detail::OggReader& reader)
+		static bool ReadTags(detail::OggReader& reader, detail::AudioLoopTags* const tags = nullptr)
 		{
 			// RFC 7845 §5.2。タグは複数ページにまたがることがあり、音声は次のページから始まる。
-			constexpr long MaxTagBytes = (120 * 1024 * 1024);
 			ogg_packet packet{};
-			if ((not reader.readPacket(packet, MaxTagBytes)) || (not reader.atPageEnd()) || (packet.granulepos != 0)
+			if ((not reader.readPacket(packet, detail::MaxOggCommentBytes)) || (not reader.atPageEnd()) || (packet.granulepos != 0)
 				|| (packet.bytes < 16) || (std::memcmp(packet.packet, "OpusTags", 8) != 0))
 			{
 				return false;
 			}
 
-			// 文字列をコピーせずに長さを検査する。最後のコメントに続くパディングは読み飛ばす。
-			const uint8* const data = packet.packet;
-			const size_t size = static_cast<size_t>(packet.bytes);
-			const uint32 vendorSize = ReadLength(data + 8);
-			if ((size - 16) < vendorSize)
-			{
-				return false;
-			}
-
-			const uint32 count = ReadLength(data + 12 + vendorSize);
-			size_t offset = (16 + vendorSize);
-			if (((size - offset) / 4) < count)
-			{
-				return false;
-			}
-
-			for (uint32 i = 0; i < count; ++i)
-			{
-				if ((size - offset) < 4)
-				{
-					return false;
-				}
-
-				const uint32 length = ReadLength(data + offset);
-				offset += 4;
-				if ((size - offset) < length)
-				{
-					return false;
-				}
-
-				offset += length;
-			}
-			return true;
+			// コメントの後に残るパディングは読み飛ばす。
+			std::span<const uint8> bytes{ (packet.packet + 8), static_cast<size_t>(packet.bytes - 8) };
+			return detail::ReadVorbisComments(bytes, tags);
 		}
 
 		constexpr long MaxPacketBytes = 61'440; // RFC 7845 §6
@@ -581,6 +544,30 @@ namespace s3d
 		}
 
 		return AudioInfo{ AudioFormat::Opus, header->channels, SampleRate, none };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getLoopInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioLoopInfo> OpusDecoder::getLoopInfo(const IReader& reader, FilePathView) const
+	{
+		if ((not reader) || (not reader.supportsLookahead()))
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ reader };
+		detail::OggReader ogg{ cursor };
+		detail::AudioLoopTags tags;
+		if ((not ReadHeader(ogg)) || (not ReadTags(ogg, &tags)))
+		{
+			return none;
+		}
+
+		return tags.loop();
 	}
 
 	////////////////////////////////////////////////////////////////

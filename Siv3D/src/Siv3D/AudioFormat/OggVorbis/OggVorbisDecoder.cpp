@@ -12,6 +12,7 @@
 # include <Siv3D/AudioFormat/OggVorbisDecoder.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include "OggVorbisReader.hpp"
+# include "../AudioLoopTags.hpp"
 # include "../OggReader.hpp"
 # include <vorbis/codec.h>
 # include <cstring>
@@ -46,6 +47,21 @@ namespace s3d
 			}
 
 			return AudioInfo{ AudioFormat::OggVorbis, static_cast<uint32>(info.channels), static_cast<uint32>(info.rate), none };
+		}
+
+		[[nodiscard]]
+		static Optional<AudioInfo> ReadIdentification(detail::OggReader& ogg)
+		{
+			vorbis_info info{};
+			vorbis_comment comment{};
+			vorbis_info_init(&info);
+			vorbis_comment_init(&comment);
+			const ScopeExit cleanup{ [&]
+			{
+				vorbis_comment_clear(&comment);
+				vorbis_info_clear(&info);
+			} };
+			return ReadIdentification(ogg, info, comment);
 		}
 	}
 
@@ -526,16 +542,40 @@ namespace s3d
 
 		detail::AudioReaderCursor cursor{ reader };
 		detail::OggReader ogg{ cursor };
-		vorbis_info info{};
-		vorbis_comment comment{};
-		vorbis_info_init(&info);
-		vorbis_comment_init(&comment);
-		const ScopeExit cleanup{ [&]
+		return ReadIdentification(ogg);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getLoopInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioLoopInfo> OggVorbisDecoder::getLoopInfo(const IReader& reader, FilePathView) const
+	{
+		if ((not reader) || (not reader.supportsLookahead()))
 		{
-			vorbis_comment_clear(&comment);
-			vorbis_info_clear(&info);
-		} };
-		return ReadIdentification(ogg, info, comment);
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ reader };
+		detail::OggReader ogg{ cursor };
+		ogg_packet packet{};
+		if ((not ReadIdentification(ogg)) || (not ogg.readPacket(packet, detail::MaxOggCommentBytes)) || (packet.bytes < 16)
+			|| (packet.packet[0] != 3) || (std::memcmp((packet.packet + 1), "vorbis", 6) != 0))
+		{
+			return none;
+		}
+
+		std::span<const uint8> bytes{ (packet.packet + 7), static_cast<size_t>(packet.bytes - 7) };
+		detail::AudioLoopTags tags;
+		// コメントの末尾に framing bit が必要。後続のセットアップパケットには進まない。
+		if ((not detail::ReadVorbisComments(bytes, &tags)) || bytes.empty() || (not (bytes.front() & 1)))
+		{
+			return none;
+		}
+
+		return tags.loop();
 	}
 
 	////////////////////////////////////////////////////////////////

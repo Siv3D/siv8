@@ -83,6 +83,31 @@ void Main()
 メニューで曲を止める場合は、開いたときに `music.pause(300ms)`、閉じたときに `music.play(300ms)` を呼ぶ。
 フェードアウト中はまだ一時停止していないので、開閉の判定にはメニュー自身の状態を使う。
 
+## 素材のループ情報を使う
+
+WAV の `smpl` や、Ogg Vorbis・Ogg Opus・FLAC のループタグから区間を読み取るには、
+[`AudioDecoder::GetLoopInfo()`](../../Siv3D/include/Siv3D/AudioDecoder.hpp) を使う。読み取っただけでは反復しない。
+次の例では、素材に使える区間があればそこを、取得できなければ全体を反復する。設定に失敗したときは空のトラックを返す。
+
+```cpp
+AudioTrack LoadBGM(FilePathView path)
+{
+    auto music = AudioTrack::Stream(path);
+    const auto loop = AudioDecoder::GetLoopInfo(path);
+    const bool configured = loop
+        ? music.setLoopFrames(loop->begin, loop->end)
+        : music.setLoop(true);
+    return configured ? music : AudioTrack{};
+}
+```
+
+終端はすでに区間に含めない値に変換されている。読み込んだトラックに設定する際はフレームを足し引きしない。
+`music.getLoopFrames()` はそのトラックに設定した区間と反復回数を返す。
+
+[ECHO DIVE](../samples/EchoDive/Main.cpp) は素材不要で試せる。Enter で潜航し、B で 2 本の環境音を切り替える。
+画面の SOURCE は 4 秒で 1 秒に戻り、TOTAL は増え続ける。Space を押し続けて探信音を重ね、
+P で海鳴りを止めたり、M で探信音を消しても操作音が聞こえることを確かめられる。
+
 ## BGM と効果音の音量を分ける
 
 [AudioMixer](../../Siv3D/include/Siv3D/AudioMixer.hpp) のバスを使うと、曲を切り替えたり効果音を重ねたりしても用途ごとに音量を調整できる。

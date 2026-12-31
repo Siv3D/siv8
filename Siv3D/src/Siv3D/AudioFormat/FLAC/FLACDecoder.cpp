@@ -13,6 +13,7 @@
 # include <algorithm>
 # include <cstring>
 # include <Siv3D/AudioFormat/FLACDecoder.hpp>
+# include "../AudioLoopTags.hpp"
 # include "../AudioReaderCursor.hpp"
 # define FLAC__NO_DLL
 # include <FLAC/stream_decoder.h>
@@ -434,6 +435,74 @@ namespace s3d
 			result.frameCount = info->frames;
 		}
 		return result;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getLoopInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioLoopInfo> FLACDecoder::getLoopInfo(const IReader& reader, FilePathView) const
+	{
+		if ((not reader) || (not reader.supportsLookahead()))
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ reader };
+		Header header;
+		const auto info = ReadStreamInfo(cursor, header);
+		if (not info)
+		{
+			return none;
+		}
+
+		// 画像などは本体を読まずに飛ばす。コメントブロックは 1 個だけ許可する。
+		Optional<AudioLoopInfo> loop;
+		bool last = (header[4] & 0x80);
+		while (not last)
+		{
+			uint8 block[FLAC__STREAM_METADATA_HEADER_LENGTH];
+			if (not cursor.readFully(block, sizeof(block)))
+			{
+				return none;
+			}
+			last = (block[0] & 0x80);
+			const uint8 type = (block[0] & 0x7F);
+			const uint32 size = ((uint32{ block[1] } << 16) | (uint32{ block[2] } << 8) | block[3]);
+			if ((type == FLAC__METADATA_TYPE_STREAMINFO) || (type == 127) || ((cursor.size() - cursor.pos()) < size))
+			{
+				return none;
+			}
+			if (type != FLAC__METADATA_TYPE_VORBIS_COMMENT)
+			{
+				if (not cursor.setPos(cursor.pos() + size))
+				{
+					return none;
+				}
+				continue;
+			}
+
+			if (loop || (size < 8))
+			{
+				return none;
+			}
+			const auto data = std::make_unique_for_overwrite<uint8[]>(size);
+			std::span<const uint8> bytes{ data.get(), size };
+			detail::AudioLoopTags tags;
+			if ((not cursor.readFully(data.get(), size)) || (not detail::ReadVorbisComments(bytes, &tags)) || (not bytes.empty()))
+			{
+				return none;
+			}
+
+			loop = tags.loop();
+			if ((not loop) || (info->frames && (info->frames < loop->end)))
+			{
+				return none;
+			}
+		}
+		return loop;
 	}
 
 	////////////////////////////////////////////////////////////////

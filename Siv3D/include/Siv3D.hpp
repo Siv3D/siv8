@@ -960,6 +960,7 @@
 // 音声ファイルの読み書き
 # include <Siv3D/AudioFormat.hpp> // WAV・MP3 などの音声形式
 # include <Siv3D/AudioInfo.hpp> // 音声ファイルの形式・サンプリング周波数・チャンネル数・フレーム数
+# include <Siv3D/AudioLoopInfo.hpp> // 音声ファイルに記録されたループ区間
 # include <Siv3D/AudioDecoder.hpp> // 音声情報の取得・Wave への読み込み・デコーダの登録
 # include <Siv3D/AudioEncoder.hpp> // Wave の保存・メモリへのエンコード・エンコーダの登録
 # include <Siv3D/IAudioDecoder.hpp> // 独自の音声デコーダを実装するインタフェース

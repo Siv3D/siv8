@@ -1107,6 +1107,7 @@ TEST_CASE("AudioCodecIO.info_optional_for_custom_decoders")
 	const Blob bytes = Wave{ 2 }.encodeWAV();
 	MemoryViewReader reader{ bytes.data(), bytes.size() };
 	CHECK_FALSE(AudioDecoder::GetAudioInfo(reader, U"TestDecodeOnly"));
+	CHECK_FALSE(AudioDecoder::GetLoopInfo(reader, U"TestDecodeOnly"));
 	CHECK(reader.getPos() == 0);
 	CHECK(AudioDecoder::Decode(std::move(reader), U"TestDecodeOnly").samples() == 1);
 }

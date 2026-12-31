@@ -198,7 +198,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 ### `AudioDecoder` と `Wave` の拡張候補
 
 - **メタデータ**。ID3、Vorbis Comment、FLAC、M4A の曲名・アーティストなどを共通に扱う範囲を決める。[`GetAudioInfo()`](Siv3D/include/Siv3D/AudioDecoder.hpp) の軽さを保ち、カバー画像の取得や全体走査が必要な平均ビットレートの計算は個別に選べるようにする。
-- **ループ情報の読み書き**。WAV の `smpl` と Vorbis・Opus・FLAC のループタグを対象に、終端を含むか、遅延やレート変換を適用した後の [`Wave`](Siv3D/include/Siv3D/Wave.hpp) のどのフレームに対応するかを決める。
+- **ループ情報の書き出し**。[読み込み時の区間](docs/audio/README.md#embedded-loop-intervals)を WAV の `smpl` と Vorbis・Opus・FLAC のタグに保存する場合、レート変換時の端点の丸め方を決め、再読み込み後の反復位置を検証する。
 - **部分読み込みとストリーミング復号**。[WAV・AIFF のフレームシーク](docs/audio/README.md#codec-io)、[FLAC のブロック途中からの復号](docs/audio/README.md#flac)、[Ogg Vorbis・Opus のシークと区間ループ](docs/audio/README.md#ogg-vorbis-and-opus)、[MP3 の余白処理とシーク](docs/audio/README.md#mp3-decoding)を踏まえ、区間抽出で必要な位置決めの範囲とコストを整理する。他の圧縮形式ではシーク時の事前復号と末尾処理を形式ごとに検証する。
 
 ### 保留中の形式と追加候補

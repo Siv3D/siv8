@@ -874,6 +874,34 @@ position. Discard that call's output and reopen the session on `Error`.
 PCM allows seeking back from the end and rejects out-of-range requests
 without changing position. See the [partition and seek tests](../../Test/Test_PCMReader.cpp).
 
+### Embedded loop intervals
+
+[`AudioDecoder::GetLoopInfo()`](../../Siv3D/include/Siv3D/AudioDecoder.hpp)
+inspects metadata on demand. A reader must support lookahead and stays at
+its original position. The result is a single half-open interval in decoded
+source frames. Playback ignores these hints until the caller applies
+[`setLoopFrames()`](#loop-boundaries) before preparing or starting a track.
+See the [loading example](../../app-dev/guides/audio.md#素材のループ情報を使う).
+
+- [WAV](../../Test/Test_AudioLoopInfo.cpp) accepts one forward `smpl` loop
+  with integral endpoints. Add one to the inclusive end in 64 bits.
+  The caller chooses the repeat count. The explicit query skips PCM to
+  find chunks after `data`. Normal metadata and playback stop parsing
+  at the start of the samples.
+- [Vorbis, Opus and FLAC](../../Test/Test_AudioLoopTags.cpp) share a
+  [comment parser](../../Siv3D/src/Siv3D/AudioFormat/AudioLoopTags.hpp).
+  Keys are ASCII case-insensitive. Require `LOOPSTART` and either
+  `LOOPLENGTH` or an exclusive `LOOPEND`. If both are present they must
+  agree. Accept decimal digits only. Reject duplicate fields, overflow
+  and empty or reversed intervals. Opus positions count 48 kHz frames
+  after pre-skip, with no further offset.
+- The Ogg query reads through the comment packet (up to 120 MiB) without
+  scanning for the final granule. FLAC skips non-comment blocks, including
+  pictures. Check the upper bound for WAV and for FLAC with a known total.
+  For all formats, check the return value when applying the interval to
+  the track. Header inspection alone cannot establish that it fits or that
+  the audio can be decoded.
+
 ### Cross-platform codec checks
 
 When a change affects timing or container metadata, save a short sample on
