@@ -166,6 +166,60 @@ TEST_CASE("AudioPlaybackSystem.start_failure_consumes_no_audio")
 	CHECK(stream->seekFrame(0));
 }
 
+TEST_CASE("AudioPlaybackSystem.first_play_can_reopen_an_unavailable_prepared_output")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	SECTION("Preparation failed")
+	{
+		backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+		CHECK(system.prepareOutput() == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+		CHECK(system.state() == State::Idle);
+		backend.failure = MA_SUCCESS;
+	}
+	SECTION("Prepared device was lost before the first play")
+	{
+		REQUIRE(system.prepareOutput() == MA_SUCCESS);
+		backend.notify(ma_device_notification_type_stopped);
+		CHECK(system.state() == State::Disconnected);
+	}
+	REQUIRE(system.playOneShot(Sample(0.25f)));
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+}
+
+TEST_CASE("AudioPlaybackSystem.prepare_output_preserves_the_first_play_and_the_retry_interval")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	REQUIRE(system.prepareOutput() == MA_SUCCESS);
+	REQUIRE(system.prepareOutput() == MA_SUCCESS);
+	CHECK(system.state() == State::Prepared);
+	CHECK(backend.calls == "init open");
+	REQUIRE(system.playOneShot(Sample(0.25f)));
+	CHECK(system.prepareOutput() == MA_SUCCESS);
+	CHECK(backend.calls == "init open start");
+	CHECK(system.positionFrames() == 0);
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+
+	// 停止直後と再オープン失敗後の両方で、準備要求は自動復帰の待ち時間を短縮しない。
+	const PlaybackSystem::Clock::time_point now{};
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.prepareOutput() == MA_DEVICE_NOT_STARTED);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	REQUIRE(system.update(now + 1s) == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	backend.failure = MA_SUCCESS;
+	CHECK(system.state() == State::Idle);
+	CHECK(system.prepareOutput() == MA_DEVICE_NOT_STARTED);
+	CHECK(system.update(now + 1999ms) == MA_SUCCESS);
+	CHECK(backend.calls == "init open start close open");
+	REQUIRE(system.update(now + 2s) == MA_SUCCESS);
+	CHECK(system.prepareOutput() == MA_SUCCESS);
+	CHECK(backend.calls == "init open start close open open start");
+}
+
 TEST_CASE("AudioPlaybackSystem.mix_then_clip_and_collect")
 {
 	Backend backend;
@@ -231,7 +285,7 @@ TEST_CASE("AudioPlaybackSystem.reconnect_preserves_stream_and_commands")
 	REQUIRE(WaitForRelease(system, *stream));
 }
 
-TEST_CASE("AudioPlaybackSystem.reconnect_after_queued_one_shots")
+TEST_CASE("AudioPlaybackSystem.reconnect_preserves_active_sounds_without_replaying_missed_one_shots")
 {
 	Backend backend;
 	PlaybackSystem system;
@@ -241,44 +295,76 @@ TEST_CASE("AudioPlaybackSystem.reconnect_after_queued_one_shots")
 	SoundEffect click{ Wave{ Array<StereoSampleFloat32>{ { 0, 0.25f }, { 0, 0.125f } } } };
 	system.bindSoundEffect(click);
 	REQUIRE(music.play());
-	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.125f, 0 });
+	const auto playing = click.playOneShot(AudioMixer::UI);
+	const auto cancelled = click.playOneShot(AudioMixer::UI);
+	REQUIRE(playing);
+	REQUIRE(cancelled);
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.125f, 0.5f });
 
 	const PlaybackSystem::Clock::time_point now{};
 	backend.notify(ma_device_notification_type_stopped);
+	// ゲーム側の次の update() を待たず、通知を受けた時点で新しい効果音を断る。
+	const auto missed = click.playOneShot();
+	CHECK_FALSE(missed);
+	CHECK_FALSE(missed.stop());
 	REQUIRE(system.update(now) == MA_SUCCESS);
 	REQUIRE(system.state() == State::Disconnected);
-	const auto cancelled = click.playOneShot(AudioMixer::UI);
-	REQUIRE(cancelled);
-	const auto playClicks = [&](const PlaybackSystem::Clock::time_point start)
-	{
-		for (const auto delay : { 250ms, 500ms, 750ms })
-		{
-			REQUIRE(system.update(start + delay) == MA_SUCCESS);
-			REQUIRE(click.playOneShot(AudioMixer::UI));
-		}
-	};
-	playClicks(now);
+	CHECK_FALSE(click.playOneShot(0.5));
+	CHECK(click.activeVoiceCount() == 2);
 
 	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
 	REQUIRE(system.update(now + 1s) == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	CHECK(system.state() == State::Idle);
 	REQUIRE(cancelled.stop());
 	REQUIRE(system.setBusVolume(AudioMixer::UI.index(), 0.5));
-	playClicks(now + 1s);
+	for (uint32 i = 0; i < 160; ++i)
+	{
+		REQUIRE_FALSE(click.playOneShot(AudioMixer::UI));
+	}
+	CHECK(click.activeVoiceCount() == 1);
+	CHECK(playing);
+	CHECK_FALSE(cancelled);
+	backend.failure = MA_FAILED_TO_START_BACKEND_DEVICE;
+	REQUIRE(system.update(now + 2s) == MA_FAILED_TO_START_BACKEND_DEVICE);
+	CHECK_FALSE(click.playOneShot({ .volume = 0.5 }));
 
 	backend.failure = MA_SUCCESS;
-	REQUIRE(system.update(now + 2s) == MA_SUCCESS);
+	REQUIRE(system.update(now + 3s) == MA_SUCCESS);
 	REQUIRE(system.state() == State::Running);
 	CHECK(system.positionFrames() == 1);
 	CHECK(music.positionFrames() == 1);
-	CHECK(click.activeVoiceCount() == 6);
 
-	// 現状の挙動を記録する。停止した 1 音を除き、切断中に受け付けた 6 音が復帰直後に重なる。
-	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, 0.75f });
-	CHECK(click.activeVoiceCount() == 6);
-	CHECK(Render<2>(backend) == std::array<float, 4>{ 0.375f, 0.375f, 0.5f, 0 });
+	// 生き残った 1 音の続きだけが変更後の音量で鳴る。復帰後の新しい要求はすぐに受け付ける。
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, 0.0625f });
+	CHECK_FALSE(playing);
+	REQUIRE(click.playOneShot(AudioMixer::UI));
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0.375f, 0.125f, 0.5f, 0.0625f });
 	CHECK(click.activeVoiceCount() == 0);
 	CHECK(music.positionFrames() == 4);
 	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.one_shots_follow_automatic_device_restart")
+{
+	Backend backend;
+	backend.notifyOnStop = false;
+	PlaybackSystem system{ { 1, 1 } };
+	Init(system, backend);
+	const auto sound = Sample(0.25f);
+	REQUIRE(system.playOneShot(sound));
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+	REQUIRE(system.update() == MA_SUCCESS);
+
+	// 停止通知が届かない場合や経路変更が先に通知される場合も実際の稼働状態を使う。
+	REQUIRE(ma_device_stop(backend.currentDevice) == MA_SUCCESS);
+	CHECK_FALSE(system.playOneShot(sound));
+	REQUIRE(system.update() == MA_SUCCESS);
+	backend.notify(ma_device_notification_type_rerouted);
+	CHECK_FALSE(system.playOneShot(sound));
+	REQUIRE(ma_device_start(backend.currentDevice) == MA_SUCCESS);
+	REQUIRE(system.playOneShot(sound));
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+	CHECK(backend.calls == "init open start stop start");
 }
 
 TEST_CASE("AudioPlaybackSystem.stream_controls_and_bus_routing_survive_reconnect")

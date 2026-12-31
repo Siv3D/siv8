@@ -534,6 +534,7 @@ namespace
 			stopped = Clock::now();
 			Require(player.state() == s3d::detail::AudioDevice::State::Disconnected, "Stop not detected");
 			const auto frozen = player.positionFrames();
+			Require(player.prepareOutput() == MA_DEVICE_NOT_STARTED, "Preparation bypassed recovery");
 			Require(player.update() == MA_SUCCESS, "Schedule reconnect");
 			for (uint32 i = 0; i < shots; ++i)
 			{
@@ -546,15 +547,18 @@ namespace
 			Require((player.positionFrames() == frozen) && (music.positionFrames() == frozen % Rate), "Mix clock advanced");
 			std::printf("frozen_frame=%llu queued=%u request_rejected=%u\n",
 				static_cast<unsigned long long>(frozen), accepted, shots - accepted);
-			Require((accepted == std::min(shots, Player::Config{}.maxVoices - 1)) && (click.activeVoiceCount() == accepted),
-				"Unexpected queued voice count");
+			Require(!accepted && !click.activeVoiceCount(), "Accepted a one-shot during the outage");
 			WaitFor(player, [&] { return player.state() == s3d::detail::AudioDevice::State::Running; });
 			reopened = Clock::now();
 			WaitFor(player, [&] { return player.positionFrames() >= (frozen + Rate / 4); });
+			// Only this fresh UI sound can raise the peak above the BGM's 0.125.
+			const auto voice = click.playOneShot(AudioMixer::UI, { .volume = 2 });
+			WaitFor(player, [&] { return !voice.isPlaying(); });
 			Require(music.isPlaying() && !click.activeVoiceCount() && !player.rejectedCommands(), "Incomplete recovery");
 		}
-		Require((marker.ready >= stopped) && (marker.left == 0.125f) && (marker.right == 0.125f * static_cast<float>(accepted)),
-			"Missing resumed BGM or queued UI");
+		Require((marker.ready >= stopped) && (marker.left == 0.125f) && (marker.right == 0),
+			"Missing resumed BGM or unexpected UI at restart");
+		Require(stats.peak == 0.25f, "Missing fresh UI after recovery");
 		std::printf("reopen_ms=%.3f resumed_pcm_ms=%.3f left=%.3f right=%.3f\n",
 			Seconds(reopened - stopped) * 1e3, Seconds(marker.ready - stopped) * 1e3, marker.left, marker.right);
 	}

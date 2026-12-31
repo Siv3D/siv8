@@ -495,8 +495,13 @@ Keep enumeration and the copy of each name, ID and default flag under the
 same lock, since the next enumeration invalidates the returned pointers.
 
 The internal [AudioDevice](../../Siv3D/src/Siv3D/Audio/AudioDevice.hpp)
-opens the shared default output on `prepareOutput()` or the first nonempty
-submission. The callback receives interleaved stereo floats at 48 kHz
+opens the shared default output on [`AudioMixer::PrepareOutput()`](../../Siv3D/include/Siv3D/AudioMixer.hpp)
+or the first nonempty submission. Opening early moves the synchronous
+device setup out of the first play call. Keep the clock stopped until the
+first submission so pending bus fades retain their full duration. An open
+failure leaves the first play free to try again.
+
+The callback receives interleaved stereo floats at 48 kHz
 with a variable frame count. Leave clipping to miniaudio after summation.
 A callback can run even when starting subsequently fails. Keep the output
 silent until start succeeds, including during recovery. On initial failure
@@ -508,8 +513,17 @@ reroute and restart automatically. A failed Core Audio reroute can leave
 the device stopped without a stop notification. Allow one second for
 automatic recovery, then retry opening only the output at one-second
 intervals during frame updates. The mix clock advances only on accepted
-callbacks. Commands submitted while disconnected stay queued until output
-resumes. Use direct device uninitialization for final shutdown because
+callbacks. Once playback has started, `PrepareOutput()` must respect this
+retry interval, even when a failed reopen has closed the device.
+
+Reject new `playOneShot()` requests before reserving a voice while output
+is interrupted. Otherwise stale effects can pile up on the first resumed
+frame. Check the current device state at the call, since a stop or an
+automatic restart may precede the next game update. Preserve accepted
+voices and track positions. Keep stop requests, bus changes and other
+transport commands available during the interruption.
+
+Use direct device uninitialization for final shutdown because
 an explicit stop can wait for a missing device. Wait for callbacks to
 finish before joining the decoder worker and releasing playback slots.
 Create and release the context on the same thread to balance COM on Windows.
@@ -629,7 +643,7 @@ hardware state.
 | Mode | Work before the first play call | Mix clock |
 |---|---|---|
 | `idle` | None | Stopped |
-| `prepared` | Open the default output with internal `prepareOutput()` | Stopped |
+| `prepared` | Open the default output using the same path as `AudioMixer::PrepareOutput()` | Stopped |
 | `running` | Submit an empty bus mix and wait for a callback | Advancing, including bus fades |
 
 `prep_ms` measures the synchronous preparation call. The wait for the
@@ -667,11 +681,11 @@ streams were affected and whether each progressed in the final second.
 
 **Recovery.** `--recover` stops just the probe's miniaudio device, then
 uses the regular update and retry path to reopen the default output. Use
-0, 6, 12 and 160 requests to compare a quiet restart, a burst, a peak
-above unity and exhaustion of the voice pool. The first resumed frame
-separates the looping track (left) from the accepted effects (right).
-Times start when the forced stop returns. This characterizes the current
-queueing behavior. Use `--switch` separately for real route changes and
+0, 6, 12 and 160 requests to cover silence through bursts exceeding the
+voice pool. All requests during the outage should be rejected. The first
+resumed frame should carry only the looping track (left 0.125, right 0).
+A fresh UI sound after recovery should bring the peak to 0.25. Times start
+when the forced stop returns. Use `--switch` separately for real route changes and
 the [scripted tests](../../Test/Test_AudioPlaybackSystem.cpp) for failed
 reopens and cancellation during the outage.
 

@@ -2,11 +2,15 @@
 
 同じ音を重ねて鳴らすには [SoundEffect](../../Siv3D/include/Siv3D/SoundEffect.hpp) を一度作り、イベントごとに `playOneShot()` を呼ぶ。
 鳴らした音を個別に止めたいときだけ、戻り値の `SoundEffect::Voice` を保存する。
+出力機器の停止を検知してから復帰するまでの `playOneShot()` は無効なハンドルを返す。復帰時に古い操作音がまとめて鳴るのを防ぐため、その間の要求は持ち越さない。
 
 曲やセリフの再生位置を管理するには [AudioTrack](../../Siv3D/include/Siv3D/AudioTrack.hpp) を使う。
 `AudioTrack{ path }` は全体をメモリに読み込む。長い WAV・AIFF・Ogg Vorbis には、必要な部分を順に復号する `AudioTrack::Stream(path)` が使える。
 コピーは同じ再生を操作する。通常は最後のコピーを破棄すると止まるので、シーンをまたいで曲を流すときはシーンの外でトラックを保持する。
 シーンを抜けるときに `music.stop(2s)` が受理されれば、直後に最後のコピーを破棄してもフェードアウトは続く。
+
+初めての操作音をすぐに鳴らしたいときは、ロード画面などで [`AudioMixer::PrepareOutput()`](../../Siv3D/include/Siv3D/AudioMixer.hpp) を呼び、出力機器を開く処理を先に済ませておく。
+この呼び出しだけでは再生やフェードは始まらない。曲の先読みも済ませるには、ループを設定してから `music.prepare()` を呼ぶ。
 
 ## BGM を一時停止して効果音を鳴らす
 

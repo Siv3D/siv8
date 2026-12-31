@@ -99,4 +99,16 @@ namespace s3d
 		const auto* const playback = Playback();
 		return (playback && playback->isBusFading(MasterBus));
 	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	AudioMixer
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioMixer::PrepareOutput()
+	{
+		auto* const playback = Playback();
+		return (playback && (playback->prepareOutput() == MA_SUCCESS));
+	}
 }

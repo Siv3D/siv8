@@ -121,6 +121,12 @@ namespace s3d
 
 namespace s3d::AudioMixer
 {
+	/// @brief 初回再生に備えて既定の音声出力機器を開きます。呼び出しは任意です。
+	/// @return 機器を開けた場合や、すでに準備済みまたは出力中の場合は true。準備できない場合や出力の自動復帰待ちの場合は false
+	/// @remark 初回再生時に機器を開く時間を省くため、ロード画面などでゲームスレッドから呼び出します。
+	/// 機器が開くまで待ちます。音声出力やフェードは開始しません。曲の先読みには AudioTrack::prepare() を使います。
+	bool PrepareOutput();
+
 	/// @brief BGM 用のバス。AudioTrack の既定の出力先です。
 	inline constexpr AudioBus Music = detail::AudioBusFactory::Make<0>();
 

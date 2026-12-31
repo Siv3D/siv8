@@ -947,7 +947,7 @@
 // 音声再生
 # include <Siv3D/AudioPlaybackOptions.hpp> // 再生時の音量・左右のバランス・再生速度
 # include <Siv3D/AudioFadeCurve.hpp> // クロスフェードの音量変化の曲線
-# include <Siv3D/AudioMixer.hpp> // バスごとの音量調整・マスター音量・ミュート
+# include <Siv3D/AudioMixer.hpp> // 音声出力の事前準備・バスごとの音量調整・マスター音量・ミュート
 # include <Siv3D/SoundEffect.hpp> // 効果音の多重再生と 1 音ごとの操作
 # include <Siv3D/AudioTrack.hpp> // BGM やセリフの再生・一時停止・シーク・区間ループ・ストリーミング・フェード
 # include <Siv3D/AudioTrackGroup.hpp> // 複数の曲の同期再生・アレンジのクロスフェード

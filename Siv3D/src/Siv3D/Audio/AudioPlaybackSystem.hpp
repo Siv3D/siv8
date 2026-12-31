@@ -233,8 +233,11 @@ namespace s3d::detail
 		std::shared_ptr<AudioPlaybackContext> m_effects;
 		std::atomic<AudioPlayback*> m_output{ nullptr };
 		AudioDevice m_device;
-		bool m_started = false;
+		bool m_hasStarted = false; // 初回の出力開始後は、再オープンに失敗しても維持する。
 		Optional<Clock::time_point> m_retryAt;
+
+		[[nodiscard]]
+		bool isOutputInterrupted() const;
 
 		[[nodiscard]]
 		AudioPlayback* ensurePlayback();
