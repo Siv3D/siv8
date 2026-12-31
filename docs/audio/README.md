@@ -124,11 +124,19 @@ bus commands alone also starts the output clock.
 ### Single tracks and effects
 
 Use [AudioTrackPlayer](../../Siv3D/src/Siv3D/Audio/AudioTrackPlayer.hpp)
-on the game thread for one prepared 48 kHz wave or one dedicated stream.
-Copies share a playback cursor. Opening a stream determines its length.
+on the game thread for one resident wave or one dedicated stream. Copies
+share a playback cursor and loop policy. The track retains a 48 kHz wave
+for direct mixing. At other rates it keeps the original wave and feeds it
+to the same continuous converter as a file stream. This avoids a second
+full-length copy and keeps the exact source boundaries. It costs one worker
+slot during playback and a 16,384-frame stereo ring (about 128 KiB)
+in addition to the converter. Direct mixing needs neither.
+
 The worker starts reading PCM on `play()` or an earlier `prepare()`.
 Preparation alone leaves the track stopped and the device idle. A prepared
 track can yield its worker slot under pressure and retain the buffered PCM.
+Seeking a prepared track replaces its old prefetch. At the exact end, a
+completed seek is ready even though there is no PCM left to play.
 
 `play()` accepts a start before PCM is ready. The mixer checks the initial
 buffer at each block boundary so playback can begin between game updates.
@@ -138,13 +146,18 @@ late failures or natural completion. Calling `play()` again resumes a paused
 track and leaves an active one alone.
 
 The last handle requests a stop or cancels preparation without waiting for
-I/O. Keep the control object alive in its voice slot until the mixer has
-finished. The mixer reads the latest pause, restart or stop request even
-when the command queue is full. Only reuse a stopped cursor after the voice
-and its worker registration have retired. `update()` services a replay
-requested during that interval.
+I/O. The mixer reads the latest track request even when the command queue
+is full. A seek can replace the target of a pending restart while preserving
+the restart's elapsed-time reset. Acknowledge it after publishing the new
+position. Keep the control object alive until the old slot has saved its
+final snapshot, then reuse it. `update()` services a replay requested while
+the voice or worker registration is retiring.
 
-See the [track tests](../../Test/Test_AudioTrackPlayer.cpp).
+For [tracks](../../Test/Test_AudioTrackPlayer.cpp), `seekFrame()` and
+`sourcePositionFrames()` use the original sample rate. A stopped seek sets
+the next start. A live seek preserves pause and elapsed output time.
+Natural end retains both counters across slot reuse. Stop clears both,
+and replay starts at zero unless another position was requested.
 
 [SoundEffect](../../Siv3D/include/Siv3D/SoundEffect.hpp) prepares one
 resident wave per construction. Copies share it. Each `playOneShot()`
@@ -300,7 +313,7 @@ block, keep the same ID, gain, mute and scheduled start and stop, and
 restore the original repeat policy. Seeking into the outro skips the loop.
 Seeking exactly to EOF ends the voice, even with an implicit loop end.
 
-Resident waves can mix immediately from the new cursor. A stream stays
+Directly mixed waves can play immediately from the new cursor. A stream stays
 silent in `Seeking` until the decoder resets its conversion history and
 publishes the first refill. Hold the fade during this wait. A newer target
 supersedes unfinished work. Use `snapshot()` for the voice and `readiness()`
@@ -369,12 +382,19 @@ the decoded source. A round trip through seconds can turn a loop start of
 1,001 into 1,000 at 44.1 kHz. Play the intro once, then `[begin, end)` once
 plus the requested number of extra passes, then the outro. Omit the end
 to loop up to EOF or the count for unlimited repeats. Keep the original
-tail intact. Resident playback uses a prepared 48 kHz wave. For other
-source rates, loop before continuous conversion. Compare both channels
-against concatenated decoded PCM resampled in one pass.
+tail intact. For other source rates, loop before continuous conversion.
+For example, 147 passes of 1,000 frames at 44.1 kHz produce 160,000 frames
+at 48 kHz. Rounding each pass to 1,088 would lose 64 frames. Compare both
+channels against concatenated decoded PCM resampled in one pass.
+
+Set the track's loop before starting playback or prefetch. Stop first to
+change a prepared loop. Wait for the worker to release the old decoder
+before applying the new range. Round time endpoints separately from the
+source origin using the same rule as `Wave`. A live `exitLoop()` leaves the
+saved range intact for the next seek, restart or replay.
 
 `queueExitLoop()` takes effect when the mixer receives the command batch.
-Resident voices continue to the end from the next unplayed frame.
+Directly mixed voices continue to the end from the next unplayed frame.
 Streams keep every jump already taken by the decoder, including input
 inside the filter. The next undecided boundary leads into the outro.
 For an exact shared transition, configure the repeat count in advance.

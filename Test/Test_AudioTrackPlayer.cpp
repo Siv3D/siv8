@@ -16,6 +16,7 @@
 
 namespace
 {
+	using s3d::detail::AudioLoop;
 	using Player = s3d::detail::AudioTrackPlayer;
 	using State = Player::State;
 	using Stream = s3d::detail::AudioStream;
@@ -37,6 +38,12 @@ namespace
 		{
 			const auto settings = backend.config();
 			REQUIRE(system.init(ma_backend_custom, &settings) == MA_SUCCESS);
+		}
+
+		Player makePlayer(const Wave& wave, const bool streaming)
+		{
+			return (streaming ? Player{ system, Test::OpenAudioStream(wave, 256) }
+				: Player{ system, std::make_shared<const Wave>(wave) });
 		}
 
 		template <uint32 Frames>
@@ -442,8 +449,353 @@ TEST_CASE("AudioTrackPlayer.terminal_state_survives_slot_reuse")
 	REQUIRE(audio.system.playOneShot(std::make_shared<const Wave>(Signal()), { .volume = 0.5f }));
 	CHECK(player.state() == State::Ended);
 	CHECK_FALSE(player.isPlaying());
+	CHECK(player.sourcePositionFrames() == 3);
+	CHECK(player.elapsedFrames() == 3);
 	audio.frame(0.125f);
 	audio.frame(0.25f);
+}
+
+TEST_CASE("AudioTrackPlayer.source_loop_before_continuous_conversion")
+{
+	// 44.1 kHz で秒数を経由すると切り捨てで 1 フレームずれる位置から再生する。
+	constexpr size_t Start = 1'001;
+	const Wave tail = Signal();
+	for (const uint32 rate : { 44'100u, 48'000u })
+	{
+		Wave source{ Start };
+		source.append(tail);
+		source.setSampleRate(rate);
+		// 1 フレームの区間を 144 回追加。原音 147 フレーム全体を一度だけ変換する。
+		Wave joined{ 147, Arg::sampleRate = rate };
+		joined.fill(tail[1]);
+		joined.front() = tail[0];
+		joined.back() = tail[2];
+		const Wave expected = WaveProcessing::Resample(std::move(joined), 48'000);
+		REQUIRE(expected.size() == ((rate == 44'100) ? 160 : 147));
+
+		for (const bool streaming : { false, true })
+		{
+			CAPTURE(rate, streaming);
+			const bool direct = ((not streaming) && (rate == 48'000));
+			Output audio{ { 1, 4, (direct ? 0u : 1u) } };
+			const auto player = audio.makePlayer(source, streaming);
+			CHECK(player.sourceSampleRate() == rate);
+			CHECK(player.sourceFrameCount() == source.size());
+			REQUIRE(player.setLoop(AudioLoop{ Start + 1, Start + 2, 144 }));
+			CHECK_FALSE(player.setLoop(AudioLoop{ 1, 1 }));
+			CHECK_FALSE(player.setLoop(AudioLoop{ 0, source.size() + 1 }));
+			REQUIRE(player.seekFrame(Start));
+			const auto copy = player;
+			REQUIRE(copy.loop());
+			CHECK(copy.loop()->repeats == 144);
+			CHECK(copy.sourcePositionFrames() == Start);
+			REQUIRE(copy.play());
+			audio.waitForReady(player);
+			CHECK_FALSE(player.setLoop(none));
+			const auto first = audio.render<48>();
+			REQUIRE(copy.pause());
+			audio.frame(0);
+			CHECK(player.sourcePositionFrames() == Start + 1);
+			CHECK(player.elapsedFrames() == 48);
+			REQUIRE(player.play());
+			const auto last = audio.render<113>();
+			for (size_t i = 0; i < 161; ++i)
+			{
+				const auto* sample = ((i < 48) ? &first[2 * i] : &last[2 * (i - 48)]);
+				const auto target = ((i < expected.size()) ? expected[i] : StereoSampleFloat32::Zero());
+				if ((not (std::abs(sample[0] - target.left) < 1e-6f)) || (not (std::abs(sample[1] - target.right) < 1e-6f)))
+				{
+					CAPTURE(i, sample[0], sample[1], target);
+					FAIL("Loop output differs from continuous conversion");
+				}
+			}
+			REQUIRE(audio.system.playOneShot(std::make_shared<const Wave>(Signal())));
+			CHECK(copy.state() == State::Ended);
+			CHECK(copy.sourcePositionFrames() == source.size());
+			CHECK(copy.elapsedFrames() == expected.size());
+		}
+	}
+}
+
+TEST_CASE("AudioTrackPlayer.time_boundaries_use_the_source_rate")
+{
+	Output audio;
+	const Wave wave{ 100ms, Arg::sampleRate = 44'100 };
+	const auto player = audio.makePlayer(wave, false);
+	REQUIRE(player.duration() == wave.duration());
+	REQUIRE(player.setLoop(5ms, 10ms, 2));
+	CHECK_FALSE(player.setLoop(-1ms, 5ms));
+	CHECK_FALSE(player.setLoop(10ms, 101ms));
+	CHECK_FALSE(player.setLoop(5ms, 5ms + 1us));
+	REQUIRE(player.loop());
+	CHECK(player.loop()->begin == 221);
+	CHECK(player.loop()->end == 441);
+	CHECK(player.loop()->repeats == 2);
+	REQUIRE(player.seek(player.duration()));
+	CHECK(player.sourcePositionFrames() == wave.size());
+	const Duration start{ 1'001.0 / 44'100 };
+	REQUIRE(player.seek(start));
+	CHECK_FALSE(player.seek(-1ms));
+	CHECK_FALSE(player.seek(101ms));
+	CHECK(player.position() == start);
+	REQUIRE(player.play());
+	audio.waitForReady(player);
+	(void)audio.render<160>();
+	CHECK(player.sourcePositionFrames() == (1'001 + 147));
+	CHECK(player.position() == Duration{ 1'148.0 / 44'100 });
+	CHECK(player.elapsed() == Duration{ 160.0 / 48'000 });
+}
+
+TEST_CASE("AudioTrackPlayer.coalesces_transport_requests_in_order")
+{
+	Output audio{ { 1, 1 } };
+	const auto player = audio.makePlayer(Signal(), false);
+	REQUIRE(player.setLoop(AudioLoop{ 0, 2 }));
+	REQUIRE(player.play());
+	audio.frame(0.25f);
+	REQUIRE(audio.system.queueBusMute(1, true));
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
+	// 通常のコマンドキューが満杯でも、最新位置・経過時間のリセット・一時停止をまとめて伝える。
+	REQUIRE(player.restart());
+	REQUIRE(player.seekFrame(1));
+	REQUIRE(player.pause());
+	REQUIRE(player.exitLoop());
+	audio.frame(0);
+	CHECK(player.sourcePositionFrames() == 1);
+	CHECK(player.elapsedFrames() == 0);
+	CHECK(player.isPaused());
+	REQUIRE(player.play());
+	audio.frame(0.5f);
+	audio.frame(0.75f);
+	CHECK(player.state() == State::Ended);
+	REQUIRE(player.play());
+	REQUIRE(player.exitLoop());
+	REQUIRE(player.seekFrame(2));
+	REQUIRE(player.restart());
+	audio.frame(0.25f);
+	audio.frame(0.5f);
+	audio.frame(0.25f);
+	CHECK(player.elapsedFrames() == 3);
+}
+
+TEST_CASE("AudioTrackPlayer.rejected_move_preserves_preparation")
+{
+	Output audio;
+	const auto stream = Test::OpenAudioStream(Signal(), 8);
+	const Player player{ audio.system, stream };
+	REQUIRE(player.seekFrame(1));
+	REQUIRE(player.prepare());
+	audio.waitForReady(player);
+	REQUIRE(audio.system.queueBusMute(0, true));
+	CHECK_FALSE(player.seekFrame(2));
+	CHECK_FALSE(player.restart());
+	CHECK(player.sourcePositionFrames() == 1);
+	CHECK(player.isReady());
+	CHECK(stream->bufferedFrames() == 2);
+	audio.system.discard();
+	REQUIRE(player.seekFrame(player.sourceFrameCount()));
+	audio.waitForReady(player);
+	CHECK(player.sourcePositionFrames() == 3);
+	CHECK(stream->bufferedFrames() == 0);
+	REQUIRE(player.restart());
+	audio.waitForReady(player);
+	audio.frame(0.25f);
+}
+
+TEST_CASE("AudioTrackPlayer.seek_before_start_and_during_pause")
+{
+	for (const bool streaming : { false, true })
+	{
+		CAPTURE(streaming);
+		Output audio;
+		const auto player = audio.makePlayer(Signal(), streaming);
+		REQUIRE(player.seekFrame(1));
+		CHECK_FALSE(player.seekFrame(4));
+		CHECK(player.state() == State::Stopped);
+		CHECK(player.sourcePositionFrames() == 1);
+		CHECK(player.elapsedFrames() == 0);
+		CHECK(audio.backend.calls == "init");
+		REQUIRE(player.play());
+		audio.waitForReady(player);
+		audio.frame(0.5f);
+		CHECK(player.sourcePositionFrames() == 2);
+		REQUIRE(player.pause());
+		REQUIRE(player.seekFrame(0));
+		audio.frame(0);
+		audio.waitForReady(player);
+		CHECK(player.isPaused());
+		CHECK(player.sourcePositionFrames() == 0);
+		CHECK(player.elapsedFrames() == 1);
+		REQUIRE(player.play());
+		CHECK_FALSE(player.seekFrame(4));
+		audio.frame(0.25f);
+		CHECK(player.elapsedFrames() == 2);
+		REQUIRE(player.stop());
+		CHECK(player.sourcePositionFrames() == 0);
+		CHECK(player.elapsedFrames() == 0);
+	}
+}
+
+TEST_CASE("AudioTrackPlayer.seek_during_decode_replaces_the_target")
+{
+	Output audio;
+	BlockedRead input{ 3 };
+	const Player player{ audio.system, input.stream };
+	REQUIRE(player.play());
+	audio.frame(0.25f);
+	REQUIRE(player.seekFrame(0));
+	CHECK_FALSE(player.isReady());
+	audio.frame(0);
+	input.wait();
+	CHECK(player.state() == State::Seeking);
+	CHECK(player.sourcePositionFrames() == 0);
+	REQUIRE(player.seekFrame(2));
+	audio.frame(0);
+	CHECK(player.sourcePositionFrames() == 2);
+	CHECK(player.elapsedFrames() == 1);
+	input.gate->resume.set_value();
+	REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*input.stream) == Readiness::Ready); }));
+	audio.frame(0.75f);
+	CHECK(player.state() == State::Ended);
+	CHECK(player.sourcePositionFrames() == 3);
+	CHECK(player.elapsedFrames() == 2);
+}
+
+TEST_CASE("AudioTrackPlayer.seek_to_eof_skips_whole_track_loop")
+{
+	for (const bool streaming : { false, true })
+	{
+		for (const bool playing : { false, true })
+		{
+			CAPTURE(streaming, playing);
+			Output audio;
+			const auto player = audio.makePlayer(Signal(), streaming);
+			REQUIRE(player.setLoop(AudioLoop{}));
+			if (playing)
+			{
+				REQUIRE(player.play());
+				audio.waitForReady(player);
+				audio.frame(0.25f);
+			}
+			REQUIRE(player.seekFrame(3));
+			if (not playing)
+			{
+				REQUIRE(player.play());
+			}
+			const bool ended = Test::WaitForAudio([&]
+			{
+				if (audio.backend.currentDevice)
+				{
+					audio.frame(0);
+				}
+				return (player.state() == State::Ended);
+			});
+			REQUIRE(ended);
+			CHECK(player.sourcePositionFrames() == 3);
+			CHECK(player.elapsedFrames() == (playing ? 1 : 0));
+			REQUIRE(player.play());
+			audio.waitForReady(player);
+			audio.frame(0.25f);
+			CHECK(player.elapsedFrames() == 1);
+		}
+	}
+}
+
+TEST_CASE("AudioTrackPlayer.change_loop_after_preparation_and_stop")
+{
+	Output audio;
+	const auto stream = Test::OpenAudioStream(Signal(), 8, AudioLoop{ 1, 2 });
+	const Player player{ audio.system, stream };
+	REQUIRE(player.loop());
+	CHECK(player.loop()->begin == 1);
+	REQUIRE(player.prepare());
+	audio.waitForReady(player);
+	CHECK_FALSE(player.setLoop(none));
+	// 準備済みの PCM を、ループ区間の終端から始まるアウトロ 1 フレームで置き換える。
+	REQUIRE(player.seekFrame(2));
+	audio.waitForReady(player);
+	CHECK_FALSE(player.seekFrame(4));
+	CHECK(player.sourcePositionFrames() == 2);
+	CHECK(stream->bufferedFrames() == 1);
+	CHECK(audio.backend.calls == "init");
+	REQUIRE(player.stop());
+	REQUIRE(player.setLoop(AudioLoop{ 1, 2, 1 }));
+	REQUIRE(player.play());
+	audio.waitForReady(player);
+	audio.frame(0.25f);
+	audio.frame(0.5f);
+	audio.frame(0.5f);
+	audio.frame(0.75f);
+	CHECK(player.state() == State::Ended);
+	REQUIRE(player.stop());
+	REQUIRE(player.setLoop(none));
+	CHECK_FALSE(player.loop());
+	REQUIRE(player.play());
+	audio.waitForReady(player);
+	audio.frame(0.25f);
+	audio.frame(0.5f);
+	audio.frame(0.75f);
+	CHECK(player.state() == State::Ended);
+}
+
+TEST_CASE("AudioTrackPlayer.replace_loop_and_position_while_read_is_retiring")
+{
+	Output audio{ { 1, 1, 1 } };
+	BlockedRead input;
+	const Player player{ audio.system, input.stream };
+	REQUIRE(player.prepare());
+	input.wait();
+	CHECK_FALSE(player.setLoop(AudioLoop{}));
+	REQUIRE(player.stop());
+	REQUIRE(player.setLoop(AudioLoop{ 1, 2, 1 }));
+	REQUIRE(player.play());
+	REQUIRE(player.seekFrame(1));
+	REQUIRE(player.pause());
+	CHECK_FALSE(player.isReady());
+	CHECK(player.sourcePositionFrames() == 1);
+	CHECK(audio.backend.calls == "init");
+	input.gate->resume.set_value();
+	audio.waitForReady(player);
+	audio.frame(0);
+	CHECK(player.isPaused());
+	CHECK(player.elapsedFrames() == 0);
+	REQUIRE(player.play());
+	audio.frame(0.5f);
+	audio.frame(0.5f);
+	audio.frame(0.75f);
+	CHECK(player.state() == State::Ended);
+}
+
+TEST_CASE("AudioTrackPlayer.exit_loop_keeps_prefetch_and_next_play_policy")
+{
+	for (const bool streaming : { false, true })
+	{
+		CAPTURE(streaming);
+		Output audio;
+		const auto stream = (streaming ? Test::OpenAudioStream(Signal(), 4) : nullptr);
+		const auto player = (streaming ? Player{ audio.system, stream } : Player{ audio.system, std::make_shared<const Wave>(Signal()) });
+		REQUIRE(player.setLoop(AudioLoop{ 1, 2 }));
+		REQUIRE(player.play());
+		audio.waitForReady(player);
+		REQUIRE(player.exitLoop());
+		audio.frame(0.25f);
+		if (stream)
+		{
+			// 先読み済みの 0, 1, 1, 1 の次にアウトロの 2 が入る。
+			REQUIRE(Test::WaitForAudio([&] { return (stream->status() == s3d::detail::AudioReadStatus::End); }));
+			audio.frame(0.5f);
+			audio.frame(0.5f);
+		}
+		audio.frame(0.5f);
+		audio.frame(0.75f);
+		CHECK(player.state() == State::Ended);
+		REQUIRE(player.loop());
+		REQUIRE(player.play());
+		audio.waitForReady(player);
+		audio.frame(0.25f);
+		audio.frame(0.5f);
+		audio.frame(0.5f);
+	}
 }
 
 TEST_CASE("AudioTrackPlayer.preserve_unsubmitted_batch_and_retry_device_start")

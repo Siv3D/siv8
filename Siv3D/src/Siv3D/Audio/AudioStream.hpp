@@ -20,6 +20,11 @@
 # include "AudioLoop.hpp"
 # include "../AudioFormat/AudioReadResult.hpp"
 
+namespace s3d
+{
+	class Wave;
+}
+
 namespace s3d::detail
 {
 	// 1 再生分の復号器と先読み領域。復号側 1 スレッドから合成側 1 スレッドへ渡す。
@@ -30,6 +35,10 @@ namespace s3d::detail
 		// capacity は変換後のステレオフレーム数。ループ位置は変換前の原音フレーム。
 		[[nodiscard]]
 		static std::shared_ptr<AudioStream> Open(std::unique_ptr<IReader> reader, AudioFormat format, uint32 capacity, Optional<AudioLoop> loop = none);
+
+		// 常駐の原音を所有し、ファイル入力と同じく反復してから連続してレートを変換する。
+		[[nodiscard]]
+		static std::shared_ptr<AudioStream> FromWave(std::shared_ptr<const Wave> wave, uint32 capacity, Optional<AudioLoop> loop = none);
 
 		~AudioStream();
 
@@ -54,6 +63,14 @@ namespace s3d::detail
 
 		// 先読み済みの音は維持し、復号側で次に判断する折り返しから末尾へ進む。
 		void requestLoopExit() noexcept;
+
+		// 再生枠の回収とワーカーの登録解除後に変更する。先読みは破棄し、次の補充で先頭に戻る。
+		[[nodiscard]]
+		bool setLoop(Optional<AudioLoop> loop) noexcept;
+
+		// 設定時に省略した終端や回数も保持する。今回限りの解除には影響されない。
+		[[nodiscard]]
+		Optional<AudioLoop> loop() const noexcept;
 
 		// ゲーム側で再生枠を回収し、復号を止めてから呼ぶ。成功時に反復回数も初期化する。
 		[[nodiscard]]
@@ -146,6 +163,8 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		SeekResult resetDecoder(uint64 sourceFrame, uint64 maxSkip) noexcept;
+
+		void clearBuffer() noexcept;
 
 		[[nodiscard]]
 		uint32 prefetchSeek(uint32 maxFrames, uint64 maxSkip) noexcept;

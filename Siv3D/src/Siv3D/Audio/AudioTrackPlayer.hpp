@@ -28,7 +28,7 @@ namespace s3d::detail
 
 		AudioTrackPlayer() = default;
 
-		// stream はこのトラック専用。常駐音源には変換済みの 48 kHz PCM を渡す。
+		// stream はこのトラック専用。48 kHz 以外の Wave は同じ先読み経路で反復後に変換する。
 		AudioTrackPlayer(AudioPlaybackSystem& system, std::shared_ptr<AudioStream> stream);
 
 		AudioTrackPlayer(AudioPlaybackSystem& system, std::shared_ptr<const Wave> wave);
@@ -43,6 +43,43 @@ namespace s3d::detail
 		bool stop() const noexcept;
 
 		bool restart() const;
+
+		// 位置・区間は変換前のステレオフレーム単位。停止中のシークは次回の開始位置を指定する。
+		[[nodiscard]]
+		uint32 sourceSampleRate() const noexcept;
+
+		[[nodiscard]]
+		uint64 sourceFrameCount() const noexcept;
+
+		[[nodiscard]]
+		uint64 sourcePositionFrames() const noexcept;
+
+		// 反復を含め、実際に合成した 48 kHz 出力フレーム数。
+		[[nodiscard]]
+		uint64 elapsedFrames() const noexcept;
+
+		[[nodiscard]]
+		Duration duration() const noexcept;
+
+		[[nodiscard]]
+		Duration position() const noexcept;
+
+		[[nodiscard]]
+		Duration elapsed() const noexcept;
+
+		bool seekFrame(uint64 sourceFrame) const;
+
+		bool seek(Duration position) const;
+
+		// 再生・先読みを開始する前に設定する。exitLoop は今回の再生だけが対象。
+		bool setLoop(Optional<AudioLoop> loop) const noexcept;
+
+		bool setLoop(Duration begin, Optional<Duration> end, Optional<uint64> repeats = none) const noexcept;
+
+		[[nodiscard]]
+		Optional<AudioLoop> loop() const noexcept;
+
+		bool exitLoop() const noexcept;
 
 		[[nodiscard]]
 		bool isReady() const;
@@ -68,5 +105,8 @@ namespace s3d::detail
 		std::shared_ptr<Detail> m_detail;
 
 		AudioTrackPlayer(AudioPlaybackSystem& system, AudioPlayback::Track track);
+
+		[[nodiscard]]
+		Optional<uint64> sourceFrameAt(Duration time) const noexcept;
 	};
 }

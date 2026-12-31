@@ -15,19 +15,51 @@
 # include "../AudioFormat/OggVorbis/OggVorbisReader.hpp"
 # include "../WaveProcessing/AudioResampler.hpp"
 # include <algorithm>
+# include <type_traits>
 # include <variant>
 
 namespace s3d::detail
 {
 	struct AudioStream::Decoder
 	{
-		std::variant<PCMReader, OggVorbisReader> reader;
+		struct WaveReader
+		{
+			std::shared_ptr<const Wave> wave;
+			size_t position = 0;
+
+			[[nodiscard]]
+			uint64 positionFrames() const noexcept
+			{
+				return position;
+			}
+
+			[[nodiscard]]
+			bool seekFrame(const uint64 frame) noexcept
+			{
+				if (wave->size() < frame)
+				{
+					return false;
+				}
+				position = static_cast<size_t>(frame);
+				return true;
+			}
+
+			[[nodiscard]]
+			AudioReadResult readFrames(const std::span<StereoSampleFloat32> dst) noexcept
+			{
+				const size_t count = Min(dst.size(), (wave->size() - position));
+				std::copy_n(wave->data() + position, count, dst.data());
+				position += count;
+				return{ count, ((position == wave->size()) ? AudioReadStatus::End : AudioReadStatus::Data) };
+			}
+		};
+
+		std::variant<PCMReader, OggVorbisReader, WaveReader> reader;
 		const uint32 sampleRate;
 		const uint64 frameCount;
 		AudioResampler converter;
-		const uint64 loopBegin;
-		const uint64 loopEnd;
-		const Optional<uint64> repeats;
+		Optional<AudioLoop> loop;
+		uint64 loopEnd = 0;
 		Optional<uint64> remaining;
 		bool jumpPending = false;
 		std::atomic<bool> exitRequested{ false };
@@ -45,19 +77,23 @@ namespace s3d::detail
 		AudioReadStatus cacheEnd = AudioReadStatus::Data;
 
 		template <class Reader>
-		Decoder(Reader&& input, const AudioInfo& info, const AudioLoop& loop)
+		Decoder(Reader&& input, const AudioInfo& info, const Optional<AudioLoop> range)
 			: reader{ std::move(input) }
 			, sampleRate{ info.sampleRate }
 			, frameCount{ *info.frameCount }
 			, converter{ sampleRate, AudioMixer::SampleRate }
-			, loopBegin{ loop.begin }
-			, loopEnd{ loop.end.value_or(frameCount) }
-			, repeats{ loop.repeats }
-			, remaining{ (loopEnd ? repeats : Optional<uint64>{ 0 }) }
 		{
-			if (auto* vorbis = std::get_if<OggVorbisReader>(&reader); vorbis && loopBegin && (remaining != 0))
+			setLoop(range);
+		}
+
+		void setLoop(const Optional<AudioLoop> range) noexcept
+		{
+			loop = range;
+			loopEnd = (loop ? loop->end.value_or(frameCount) : 0);
+			remaining = (loopEnd ? loop->repeats : Optional<uint64>{ 0 });
+			if (auto* vorbis = std::get_if<OggVorbisReader>(&reader))
 			{
-				vorbis->setLoopStart(loopBegin);
+				vorbis->setLoopStart((remaining != 0) ? loop->begin : 0);
 			}
 		}
 
@@ -75,7 +111,7 @@ namespace s3d::detail
 					return SeekResult::Pending;
 				}
 			}
-			else if (not std::get<PCMReader>(reader).seekFrame(frame))
+			else if (not std::visit([frame](auto& input) { return input.seekFrame(frame); }, reader))
 			{
 				return SeekResult::Failed;
 			}
@@ -84,7 +120,7 @@ namespace s3d::detail
 			cache.clear();
 			cacheOffset = 0;
 			jumpPending = false;
-			remaining = ((frame < loopEnd) ? repeats : Optional<uint64>{ 0 });
+			remaining = ((frame < loopEnd) ? loop->repeats : Optional<uint64>{ 0 });
 			origin.store(frame, std::memory_order_relaxed);
 			jumps = 0;
 			publishedJumps.store(0, std::memory_order_relaxed);
@@ -103,13 +139,14 @@ namespace s3d::detail
 
 			if (cache.empty())
 			{
-				const uint64 length = (loopEnd - loopBegin);
-				if (not input.seekFrame(loopBegin))
+				const uint64 length = (loopEnd - loop->begin);
+				if (not input.seekFrame(loop->begin))
 				{
 					return false;
 				}
 
-				if ((length <= CacheLimit) && (remaining != 1))
+				// 常駐波形では元のサンプルをそのまま繰り返し参照できる。
+				if ((not std::is_same_v<decltype(input), WaveReader&>) && (length <= CacheLimit) && (remaining != 1))
 				{
 					cache.resize(static_cast<size_t>(length));
 					const auto result = input.readFrames(cache);
@@ -199,7 +236,7 @@ namespace s3d::detail
 				return{};
 			}
 
-			auto decoder = std::make_unique<Decoder>(std::move(*input), info, loop.value_or(AudioLoop{ 0, none, 0 }));
+			auto decoder = std::make_unique<Decoder>(std::move(*input), info, loop);
 			return std::shared_ptr<AudioStream>{ new AudioStream{ std::move(decoder), capacity } };
 		};
 
@@ -214,6 +251,19 @@ namespace s3d::detail
 		default:
 			return{};
 		}
+	}
+
+	std::shared_ptr<AudioStream> AudioStream::FromWave(std::shared_ptr<const Wave> wave,
+		const uint32 capacity, const Optional<AudioLoop> loop)
+	{
+		if ((not wave) || wave->isEmpty() || (capacity == 0) || (loop && (not loop->isValid(wave->size()))))
+		{
+			return{};
+		}
+
+		const AudioInfo info{ .sampleRate = wave->sampleRate(), .frameCount = wave->size() };
+		auto decoder = std::make_unique<Decoder>(Decoder::WaveReader{ std::move(wave) }, info, loop);
+		return std::shared_ptr<AudioStream>{ new AudioStream{ std::move(decoder), capacity } };
 	}
 
 	AudioStream::AudioStream(std::unique_ptr<Decoder> decoder, const uint32 capacity)
@@ -248,17 +298,19 @@ namespace s3d::detail
 		const uint64 origin = decoder.origin.load(std::memory_order_relaxed);
 		const uint64 linear = (origin + (position / Rate) * decoder.sampleRate
 			+ static_cast<uint64>((static_cast<double>(position % Rate) + fraction) * decoder.sampleRate / Rate));
-		if ((linear < decoder.loopEnd) || (decoder.loopEnd <= origin) || (decoder.repeats == 0))
+		// 端数を含む最後の出力フレームが原音の末尾より長いことがある。
+		const auto& loop = decoder.loop;
+		if ((not loop) || (linear < decoder.loopEnd) || (decoder.loopEnd <= origin) || (loop->repeats == 0))
 		{
-			return linear;
+			return Min(linear, decoder.frameCount);
 		}
 
 		// 解除時もフィルタやリングの先読みに含まれる折り返しは有効。
-		const uint64 length = (decoder.loopEnd - decoder.loopBegin);
-		const uint64 wraps = ((linear - decoder.loopBegin) / length);
+		const uint64 length = (decoder.loopEnd - loop->begin);
+		const uint64 wraps = ((linear - loop->begin) / length);
 		const uint64 limit = ((decoder.exitRequested.load(std::memory_order_acquire) || (published.status == AudioReadStatus::Error))
-			? decoder.publishedJumps.load(std::memory_order_relaxed) : decoder.repeats.value_or(wraps));
-		return (linear - Min(wraps, limit) * length);
+			? decoder.publishedJumps.load(std::memory_order_relaxed) : loop->repeats.value_or(wraps));
+		return Min((linear - Min(wraps, limit) * length), decoder.frameCount);
 	}
 
 	size_t AudioStream::available(const size_t read, const size_t write) const noexcept
@@ -369,6 +421,27 @@ namespace s3d::detail
 		m_decoder->exitRequested.store(true, std::memory_order_release);
 	}
 
+	bool AudioStream::setLoop(const Optional<AudioLoop> loop) noexcept
+	{
+		if (m_reserved || m_attached || (status() == AudioReadStatus::Error)
+			|| (loop && (not loop->isValid(sourceFrameCount()))))
+		{
+			return false;
+		}
+
+		// ここでは入出力を行わない。登録時に開始位置を指定すれば先頭への移動は上書きされる。
+		m_decoder->setLoop(loop);
+		m_decoder->origin.store(0, std::memory_order_relaxed);
+		clearBuffer();
+		requestSeek(0);
+		return true;
+	}
+
+	Optional<AudioLoop> AudioStream::loop() const noexcept
+	{
+		return m_decoder->loop;
+	}
+
 	bool AudioStream::seekFrame(const uint64 sourceFrame) noexcept
 	{
 		if (m_reserved || m_attached || (status() == AudioReadStatus::Error))
@@ -400,9 +473,7 @@ namespace s3d::detail
 			const auto result = m_decoder->seek(sourceFrame, maxSkip);
 			if (result == SeekResult::Complete)
 			{
-				m_position.store(0, std::memory_order_relaxed);
-				m_underruns.store(0, std::memory_order_relaxed);
-				m_published.store({}, std::memory_order_release);
+				clearBuffer();
 			}
 			return result;
 		}
@@ -411,6 +482,13 @@ namespace s3d::detail
 			// シーク途中の例外でも入力位置は既に変わっている可能性がある。
 			return SeekResult::Failed;
 		}
+	}
+
+	void AudioStream::clearBuffer() noexcept
+	{
+		m_position.store(0, std::memory_order_relaxed);
+		m_underruns.store(0, std::memory_order_relaxed);
+		m_published.store({}, std::memory_order_release);
 	}
 
 	AudioStream::ReadBuffer AudioStream::readBuffer() const noexcept

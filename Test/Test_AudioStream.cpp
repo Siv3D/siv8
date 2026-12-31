@@ -521,6 +521,7 @@ TEST_CASE("AudioStream.error_drains_only_published_frames")
 	CHECK(stream->status() == Status::Error);
 	CHECK(stream->bufferedFrames() == 2);
 	CHECK_FALSE(stream->seekFrame(0));
+	CHECK_FALSE(stream->setLoop(AudioLoop{}));
 	CHECK(stream->prefetch(5) == 0);
 
 	Playback playback{ 1, 1 };
@@ -548,6 +549,10 @@ TEST_CASE("AudioStream.empty_loop_and_invalid_sources")
 	CHECK_FALSE(Stream::Open(nullptr, AudioFormat::WAV, 1));
 	CHECK_FALSE(Stream::Open(std::make_unique<MemoryReader>(), AudioFormat::MP3, 1));
 	CHECK_FALSE(OpenWAV(Signal(3), 0));
+	CHECK_FALSE(Stream::FromWave(nullptr, 1));
+	CHECK_FALSE(Stream::FromWave(std::make_shared<Wave>(), 1));
+	CHECK_FALSE(Stream::FromWave(std::make_shared<Wave>(Signal(3)), 0));
+	CHECK_FALSE(Stream::FromWave(std::make_shared<Wave>(Signal(3)), 1, AudioLoop{ 1, 4 }));
 	auto stream = Stream::Open(std::make_unique<MemoryViewReader>(EmptyAIFF, sizeof(EmptyAIFF)), AudioFormat::AIFF, 7, AudioLoop{});
 	REQUIRE(stream);
 	CHECK(stream->sourceFrameCount() == 0);
@@ -574,6 +579,8 @@ TEST_CASE("AudioStream.reservation_discard_stop_and_seek")
 	REQUIRE(playback.queueStream(stream));
 	CHECK_FALSE(playback.queueStream(stream));
 	CHECK_FALSE(stream->seekFrame(1));
+	CHECK_FALSE(stream->setLoop(AudioLoop{}));
+	CHECK_FALSE(stream->loop());
 	playback.discard();
 
 	const auto id = playback.queueStream(stream, 2, 0.5f);
@@ -725,6 +732,99 @@ TEST_CASE("AudioStream.source_frame_loop_with_intro_and_outro")
 	}
 }
 
+TEST_CASE("AudioStream.wave_reader_owns_source_and_resamples_after_repeats")
+{
+	for (const size_t length : { 1, 257, 4097 })
+	{
+		CAPTURE(length);
+		constexpr size_t First = 1001;
+		auto source = std::make_shared<Wave>(Signal(7123, 44'100));
+		const std::weak_ptr<const Wave> held = source;
+		auto stream = Stream::FromWave(source, 317, AudioLoop{ First, (First + length), 3 });
+		REQUIRE(stream);
+		const Wave expected = WaveProcessing::Resample(WithRepeats(*source, First, (First + length), 3), 48'000);
+		const Wave outro = WaveProcessing::Resample(source->subview(First + length), 48'000);
+		source.reset();
+		REQUIRE_FALSE(held.expired());
+		CHECK(stream->sourceSampleRate() == 44'100);
+		CHECK(stream->sourceFrameCount() == 7123);
+		CheckAgainstWave(stream, expected);
+		CHECK(stream->sourcePositionFrames() == 7123);
+		REQUIRE(stream->seekFrame(First + length));
+		CHECK(stream->sourcePositionFrames() == (First + length));
+		CheckAgainstWave(stream, outro);
+		stream.reset();
+		CHECK(held.expired());
+	}
+}
+
+TEST_CASE("AudioStream.resampled_loop_has_no_cumulative_rounding_error")
+{
+	// 1,000 フレームごとに 1,088 に丸めると 147 周で 64 フレーム短くなる。
+	const auto source = std::make_shared<const Wave>(Signal(1'000, 44'100));
+	const Wave expected = WaveProcessing::Resample(WithRepeats(*source, 0, 1'000, 146), 48'000);
+	REQUIRE(expected.size() == 160'000);
+	const AudioLoop loop{ 0, none, 146 };
+	for (const auto& input : { Stream::FromWave(source, 317, loop), OpenWAV(*source, 317, loop) })
+	{
+		REQUIRE(input);
+		CheckAgainstWave(input, expected);
+		CHECK(input->sourcePositionFrames() == 1'000);
+	}
+}
+
+TEST_CASE("AudioStream.loop_change_discards_prepared_pcm_and_defers_io")
+{
+	const Wave source = Signal(1201);
+	const Blob bytes = source.encodeWAV(WAVSaveFormat::Float32Stereo);
+	auto reader = std::make_unique<SeekFailureReader>(bytes.data(), bytes.size());
+	auto* const input = reader.get();
+	const auto stream = Stream::Open(std::move(reader), AudioFormat::WAV, 317, AudioLoop{ 3, 5 });
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(317) == 317);
+	REQUIRE_FALSE(stream->setLoop(AudioLoop{ 1200, 1200 }));
+	CHECK(stream->bufferedFrames() == 317);
+	REQUIRE(stream->loop());
+	CHECK(stream->loop()->begin == 3);
+	CHECK(stream->loop()->end == 5);
+	CHECK_FALSE(stream->loop()->repeats);
+
+	input->fail = true;
+	REQUIRE(stream->setLoop(AudioLoop{ 1001, none, 2 }));
+	CHECK(stream->bufferedFrames() == 0);
+	CHECK_FALSE(stream->startupStatus(1));
+	CHECK(stream->sourcePositionFrames() == 0);
+	REQUIRE(stream->loop());
+	CHECK_FALSE(stream->loop()->end);
+	CHECK(stream->loop()->repeats == 2);
+	input->fail = false;
+	REQUIRE(stream->prefetch(317) == 317);
+	const Wave expected = WithRepeats(source, 1001, source.size(), 2);
+	CheckAgainstWave(stream, expected);
+
+	REQUIRE(stream->setLoop(none));
+	CHECK_FALSE(stream->loop());
+	CHECK(stream->sourcePositionFrames() == 0);
+	REQUIRE(stream->seekFrame(1001));
+	CheckAgainstWave(stream, source.subview(1001));
+}
+
+TEST_CASE("AudioStream.vorbis_loop_change_replaces_checkpoint_and_history")
+{
+	const Blob bytes = Signal(10591, 44'100).encodeOggVorbis();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == 10591);
+	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
+		AudioFormat::OggVorbis, 317, AudioLoop{ 7001, 9013, 1 });
+	REQUIRE(stream);
+	const Wave initial = WaveProcessing::Resample(WithRepeats(decoded, 7001, 9013, 1), 48'000);
+	CheckAgainstWave(stream, initial);
+	REQUIRE(stream->setLoop(AudioLoop{ 1001, 6001, 2 }));
+	REQUIRE(stream->prefetch(317) == 317);
+	const Wave changed = WaveProcessing::Resample(WithRepeats(decoded, 1001, 6001, 2), 48'000);
+	CheckAgainstWave(stream, changed);
+}
+
 TEST_CASE("AudioStream.source_position_through_resampled_vorbis_loops")
 {
 	// イントロ 147、終端までの 294 フレームを計 3 回。全長には反復とレート変換を含めない。
@@ -813,6 +913,21 @@ TEST_CASE("AudioStream.source_position_after_seek_and_rounded_end")
 		(void) Render<4>(playback);
 		CHECK(stream->sourcePositionFrames() == (1234 + count));
 	}
+
+	// 1 原音フレームでも出力は最低 1 フレーム。低速再生でその途中を報告しても末尾を越えない。
+	const auto stream = Stream::FromWave(std::make_shared<Wave>(Signal(1, 384'000)), 4);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(4) == 1);
+	Playback playback{ 1, 1 };
+	const auto id = playback.queueStream(stream, 0, 1, { .speed = 0.25f });
+	REQUIRE(id);
+	playback.submit();
+	(void) Render<3>(playback);
+	REQUIRE(playback.contains(*id));
+	CHECK(playback.snapshot(*id)->sourceFrame == 1);
+	(void) Render<1>(playback);
+	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Ended);
+	CHECK(playback.snapshot(*id)->sourceFrame == 1);
 }
 
 TEST_CASE("AudioStream.exit_preserves_prefetched_pcm_and_seek_restarts_loop")

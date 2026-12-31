@@ -29,8 +29,8 @@ namespace s3d::detail
 	{
 		if (control)
 		{
-			// 再生 ID が無効になった後も、トラック側から自然終了と復号失敗を区別できるようにする。
-			control->lastState = progress.read().state;
+			// 再生 ID が無効になった後も、トラックから終了時の位置と経過時間を取得できる。
+			control->last = progress.read();
 			control.reset();
 		}
 		if (track.stream)
@@ -193,7 +193,14 @@ namespace s3d::detail
 			{
 				stream->m_reserved = true;
 				pending.sourceSampleRate = stream->sourceSampleRate();
-				pending.sourceFrame = (slot.control ? 0 : stream->sourcePositionFrames(stream->m_resumeFraction));
+				if (not slot.control)
+				{
+					pending.sourceFrame = stream->sourcePositionFrames(stream->m_resumeFraction);
+				}
+			}
+			if (slot.control)
+			{
+				pending.sourceFrame = slot.control->initialFrame;
 			}
 			slot.progress.publish(pending);
 			slot.progress.finished.store(false, std::memory_order_relaxed);

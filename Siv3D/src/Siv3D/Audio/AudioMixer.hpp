@@ -44,15 +44,6 @@ namespace s3d::detail
 			Pending, Scheduled, Playing, Paused, Seeking, Starved, Ended, Stopped, Failed,
 		};
 
-		// 単独トラックだけが使う即時操作。キューの空きにかかわらず最後の停止要求を届ける。
-		struct TrackControl
-		{
-			enum class Request : uint8 { Play, Pause, Stop, Restart, RestartPaused };
-			std::atomic<Request> request{ Request::Play };
-			uint32 startupFrames = 0;
-			VoiceState lastState = VoiceState::Stopped; // ゲーム側で再生枠を解放するときに保存
-		};
-
 		struct Controls
 		{
 			float volume = 1.0f;
@@ -74,23 +65,64 @@ namespace s3d::detail
 			Controls controls{};
 		};
 
-		// 書き手、読み手、受け渡し用の 3 面。合成側は読み取り完了を待たない。
-		struct Progress
+		// 書き手、読み手、受け渡し用の 3 面。双方向とも相手を待たず最後の値を受け取る。
+		template <class Value>
+		class Latest
 		{
-			std::atomic<bool> finished{ true };
+		public:
 
-			void publish(Snapshot value) noexcept;
+			void publish(const Value& value) noexcept
+			{
+				m_values[m_back] = value;
+				m_back = (m_middle.exchange((m_back | Updated), std::memory_order_acq_rel) & ~Updated);
+			}
 
 			[[nodiscard]]
-			Snapshot read() const noexcept;
+			Value read() const noexcept
+			{
+				if (m_middle.load(std::memory_order_acquire) & Updated)
+				{
+					m_front = (m_middle.exchange(m_front, std::memory_order_acq_rel) & ~Updated);
+				}
+				return m_values[m_front];
+			}
 
 		private:
 
 			static constexpr uint8 Updated = 4;
-			Snapshot m_values[3];
+			Value m_values[3];
 			mutable uint8 m_front = 0;
 			mutable std::atomic<uint8> m_middle{ 1 };
 			uint8 m_back = 2;
+		};
+
+		struct Progress : Latest<Snapshot>
+		{
+			std::atomic<bool> finished{ true };
+		};
+
+		// キューの空きにかかわらず、単独トラックの位置と一時停止を同じ境界で適用する。
+		struct TrackControl
+		{
+			enum class Mode : uint8 { Play, Pause, Stop };
+
+			struct Request
+			{
+				uint64 frame = 0;
+				uint64 seekSerial = 0; // 同じ位置への再要求も区別する
+				uint64 restartSerial = 0; // restart の直後に seek しても経過時間をリセットする
+				Mode mode = Mode::Play;
+				bool exitLoop = false;
+			};
+
+			Latest<Request> requests;
+			uint32 startupFrames = 0;
+			uint64 initialFrame = 0; // 予約から回収まで不変
+			uint64 appliedSeek = 0; // 合成側で最後に受け取った移動
+			bool confirmSeek = false;
+			bool exited = false;
+			std::atomic<uint64> confirmedSeek{ 0 }; // 移動後の位置を公開済み
+			Snapshot last{ VoiceState::Stopped }; // ゲーム側で再生枠を解放するときに保存
 		};
 
 		struct Playback
@@ -320,6 +352,8 @@ namespace s3d::detail
 			void setCursor(size_t frame) noexcept;
 
 			void seek(uint64 sourceFrame, bool restart) noexcept;
+
+			void exitLoop() noexcept;
 
 			[[nodiscard]]
 			uint64 sourceOffset(uint64 frames) const noexcept;

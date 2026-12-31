@@ -17,23 +17,6 @@
 namespace s3d::detail
 {
 	static_assert(std::atomic<uint8>::is_always_lock_free);
-	static_assert(std::atomic<AudioMixer::TrackControl::Request>::is_always_lock_free);
-
-	void AudioMixer::Progress::publish(const Snapshot value) noexcept
-	{
-		// 交換後に所有する面だけを書き換える。未読の値は次の発行で置き換えてよい。
-		m_values[m_back] = value;
-		m_back = (m_middle.exchange((m_back | Updated), std::memory_order_acq_rel) & ~Updated);
-	}
-
-	AudioMixer::Snapshot AudioMixer::Progress::read() const noexcept
-	{
-		if (m_middle.load(std::memory_order_acquire) & Updated)
-		{
-			m_front = (m_middle.exchange(m_front, std::memory_order_acq_rel) & ~Updated);
-		}
-		return m_values[m_front];
-	}
 
 	AudioMixer::AudioMixer(const size_t maxVoices, const uint64 firstFrame)
 		: m_maxVoices{ maxVoices }
@@ -88,7 +71,10 @@ namespace s3d::detail
 		if (playback.loop)
 		{
 			voice.loop = *playback.loop;
-			voice.setCursor(0);
+		}
+		if ((not stream) && (control || playback.loop))
+		{
+			voice.setCursor(control ? static_cast<size_t>(control->initialFrame) : 0);
 		}
 		m_voices.push_back(voice);
 		return id;
@@ -387,26 +373,30 @@ namespace s3d::detail
 			return false;
 		}
 
-		if (it->submitSeek)
+		it->exitLoop();
+		if ((not it->stream) && (it->cursor == it->source.size()))
 		{
-			it->exitAfterSeek = true;
-		}
-		else if (it->stream)
-		{
-			it->stream->requestLoopExit();
-		}
-		else if (it->cursor == it->source.size())
-		{
-			it->repeats = 0;
 			it->publish(VoiceState::Ended);
 			m_voices.erase(it);
 		}
+		return true;
+	}
+
+	void AudioMixer::Voice::exitLoop() noexcept
+	{
+		if (submitSeek)
+		{
+			exitAfterSeek = true;
+		}
+		else if (stream)
+		{
+			stream->requestLoopExit();
+		}
 		else
 		{
-			it->boundary = it->source.size();
-			it->repeats = 0;
+			boundary = source.size();
+			repeats = 0;
 		}
-		return true;
 	}
 
 	float AudioMixer::Gain::at(const uint64 frame) const noexcept
@@ -769,23 +759,27 @@ namespace s3d::detail
 		};
 
 		const uint64 first = Max(begin, start);
-		using Request = TrackControl::Request;
-		auto request = (control ? control->request.load(std::memory_order_acquire) : Request::Play);
-		// 巻き戻しと再開の指定を同じ境界で適用する。一時停止のままでも先頭から補充する。
-		if ((request == Request::Restart) || (request == Request::RestartPaused))
+		using Mode = TrackControl::Mode;
+		TrackControl::Request request;
+		if (control)
 		{
-			const auto next = ((request == Request::Restart) ? Request::Play : Request::Pause);
-			if (not control->request.compare_exchange_strong(request, next, std::memory_order_acq_rel))
+			request = control->requests.read();
+			if (request.mode == Mode::Stop)
 			{
-				// ゲーム側が指定を置き換えた。再試行で合成を待たせず、次のブロックで受け取る。
-				return ((request == Request::Stop) ? VoiceState::Stopped : VoiceState::Pending);
+				return VoiceState::Stopped;
 			}
-			request = next;
-			seek(0, true);
-		}
-		if (request == Request::Stop)
-		{
-			return VoiceState::Stopped;
+			if (request.seekSerial != control->appliedSeek)
+			{
+				seek(request.frame, (control->appliedSeek < request.restartSerial));
+				control->appliedSeek = request.seekSerial;
+				control->confirmSeek = true;
+				control->exited = false;
+			}
+			if (request.exitLoop && (not control->exited))
+			{
+				exitLoop();
+				control->exited = true;
+			}
 		}
 		if (resumeAt <= first)
 		{
@@ -836,15 +830,15 @@ namespace s3d::detail
 					return ((*status == AudioReadStatus::Error) ? VoiceState::Failed : VoiceState::Ended);
 				}
 			}
-			if (request == Request::Pause)
-			{
-				gain.hold(first, end);
-				return VoiceState::Paused;
-			}
 		}
 		if ((not stream) && (cursor == source.size()) && (repeats == 0))
 		{
 			return VoiceState::Ended;
+		}
+		if (request.mode == Mode::Pause)
+		{
+			gain.hold(first, end);
+			return VoiceState::Paused;
 		}
 		if (end <= start)
 		{
@@ -886,6 +880,12 @@ namespace s3d::detail
 			const uint64 position = (stream ? ((seekTarget == Never) ? stream->sourcePositionFrames(phase) : seekTarget)
 				: (((cursor == boundary) && (repeats != 0)) ? loop.begin : cursor));
 			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position, controls });
+			// 確認後にゲーム側が巻き戻し前の位置や経過時間を読み戻さないようにする。
+			if (control && control->confirmSeek)
+			{
+				control->confirmedSeek.store(control->appliedSeek, std::memory_order_release);
+				control->confirmSeek = false;
+			}
 			if ((state == VoiceState::Ended) || (state == VoiceState::Stopped) || (state == VoiceState::Failed))
 			{
 				progress->finished.store(true, std::memory_order_release);
