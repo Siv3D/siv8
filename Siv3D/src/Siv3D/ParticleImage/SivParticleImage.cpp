@@ -14,6 +14,7 @@
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/PerlinNoise.hpp>
 # include <Siv3D/Utility.hpp>
+# include "ParticleField.hpp"
 
 namespace s3d::ParticleImage
 {
@@ -105,18 +106,6 @@ namespace s3d::ParticleImage
 					generate(dst.subview(layout.region(cell++)), SheetFrame{ variant, i, phase, progress });
 				}
 			}
-		}
-
-		template <class Options>
-		[[nodiscard]]
-		Image MakeSheet(const SpriteSheetLayout& layout, Options& options, bool (*draw)(MutableImageView, const Options&))
-		{
-			const double start = (options.phase - std::floor(options.phase));
-			return GenerateSheet(layout, [&](const MutableImageView cell, const SheetFrame& frame)
-			{
-				options.phase = (start + frame.phase);
-				draw(cell, options);
-			});
 		}
 	}
 
@@ -324,32 +313,22 @@ namespace s3d::ParticleImage
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet
+	//	WispSheet, ShockwaveSheet, LightningSheet
 	//
 	////////////////////////////////////////////////////////////////
 
-	Image SmokeSheet(const SpriteSheetLayout& layout, SmokeOptions options)
-	{
-		return MakeSheet(layout, options, Smoke);
-	}
-
 	Image WispSheet(const SpriteSheetLayout& layout, WispOptions options)
 	{
-		return MakeSheet(layout, options, Wisp);
-	}
-
-	Image FlameSheet(const SpriteSheetLayout& layout, FlameOptions options)
-	{
-		return MakeSheet(layout, options, Flame);
+		return Field::MakeSheet(layout, options, Wisp);
 	}
 
 	Image ShockwaveSheet(const SpriteSheetLayout& layout, ShockwaveOptions options)
 	{
-		return MakeSheet(layout, options, Shockwave);
+		return Field::MakeSheet(layout, options, Shockwave);
 	}
 
 	Image LightningSheet(const SpriteSheetLayout& layout, LightningOptions options)
 	{
-		return MakeSheet(layout, options, Lightning);
+		return Field::MakeSheet(layout, options, Lightning);
 	}
 }

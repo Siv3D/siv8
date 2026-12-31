@@ -26,13 +26,12 @@ TEST_CASE("ParticleSprite2D.submission_benchmark", "[.benchmark]")
 	Graphics::SetVSyncEnabled(false);
 
 	constexpr SpriteSheetLayout layout{ { 16, 16 }, 12, 4, 8 };
-	Image atlas{ layout.size(), Color{ 0, 0 } };
-	for (int32 i = 0; i < (layout.columns * layout.rows); ++i)
+	ParticleImage::FlameGenerator fire;
+	const Image atlas = ParticleImage::GenerateSheet(layout, [&](MutableImageView cell, const ParticleImage::SheetFrame& f)
 	{
-		ParticleImage::Flame(atlas(layout.region(i)), {
-			.seed = static_cast<uint64>(i / layout.columns),
-			.phase = (double(i % layout.columns) / layout.columns) });
-	}
+		fire.generate(cell, { .seed = static_cast<uint64>(f.variant), .phase = f.phase });
+	}, { .variants = layout.rows });
+	fire.release();
 	const SpriteSheet sheet{ atlas, layout };
 	const auto clip = sheet.clip(0, layout.columns);
 	REQUIRE(clip);

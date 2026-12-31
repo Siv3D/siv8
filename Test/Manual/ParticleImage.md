@@ -24,9 +24,11 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
   select **2** in [Particle studies](ParticleSystem2D.md#particle-studies).
   The row continues with a rounded blob, a cloud of dust, and four white masks.
   Compare the diffuse dot, tapered streak, hollow ring and bright-edged bokeh.
-- The bottom row moves through twelve frames per loop. The two flames share an
-  outline. Watch the transition from the last frame to the first. The turbulent
-  ring changes while its center stays fixed. The bolt keeps both endpoints.
+- The bottom row moves through twelve frames per loop. Compare the rounded
+  white puff with the swirls in the violet nebula. Follow a fork in the orange
+  flame and the same motion in the blue flame with its simpler contour and
+  bands of color. Watch the transition from the last frame to the first.
+  The turbulent ring changes while its center stays fixed. The bolt keeps both endpoints.
   The last two wisps flow upward and wrap without a sudden jump.
 - In motion, the same particles appear at the same relative positions across
   the six panels. Pause and switch backgrounds to check the translucent edges.
@@ -100,19 +102,21 @@ Image MakeMaterials()
 	PI::SoftRing(cell(22));
 	PI::SoftRing(cell(23), PI::SoftRingOptions::Bokeh());
 
-	PI::SmokeOptions cloud{ .roughness = 0.1, .softness = 0.05 };
-	PI::SmokeOptions nebula{ .density = 1, .roughness = 0.89, .softness = 0.86,
-		.gradient = ColorGradient{ { 0, Color{ 68, 3, 136 } }, { 0.52, Color{ 216, 74, 248 } }, { 1, Color{ 234, 213, 255 } } } };
+	PI::SmokeGenerator smoke;
+	PI::FlameGenerator fire;
+	PI::SmokeOptions nebula{ .density = 1,
+		.gradient = ColorGradient{ { 0, Color{ 68, 3, 136 } }, { 0.52, Color{ 216, 74, 248 } }, { 1, Color{ 234, 213, 255 } } },
+		.advection = 0.78 };
 	PI::FlameOptions blue{ .gradient = ColorGradient{ { 0, Color{ 37, 18, 195 } },
-		{ 0.46, Color{ 6, 210, 232 } }, { 1, Color{ 225, 255, 246 } } } };
+		{ 0.46, Color{ 6, 210, 232 } }, { 1, Color{ 225, 255, 246 } } }, .stylization = 1.0 };
 	PI::GenerateSheet(atlas, Layout, [&](MutableImageView dst, const PI::SheetFrame& f)
 	{
 		switch (f.variant)
 		{
-		case 0: cloud.phase = f.phase; PI::Smoke(dst, cloud); break;
-		case 1: nebula.phase = f.phase; PI::Smoke(dst, nebula); break;
-		case 2: PI::Flame(dst, { .phase = f.phase }); break;
-		case 3: blue.phase = f.phase; PI::Flame(dst, blue); break;
+		case 0: smoke.generate(dst, { .phase = f.phase }); break;
+		case 1: nebula.phase = f.phase; smoke.generate(dst, nebula); break;
+		case 2: fire.generate(dst, { .phase = f.phase, .stylization = 0.0 }); break;
+		case 3: blue.phase = f.phase; fire.generate(dst, blue); break;
 		case 4: PI::Shockwave(dst, { .phase = f.phase }); break;
 		case 5: PI::Lightning(dst, { .phase = f.phase }); break;
 		case 6: PI::Wisp(dst, { .phase = f.phase }); break;
@@ -141,7 +145,7 @@ void Main()
 		U"Petal", U"Leaf", U"Feather", U"Ink", U"Dry brush", U"Vermilion",
 		U"Sparkle", U"Diffraction", U"Soap film", U"Rose glass", U"Shard", U"Oval gem",
 		U"Blob", U"Dust", U"Soft dot", U"Streak", U"Soft ring", U"Bokeh",
-		U"Cloud", U"Nebula", U"Flame", U"Cold flame", U"Shockwave", U"Lightning", U"Wisp", U"Aura"
+		U"Smoke", U"Nebula", U"Flame", U"Cel flame", U"Shockwave", U"Lightning", U"Wisp", U"Aura"
 	};
 
 	ParticleSystem2D particles{ 96 };

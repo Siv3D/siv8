@@ -34,7 +34,7 @@ compares four ways of changing a particle's velocity during its lifetime.
 | --- | --- | --- | --- |
 | Flash | 1 | Hanabi | Each spark sheds a fine trail. The flash and the trail fade at different rates. |
 | Materials | 2 | Gems | Each row shows a shard and six gem shapes with the same color and seed. Fast preserves silhouettes but may change small reflections. Only the shard turns, showing different facets and a narrower profile edge-on. |
-| Atmosphere | 3 | Ember | Burning fuel feeds a single flame between the logs. The two smoke loops start at different phases. Sparks drift away. |
+| Atmosphere | 3 | Ember | Burning fuel feeds a single flame between the logs. Round puffs and curling smoke overlap as they rise at different phases. Sparks drift away. |
 | Atmosphere | 4 | Petals | Petals sway and turn edge-on at different times. Changing the rotation range above turns the petals without moving their centers. |
 | Arcana | 5 | Sigil | Dots spiral inward along eight arms. A highlight travels clockwise through the outward bursts, one source every 100 ms. |
 | Arcana | 6 | Current | Rows of dots form a continuous undulating sheet with glints that travel with the dots. |
@@ -325,15 +325,20 @@ struct Ember
 	FlameField fire;
 	const Texture soft{ ParticleImage::SoftDot(96) };
 	static constexpr SpriteSheetLayout smokeLayout{ { 96, 96 }, 6, 4, 8 };
-	const SpriteSheet wisps{ ParticleImage::GenerateSheet(smokeLayout, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
-	{
-		if (f.variant == 0) { ParticleImage::Smoke(cell, { .phase = f.phase, .roughness = 0.36 }); }
-		else { ParticleImage::Smoke(cell, { .seed = 17, .phase = f.phase, .softness = 0.74 }); }
-	}, { .variants = 2 }), smokeLayout };
+	const SpriteSheet wisps{ MakeSmoke(), smokeLayout };
 	ParticleSystem2D smoke, coals;
 
 	const Texture wood[2]{ MakeLog(91), MakeLog(112) };
 	const Texture cinder{ ParticleImage::Blob(32, { .irregularity = 0.96 }) };
+
+	static Image MakeSmoke()
+	{
+		ParticleImage::SmokeGenerator generator;
+		return ParticleImage::GenerateSheet(smokeLayout, [&](MutableImageView cell, const ParticleImage::SheetFrame& f)
+		{
+			generator.generate(cell, { .phase = f.phase, .advection = (f.variant == 0 ? 0.0 : 0.78) });
+		}, { .variants = 2 });
+	}
 
 	static Texture MakeLog(uint64 seed)
 	{

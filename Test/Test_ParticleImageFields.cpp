@@ -11,6 +11,8 @@
 
 # include "Siv3DTest.hpp"
 # include <Siv3D/ParticleImage.hpp>
+# include <type_traits>
+# include <utility>
 
 namespace
 {
@@ -51,6 +53,53 @@ namespace
 		{
 			return ((a.r == 0) && (a.g == a.a) && (a.b == 0) && (std::abs(2 * a.a - b.a) <= 1));
 		}));
+	}
+
+	template <class Generator, class Options>
+	void CheckGenerator(Options options, Image (*sheet)(const SpriteSheetLayout&, Options),
+		bool (*write)(MutableImageView, const Options&))
+	{
+		static_assert(not std::is_copy_constructible_v<Generator>);
+		static_assert(std::is_nothrow_move_constructible_v<Generator>);
+		static_assert(std::is_nothrow_move_assignable_v<Generator>);
+
+		Generator gen;
+		CHECK_FALSE(gen.generate(0, options));
+		CHECK_FALSE(gen.generate(MutableImageView{}, options));
+		CHECK_FALSE(gen.generateSheet({ { 32, 32 }, 0, 2 }, options));
+
+		// Five cells cross the loop boundary and fall between internal time samples.
+		constexpr SpriteSheetLayout layout{ { 33, 41 }, 5, 1, 2 };
+		const Image expected = sheet(layout, options);
+		REQUIRE(expected.size() == layout.size());
+		gen.prepare(options);
+		CHECK(gen.generateSheet(layout, options) == expected);
+
+		const double start = options.phase;
+		for (const int32 i : { 4, 0, 2, 1, 3 })
+		{
+			options.phase = (start + i / 5.0);
+			const Color sentinel{ 255, 0, 255, 0 };
+			Image guarded{ 39, 45, sentinel };
+			const auto cell = guarded(3, 2, 33, 41);
+			REQUIRE(gen.generate(cell, options));
+			CHECK(cell.cloned() == expected(layout.region(i)).cloned());
+			CHECK(std::count(guarded.begin(), guarded.end(), sentinel) == (39 * 45 - 33 * 41));
+			if (i == 4)
+			{
+				Image single{ layout.cellSize };
+				REQUIRE(write(single, options));
+				CHECK(single == cell.cloned());
+			}
+		}
+
+		const Image small = gen.generate(17, options);
+		Generator moved{ std::move(gen) };
+		CHECK(moved.generate(17, options) == small);
+		gen = std::move(moved);
+		CHECK(gen.generate(17, options) == small);
+		gen.release();
+		gen.release();
 	}
 }
 
@@ -118,6 +167,76 @@ TEST_CASE("ParticleImage.white_smoke_and_bent_flame")
 	CHECK(flame[48, 33].a > 200);
 	CHECK(flame[20, 32].a == 0);
 	CHECK(flame[20, 41].a > 200);
+}
+
+TEST_CASE("ParticleImage.generators_match_individual_frames_and_sheets")
+{
+	using namespace ParticleImage;
+	const DefaultRNG saved = GetDefaultRNG();
+	const ColorGradient tint{ { 0, ColorF{ 0.4, 0.1, 1, 0.3 } }, { 1, ColorF{ 0.7, 1, 0.2, 0.8 } } };
+	SECTION("Flame")
+	{
+		CheckGenerator<FlameGenerator>(FlameOptions{ .seed = 7, .phase = -0.037, .bend = -0.45,
+			.gradient = tint, .stylization = 0.85 }, FlameSheet, Flame);
+	}
+	SECTION("Smoke")
+	{
+		CheckGenerator<SmokeGenerator>(SmokeOptions{ .seed = 17, .phase = -0.037, .density = 1,
+			.gradient = tint, .advection = 0.78 }, SmokeSheet, Smoke);
+	}
+	CHECK(saved == GetDefaultRNG());
+}
+
+TEST_CASE("ParticleImage.flame_width_style_and_reuse")
+{
+	using namespace ParticleImage;
+	FlameGenerator fire;
+	for (const int32 n : { 16, 32, 33, 64 })
+	{
+		const Image narrow = fire.generate(n, { .width = (1.0 / 32), .turbulence = 0 });
+		CHECK(std::ranges::any_of(narrow, [](Color c) { return (c.a != 0); }));
+	}
+	const Image natural = fire.generate(64, { .stylization = 0 });
+	CHECK(fire.generate(64, { .stylization = -1 }) == natural);
+	const Image anime = fire.generate(64, { .stylization = 1 });
+	CHECK(anime != natural);
+	CHECK(fire.generate(64, { .stylization = 2 }) == anime);
+	CHECK(fire.generate(64, { .seed = (42 + (uint64{ 1 } << 32)), .stylization = 1 }) != anime);
+	CHECK(fire.generate(64, { .stylization = 1 }) == anime);
+	Image large{ 257, 19, Color{ 255 } };
+	REQUIRE(fire.generate(large, { .phase = -0.125, .width = 1, .bend = 1, .turbulence = 1 }));
+	CHECK(std::ranges::all_of(large, [](Color c) { return ((c.r <= c.a) && (c.g <= c.a) && (c.b <= c.a)); }));
+	REQUIRE(fire.generate(large, { .width = 0 }));
+	CHECK(large == Image{ large.size(), Color{ 0, 0 } });
+	fire.release();
+	CHECK(fire.generate(64, { .stylization = 0 }) == natural);
+}
+
+TEST_CASE("ParticleImage.smoke_shape_mix_and_reuse")
+{
+	using namespace ParticleImage;
+	SmokeGenerator smoke;
+	const Image puff = smoke.generate(32);
+	CHECK(smoke.generate(32, { .advection = -1 }) == puff);
+	const Image swirl = smoke.generate(32, { .advection = 1 });
+	const Image mix = smoke.generate(32, { .advection = 0.25 });
+	CHECK(swirl != puff);
+	CHECK(mix != puff);
+	CHECK(mix != swirl);
+	CHECK(smoke.generate(32, { .advection = 2 }) == swirl);
+	CHECK(smoke.generate(32) == puff);
+	const Image faded = smoke.generate(32, { .density = 0.4, .advection = 0.25 });
+	CHECK(std::ranges::equal(faded, mix, [](Color a, Color b) { return (std::abs(2 * a.a - b.a) <= 1); }));
+	Image large{ 19, 257, Color{ 255 } };
+	REQUIRE(smoke.generate(large, { .phase = -0.415, .density = 1, .advection = 0.65 }));
+	CHECK(std::ranges::all_of(large, [](Color c) { return (c == Color{ c.a, c.a }); }));
+	REQUIRE(smoke.generate(large, { .density = 0, .advection = 1 }));
+	CHECK(large == Image{ large.size(), Color{ 0, 0 } });
+	CHECK(smoke.generate(32, { .roughness = 0 }) != puff);
+	CHECK(smoke.generate(32, { .softness = 1 }) != puff);
+	CHECK(smoke.generate(32, { .seed = (42 + (uint64{ 1 } << 32)) }) != puff);
+	smoke.release();
+	CHECK(smoke.generate(32) == puff);
 }
 
 TEST_CASE("ParticleImage.shockwave_scales_to_a_rectangular_cell")

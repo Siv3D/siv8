@@ -821,6 +821,9 @@
 		3085D99F852E449183C83941 /* ParticleImageGem.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 973FAE91E8DE4F56A0B67810 /* ParticleImageGem.hpp */; };
 		3A9C8DBEA74A41FCA65E856A /* GemGeometry.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 13570C2F3AF141C2B5C82A56 /* GemGeometry.hpp */; };
 		E6FC31D4BA49402197CB2A0E /* GemPalette.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F77441F286F04B54A7D965C9 /* GemPalette.hpp */; };
+		AAD4DA170F4B45C7A7599262 /* ParticleField.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A13A12E8B79C425894E3322A /* ParticleField.hpp */; };
+		DA4488C132824E6AAF485F22 /* ParticleFieldSIMD.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 2205B21BF73545ECA1DE97EE /* ParticleFieldSIMD.hpp */; };
+		0B6BC8559D0249CAB58ED27F /* SmokeField.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0DEC6AA46AD0421186E33177 /* SmokeField.hpp */; };
 		F90DA0612D1A92180003E1E8 /* ImageProcessing.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */; };
 		CA7685287DFE4839AA73A348 /* AlphaSampler2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */; };
 		2422160862864713AB3BC649 /* Brush2D.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 34455E33056F46678D845AEC /* Brush2D.ipp */; };
@@ -1567,6 +1570,8 @@
 		BB96E02F431746749CC5DE6D /* SivParticleImage.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 44488086A74E4D6791EEAC96 /* SivParticleImage.cpp */; };
 		163BE3BCB8814E7F95BBE292 /* SivParticleImageShapes.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99A2E570D044222B32A6A23 /* SivParticleImageShapes.cpp */; };
 		F74C8766DE5F4173B1621103 /* SivParticleImageFields.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3F1995326201491F8E5EB2B1 /* SivParticleImageFields.cpp */; };
+		1D9554C368B54DFA9D283FD3 /* SivParticleImageFlame.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 01E3358A34C649008C33891B /* SivParticleImageFlame.cpp */; };
+		88655327F0B142D18048FE23 /* SivParticleImageSmoke.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 2F813B351855496C8B3D1A21 /* SivParticleImageSmoke.cpp */; };
 		B206629408EA48CEAA3C448B /* SivParticleImageLight.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 96E0381A64334D008DCF9D9A /* SivParticleImageLight.cpp */; };
 		84B0C95C30E646B0A18ED5CE /* GemPalette.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C79F9DDC79E54A16BC150F93 /* GemPalette.cpp */; };
 		CAF956ED45D2499EA038C309 /* SivParticleImageGem.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F294D954926844A2875F3435 /* SivParticleImageGem.cpp */; };
@@ -4289,6 +4294,9 @@
 		973FAE91E8DE4F56A0B67810 /* ParticleImageGem.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ParticleImageGem.hpp; sourceTree = "<group>"; };
 		13570C2F3AF141C2B5C82A56 /* GemGeometry.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GemGeometry.hpp; sourceTree = "<group>"; };
 		F77441F286F04B54A7D965C9 /* GemPalette.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = GemPalette.hpp; sourceTree = "<group>"; };
+		A13A12E8B79C425894E3322A /* ParticleField.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParticleField.hpp; sourceTree = "<group>"; };
+		2205B21BF73545ECA1DE97EE /* ParticleFieldSIMD.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParticleFieldSIMD.hpp; sourceTree = "<group>"; };
+		0DEC6AA46AD0421186E33177 /* SmokeField.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = SmokeField.hpp; sourceTree = "<group>"; };
 		F90DA0602D1A92180003E1E8 /* ImageProcessing.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = ImageProcessing.ipp; sourceTree = "<group>"; };
 		CE880D06D2C145BE962B8219 /* AlphaSampler2D.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AlphaSampler2D.ipp; sourceTree = "<group>"; };
 		34455E33056F46678D845AEC /* Brush2D.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Brush2D.ipp; sourceTree = "<group>"; };
@@ -5100,6 +5108,8 @@
 		44488086A74E4D6791EEAC96 /* SivParticleImage.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImage.cpp; sourceTree = "<group>"; };
 		F99A2E570D044222B32A6A23 /* SivParticleImageShapes.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageShapes.cpp; sourceTree = "<group>"; };
 		3F1995326201491F8E5EB2B1 /* SivParticleImageFields.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageFields.cpp; sourceTree = "<group>"; };
+		01E3358A34C649008C33891B /* SivParticleImageFlame.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageFlame.cpp; sourceTree = "<group>"; };
+		2F813B351855496C8B3D1A21 /* SivParticleImageSmoke.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageSmoke.cpp; sourceTree = "<group>"; };
 		96E0381A64334D008DCF9D9A /* SivParticleImageLight.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageLight.cpp; sourceTree = "<group>"; };
 		C79F9DDC79E54A16BC150F93 /* GemPalette.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = GemPalette.cpp; sourceTree = "<group>"; };
 		F294D954926844A2875F3435 /* SivParticleImageGem.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParticleImageGem.cpp; sourceTree = "<group>"; };
@@ -11656,9 +11666,14 @@
 				44488086A74E4D6791EEAC96 /* SivParticleImage.cpp */,
 				F99A2E570D044222B32A6A23 /* SivParticleImageShapes.cpp */,
 				3F1995326201491F8E5EB2B1 /* SivParticleImageFields.cpp */,
+				01E3358A34C649008C33891B /* SivParticleImageFlame.cpp */,
+				2F813B351855496C8B3D1A21 /* SivParticleImageSmoke.cpp */,
 				96E0381A64334D008DCF9D9A /* SivParticleImageLight.cpp */,
 				13570C2F3AF141C2B5C82A56 /* GemGeometry.hpp */,
 				F77441F286F04B54A7D965C9 /* GemPalette.hpp */,
+				A13A12E8B79C425894E3322A /* ParticleField.hpp */,
+				2205B21BF73545ECA1DE97EE /* ParticleFieldSIMD.hpp */,
+				0DEC6AA46AD0421186E33177 /* SmokeField.hpp */,
 				C79F9DDC79E54A16BC150F93 /* GemPalette.cpp */,
 				F294D954926844A2875F3435 /* SivParticleImageGem.cpp */,
 			);
@@ -17147,6 +17162,9 @@
 				3085D99F852E449183C83941 /* ParticleImageGem.hpp in Headers */,
 				3A9C8DBEA74A41FCA65E856A /* GemGeometry.hpp in Headers */,
 				E6FC31D4BA49402197CB2A0E /* GemPalette.hpp in Headers */,
+				AAD4DA170F4B45C7A7599262 /* ParticleField.hpp in Headers */,
+				DA4488C132824E6AAF485F22 /* ParticleFieldSIMD.hpp in Headers */,
+				0B6BC8559D0249CAB58ED27F /* SmokeField.hpp in Headers */,
 				F986FA732BCFB53B006A4C0F /* ftadvanc.h in Headers */,
 				F98605872BDA869C006A4C0F /* HighTemporalResolutionCursor.hpp in Headers */,
 				713B107434CD4A6485634E44 /* BC7Preset.hpp in Headers */,
@@ -18335,6 +18353,8 @@
 				BB96E02F431746749CC5DE6D /* SivParticleImage.cpp in Sources */,
 				163BE3BCB8814E7F95BBE292 /* SivParticleImageShapes.cpp in Sources */,
 				F74C8766DE5F4173B1621103 /* SivParticleImageFields.cpp in Sources */,
+				1D9554C368B54DFA9D283FD3 /* SivParticleImageFlame.cpp in Sources */,
+				88655327F0B142D18048FE23 /* SivParticleImageSmoke.cpp in Sources */,
 				B206629408EA48CEAA3C448B /* SivParticleImageLight.cpp in Sources */,
 				84B0C95C30E646B0A18ED5CE /* GemPalette.cpp in Sources */,
 				CAF956ED45D2499EA038C309 /* SivParticleImageGem.cpp in Sources */,

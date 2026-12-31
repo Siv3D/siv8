@@ -146,8 +146,10 @@ void Main()
 
 ## 炎のループを作る
 
-同じ形の 12 コマを使い、左の炎は 1 秒、右の青い炎は 1.5 秒で 1 周します。
-同じ形で配色だけを比較するときは、左右とも `12_Hz` にします。
+1 枚だけなら `ParticleImage::Flame(128)`、1 周分なら `ParticleImage::FlameSheet(layout)` で作れます。
+同じ炎を 2 色で作る場合は、`FlameGenerator` で熱の分布を一度だけ計算し、配色を変えて 2 本の連番を作ります。
+次の例では、左の炎は 12 コマを 1 秒、右の青い炎は 1.5 秒で 1 周します。
+配色だけを比較するときは、左右とも `12_Hz` にします。
 
 ```cpp
 # include <Siv3D.hpp>
@@ -160,8 +162,10 @@ void Main()
 	const ColorGradient frost{
 		{ 0, Color{ 69, 17, 170 } }, { 0.5, Color{ 12, 197, 242 } }, { 1, Color{ 235, 255, 255 } }
 	};
-	const SpriteSheet fire{ PI::FlameSheet(layout), layout };
-	const SpriteSheet ice{ PI::FlameSheet(layout, { .gradient = frost }), layout };
+	PI::FlameGenerator generator;
+	const SpriteSheet fire{ generator.generateSheet(layout), layout };
+	const SpriteSheet ice{ generator.generateSheet(layout, { .gradient = frost }), layout };
+	generator.release();
 
 	while (System::Update())
 	{
@@ -172,8 +176,46 @@ void Main()
 }
 ```
 
+2 本を作り終えたら、`release()` で熱の分布や作業領域を解放できます。生成済みのシートはそのまま再生できます。
 `SmokeSheet`、`WispSheet`、`FlameSheet`、`ShockwaveSheet`、`LightningSheet` は先頭の `phase` から 1 周を等分します。
 同じ連番では `seed` を固定し、別の絵柄を用意するときに変えます。配色のアルファは素材の不透明度に掛かります。
+
+## 炎の画風と煙の渦を調整する
+
+カーソルを左から右に動かすと、炎は細かな揺らぎが残る形から、輪郭と色面を整理したアニメ調へ変わります。
+煙は丸いふくらみから渦の目立つ形へ変わります。Space を押している間は同じ位相で見比べられます。
+
+```cpp
+# include <Siv3D.hpp>
+
+namespace PI = ParticleImage;
+
+void Main()
+{
+	PI::FlameGenerator fire;
+	PI::SmokeGenerator smoke;
+	fire.prepare();
+	smoke.prepare();
+	Image image{ 512, 256 };
+	DynamicTexture preview{ image.size() };
+	double phase = 0;
+	while (System::Update())
+	{
+		Scene::Rect().draw(Color{ 22, 24, 31 });
+		if (!KeySpace.pressed()) { phase += Scene::DeltaTime() * 0.5; }
+		const double blend = Math::Saturate(Cursor::PosF().x / Scene::Width());
+		fire.generate(image(0, 0, 256), { .phase = phase, .stylization = blend });
+		smoke.generate(image(256, 0, 256), { .phase = phase, .advection = blend });
+		if (preview.fill(image)) { preview.drawAt(Scene::Center()); }
+	}
+}
+```
+
+[生成器](../../Siv3D/include/Siv3D/ParticleImageFields.hpp)は初回の生成時に必要な分布を用意します。
+この例では `prepare()` で丸い煙と渦の両方を用意し、渦を混ぜ始める瞬間の待ち時間を省いています。
+丸い煙だけを使うなら `ParticleImage::SmokeSheet(layout)` で渦の計算を省けます。
+別のシードを試すときは `prepare(options)` と `generate(dst, options)` に同じ `options` を渡します。
+画風が決まったら初期化時に `generateSheet()` で連番を作り、ゲーム中は `SpriteSheet` を再生します。
 
 ## 複数の連番をまとめて作る
 
@@ -260,7 +302,7 @@ void Main()
 ```
 
 - 焚き火のように火元が一つなら、炎の芯を根元に保ち、煙と火の粉を別の粒子群で飛ばします。
-  [Ember](../../Test/Manual/ParticleSystem2D.md#particle-studies) は燃料の粒子からひとつの炎を作ります。煙は 12 コマずつ 2 種類並べ、
+  [Ember](../../Test/Manual/ParticleSystem2D.md#particle-studies) は燃料の粒子からひとつの炎を作ります。丸い煙と、渦を加えた煙を 12 コマずつ並べ、
   `.tag = { 0, 23 }` と `ParticleFrame2D::Loop(6_Hz, { .variants = 2, .phaseByTag = true })` を使います。
   偶数なら前半、奇数なら後半、整数の `tag / 2` が各連番の開始コマです。寿命再生でも `OverLife(2)` で絵柄を選べます。
 - 静止画と異なる長さの連番を重ねるときは、[素材ギャラリー](../../Test/Manual/ParticleImage.md)のように
@@ -278,7 +320,7 @@ void Main()
 | 砂埃、花粉 | [Dust](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) は細かな粒がまとまって動きます。個別に飛ばす光点には `SoftDot` が使えます。 |
 | 紙吹雪、花吹雪 | [Petal・Leaf・Feather](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) の幅や反りを変えて数コマ作り、粒子の発生時に選びます。 |
 | 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ParticleImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
-| 漫画の煙、星雲 | [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の roughness と softness を両方低くすると輪郭のはっきりした雲になります。両方を高くし、濃度ごとに色を変えると渦が際立ちます。 |
+| 煙突の煙、星雲 | 煙突からは [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の丸い粒を少しずつ重ね、上がるほど大きく薄くします。星雲は `.advection = 0.78` で渦を加え、濃度ごとに色を変えます。[炎の画風と煙の渦を調整する](#炎の画風と煙の渦を調整する) |
 | 宝石、結晶片 | [Gem](../../Siv3D/include/Siv3D/ParticleImageGem.hpp) でカット石や原石の内部の反射を、[Shard](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) で回転する破片の大きな明暗を表現できます。[宝石を砕く](#宝石を砕く) |
 | シャボン玉、閃光 | [Bubble・Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) に反射や光条を描き込みます。破片と白い閃光を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
 | 衝撃、放電 | [Shockwave](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の模様は位相で動かし、輪全体の大きさは描画時に変えます。[Lightning](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は両端を固定したまま揺らせます。 |

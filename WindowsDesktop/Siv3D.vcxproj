@@ -1366,6 +1366,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCReceiver\OSCReceiverDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\GemGeometry.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\ParticleField.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\ParticleFieldSIMD.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\ParticleImage\SmokeField.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\CPDFRenderer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\IPDFRenderer.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\PDFDocumentData.hpp" />
@@ -2730,6 +2733,8 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImage.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageShapes.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFields.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFlame.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageSmoke.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageGem.cpp" />

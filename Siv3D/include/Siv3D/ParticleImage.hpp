@@ -198,6 +198,7 @@ namespace s3d
 		/// @param options 先頭コマの設定。seed は固定し、phase を 1 周分の等間隔で進めます。
 		/// @return 左上から行順に並べた乗算済み画像。配置が無効なら空の画像
 		/// @remark 例えば 4 列 3 行なら 12 コマで、先頭と同じ位相の末尾コマを重ねません。
+		/// 煙と炎では各コマの初期計算を共有し、同じ位相と寸法で 1 枚ずつ生成したときと同じ画像が得られます。
 		/// 複数の素材を混ぜる場合は GenerateSheet() で各コマに直接描けます。
 		[[nodiscard]]
 		Image SmokeSheet(const SpriteSheetLayout& layout, SmokeOptions options = {});
