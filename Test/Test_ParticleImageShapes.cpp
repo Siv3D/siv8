@@ -118,6 +118,39 @@ TEST_CASE("ParticleImage.ink_spread")
 	CHECK(Coverage(ink) < Coverage(PI::Ink(128, { .spikes = 8, .spread = 0, .seed = 123 })));
 }
 
+TEST_CASE("ParticleImage.ink_spray_direction_at_small_sizes")
+{
+	// Outside the central pool, evenly spaced jets would cancel in the mean direction.
+	const auto spray = [](const int32 size)
+	{
+		const Image ink = PI::Ink(size, { .spikes = 17, .spread = 0.57 });
+		REQUIRE(ink.size() == Size{ size, size });
+		CHECK(std::ranges::all_of(ink, [](Color c) { return (c == Color{ c.a, c.a }); }));
+		Vec2 direction = Vec2::Zero();
+		double weight = 0;
+		for (int32 y = 0; y < size; ++y)
+		{
+			for (int32 x = 0; x < size; ++x)
+			{
+				const Vec2 offset{ x + 0.5 - size * 0.5, y + 0.5 - size * 0.5 };
+				const double radius = offset.length();
+				if (radius >= (0.27 * size))
+				{
+					const double alpha = ink[y, x].a;
+					direction += offset * (alpha / radius);
+					weight += alpha;
+				}
+			}
+		}
+		REQUIRE(weight > 0);
+		return (direction / weight);
+	};
+	const Vec2 large = spray(160);
+	const Vec2 small = spray(32);
+	CHECK(large.length() > 0.2);
+	CHECK(small.distanceFrom(large) < 0.15);
+}
+
 TEST_CASE("ParticleImage.blob_contour")
 {
 	const Image circle = PI::Blob(128, { .irregularity = 0 });

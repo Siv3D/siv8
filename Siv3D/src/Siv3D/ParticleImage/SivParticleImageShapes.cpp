@@ -9,12 +9,14 @@
 //
 //-----------------------------------------------
 
+# include <algorithm>
+# include <array>
 # include <cmath>
+# include <span>
 # include <Siv3D/ParticleImageShapes.hpp>
 # include <Siv3D/BezierCurves.hpp>
-# include <Siv3D/Ellipse.hpp>
 # include <Siv3D/Geometry2D/Jitter.hpp>
-# include <Siv3D/ImageMask.hpp>
+# include <Siv3D/Math.hpp>
 # include <Siv3D/Random.hpp>
 # include <Siv3D/ShapeMask.hpp>
 # include <Siv3D/Utility.hpp>
@@ -163,30 +165,198 @@ namespace s3d::ParticleImage
 			side << point(1, 0) << Vec2{ 0.035, 1 };
 		}
 
-		// Reuse a small transparent tile so compositing the drops preserves the
-		// antialiased edges of both the main splash and the surrounding droplets.
-		void AddDrops(const MutableImageView dst, const int32 spikes, const double start, const double spread, DefaultRNG& rng)
+		// Register each edge at its first covered subrow. Only edges still crossing
+		// the scanline carry over to the next one. Winding keeps overlaps opaque.
+		struct InkMask
 		{
-			const Vec2 scale = (dst.size() * ShapeRadius);
-			const Vec2 center = (dst.size() * 0.5);
-			const Vec2 maxAxes = (scale * (0.075 * spread));
-			const Point margin = (maxAxes.asPoint() + Point{ 2, 2 });
-			Image tile{ margin * 2 };
-			const double step = (Math::TwoPi / spikes);
-			for (int32 i = 0; i < spikes; ++i)
+			static constexpr int32 Samples = 16;
+
+			struct Edge
 			{
-				if ((i % 2) && (rng.generateReal() < 0.65))
-				{
-					continue;
-				}
-				const double direction = (start + (i + Random(-0.18, 0.18, rng)) * step);
-				const Vec2 pos = (center + Vec2{ 0, -Random(0.69, 1.02, rng) }.rotated(direction) * scale);
-				const Point origin = (pos.asPoint() - margin);
-				tile.fill(Color{ 0, 0 });
-				Ellipse{ pos - origin, maxAxes * Random(0.25, 1.0, rng) }.overwrite(tile, Palette::White);
-				ImageProcessing::SourceOver(tile, dst, origin);
+				double x, slope;
+				int32 end, winding, next;
+			};
+
+			Vec2 scale;
+			Array<int32> heads;
+			Array<Edge> edges;
+
+			explicit InkMask(const Size size, const int32 spikes)
+				: scale{ double(size.x), double(size.y * Samples) }
+				, heads(size.y * Samples, -1)
+			{
+				edges.reserve(spikes * 128);
 			}
+
+			void add(const std::span<const Vec2> path)
+			{
+				const auto project = [&](const Vec2 p) { return ((Vec2{ 0.5, 0.5 } + p * ShapeRadius) * scale); };
+				Vec2 a = project(path.back());
+				for (const Vec2 p : path)
+				{
+					const Vec2 b = project(p);
+					const int32 first = Max(0, static_cast<int32>(std::ceil(Min(a.y, b.y) - 0.5)));
+					const int32 end = Min(static_cast<int32>(heads.size()), static_cast<int32>(std::ceil(Max(a.y, b.y) - 0.5)));
+					if (first < end)
+					{
+						const double slope = ((b.x - a.x) / (b.y - a.y));
+						const double x = (a.x + (first + 0.5 - a.y) * slope);
+						edges.push_back({ x, slope, end, (a.y < b.y ? 1 : -1), heads[first] });
+						heads[first] = static_cast<int32>(edges.size() - 1);
+					}
+					a = b;
+				}
+			}
+
+			void write(const MutableImageView dst)
+			{
+				Array<double> delta(dst.width() + 2);
+				Array<Edge*> active;
+				active.reserve(32);
+				for (int32 y = 0; y < dst.height(); ++y)
+				{
+					delta.fill(0);
+					for (int32 sub = y * Samples; sub < (y + 1) * Samples; ++sub)
+					{
+						for (int32 i = heads[sub]; 0 <= i; i = edges[i].next)
+						{
+							active.push_back(&edges[i]);
+						}
+
+						std::sort(active.begin(), active.end(), [](const Edge* a, const Edge* b) { return (a->x < b->x); });
+						int32 winding = 0;
+						size_t keep = 0;
+						for (Edge* edge : active)
+						{
+							// Split each span boundary across two adjacent differences.
+							// Their prefix sum gives the exact horizontal coverage.
+							const bool entering = (winding == 0);
+							winding += edge->winding;
+							if (entering || (winding == 0))
+							{
+								const double x = Clamp(edge->x, 0.0, scale.x);
+								const int32 i = static_cast<int32>(x);
+								const double sign = (entering ? 1.0 : -1.0);
+								const double fraction = ((x - i) * sign);
+								delta[i] += (sign - fraction);
+								delta[i + 1] += fraction;
+							}
+							if (sub + 1 < edge->end)
+							{
+								edge->x += edge->slope;
+								active[keep++] = edge;
+							}
+						}
+						active.resize(keep);
+					}
+
+					Color* out = dst[y];
+					double coverage = 0;
+					for (int32 x = 0; x < dst.width(); ++x)
+					{
+						coverage += delta[x];
+						const auto a = static_cast<uint8>(coverage * (255.0 / Samples) + 0.5);
+						out[x] = Color{ a, a };
+					}
+				}
+			}
+		};
+
+		template <size_t Count>
+		[[nodiscard]]
+		const std::array<Vec2, Count>& InkCircle() noexcept
+		{
+			static const auto points = []()
+			{
+				std::array<Vec2, Count> result;
+				for (size_t i = 0; i < Count; ++i)
+				{
+					result[i] = Vec2{ 1, 0 }.rotated(Math::TwoPi * i / Count);
+				}
+				return result;
+			}();
+			return points;
 		}
+
+		// Each rim point combines ten harmonics. Expand about a nearby sample
+		// with |t| < 2 pi / 512, keeping the cubic remainder below 1e-9.
+		[[nodiscard]]
+		double InkSin(const double angle) noexcept
+		{
+			constexpr int32 Period = 512;
+			const int32 i = static_cast<int32>(angle * (Period / Math::TwoPi));
+			const auto [c, s] = InkCircle<Period>()[i & (Period - 1)];
+			const double t = (angle - i * (Math::TwoPi / Period));
+			return (s + t * (c - t * (0.5 * s + t * (c / 6.0))));
+		}
+
+		struct InkJet
+		{
+			double speed, release, length;
+
+			// Work in arc length and distance from the rim. A weak jet swells
+			// gently; a faster one stretches to a neck and a rounded tip.
+			void append(LineString& rim, const double left, const double right, const double spread, DefaultRNG& rng) const
+			{
+				const Vec2 a{ -left, 0 }, b{ right, 0 }, tip{ 0, length };
+				const Vec2 from{ -(0.19 + 0.60 * rng.generateReal()) * left, 0 };
+				const Vec2 to{ (0.21 + 0.62 * rng.generateReal()) * right, 0 };
+				const double radius = (0.026 + 0.037 * rng.generateReal());
+				if (speed < 0.44)
+				{
+					AppendCurve(rim, Bezier3{ a, from, { -left * 0.51, length }, tip }, 32);
+					AppendCurve(rim, Bezier3{ tip, { right * 0.51, length }, to, b }, 32);
+					return;
+				}
+
+				const double cap = (Min(radius, Min(0.33 * length, 0.96 * Min(left, right))) * (1 - 0.42 * release));
+				const double neck = (length - 2.03 * cap);
+				const double center = (length - cap);
+				const double w = (Clamp(0.92 - 0.9 * spread * speed - 0.31 * release, 0.34, 0.98) * cap);
+				const Vec2 l{ -w, neck }, r{ w, neck }, p{ -cap, center }, q{ cap, center };
+				AppendCurve(rim, Bezier3{ a, from, { -w, neck * 0.54 }, l }, 28);
+				AppendCurve(rim, Bezier3{ l, { -w, neck + 0.53 * cap }, { -cap, center - 0.56 * cap }, p }, 10);
+				AppendCurve(rim, Bezier3{ p, { -cap, center + 0.552 * cap }, { -0.552 * cap, length }, tip }, 12);
+				AppendCurve(rim, Bezier3{ tip, { 0.552 * cap, length }, { cap, center + 0.552 * cap }, q }, 12);
+				AppendCurve(rim, Bezier3{ q, { cap, center - 0.56 * cap }, { w, neck + 0.53 * cap }, r }, 10);
+				AppendCurve(rim, Bezier3{ r, { w, neck * 0.54 }, to, b }, 28);
+			}
+
+			// Launch droplets along the final part of the jet. Within one spray,
+			// the farther droplets get smaller and fan out over a wider angle.
+			void addDrops(InkMask& mask, const auto& map, const auto& warp, const double spread,
+				const double scale, DefaultRNG& rng) const
+			{
+				const Vec2 tip = map({ 0, length });
+				const Vec2 axis = (tip - map({ 0, length * 0.74 })).normalized();
+				const int32 count = static_cast<int32>(0.25 + 0.95 * rng.generateReal() + 1.95 * speed + 0.88 * release);
+				const double size = (scale * (0.023 + 0.068 * speed) * (0.46 + 0.66 * release));
+				for (int32 j = 0; j < count; ++j)
+				{
+					const double t = ((j + 0.5 + 0.42 * rng.generateReal()) / count);
+					const double r = (size * (1.15 - 0.74 * t) * (0.44 + 0.77 * rng.generateReal()));
+					const double aspect = (1.0 + 0.52 * speed * rng.generateReal());
+					const double scatter = ((rng.generateReal() - 0.5) * (0.18 + 1.34 * t));
+					// Consume the same draws even at zero spread so the next jet stays put.
+					if ((spread == 0) || ((speed < 0.38) && (release < 0.6)))
+					{
+						continue;
+					}
+
+					const Vec2 dir = axis.rotated(scatter);
+					const double flight = (spread * (0.12 + 0.42 * speed) * (0.19 + 0.81 * t));
+					const double limit = Max(0.002, 1.117 - tip.length() - aspect * r);
+					const Vec2 pos = (tip + dir * (flight / std::sqrt(1 + Math::Square(flight / limit))));
+					std::array<Vec2, 48> drop;
+					const auto& circle = InkCircle<48>();
+					for (size_t k = 0; k < drop.size(); ++k)
+					{
+						drop[k] = warp(pos + r * (dir * (aspect * circle[k].x) + dir.rotated90() * circle[k].y));
+					}
+					mask.add(drop);
+				}
+			}
+		};
 
 		// Integrate a soft grain profile (1 - t²) on each axis. Pixel centers
 		// alone would miss grains smaller than a pixel or crossing a corner.
@@ -397,45 +567,70 @@ namespace s3d::ParticleImage
 		}
 
 		DefaultRNG rng{ options.seed };
-		const int32 spikes = Clamp(options.spikes, 3, 32);
+		constexpr int32 MaxSpikes = 32;
+		const int32 spikes = Clamp(options.spikes, 3, MaxSpikes);
 		const double spread = Clamp(options.spread, 0.0, 1.0);
-		const double angle = (Math::TwoPi / spikes);
-		const double base = (0.61 - 0.27 * spread);
-		const double start = Random(0.0, angle, rng);
-		const int32 detail = Detail(dst);
-		LineString outline;
-		outline.reserve(3 * detail * spikes);
-		const Vec2 first = Vec2{ 0, -base }.rotated(start);
-		Vec2 left = first;
-		double from = start;
+		const double heading = (Math::TwoPi * rng.generateReal());
+		const bool negative = (rng.generateReal() < 0.5);
+		const double secondary = ((1.7 + 1.2 * rng.generateReal()) * (negative ? -1 : 1));
+		const double p2 = (6.28 * rng.generateReal()), p3 = (6.28 * rng.generateReal());
+		const double p5 = (6.28 * rng.generateReal()), p9 = (6.28 * rng.generateReal());
+		const double radius = (0.611 - 0.327 * spread);
+		const Vec2 origin = Vec2{ -0.112 * spread, 0 }.rotated(heading);
+
+		// Divide the rim into unequal arcs and concentrate them near the main jet.
+		std::array<double, (MaxSpikes + 1)> edges{};
 		for (int32 i = 0; i < spikes; ++i)
 		{
-			const bool last = (i + 1 == spikes);
-			const double to = (last ? start + Math::TwoPi : start + (i + 1 + Random(-0.22, 0.22, rng)) * angle);
-			const Vec2 right = (last ? first : Vec2{ 0, -base * Random(0.74, 1.23, rng) }.rotated(to));
-			const Vec2 axis = Vec2{ 0, -1 }.rotated(std::lerp(from, to, Random(0.32, 0.68, rng)));
-			const double length = (base + 0.16 + spread * Random(-0.03, 0.50, rng));
-			const double radius = (Min(0.09, ((to - from) * 0.12)) * Random(0.5, 1.0, rng) * (1 - 0.32 * spread));
-			const Vec2 neck = (axis * (length - radius * 1.38));
-			const Vec2 bulb = (axis * radius);
-			const Vec2 tangent = bulb.rotated90();
-			const Vec2 a = (neck - 0.46 * tangent);
-			const Vec2 b = (neck + 0.46 * tangent);
-			const double reach = ((to - from) * (0.18 + 0.22 * spread));
-			AppendCurve(outline, Bezier3{ left, left + left.rotated90() * reach,
-				neck - 0.8 * bulb, a }, detail);
-			AppendCurve(outline, Bezier3{ a, neck - tangent * 1.52 + bulb * 1.84,
-				neck + tangent * 1.52 + bulb * 1.84, b }, detail);
-			AppendCurve(outline, Bezier3{ b, neck - 0.8 * bulb,
-				right - right.rotated90() * reach, right }, detail);
-			left = right;
-			from = to;
+			edges[i + 1] = (edges[i] + 0.45 + 1.55 * Math::Square(rng.generateReal()));
 		}
-		Mask(dst, outline);
-		if (0 < spread)
+		const double first = ((0.31 + 0.38 * rng.generateReal()) * edges[1]);
+		const double step = (Math::TwoPi / edges[spikes]);
+		for (int32 i = 0; i <= spikes; ++i)
 		{
-			AddDrops(dst, spikes, start, spread, rng);
+			const double a = (step * (edges[i] - first));
+			edges[i] = (a - 0.28 * std::sin(a));
 		}
+
+		// Disturb the body and the drops in the same normalized coordinates.
+		const auto warp = [&](const Vec2 p)
+		{
+			return p + Vec2{
+				0.0052 * InkSin(29 * p.y + 18 * p.x + p2) + 0.0027 * InkSin(61 * p.y - 42 * p.x + p5),
+				0.0043 * InkSin(25 * p.x - 19 * p.y + p3) + 0.0021 * InkSin(70 * p.x + 45 * p.y + p9) };
+		};
+		const double dropScale = (spread * Min(1.0, std::sqrt(16.0 / spikes)));
+		InkMask mask{ dst.size(), spikes };
+		LineString rim;
+		rim.reserve(100 * spikes);
+		for (int32 i = 0; i < spikes; ++i)
+		{
+			const double angle = (i ? std::lerp(edges[i], edges[i + 1], 0.28 + 0.44 * rng.generateReal()) : 0);
+			const double bias = (0.55 * Math::Square(Math::Square(0.5 + 0.5 * std::cos(angle)))
+				+ 0.21 * Math::Square(0.5 + 0.5 * std::cos(angle - secondary)));
+			const double speed = (i ? Min(0.95, 0.12 + bias + 0.56 * Math::Square(rng.generateReal())) : 1.0);
+			const double release = rng.generateReal();
+			const double drift = ((rng.generateReal() - 0.5) * 0.34 - 0.30 * std::sin(angle));
+			const double length = ((0.033 + 0.082 * speed + spread * (0.022 + 0.59 * Math::Square(speed))) * (1.04 - 0.21 * release));
+			const auto map = [&](const Vec2 p)
+			{
+				const double a = (angle + (p.x + drift * p.y) / (radius + p.y));
+				const double r = (radius * (1 + 0.105 * InkSin(2 * a + p2) + 0.075 * InkSin(3 * a + p3)
+					+ 0.056 * InkSin(5 * a + p5) + 0.036 * InkSin(9 * a + p9)) + p.y);
+				return (origin + r * Vec2{ InkSin(heading + a + Math::HalfPi), InkSin(heading + a) });
+			};
+
+			const InkJet jet{ speed, release, length };
+			const size_t begin = rim.size();
+			jet.append(rim, radius * (angle - edges[i]), radius * (edges[i + 1] - angle), spread, rng);
+			for (size_t j = begin; j < rim.size(); ++j)
+			{
+				rim[j] = warp(map(rim[j]));
+			}
+			jet.addDrops(mask, map, warp, spread, dropScale, rng);
+		}
+		mask.add(rim);
+		mask.write(dst);
 		return true;
 	}
 

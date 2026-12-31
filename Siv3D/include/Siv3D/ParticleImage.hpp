@@ -50,14 +50,14 @@ namespace s3d
 			/// @brief 右端で筆を細くする強さ（0～1）
 			double taper = 0.8;
 
-			/// @brief 穂先の割れとかすれ（0～1）
+			/// @brief 穂先の割れとかすれ（0～1）。大きいほど払いの途中から毛筋が目立ちます。
 			double dryness = 0.62;
 
 			/// @brief 筆の筋と紙の凹凸を選ぶシード値
 			uint64 seed = 0;
 		};
 
-		/// @brief 毛の流れに沿ってかすれる白い筆跡を作ります。
+		/// @brief 入りに墨が乗り、払いに沿ってかすれる白い筆跡を作ります。
 		/// @see @ref particle_image
 		[[nodiscard]]
 		Image Brush(int32 size, const BrushOptions& options = {});

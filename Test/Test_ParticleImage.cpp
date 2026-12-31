@@ -44,6 +44,62 @@ TEST_CASE("ParticleImage.brush_local_coordinates_and_dryness")
 	CHECK(std::count(atlas.begin(), atlas.end(), Color{ 28 }) == (atlas.size().area() - 2 * left.size().area()));
 }
 
+TEST_CASE("ParticleImage.brush_wet_start_and_split_tip")
+{
+	// Vertical sections of the InkSlash stroke start solid and separate into strands.
+	Image stroke{ 600, 160 };
+	const DefaultRNG saved = GetDefaultRNG();
+	REQUIRE(PI::Brush(stroke, { .width = 0.96, .bend = 0.75, .taper = 1, .dryness = 0.74 }));
+	CHECK(GetDefaultRNG() == saved);
+	const auto bands = [&](const int32 x)
+	{
+		int32 count = 0;
+		bool inside = false;
+		for (int32 y = 0; y < stroke.height(); ++y)
+		{
+			const bool covered = (stroke[y, x].a >= 128);
+			if (covered && (not inside))
+			{
+				++count;
+			}
+			inside = covered;
+		}
+		return count;
+	};
+	for (const int32 x : { 120, 135, 150 })
+	{
+		CAPTURE(x);
+		CHECK(bands(x) == 1);
+		CHECK(bands(x + 300) >= 3);
+	}
+}
+
+TEST_CASE("ParticleImage.brush_bend_and_resolution")
+{
+	const PI::BrushOptions options{ .bend = 0.500, .dryness = 0.74 };
+	const Image stroke = PI::Brush(128, options);
+	const Image bent = PI::Brush(128, { .bend = 0.501, .dryness = options.dryness });
+	REQUIRE(stroke.size() == Size{ 128, 128 });
+	CHECK(stroke != bent);
+	CHECK(std::ranges::equal(stroke, bent, [](Color a, Color b) { return (std::abs(a.a - b.a) < 32); }));
+
+	// Compare each small pixel with the same area in the larger mask.
+	const Image small = PI::Brush(64, options);
+	REQUIRE(small.size() == Size{ 64, 64 });
+	int32 error = 0, coverage = 0;
+	for (int32 y = 0; y < small.height(); ++y)
+	{
+		for (int32 x = 0; x < small.width(); ++x)
+		{
+			const int32 sum = (stroke[2 * y, 2 * x].a + stroke[2 * y, 2 * x + 1].a
+				+ stroke[2 * y + 1, 2 * x].a + stroke[2 * y + 1, 2 * x + 1].a);
+			error += std::abs(4 * small[y, x].a - sum);
+			coverage += sum;
+		}
+	}
+	CHECK(error < (coverage / 16));
+}
+
 TEST_CASE("ParticleImage.paint_preserves_coverage")
 {
 	CHECK_FALSE(PI::Paint(MutableImageView{}, {}));

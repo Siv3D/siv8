@@ -165,7 +165,7 @@ namespace s3d::ParticleImage
 	/// @brief インクの飛び散りの設定
 	struct InkOptions
 	{
-		/// @brief 外側に伸びる突起の数（3～32）
+		/// @brief 外側に伸びる突起の数（3～32）。短い突起は丸いふくらみになります。
 		int32 spikes = 10;
 
 		/// @brief 飛び散る強さ（0～1）。大きいほど中心が小さくなり、突起や周囲の飛沫が目立ちます。
@@ -175,7 +175,7 @@ namespace s3d::ParticleImage
 		uint64 seed = 0;
 	};
 
-	/// @brief インクが飛び散った形の白いシルエットを作ります。
+	/// @brief 長く伸びた突起の先にしずくが飛び散る、白いインクのシルエットを作ります。
 	/// @see @ref particle_image_shapes
 	[[nodiscard]]
 	Image Ink(int32 size, const InkOptions& options = {});
