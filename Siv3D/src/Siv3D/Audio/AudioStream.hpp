@@ -32,7 +32,8 @@ namespace s3d::detail
 	{
 	public:
 
-		static constexpr uint32 DefaultCapacity = 16'384;
+		// 48 kHz・4 倍速で 10 ms 分を消費して補充を始めても、さらに 150 ms 分を保持できる。
+		static constexpr uint32 DefaultCapacity = 32'768;
 
 		// capacity は変換後のステレオフレーム数。ループ位置は変換前の原音フレーム。
 		[[nodiscard]]

@@ -186,9 +186,9 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 
 ## オーディオ再生
 
-- **高速再生中の補充不足**。[実機ベンチ](docs/audio/README.md#first-playback-stream-load-and-recovery) の `--load 60 8 4 0` で、遅延を注入しなくても欠落することがある。復号・読み込みの所要時間とワーカーの実行間隔を分けて調べる。先読み容量と補充の並列度は、遅い 1 本が他の曲に与える影響、メモリ、シーク後の応答時間を比較して決める。
+- **復号ワーカーの長い停止**。[実機ベンチ](docs/audio/README.md#first-playback-stream-load-and-recovery) の `--load 60 8 4 0 16384` で、読み込み遅延を注入せずに起きた欠落の原因を調べる。既定容量でも長い読み込みは他の曲の補充を止め得る。再現時は読み込み・復号の所要時間とワーカーの実行間隔を分けて記録し、並列化による他の曲への効果と負荷を比較する。
 - **出力停止中の効果音**。[機器復帰](docs/audio/README.md#device-lifetime) 直後に、停止中の `SoundEffect::playOneShot()` が同時に鳴る。停止を検知している間の受付と返すハンドルの状態、通知音を確実に届けたい場合の扱いを決める。再生中の曲や停止要求、バス設定は維持する。
-- **初回発音の準備**。機器を開く処理だけを前倒しするか、無音で合成を開始する操作まで提供するかを [Windows と macOS で比較](docs/audio/README.md#first-playback-stream-load-and-recovery)する。無音稼働中もバスのフェードは進む。`AudioTrack::prepare()` による音源の先読みと区別する。
+- **初回発音の準備**。[初回発音の計測](docs/audio/README.md#first-playback-stream-load-and-recovery)を踏まえ、機器を開く処理だけを前倒しするか、無音で合成を開始する操作まで提供するかを決める。無音稼働中もバスのフェードは進む。`AudioTrack::prepare()` による音源の先読みと区別する。
 
 ## 音声ファイルの入出力
 

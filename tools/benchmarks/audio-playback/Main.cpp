@@ -339,8 +339,8 @@ namespace
 		const FilePath ogg{ inputs.ogg.u32string() };
 		Require(Signal(Rate, 330, Rate * 6).saveWAV(wav, WAVSaveFormat::Float32Stereo), "Write WAV");
 		Require(Signal(44'100, 440, 44'100 * 6).saveOggVorbis(ogg), "Write Ogg Vorbis");
-		const auto a = Stream::Open(std::make_unique<BinaryFileReader>(wav), AudioFormat::WAV, 16384, Loop{ Rate, Rate * 6 });
-		const auto b = Stream::Open(std::make_unique<BinaryFileReader>(ogg), AudioFormat::OggVorbis, 16384, Loop{ 44'100, 44'100 * 6 });
+		const auto a = Stream::Open(std::make_unique<BinaryFileReader>(wav), AudioFormat::WAV, Stream::DefaultCapacity, Loop{ Rate, Rate * 6 });
+		const auto b = Stream::Open(std::make_unique<BinaryFileReader>(ogg), AudioFormat::OggVorbis, Stream::DefaultCapacity, Loop{ 44'100, 44'100 * 6 });
 		const auto effect = std::make_shared<const Wave>(Signal(Rate, 600, Rate / 10));
 		Player player;
 		InitPlayer(player);

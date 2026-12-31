@@ -45,10 +45,13 @@ namespace s3d::Test::AudioTrackTest
 		Test::GatedAudioReader* gate;
 
 		explicit BlockedStream(const uint32 prefilled = 0)
+			: BlockedStream{ ConstantWave(0, 0.5f), prefilled, 64 } {}
+
+		BlockedStream(const Wave& wave, const uint32 prefilled, const uint32 capacity = Stream::DefaultCapacity)
 		{
-			auto reader = std::make_unique<Test::GatedAudioReader>(ConstantWave(0, 0.5f).encodeWAV(WAVSaveFormat::Float32Stereo));
+			auto reader = std::make_unique<Test::GatedAudioReader>(wave.encodeWAV(WAVSaveFormat::Float32Stereo));
 			gate = reader.get();
-			stream = Stream::Open(std::move(reader), AudioFormat::WAV, 64);
+			stream = Stream::Open(std::move(reader), AudioFormat::WAV, capacity);
 			REQUIRE(stream);
 			REQUIRE(stream->prefetch(prefilled) == prefilled);
 			gate->armed = true;

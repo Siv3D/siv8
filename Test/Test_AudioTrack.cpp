@@ -310,6 +310,80 @@ TEST_CASE("AudioTrack.prepare_stream_without_starting_output")
 	CHECK(track.state() == State::Ended);
 }
 
+TEST_CASE("AudioTrack.default_startup_does_not_wait_for_a_full_ring")
+{
+	const Wave wave{ Array<StereoSampleFloat32>(8192, StereoSampleFloat32{ 0.25f, 0 }) };
+	for (const uint32 prefilled : { 4095u, 4096u })
+	{
+		CAPTURE(prefilled);
+		Output audio;
+		BlockedStream input{ wave, prefilled };
+		const auto track = audio.system.makeTrack(input.stream);
+		REQUIRE(track.prepare());
+		input.wait();
+		const bool ready = (prefilled == 4096);
+		CHECK(track.isReady() == ready);
+		REQUIRE(track.play());
+		audio.frame((ready ? 0.25f : 0.0f), 0);
+		CHECK(track.positionFrames() == (ready ? 1 : 0));
+		CHECK(input.stream->underrunFrames() == 0);
+		input.gate->resume.set_value();
+		REQUIRE(Test::WaitForAudio([&] { return track.isReady(); }));
+		audio.frame(0.25f, 0);
+	}
+}
+
+TEST_CASE("AudioTrack.default_prefetch_covers_a_blocked_read")
+{
+	const auto check = [](const uint32 speed, const uint32 blockedBlocks)
+	{
+		// 満杯から 10 ms 分を消費して補充を始める。待ち時間は実時間でなく出力ブロック数で指定する。
+		constexpr uint32 Block = 480;
+		const uint32 consumed = ((1 + blockedBlocks) * Block * speed);
+		const uint32 frames = (Stream::DefaultCapacity + consumed);
+		CAPTURE(speed, blockedBlocks, consumed);
+		Output audio;
+		Wave left{ Array<StereoSampleFloat32>(frames, StereoSampleFloat32{ 0.25f, 0 }) };
+		left[consumed] = { 0.75f, 0 };
+		BlockedStream input{ left, Stream::DefaultCapacity };
+		const Wave right{ Array<StereoSampleFloat32>(frames, StereoSampleFloat32{ 0, 0.5f }) };
+		const auto other = Test::OpenAudioStream(right, Stream::DefaultCapacity);
+		REQUIRE(other);
+		REQUIRE(other->prefetch(other->capacity()) == other->capacity());
+		const auto first = audio.system.makeTrack(input.stream);
+		const auto second = audio.system.makeTrack(other);
+		REQUIRE(first.setSpeed(speed));
+		REQUIRE(second.setSpeed(speed));
+		REQUIRE(first.play());
+		REQUIRE(second.play());
+		audio.render<Block>();
+		input.wait();
+		uint32 mismatches = 0;
+		for (uint32 i = 0; i < blockedBlocks; ++i)
+		{
+			const auto pcm = audio.render<Block>();
+			for (uint32 k = 0; k < Block; ++k)
+			{
+				mismatches += ((pcm[2 * k] != 0.25f) || (pcm[2 * k + 1] != 0.5f));
+			}
+		}
+		input.gate->resume.set_value();
+		REQUIRE(mismatches == 0);
+		CHECK(first.positionFrames() == consumed);
+		CHECK(second.positionFrames() == consumed);
+		CHECK(input.stream->underrunFrames() == 0);
+		CHECK(other->underrunFrames() == 0);
+		// 読み込み再開後、両方のリングが満杯に戻っても次の原音位置は変わらない。
+		REQUIRE(Test::WaitForAudio([&]
+		{
+			return ((input.stream->bufferedFrames() == input.stream->capacity()) && (other->bufferedFrames() == other->capacity()));
+		}));
+		audio.frame(0.75f, 0.5f);
+	};
+	SECTION("150 ms at 4x") { check(4, 15); }
+	SECTION("450 ms at 1x") { check(1, 45); }
+}
+
 TEST_CASE("AudioTrack.last_copy_cancels_pending_preparation")
 {
 	Output audio;

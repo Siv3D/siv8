@@ -152,9 +152,11 @@ Copies share an [AudioTrackPlayer](../../Siv3D/src/Siv3D/Audio/AudioTrackPlayer.
 including its cursor, loop policy and playback settings. The track retains a 48 kHz wave
 for direct mixing. At other rates it keeps the original wave and feeds it
 to the same continuous converter as a file stream. This avoids a second
-full-length copy and keeps the exact source boundaries. It costs one worker
-slot during playback and a 16,384-frame stereo ring (about 128 KiB)
-in addition to the converter. Direct mixing needs neither.
+full-length copy and keeps the exact source boundaries. Both file streams
+and rate-converted waves allocate a 32,768-frame stereo ring (about 256 KiB)
+at construction. Count all such tracks when budgeting memory, including
+those still waiting for a worker slot. Direct mixing needs neither a ring
+nor a worker.
 
 The worker starts reading PCM on `play()` or an earlier `prepare()`.
 Preparation alone leaves the track stopped and the device idle. A prepared
@@ -162,8 +164,10 @@ track can yield its worker slot under pressure and retain the buffered PCM.
 Seeking a prepared track replaces its old prefetch. At the exact end, a
 completed seek is ready even though there is no PCM left to play.
 
-`play()` accepts a start before PCM is ready. The mixer checks the initial
-buffer at each block boundary so playback can begin between game updates.
+`play()` accepts a start before PCM is ready. By default, 4,096 buffered
+frames suffice for startup, or fewer at EOF. The worker continues filling
+the ring after `isReady()` becomes true. The mixer checks the initial buffer
+at each block boundary so playback can begin between game updates.
 Waiting for the first block consumes no audio and counts no underruns.
 `isPlaying()` includes startup, seeking and starvation. Check `state()` for
 late failures or natural completion. Calling `play()` again resumes a paused
@@ -476,7 +480,8 @@ saved range intact for the next seek, restart or replay.
 `queueExitLoop()` takes effect when the mixer receives the command batch.
 Directly mixed voices continue to the end from the next unplayed frame.
 Streams keep every jump already taken by the decoder, including input
-inside the filter. The next undecided boundary leads into the outro.
+inside the filter. A larger ring can therefore delay a live exit by
+additional iterations of a short loop. The next undecided boundary leads into the outro.
 For an exact shared transition, configure the repeat count in advance.
 See the [mixer](../../Test/Test_AudioMixer.cpp) and [stream tests](../../Test/Test_AudioStream.cpp).
 
@@ -543,7 +548,7 @@ $work = Join-Path $env:TEMP ("siv8-audio-" + [guid]::NewGuid())
 The arguments are mix duration in seconds and extra looping resident
 voices. Both streams run throughout, including the silent side of each
 crossfade. A 48 kHz WAV and 44.1 kHz Vorbis file each have a one-second
-intro and a five-second loop. Each uses a 16,384-frame ring. The probe
+intro and a five-second loop. Both use the engine's default ring size. The probe
 also starts four short effects roughly every quarter second. Temporary
 inputs under the system temp directory are removed on normal exit.
 Save stdout and stderr with the exit code. Remove the build directory
@@ -601,9 +606,11 @@ Keep hardware timings out of pass criteria in the engine tests.
 ```sh
 python3 -B tools/benchmarks/audio-playback/startup.py "$work/audio-playback" "$work/startup.csv"
 "$work/audio-playback" --load 6 8 4 0
+"$work/audio-playback" --load 6 8 4 150 16384
 "$work/audio-playback" --load 6 8 4 150
+"$work/audio-playback" --load 6 8 1 450
+"$work/audio-playback" --load 60 8 4 0 16384
 "$work/audio-playback" --load 60 8 4 0
-"$work/audio-playback" --load 60 8 4 0 32768
 "$work/audio-playback" --recover 6
 ```
 
@@ -646,9 +653,12 @@ also requests bursts of 32 short effects. It counts game-side reservation
 failures separately from commands rejected during mixing.
 
 Only the first WAV reader sleeps. Compare the actual `waited_ms` with
-the buffered time at playback speed. A full 16,384-frame ring covers at
-most 341 ms at 1× or 85 ms at 4×. Doubling its capacity costs another
-128 KiB per stereo stream. The worker can block while other rings
+the buffered time at playback speed. A full default ring covers about
+683 ms at 1× or 171 ms at 4×. At 4×, one 10 ms callback followed by
+a 150 ms read stall consumes 30,720 frames. The 16,384-frame comparison
+holds only 85 ms at that speed and saves 128 KiB per stream. Allow for
+partial fills, scheduling delays and the time needed to refill other
+streams on the same worker. The worker can block while other rings
 drain even if every render finishes within its budget. `missing` counts
 output frames per stream, whereas `consumed` counts frames taken from its
 48 kHz ring. Avoid seeks during measurement because they reset both counters.
