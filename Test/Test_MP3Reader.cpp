@@ -391,13 +391,13 @@ TEST_CASE("MP3Reader.invalid_input_and_frame_count")
 	CHECK_FALSE(Reader::Open(std::make_unique<MemoryReader>(Wave{ 64 }.encodeWAV())));
 
 	Blob bytes = Test::MakeSilentMP3(7, true);
+	bool rejectAtOpen = false;
 	SECTION("Zero count")
 	{
 		bytes.data()[32] = Byte{ 0 };
 		CHECK_FALSE(AudioDecoder::GetAudioInfo(MemoryViewReader{ bytes.data(), bytes.size() }));
 		CHECK(AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() }).isEmpty());
-		CHECK_FALSE(Reader::Open(std::make_unique<MemoryReader>(std::move(bytes))));
-		return;
+		rejectAtOpen = true;
 	}
 	SECTION("Short count") { bytes.data()[32] = Byte{ 6 }; }
 	SECTION("Long count") { bytes.data()[32] = Byte{ 8 }; }
@@ -424,9 +424,15 @@ TEST_CASE("MP3Reader.invalid_input_and_frame_count")
 	}
 	SECTION("Channel count changes within the stream") { bytes.data()[5 * PacketBytes + 3] = Byte{ 0 }; }
 
-	// 構築時に判別できない不整合も、読み取りが終端に到達した時点で失敗する。
-	if (auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes))))
+	// SECTION 内で return すると、Catch2 が後続の SECTION を検出できない。
+	auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+	if (rejectAtOpen)
 	{
+		CHECK_FALSE(reader);
+	}
+	else if (reader)
+	{
+		// 構築時に判別できない不整合も、読み取りが終端に到達した時点で失敗する。
 		Wave output{ 9 * PacketFrames };
 		const auto result = reader->readFrames(output);
 		CHECK(result.frames == 0);
