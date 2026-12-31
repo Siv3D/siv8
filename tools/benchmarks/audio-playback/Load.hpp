@@ -13,28 +13,45 @@
 
 namespace
 {
-	// Block a single PCM read on the decoder worker, never the output callback.
-	struct DelayedWAV final : BinaryFileReader
+	// One reader per stream. Inspect timings only after the player joins both threads.
+	struct TimedReader final : BinaryFileReader
 	{
 		using BinaryFileReader::BinaryFileReader;
 		using BinaryFileReader::read;
 
+		std::atomic<bool> playing{ false };
 		std::atomic<uint32> delayMs{ 0 };
-		double waitedMs = 0; // Read after the player joins the worker.
+		double waitedMs = 0;
+		Clock::time_point lastEnd{};
+		Clock::duration longestRead{}, longestGap{};
+		uint64 reads = 0;
 
 		int64 read(void* dst, int64 size) override
 		{
+			if (not playing.load(std::memory_order_relaxed))
+			{
+				return BinaryFileReader::read(dst, size);
+			}
+			auto start = Clock::now();
+			if (reads++)
+			{
+				longestGap = std::max(longestGap, (start - lastEnd));
+			}
 			if (const auto delay = delayMs.exchange(0, std::memory_order_relaxed))
 			{
-				const auto start = Clock::now();
 				std::this_thread::sleep_for(std::chrono::milliseconds{ delay });
-				waitedMs = Seconds(Clock::now() - start) * 1e3;
+				const auto end = Clock::now();
+				waitedMs = Seconds(end - start) * 1e3;
+				start = end;
 			}
-			return BinaryFileReader::read(dst, size);
+			const int64 result = BinaryFileReader::read(dst, size);
+			lastEnd = Clock::now();
+			longestRead = std::max(longestRead, (lastEnd - start));
+			return result;
 		}
 	};
 
-	void RunLoad(uint32 seconds, uint32 streams, uint32 speed, uint32 stallMs, uint32 capacity)
+	void RunLoad(uint32 seconds, uint32 streams, uint32 speed, uint32 stallMs, uint32 capacity, bool serial)
 	{
 		const Inputs inputs;
 		const FilePath wav{ inputs.wav.u32string() };
@@ -43,25 +60,29 @@ namespace
 		Require(Signal(44'100, 440, 44'100 * 2).saveOggVorbis(ogg), "Write Ogg Vorbis");
 		const auto effect = std::make_shared<const Wave>(Signal(Rate, 600, Rate / 10));
 		Array<std::shared_ptr<Stream>> sources(streams);
-		auto reader = std::make_unique<DelayedWAV>(wav);
-		auto* const delayed = reader.get(); // Owned by sources[0] throughout playback and reporting.
-		sources[0] = Stream::Open(std::move(reader), AudioFormat::WAV, capacity, Loop{});
-		for (uint32 i = 1; i < streams; ++i)
+		Array<TimedReader*> readers(streams);
+		for (uint32 i = 0; i < streams; ++i)
 		{
-			sources[i] = Stream::Open(std::make_unique<BinaryFileReader>((i % 2) ? ogg : wav),
-				((i % 2) ? AudioFormat::OggVorbis : AudioFormat::WAV), capacity, Loop{});
+			auto reader = std::make_unique<TimedReader>((i % 2) ? ogg : wav);
+			readers[i] = reader.get(); // Owned by the corresponding stream through reporting.
+			sources[i] = Stream::Open(std::move(reader), ((i % 2) ? AudioFormat::OggVorbis : AudioFormat::WAV), capacity, Loop{});
+			Require(!!sources[i], "Open stream");
 		}
 
 		uint32 accepted = 0, rejected = 0, reconnectErrors = 0;
 		uint64 applyRejected = 0;
 		Array<uint64> tailPositions(streams);
 		{
-			Player player;
+			Player::Config config;
+			if (serial)
+			{
+				config.decodeMode = s3d::detail::AudioStreamWorker::Mode::Serial;
+			}
+			Player player{ config };
 			InitPlayer(player);
 			Array<AudioTrack> tracks(streams);
 			for (uint32 i = 0; i < streams; ++i)
 			{
-				Require(!!sources[i], "Open stream");
 				auto& track = tracks[i];
 				track = player.makeTrack(sources[i]);
 				Require(track.setOptions({ .volume = 0.1, .speed = static_cast<double>(speed) })
@@ -78,6 +99,10 @@ namespace
 				}
 			}
 
+			for (auto* reader : readers)
+			{
+				reader->playing.store(true, std::memory_order_relaxed);
+			}
 			// Independent cursors distinguish worker starvation from synchronized group holds.
 			for (const auto& track : tracks)
 			{
@@ -95,7 +120,7 @@ namespace
 				const uint64 pos = player.positionFrames();
 				if (stallMs && (not armed) && (Rate <= pos))
 				{
-					delayed->delayMs.store(stallMs, std::memory_order_relaxed);
+					readers.front()->delayMs.store(stallMs, std::memory_order_relaxed);
 					armed = true;
 				}
 				if ((not sampledTail) && (target <= pos + Rate))
@@ -127,8 +152,8 @@ namespace
 			Require(sampledTail, "Missed the final second of playback");
 			const double elapsed = Seconds(Clock::now() - start);
 			applyRejected = player.rejectedCommands();
-			std::printf("streams=%u speed=%u ring_frames=%u wall_s=%.3f process_cpu_pct=%.3f shots=%u request_rejected=%u apply_rejected=%llu"
-				" stopped=%u rerouted=%u reconnect_errors=%u\n", streams, speed, capacity, elapsed, 100 * (ProcessCPU() - cpu) / elapsed,
+			std::printf("streams=%u speed=%u ring_frames=%u decoding=%s wall_s=%.3f process_cpu_pct=%.3f shots=%u request_rejected=%u apply_rejected=%llu"
+				" stopped=%u rerouted=%u reconnect_errors=%u\n", streams, speed, capacity, (serial ? "serial" : "default"), elapsed, 100 * (ProcessCPU() - cpu) / elapsed,
 				accepted, rejected, static_cast<unsigned long long>(applyRejected), stops.load(), routes.load(), reconnectErrors);
 		}
 
@@ -141,12 +166,16 @@ namespace
 			starved += (source.underrunFrames() != 0);
 			const uint64 tail = source.positionFrames() - tailPositions[i];
 			advanced &= (tail != 0);
-			std::printf("stream=%u format=%s consumed=%llu missing=%llu tail_consumed=%llu\n", i, ((i % 2) ? "vorbis" : "wav"),
+			const auto& reader = *readers[i];
+			std::printf("stream=%u format=%s consumed=%llu missing=%llu tail_consumed=%llu reads=%llu max_read_ms=%.3f max_gap_ms=%.3f\n",
+				i, ((i % 2) ? "vorbis" : "wav"),
 				static_cast<unsigned long long>(source.positionFrames()), static_cast<unsigned long long>(source.underrunFrames()),
-				static_cast<unsigned long long>(tail));
+				static_cast<unsigned long long>(tail), static_cast<unsigned long long>(reader.reads),
+				Seconds(reader.longestRead) * 1e3, Seconds(reader.longestGap) * 1e3);
 		}
-		std::printf("stall_ms=%u waited_ms=%.3f starved_streams=%u decode_errors=%u\n", stallMs, delayed->waitedMs, starved, decodeErrors);
-		Require((not stallMs) || (0 < delayed->waitedMs), "Read delay was not exercised");
+		const double waited = readers.front()->waitedMs;
+		std::printf("stall_ms=%u waited_ms=%.3f starved_streams=%u decode_errors=%u\n", stallMs, waited, starved, decodeErrors);
+		Require((not stallMs) || (0 < waited), "Read delay was not exercised");
 		Require(advanced && accepted && !rejected && !applyRejected && !decodeErrors && (stallMs || !starved), "Load counters");
 	}
 }

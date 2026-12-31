@@ -21,10 +21,12 @@ namespace s3d::detail
 {
 	class AudioStream;
 
-	// ゲーム側で登録・解除し、1 本のスレッドで複数の音源を先読みする。合成側からは呼ばない。
+	// ゲーム側で登録・解除する。同じ音源の補充は直列に保ち、全体で最大 2 本のスレッドを使う。
 	class AudioStreamWorker
 	{
 	public:
+
+		enum class Mode : uint8 { Serial, Parallel };
 
 		enum class Readiness : uint8
 		{
@@ -36,7 +38,7 @@ namespace s3d::detail
 			Error,
 		};
 
-		explicit AudioStreamWorker(uint32 maxStreams, uint32 batchFrames = 2048);
+		explicit AudioStreamWorker(uint32 maxStreams, Mode mode = Mode::Parallel, uint32 batchFrames = 2048);
 
 		~AudioStreamWorker();
 
@@ -83,21 +85,25 @@ namespace s3d::detail
 			std::shared_ptr<AudioStream> stream;
 			uint64 written = 0;
 			uint64 round = 0;
+			bool busy = false;
 			bool retiring = false;
 		};
 
 		Array<Slot> m_slots;
 		const uint32 m_batchFrames;
+		Mode m_mode;
 		mutable std::mutex m_mutex;
 		std::condition_variable m_changed;
-		AudioStream* m_active = nullptr;
+		uint64 m_round = 1;
+		uint32 m_attached = 0;
 		std::jthread m_thread;
+		std::jthread m_helper;
 
 		enum class WhenBusy : uint8 { Keep, Retire, Wait };
 
 		[[nodiscard]]
 		bool detachImpl(AudioStream& stream, WhenBusy whenBusy);
 
-		void run(std::stop_token stop);
+		void run(std::stop_token stop, uint32 minStreams);
 	};
 }

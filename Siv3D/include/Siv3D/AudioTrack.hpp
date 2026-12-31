@@ -127,7 +127,7 @@ namespace s3d
 
 		/// @brief 再生に合わせて音声を少しずつ復号するトラックを作成します。
 		/// @param path 音声ファイルのパス。再生に使う間はファイルを保持してください。
-		/// @param format WAV、AIFF、Ogg Vorbis に対応します。省略時は自動判定します。
+		/// @param format WAV、AIFF、総フレーム数が記録された FLAC、Ogg Vorbis に対応します。省略時は自動判定します。
 		/// @return トラック。非対応形式、全長を取得できない場合、空の音声の場合は空のトラック
 		/// @remark ファイルを開いたまま保持し、構築時に全長を確定します。再生用の先読みは prepare() または play() で開始します。
 		[[nodiscard]]

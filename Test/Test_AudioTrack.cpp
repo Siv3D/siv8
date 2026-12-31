@@ -116,7 +116,9 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 {
 	const Wave wave{ 100ms, Arg::sampleRate = 44'100 };
 	const auto path = Test::OutputPath(U"track.wav");
+	const auto flac = Test::OutputPath(U"track.flac");
 	REQUIRE(wave.saveWAV(path));
+	REQUIRE(wave.saveFLAC(flac));
 	const AudioTrack resident{ path, AudioFormat::WAV };
 	REQUIRE(resident);
 	CHECK_FALSE(resident.isStreaming());
@@ -124,7 +126,8 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 	CHECK(resident.duration() == wave.duration());
 
 	for (const auto& track : { AudioTrack::Stream(path), AudioTrack::Stream(wave.encodeWAV(), AudioFormat::WAV),
-		AudioTrack::Stream(wave.encodeAIFF()), AudioTrack::Stream(wave.encodeOggVorbis()) })
+		AudioTrack::Stream(wave.encodeAIFF()), AudioTrack::Stream(wave.encodeOggVorbis()),
+		AudioTrack::Stream(flac), AudioTrack::Stream(wave.encodeFLAC(), AudioFormat::FLAC) })
 	{
 		REQUIRE(track);
 		CHECK(track.isStreaming());
@@ -135,9 +138,9 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 		CHECK_FALSE(track.isReady());
 	}
 	// 通常読み込みに対応していても Stream で全体を暗黙に展開しない。
-	const auto flac = wave.encodeFLAC();
-	REQUIRE(AudioTrack{ MemoryReader{ flac } });
-	CHECK_FALSE(AudioTrack::Stream(flac));
+	const auto opus = wave.encodeOpus();
+	REQUIRE(AudioTrack{ MemoryReader{ opus } });
+	CHECK_FALSE(AudioTrack::Stream(opus));
 }
 
 TEST_CASE("AudioTrack.loop_and_seek_use_source_frames")
@@ -308,6 +311,28 @@ TEST_CASE("AudioTrack.prepare_stream_without_starting_output")
 	CHECK(track.positionFrames() == 3);
 	audio.frame(0.5f, 0);
 	CHECK(track.state() == State::Ended);
+}
+
+TEST_CASE("AudioTrack.flac_first_seek_then_loop_and_outro")
+{
+	// 復号前のシークでループの途中から入り、折り返してから後奏に進む。
+	Wave wave{ 8'201, Arg::sampleRate = 48'000 };
+	wave[4'095].set(1, 0);
+	wave[4'096].set(0, -1);
+	wave[4'097].set(-1, 1);
+	const auto stream = Stream::Open(std::make_unique<MemoryReader>(wave.encodeFLAC()), AudioFormat::FLAC, 8);
+	REQUIRE(stream);
+	Output audio;
+	const auto track = audio.system.makeTrack(stream);
+	REQUIRE(track.setLoopFrames(4'095, 4'097, 1));
+	REQUIRE(track.seekFrame(4'096));
+	REQUIRE(track.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return track.isReady(); }));
+	REQUIRE(track.play());
+	CHECK(audio.render<4>() == std::array<float, 8>{ 0, -1, 1, 0, 0, -1, -1, 1 });
+	CHECK(track.positionFrames() == 4'098);
+	CHECK(track.elapsed() == FrameTime(4));
+	CHECK(stream->underrunFrames() == 0);
 }
 
 TEST_CASE("AudioTrack.default_startup_does_not_wait_for_a_full_ring")

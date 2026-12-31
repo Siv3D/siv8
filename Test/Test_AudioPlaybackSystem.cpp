@@ -495,6 +495,52 @@ TEST_CASE("AudioPlaybackSystem.preparation_cancel_during_io")
 	CHECK(backend.calls == "init");
 }
 
+TEST_CASE("AudioPlaybackSystem.blocked_read_allows_other_streams_to_refill")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	auto reader = std::make_unique<Test::GatedAudioReader>(Sample(0.25f)->encodeWAV(WAVSaveFormat::Float32Stereo));
+	auto* const gate = reader.get();
+	const auto blocked = Stream::Open(std::move(reader), AudioFormat::WAV, 4);
+	REQUIRE(blocked);
+	gate->armed = true;
+	REQUIRE(system.prepareStream(blocked));
+	REQUIRE(gate->started.get_future().wait_for(5s) == std::future_status::ready);
+
+	// 先頭の読み込みを止めたまま、残る 2 曲はそれぞれリングを 3 回使い切る。
+	const auto left = Test::OpenAudioStream(Wave{ Array<StereoSampleFloat32>(6, StereoSampleFloat32{ 0.5f, 0 }) }, 2);
+	const auto right = Test::OpenAudioStream(Wave{ Array<StereoSampleFloat32>(6, StereoSampleFloat32{ 0, -0.25f }) }, 2);
+	REQUIRE(system.prepareStream(left));
+	REQUIRE(system.prepareStream(right));
+	const auto ready = [&]
+	{
+		return ((system.readiness(*left) == Readiness::Ready) && (system.readiness(*right) == Readiness::Ready));
+	};
+	REQUIRE(Test::WaitForAudio(ready));
+	REQUIRE(system.queueStream(left));
+	REQUIRE(system.queueStream(right));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	for (uint32 i = 0; i < 3; ++i)
+	{
+		REQUIRE(Test::WaitForAudio(ready));
+		CHECK(Render<2>(backend) == std::array<float, 4>{ 0.5f, -0.25f, 0.5f, -0.25f });
+	}
+	CHECK(left->underrunFrames() == 0);
+	CHECK(right->underrunFrames() == 0);
+
+	// 読み込みがタイムアウトして後続が進んだ場合は、解除待ちにも再生可能にもならない。
+	REQUIRE(system.cancelPreparation(*blocked));
+	CHECK(system.readiness(*blocked) == Readiness::Retiring);
+	gate->resume.set_value();
+	REQUIRE(WaitForRelease(system, *blocked));
+	REQUIRE(system.prepareStream(blocked));
+	REQUIRE(Test::WaitForAudio([&] { return (system.readiness(*blocked) == Readiness::Ready); }));
+	REQUIRE(system.queueStream(blocked));
+	REQUIRE(system.submit() == MA_SUCCESS);
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+}
+
 TEST_CASE("AudioPlaybackSystem.failed_stream_does_not_block_effects")
 {
 	Backend backend;

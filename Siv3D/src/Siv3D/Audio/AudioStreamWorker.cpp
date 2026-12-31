@@ -12,21 +12,28 @@
 # include "AudioStreamWorker.hpp"
 # include "AudioStream.hpp"
 # include <chrono>
+# include <system_error>
 
 namespace s3d::detail
 {
-	AudioStreamWorker::AudioStreamWorker(const uint32 maxStreams, const uint32 batchFrames)
+	AudioStreamWorker::AudioStreamWorker(const uint32 maxStreams, const Mode mode, const uint32 batchFrames)
 		: m_slots(maxStreams)
 		, m_batchFrames{ batchFrames }
-		, m_thread{ [this](const std::stop_token stop) { run(stop); } } {}
+		, m_mode{ mode }
+		, m_thread{ [this](const std::stop_token stop) { run(stop, 1); } } {}
 
 	AudioStreamWorker::~AudioStreamWorker()
 	{
 		{
 			const std::lock_guard lock{ m_mutex };
 			m_thread.request_stop();
+			m_helper.request_stop();
 		}
-		m_changed.notify_one();
+		m_changed.notify_all();
+		if (m_helper.joinable())
+		{
+			m_helper.join();
+		}
 		m_thread.join();
 
 		for (auto& slot : m_slots)
@@ -51,6 +58,18 @@ namespace s3d::detail
 		{
 			if (not slot.stream)
 			{
+				// 2 曲目で初めて補助スレッドを作る。確保できない環境では 1 本で巡回を続ける。
+				if (m_attached && (m_mode == Mode::Parallel) && (not m_helper.joinable()))
+				{
+					try
+					{
+						m_helper = std::jthread{ [this](const std::stop_token stop) { run(stop, 2); } };
+					}
+					catch (const std::system_error&)
+					{
+						m_mode = Mode::Serial;
+					}
+				}
 				if (sourceFrame)
 				{
 					stream->requestSeek(*sourceFrame);
@@ -60,7 +79,8 @@ namespace s3d::detail
 				const size_t write = stream->m_published.load(std::memory_order_relaxed).write;
 				slot = { stream, (read + stream->available((read % stream->m_size), write)) };
 				stream->m_attached = true;
-				m_changed.notify_one();
+				++m_attached;
+				m_changed.notify_all();
 				return true;
 			}
 		}
@@ -90,7 +110,7 @@ namespace s3d::detail
 
 				const uint64 read = stream.positionFrames();
 				// 末尾の PCM の公開と written の更新の間は、空と断定できない。
-				if ((status == AudioReadStatus::End) && (m_active != &stream))
+				if ((status == AudioReadStatus::End) && (not slot.busy))
 				{
 					return ((read < slot.written) ? Readiness::Ready : Readiness::Empty);
 				}
@@ -110,7 +130,7 @@ namespace s3d::detail
 		{
 			if (slot.stream.get() == &stream)
 			{
-				if (m_active == &stream)
+				if (slot.busy)
 				{
 					if (whenBusy == WhenBusy::Keep)
 					{
@@ -121,12 +141,13 @@ namespace s3d::detail
 					{
 						return false;
 					}
-					m_changed.wait(lock, [&] { return (m_active != &stream); });
+					m_changed.wait(lock, [&] { return (not slot.busy); });
 				}
 
 				// 最後の参照はロックを外してからゲーム側で解放する。
 				const auto owner = std::move(slot.stream);
 				stream.m_attached = false;
+				--m_attached;
 				lock.unlock();
 				return true;
 			}
@@ -134,13 +155,18 @@ namespace s3d::detail
 		return false;
 	}
 
-	void AudioStreamWorker::run(const std::stop_token stop)
+	void AudioStreamWorker::run(const std::stop_token stop, const uint32 minStreams)
 	{
 		std::unique_lock lock{ m_mutex };
-		uint64 round = 1;
 		while (not stop.stop_requested())
 		{
-			// 1 巡につき各音源を最大 1 回、残りの再生時間が短いものから補充する。
+			if (m_attached < minStreams)
+			{
+				m_changed.wait(lock);
+				continue;
+			}
+
+			// 復号中の音源を待たず、残りを 1 巡につき最大 1 回ずつ補充する。
 			Slot* next = nullptr;
 			uint32 least = 0;
 			bool pending = false;
@@ -151,8 +177,12 @@ namespace s3d::detail
 				{
 					continue;
 				}
-				// 全曲を先読み済みでも、合成側からのシーク要求を受け付ける。
+				// 補助側が最後の 1 曲を補充して休止しても、先に起動した側はシークと空きを監視する。
 				poll = true;
+				if (slot.busy)
+				{
+					continue;
+				}
 				const bool seeking = slot.stream->seekPending();
 				if ((not seeking) && (slot.stream->status() != AudioReadStatus::Data))
 				{
@@ -163,7 +193,7 @@ namespace s3d::detail
 				{
 					continue;
 				}
-				if (slot.round == round)
+				if (slot.round == m_round)
 				{
 					pending = true;
 				}
@@ -176,27 +206,28 @@ namespace s3d::detail
 
 			if (next)
 			{
-				next->round = round;
-				m_active = next->stream.get();
+				next->round = m_round;
+				next->busy = true;
+				auto& stream = *next->stream;
 				// written を初期化した回だけシークを処理する。通常の補充中に届いた要求は次の巡回に回す。
-				const bool seeking = m_active->seekPending();
+				const bool seeking = stream.seekPending();
 				if (seeking)
 				{
 					next->written = 0;
 				}
 				lock.unlock();
-				const uint32 written = (seeking ? m_active->prefetchSeek(m_batchFrames, m_batchFrames) : m_active->fill(m_batchFrames));
+				const uint32 written = (seeking ? stream.prefetchSeek(m_batchFrames, m_batchFrames) : stream.fill(m_batchFrames));
 				lock.lock();
 				next->written += written;
-				m_active = nullptr;
+				next->busy = false;
 				if (next->retiring)
 				{
-					m_changed.notify_one();
+					m_changed.notify_all();
 				}
 			}
 			else if (pending)
 			{
-				++round;
+				++m_round;
 			}
 			else if (poll)
 			{

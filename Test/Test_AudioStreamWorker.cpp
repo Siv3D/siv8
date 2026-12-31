@@ -31,7 +31,7 @@ TEST_CASE("AudioStreamWorker.registration_and_short_end")
 	REQUIRE(stream);
 	REQUIRE(other);
 	REQUIRE(stream->prefetch(2) == 2);
-	Worker worker{ 1, 2 };
+	Worker worker{ 1, Worker::Mode::Serial, 2 };
 	Worker second{ 1 };
 	CHECK_FALSE(worker.attach(nullptr));
 	CHECK(worker.readiness(*stream, 1) == Readiness::Unregistered);
@@ -77,7 +77,7 @@ TEST_CASE("AudioStreamWorker.nonblocking_detach")
 	const auto other = Test::OpenAudioStream(Wave{ 20 }, 8);
 	REQUIRE(stream);
 	REQUIRE(other);
-	Worker worker{ 2, 2 };
+	Worker worker{ 2, Worker::Mode::Parallel, 2 };
 	gate->armed = true;
 	auto started = gate->started.get_future();
 	REQUIRE(worker.attach(stream));
@@ -97,12 +97,50 @@ TEST_CASE("AudioStreamWorker.nonblocking_detach")
 	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*other, 8); }));
 	stream = held.lock();
 	REQUIRE(stream);
-	REQUIRE(worker.tryDetach(*stream));
+	REQUIRE(Test::WaitForAudio([&] { return worker.tryDetach(*stream); }));
 	CHECK_FALSE(worker.tryDetach(*stream));
 	CHECK(stream->bufferedFrames() == 2);
 	REQUIRE(stream->seekFrame(0));
 	REQUIRE(worker.attach(stream));
 	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*stream, 8); }));
+}
+
+TEST_CASE("AudioStreamWorker.last_stream_keeps_refilling_after_parallel_reads")
+{
+	const Blob bytes = Wave{ 32 }.encodeWAV(WAVSaveFormat::Float32Stereo);
+	auto first = std::make_unique<Test::GatedAudioReader>(bytes);
+	auto second = std::make_unique<Test::GatedAudioReader>(bytes);
+	auto* const a = first.get();
+	auto* const b = second.get();
+	const auto outgoing = Stream::Open(std::move(first), AudioFormat::WAV, 8);
+	const auto remaining = Stream::Open(std::move(second), AudioFormat::WAV, 8);
+	REQUIRE(outgoing);
+	REQUIRE(remaining);
+	a->armed = b->armed = true;
+	Worker worker{ 2, Worker::Mode::Parallel, 2 };
+	REQUIRE(worker.attach(outgoing));
+	auto started = a->started.get_future();
+	REQUIRE(started.wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	REQUIRE(worker.attach(remaining));
+	auto alsoStarted = b->started.get_future();
+	REQUIRE(alsoStarted.wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	CHECK(started.get() != alsoStarted.get());
+	CHECK_FALSE(worker.tryDetachIdle(*remaining));
+	CHECK_FALSE(worker.tryDetach(*outgoing));
+	a->resume.set_value();
+	REQUIRE(worker.detach(*outgoing));
+	CHECK(outgoing->bufferedFrames() == 2);
+
+	// 補助スレッドの 1 回分だけでは満杯にならない。登録が 1 曲に戻っても残りを引き継ぐ。
+	CHECK(worker.readiness(*remaining, 1) == Readiness::Buffering);
+	b->resume.set_value();
+	REQUIRE(Test::WaitForAudio([&] { return worker.ready(*remaining, 8); }));
+	REQUIRE(worker.detach(*remaining));
+	REQUIRE(worker.attach(remaining, 30));
+	REQUIRE(worker.attach(outgoing));
+	REQUIRE(Test::WaitForAudio([&] { return (worker.ready(*remaining, 8) && worker.ready(*outgoing, 8)); }));
+	CHECK(remaining->bufferedFrames() == 2);
+	CHECK(remaining->status() == Status::End);
 }
 
 TEST_CASE("AudioStreamWorker.refill_exit_and_stop")
@@ -114,7 +152,7 @@ TEST_CASE("AudioStreamWorker.refill_exit_and_stop")
 	const auto b = Test::OpenAudioStream(right, 9, Loop{});
 	REQUIRE(a);
 	REQUIRE(b);
-	Worker worker{ 2, 4 };
+	Worker worker{ 2, Worker::Mode::Parallel, 4 };
 	REQUIRE(worker.attach(a));
 	REQUIRE(worker.attach(b));
 	const auto ready = [&] { return (worker.ready(*a, 9) && worker.ready(*b, 9)); };
@@ -164,7 +202,7 @@ TEST_CASE("AudioStreamWorker.error_does_not_block_other_streams")
 	const auto good = Test::OpenAudioStream(Wave{ 17 }, 8);
 	REQUIRE(broken);
 	REQUIRE(good);
-	Worker worker{ 2, 4 };
+	Worker worker{ 2, Worker::Mode::Parallel, 4 };
 	REQUIRE(worker.attach(broken));
 	REQUIRE(worker.attach(good));
 	REQUIRE(Test::WaitForAudio([&] { return ((broken->status() == Status::Error) && worker.ready(*good, 8)); }));
@@ -198,7 +236,7 @@ TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 	REQUIRE(before);
 	REQUIRE(after);
 	a->armed = b->armed = true;
-	Worker worker{ 3, 127 };
+	Worker worker{ 3, Worker::Mode::Serial, 127 };
 	REQUIRE(worker.attach(before));
 	REQUIRE(a->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
 	REQUIRE(worker.attach(music));
@@ -250,7 +288,7 @@ TEST_CASE("AudioStreamWorker.replace_long_vorbis_seek_during_read")
 	const auto music = Stream::Open(std::move(reader), AudioFormat::OggVorbis, 2048);
 	REQUIRE(music);
 	REQUIRE(music->prefetch(2048) == 2048);
-	Worker worker{ 1, 2048 };
+	Worker worker{ 1 };
 	CHECK_FALSE(worker.attach(music, Frames + 1));
 	CHECK(worker.readiness(*music, 1) == Readiness::Unregistered);
 	CHECK(music->bufferedFrames() == 2048);
@@ -312,7 +350,7 @@ TEST_CASE("AudioStreamWorker.registration_during_io_and_shutdown")
 	REQUIRE(other);
 	const std::weak_ptr<Stream> held = other;
 	{
-		Worker worker{ 3, 2 };
+		Worker worker{ 3, Worker::Mode::Serial, 2 };
 		gate->armed = true;
 		secondGate->armed = true;
 		auto started = gate->started.get_future();

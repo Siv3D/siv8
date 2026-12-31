@@ -186,7 +186,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 
 ## オーディオ再生
 
-- **復号ワーカーの長い停止**。[実機ベンチ](docs/audio/README.md#first-playback-stream-load-and-recovery) の `--load 60 8 4 0 16384` で、読み込み遅延を注入せずに起きた欠落の原因を調べる。既定容量でも長い読み込みは他の曲の補充を止め得る。再現時は読み込み・復号の所要時間とワーカーの実行間隔を分けて記録し、並列化による他の曲への効果と負荷を比較する。
+- **遅延を注入しない場合のまれな欠落**。[実機ベンチ](docs/audio/README.md#first-playback-stream-load-and-recovery) の `--load 60 8 4 0 16384 --serial` で旧容量・直列時の現象を調べる。再現時は曲別の読み込み時間と間隔に加え、復号処理の所要時間とスレッドの実行間隔を分けて記録し、既定の容量・並列動作でも起きるか確認する。
 
 ## 音声ファイルの入出力
 
@@ -199,7 +199,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 
 - **メタデータ**。ID3、Vorbis Comment、FLAC、M4A の曲名・アーティストなどを共通に扱う範囲を決める。[`GetAudioInfo()`](Siv3D/include/Siv3D/AudioDecoder.hpp) の軽さを保ち、カバー画像の取得や全体走査が必要な平均ビットレートの計算は個別に選べるようにする。
 - **ループ情報の読み書き**。WAV の `smpl` と Vorbis・Opus・FLAC のループタグを対象に、終端を含むか、遅延やレート変換を適用した後の [`Wave`](Siv3D/include/Siv3D/Wave.hpp) のどのフレームに対応するかを決める。
-- **部分読み込みとストリーミング復号**。[WAV・AIFF のフレームシーク](docs/audio/README.md#codec-io)と [Ogg Vorbis の読み飛ばしと区間ループ](docs/audio/README.md#ogg-vorbis-and-opus)を踏まえ、区間抽出で必要な位置決めの範囲とコストを整理する。他の圧縮形式ではシーク時の事前復号と末尾処理を形式ごとに検証する。
+- **部分読み込みとストリーミング復号**。[WAV・AIFF のフレームシーク](docs/audio/README.md#codec-io)、[FLAC のブロック途中からの復号](docs/audio/README.md#flac)、[Ogg Vorbis の読み飛ばしと区間ループ](docs/audio/README.md#ogg-vorbis-and-opus)を踏まえ、区間抽出で必要な位置決めの範囲とコストを整理する。他の圧縮形式ではシーク時の事前復号と末尾処理を形式ごとに検証する。
 
 ### 保留中の形式と追加候補
 

@@ -980,7 +980,7 @@ TEST_CASE("AudioStream.exit_preserves_prefetched_pcm_and_seek_restarts_loop")
 TEST_CASE("AudioStream.reject_invalid_loop_ranges")
 {
 	const Wave source = Signal(17);
-	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::OggVorbis })
+	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC, AudioFormat::OggVorbis })
 	{
 		CAPTURE(format);
 		const Blob bytes = source.encode(format);
@@ -1187,7 +1187,7 @@ TEST_CASE("AudioStream.live_seek_replaces_pending_target_and_expires_pause")
 TEST_CASE("AudioStream.live_seek_to_end_of_implicit_loop")
 {
 	const Wave wave = Signal(257);
-	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::OggVorbis })
+	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC, AudioFormat::OggVorbis })
 	{
 		CAPTURE(format);
 		const Blob bytes = wave.encode(format);
@@ -1291,6 +1291,27 @@ TEST_CASE("AudioStream.vorbis_end_rewind_and_continuous_loop")
 	const Wave reference = WaveProcessing::Resample(decoded, 48'000);
 	REQUIRE(reference.size() > 26'000);
 	CheckAgainstWave(loop, reference.subview(0, 26'000), true);
+}
+
+TEST_CASE("AudioStream.flac_seek_and_loop_match_repeated_decoded_pcm")
+{
+	const Blob bytes = Signal(32'017, 44'100).encodeFLAC();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == 32'017);
+	constexpr size_t First = 8'175;
+	// 1 フレーム、ブロック境界をまたぐ短い区間、キャッシュより長い区間、原音末尾。
+	for (const size_t end : { 8'176, 8'213, 17'003, 32'017 })
+	{
+		CAPTURE(end);
+		auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
+			AudioFormat::FLAC, 317, AudioLoop{ First, end, 3 });
+		REQUIRE(stream);
+		REQUIRE(stream->prefetch(317) == 317);
+		REQUIRE(stream->seekFrame(7'001));
+		const Wave joined = WithRepeats(decoded, First, end, 3);
+		const Wave expected = WaveProcessing::Resample(joined.subview(7'001), 48'000);
+		CheckAgainstWave(stream, expected);
+	}
 }
 
 TEST_CASE("AudioStream.vorbis_range_matches_repeated_decoded_pcm")

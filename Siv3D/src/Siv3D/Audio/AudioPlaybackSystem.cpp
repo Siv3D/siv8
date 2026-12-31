@@ -84,7 +84,7 @@ namespace s3d::detail
 		if (not m_worker)
 		{
 			m_streams.reserve(m_config.maxStreams);
-			m_worker = std::make_unique<AudioStreamWorker>(m_config.maxStreams);
+			m_worker = std::make_unique<AudioStreamWorker>(m_config.maxStreams, m_config.decodeMode);
 		}
 
 		if (not m_worker->attach(stream, sourceFrame))

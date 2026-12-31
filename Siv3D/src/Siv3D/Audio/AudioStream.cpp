@@ -12,6 +12,7 @@
 # include "AudioStream.hpp"
 # include "AudioMixer.hpp"
 # include "../AudioFormat/PCMReader.hpp"
+# include "../AudioFormat/FLAC/FLACReader.hpp"
 # include "../AudioFormat/OggVorbis/OggVorbisReader.hpp"
 # include "../WaveProcessing/AudioResampler.hpp"
 # include <algorithm>
@@ -54,7 +55,7 @@ namespace s3d::detail
 			}
 		};
 
-		std::variant<PCMReader, OggVorbisReader, WaveReader> reader;
+		std::variant<PCMReader, FLACReader, OggVorbisReader, WaveReader> reader;
 		const uint32 sampleRate;
 		const uint64 frameCount;
 		AudioResampler converter;
@@ -246,6 +247,8 @@ namespace s3d::detail
 			return create(PCMReader::OpenWAV(std::move(reader)));
 		case AudioFormat::AIFF:
 			return create(PCMReader::OpenAIFF(std::move(reader)));
+		case AudioFormat::FLAC:
+			return create(FLACReader::Open(std::move(reader)));
 		case AudioFormat::OggVorbis:
 			return create(OggVorbisReader::OpenForStreaming(std::move(reader)));
 		default:

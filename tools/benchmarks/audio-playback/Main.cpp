@@ -596,14 +596,16 @@ namespace
 		}
 		if (mode == "--load")
 		{
-			Require((argc == 6) || (argc == 7), "Expected seconds, streams, speed, stall and optional ring capacity");
+			const bool serial = (std::string_view{ argv[argc - 1] } == "--serial");
+			const int count = (argc - serial);
+			Require((count == 6) || (count == 7), "Expected seconds, streams, speed, stall, optional ring capacity and optional --serial");
 			const auto seconds = Parse(argv[2]), streams = Parse(argv[3]), speed = Parse(argv[4]), stall = Parse(argv[5]);
-			const auto capacity = ((argc == 7) ? Parse(argv[6]) : Stream::DefaultCapacity);
+			const auto capacity = ((count == 7) ? Parse(argv[6]) : Stream::DefaultCapacity);
 			Require((5 <= seconds) && (seconds <= 86400) && (2 <= streams) && (streams <= 8)
 				&& ((speed == 1) || (speed == 4)) && (stall <= 2000)
 				&& (4096 <= capacity) && (capacity <= 262144), "Argument out of range");
 			silent = true;
-			RunLoad(seconds, streams, speed, stall, capacity);
+			RunLoad(seconds, streams, speed, stall, capacity, serial);
 			return;
 		}
 		Require((3 <= argc) && (argc <= 6), "Expected seconds, resident voices and optional flags");
@@ -633,7 +635,7 @@ int main(int argc, char** argv)
 	{
 		std::puts("Usage: audio-playback SECONDS(5..86400) RESIDENT(0..120) [--controls] [--switch] [--listen]");
 		std::puts("       audio-playback --startup se|track idle|prepared|running [DELAY_US(0..100000)]");
-		std::puts("       audio-playback --load SECONDS(5..86400) STREAMS(2..8) SPEED(1|4) STALL_MS(0..2000) [RING_FRAMES(4096..262144)]");
+		std::puts("       audio-playback --load SECONDS(5..86400) STREAMS(2..8) SPEED(1|4) STALL_MS(0..2000) [RING_FRAMES(4096..262144)] [--serial]");
 		std::puts("       audio-playback --recover [SHOTS(0..256)]");
 		return (argc == 2) ? 0 : 2;
 	}

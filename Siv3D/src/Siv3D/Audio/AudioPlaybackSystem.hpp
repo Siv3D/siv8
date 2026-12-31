@@ -46,6 +46,7 @@ namespace s3d::detail
 			uint32 maxCommands = 1024;
 			uint32 maxStreams = 8;
 			uint32 startupFrames = 4096;
+			AudioStreamWorker::Mode decodeMode = AudioStreamWorker::Mode::Parallel;
 		};
 
 		AudioPlaybackSystem() noexcept;

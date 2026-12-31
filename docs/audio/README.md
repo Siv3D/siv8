@@ -416,7 +416,7 @@ prepare all positions in advance.
 ## Streaming playback
 
 Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per
-playback cursor. Opening a WAV, AIFF or [Ogg Vorbis](#ogg-vorbis-and-opus)
+playback cursor. Opening a WAV, AIFF, [FLAC](#flac) or [Ogg Vorbis](#ogg-vorbis-and-opus)
 stream determines its length and validates loop bounds. Divide
 `sourceFrameCount()` by `sourceSampleRate()` in floating point for the
 original duration in seconds before rate conversion and repetition.
@@ -435,13 +435,24 @@ the callback, refill interval and variable I/O latency at the fastest
 intended speed. Variable speed needs at least four frames of capacity.
 The mixer waits for both the interpolation neighbor and any input skipped
 by a fast step. Underruns count missing output frames, while the stream's
-`positionFrames()` counts whole 48 kHz input frames consumed. The worker gives
-each stream one batch per round, starting with the least buffered audio.
+`positionFrames()` counts whole 48 kHz input frames consumed.
+
+The worker starts one thread on demand. A second registration starts a
+helper, which sleeps without polling once fewer than two streams remain.
+Both take work from the same slots. Each round prioritizes the least
+buffered streams and assigns at most one batch per available stream.
+An in-flight slot keeps its sole producer until the refill returns, but
+other slots can advance through multiple rounds during that read. The
+next batch can run on either thread. Fixed assignments would stall all
+streams assigned to the delayed reader's thread. Two simultaneous stalls
+can still block all refills. If the helper cannot start, decoding stays
+serial.
+
 Long Vorbis seeks also yield between batches of skipped source frames.
 A batch can end early at a packet boundary. Check the actual source
 position before starting playback or servicing a replacement seek.
-A blocked read delays other refills on the same worker. Keep worker
-operations off the audio callback, including readiness checks and teardown.
+Keep worker operations off the audio callback, including readiness checks
+and teardown.
 See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
 
 Publish the write position and terminal status together. The mixer reads
@@ -620,10 +631,12 @@ Keep hardware timings out of pass criteria in the engine tests.
 ```sh
 python3 -B tools/benchmarks/audio-playback/startup.py "$work/audio-playback" "$work/startup.csv"
 "$work/audio-playback" --load 6 8 4 0
+"$work/audio-playback" --load 6 8 4 250 --serial
+"$work/audio-playback" --load 6 8 4 250
 "$work/audio-playback" --load 6 8 4 150 16384
 "$work/audio-playback" --load 6 8 4 150
 "$work/audio-playback" --load 6 8 1 450
-"$work/audio-playback" --load 60 8 4 0 16384
+"$work/audio-playback" --load 60 8 4 0 --serial
 "$work/audio-playback" --load 60 8 4 0
 "$work/audio-playback" --recover 6
 ```
@@ -658,7 +671,8 @@ Track prefetch alone prepares decoder input independently of device startup.
 **Worker contention.** [Load](../../tools/benchmarks/audio-playback/Load.hpp)
 takes seconds, stream count (2–8), speed (1 or 4), a single injected
 read delay in milliseconds (0–2000) and optionally the capacity of each
-ring in frames. Compare each delay with zero at the same speed. The probe
+ring in frames. Append `--serial` to disable the second decoder thread.
+Compare each delay with zero at the same speed. The probe
 fills all rings before playback to isolate sustained refill performance.
 Repeat the highest load for at least a minute. Short runs can miss sporadic
 underruns. Independent looping WAV and Vorbis tracks distinguish a shared
@@ -672,8 +686,16 @@ the buffered time at playback speed. A full default ring covers about
 a 150 ms read stall consumes 30,720 frames. The 16,384-frame comparison
 holds only 85 ms at that speed and saves 128 KiB per stream. Allow for
 partial fills, scheduling delays and the time needed to refill other
-streams on the same worker. The worker can block while other rings
-drain even if every render finishes within its budget. `missing` counts
+streams. At 4× a 250 ms stall exhausts even a full default ring. Compare
+the delayed WAV with the other seven streams, then compare CPU use in
+the minute-long runs without a stall. In a synchronized group, a starved
+layer still holds the others to preserve alignment.
+
+Per-stream `max_read_ms` measures file reads during playback, excluding
+the injected sleep. `max_gap_ms` spans the previous read's return to the
+next read's start. WAV reads give a useful view of refill activity.
+Compressed input can serve many refills from one read. Neither gap alone
+identifies a scheduling delay or a slow decode. `missing` counts
 output frames per stream, whereas `consumed` counts frames taken from its
 48 kHz ring. Avoid seeks during measurement because they reset both counters.
 With delay injection, a run can pass with missing frames. Check how many
@@ -845,6 +867,20 @@ A caller-supplied writer can retain a partial stream on failure.
 where zero means unknown. Keep header inspection independent of subsequent
 blocks, including potentially large cover art. Treat decoder errors as
 failures even if libFLAC recovers and delivers more frames.
+
+For [streaming](#streaming-playback), the [FLAC reader](../../Siv3D/src/Siv3D/AudioFormat/FLAC/FLACReader.hpp)
+requires a seekable input and a nonzero length in STREAMINFO. It reads the
+42-byte prefix at open and leaves metadata traversal and audio decoding
+to the worker. The reader reuses one block of stereo PCM. An absolute
+seek can deliver a partial block starting at the target inside the seek
+call itself. Retain that block for the next read. A seek to the frame
+count is a logical end, so it needs no physical seek past the last sample.
+
+Whole-file decoding still accepts unknown lengths and requests MD5
+verification from libFLAC. Streaming can skip or repeat frames, so it
+checks the blocks it reads and the declared length at natural EOF.
+See the [reader tests](../../Test/Test_FLACReader.cpp) and
+[loop comparisons](../../Test/Test_AudioStream.cpp).
 
 Match the signed WAV scales when converting integer samples to float. Round
 back to the nearest integer on FLAC export to preserve 16- and 24-bit PCM
