@@ -75,6 +75,7 @@ namespace s3d
 		/// @param pathHint ファイルパス（わかる場合）
 		/// @return 音声の情報。取得できない場合は none
 		/// @remark 最大 128 KiB を読み込みます。ヘッダから総フレーム数が分からない場合は frameCount が none になります。
+		/// 記録された総フレーム数から先頭の遅延と末尾の余白を除いて音声が残らない場合は、情報の取得に失敗します。
 		[[nodiscard]]
 		Optional<AudioInfo> getAudioInfo(const IReader& reader, FilePathView pathHint = {}) const override;
 

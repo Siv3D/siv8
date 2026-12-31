@@ -37,6 +37,8 @@ namespace s3d
 
 		virtual Optional<AudioInfo> getAudioInfo(const IReader& reader, FilePathView pathHint, StringView decoderName) = 0;
 
+		virtual Optional<AudioLoopInfo> getLoopInfo(const IReader& reader, FilePathView pathHint, StringView decoderName) = 0;
+
 		virtual Wave decode(std::unique_ptr<IReader> reader, FilePathView pathHint, StringView decoderName) = 0;
 	};
 }

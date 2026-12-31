@@ -63,6 +63,10 @@ description: >-
 Use the [host workflow](../../../docs/development/README.md#build-and-test).
 Group related boundary cases, use `static_assert` for compile-time contracts,
 and keep meaningful regression coverage when consolidating tests.
+For [audio playback](../../../docs/audio/README.md#checking-playback-changes),
+trace the request through the first affected mix frame. Check PCM and state
+with controlled output. Use a real device for backend behavior and latency
+measurements, keeping startup waits separate from underruns.
 For text changes, trace [source ranges, graphemes and glyphs](../../../docs/renderer2d/text-line.md#原文の位置を保持する)
 through wrapping, truncation and hit testing. Compare reflow with a fresh
 layout at the same width, height and line limit. For [vertical paragraphs](../../../docs/renderer2d/text-line.md#縦書きの段落),

@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <memory>
+# include "AudioPlaybackSystem.hpp"
 # include "IAudio.hpp"
 
 namespace s3d
@@ -43,18 +43,22 @@ namespace s3d
 
 		void init() override;
 
+		void update() override;
+
+		[[nodiscard]]
+		detail::AudioPlaybackSystem& playback() noexcept override;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	getContext
+		//	enumerateMicrophones
 		//
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		ma_context* getContext() const noexcept override;
+		Array<MicrophoneInfo> enumerateMicrophones() const override;
 
 	private:
 
-		std::unique_ptr<ma_context> m_context;
+		detail::AudioPlaybackSystem m_playback;
 	};
 }

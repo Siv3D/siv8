@@ -167,6 +167,19 @@ namespace s3d
 
 			return decoders.end();
 		}
+
+		[[nodiscard]]
+		static const IAudioDecoder* FindMetadataDecoder(const Decoders& decoders, const IReader& reader,
+			const FilePathView pathHint, const StringView decoderName)
+		{
+			if ((not reader) || (not reader.supportsLookahead()))
+			{
+				return nullptr;
+			}
+
+			const auto it = FindDecoder(decoders, decoderName, reader, pathHint);
+			return ((it != decoders.end()) ? it->get() : nullptr);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -291,18 +304,28 @@ namespace s3d
 
 	Optional<AudioInfo> CAudioDecoder::getAudioInfo(const IReader& reader, const FilePathView pathHint, const StringView decoderName)
 	{
-		if ((not reader) || (not reader.supportsLookahead()))
+		if (const auto* decoder = FindMetadataDecoder(m_decoders, reader, pathHint, decoderName))
 		{
-			return none;
+			return decoder->getAudioInfo(reader, pathHint);
 		}
 
-		const auto it = FindDecoder(m_decoders, decoderName, reader, pathHint);
-		if (it == m_decoders.end())
+		return none;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getLoopInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioLoopInfo> CAudioDecoder::getLoopInfo(const IReader& reader, const FilePathView pathHint, const StringView decoderName)
+	{
+		if (const auto* decoder = FindMetadataDecoder(m_decoders, reader, pathHint, decoderName))
 		{
-			return none;
+			return decoder->getLoopInfo(reader, pathHint);
 		}
 
-		return (*it)->getAudioInfo(reader, pathHint);
+		return none;
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -77,6 +77,47 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	GetLoopInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor audio_decoder_loop
+		/// @brief 音声ファイルに記録されたループ区間を原音のフレーム単位で取得します。
+		/// @param path 音声ファイルのパス
+		/// @param audioFormat 音声フォーマット。省略時はヘッダと拡張子から判定します。
+		/// @return ループ区間 [begin, end)。未設定、未対応、不正、または区間が一意に決まらない場合は none
+		/// @remark WAV の smpl と、Ogg Vorbis・Ogg Opus・FLAC の LOOPSTART と LOOPLENGTH または LOOPEND（終端を含まない）に対応します。
+		/// 音声全体は検査しないため、長さが不明な場合は範囲外の値を返すことがあります。
+		/// 再生には先読み前に AudioTrack::setLoopFrames() で適用し、戻り値を確認してください。
+		[[nodiscard]]
+		Optional<AudioLoopInfo> GetLoopInfo(FilePathView path, AudioFormat audioFormat = AudioFormat::Unspecified);
+
+		/// @brief デコーダ名を指定して音声ファイルのループ区間を取得します。
+		/// @param path 音声ファイルのパス
+		/// @param decoderName デコーダ名
+		/// @return 原音のループ区間。取得できない場合は none
+		/// @see @ref audio_decoder_loop "ループ区間の取得"
+		[[nodiscard]]
+		Optional<AudioLoopInfo> GetLoopInfo(FilePathView path, StringView decoderName);
+
+		/// @brief 読み込み位置を変えずに、現在位置から始まる音声のループ区間を取得します。
+		/// @param reader 先読み可能な Reader
+		/// @param audioFormat 音声フォーマット。省略時はヘッダから判定します。
+		/// @return 原音のループ区間。取得できない場合は none
+		/// @see @ref audio_decoder_loop "ループ区間の取得"
+		[[nodiscard]]
+		Optional<AudioLoopInfo> GetLoopInfo(const IReader& reader, AudioFormat audioFormat = AudioFormat::Unspecified);
+
+		/// @brief デコーダ名を指定し、読み込み位置を変えずに現在位置から始まる音声のループ区間を取得します。
+		/// @param reader 先読み可能な Reader
+		/// @param decoderName デコーダ名
+		/// @return 原音のループ区間。取得できない場合は none
+		/// @see @ref audio_decoder_loop "ループ区間の取得"
+		[[nodiscard]]
+		Optional<AudioLoopInfo> GetLoopInfo(const IReader& reader, StringView decoderName);
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Decode
 		//
 		////////////////////////////////////////////////////////////////

@@ -76,6 +76,32 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	GetLoopInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		Optional<AudioLoopInfo> GetLoopInfo(const FilePathView path, const AudioFormat audioFormat)
+		{
+			return GetLoopInfo(path, GetDecoderName(audioFormat));
+		}
+
+		Optional<AudioLoopInfo> GetLoopInfo(const FilePathView path, const StringView decoderName)
+		{
+			return SIV3D_ENGINE(AudioDecoder)->getLoopInfo(BinaryFileReader{ path }, path, decoderName);
+		}
+
+		Optional<AudioLoopInfo> GetLoopInfo(const IReader& reader, const AudioFormat audioFormat)
+		{
+			return GetLoopInfo(reader, GetDecoderName(audioFormat));
+		}
+
+		Optional<AudioLoopInfo> GetLoopInfo(const IReader& reader, const StringView decoderName)
+		{
+			return SIV3D_ENGINE(AudioDecoder)->getLoopInfo(reader, {}, decoderName);
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	Decode
 		//
 		////////////////////////////////////////////////////////////////

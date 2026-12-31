@@ -944,6 +944,14 @@
 # include <Siv3D/WaveView.hpp> // サンプリング周波数を保って波形の区間をコピーせずに参照
 # include <Siv3D/WaveProcessing.hpp> // 波形の合成・音量解析・無音除去・波形表示用の集計・リサンプリング
 
+// 音声再生
+# include <Siv3D/AudioPlaybackOptions.hpp> // 再生時の音量・左右のバランス・再生速度
+# include <Siv3D/AudioFadeCurve.hpp> // クロスフェードの音量変化の曲線
+# include <Siv3D/AudioMixer.hpp> // 音声出力の事前準備・バスごとの音量調整・マスター音量・ミュート
+# include <Siv3D/SoundEffect.hpp> // 効果音の多重再生と 1 音ごとの操作
+# include <Siv3D/AudioTrack.hpp> // BGM やセリフの再生・一時停止・シーク・区間ループ・ストリーミング・フェード
+# include <Siv3D/AudioTrackGroup.hpp> // 複数の曲の同期再生・アレンジのクロスフェード
+
 // ステレオサンプル
 # include <Siv3D/StereoSamples.hpp> // 整数と浮動小数点のステレオサンプル型を集約
 # include <Siv3D/StereoSampleInt16.hpp> // 左右各 16 ビット整数の音声サンプル
@@ -952,6 +960,7 @@
 // 音声ファイルの読み書き
 # include <Siv3D/AudioFormat.hpp> // WAV・MP3 などの音声形式
 # include <Siv3D/AudioInfo.hpp> // 音声ファイルの形式・サンプリング周波数・チャンネル数・フレーム数
+# include <Siv3D/AudioLoopInfo.hpp> // 音声ファイルに記録されたループ区間
 # include <Siv3D/AudioDecoder.hpp> // 音声情報の取得・Wave への読み込み・デコーダの登録
 # include <Siv3D/AudioEncoder.hpp> // Wave の保存・メモリへのエンコード・エンコーダの登録
 # include <Siv3D/IAudioDecoder.hpp> // 独自の音声デコーダを実装するインタフェース

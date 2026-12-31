@@ -29,6 +29,10 @@ description: >-
    [choose the clock](../../../app-dev/guides/time.md#時計の選び方) first.
    Use `RealtimeStopwatch` to time work within one frame. Using `Stopwatch`
    here still compiles, but elapsed time stays at zero until the scene advances.
+   For [effects and music](../../../app-dev/guides/audio.md),
+   decide whether each trigger adds a voice or controls one shared playhead.
+   For [music-driven visuals](../../../app-dev/guides/audio.md#再生の準備と状態の確認),
+   follow the track position even during fixed-step replays.
 3. Keep personal projects in the user's chosen folder, such as `MyGame/`.
    Add only shared examples to `app-dev/samples/` and the
    [sample catalog](../../../app-dev/samples/README.md#作例を追加する).

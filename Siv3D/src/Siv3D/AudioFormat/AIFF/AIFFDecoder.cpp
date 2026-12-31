@@ -32,6 +32,12 @@ namespace s3d
 			uint32 frames = 0;
 			uint32 sampleRate = 0;
 			Encoding encoding = Encoding::SignedBE;
+
+			[[nodiscard]]
+			AudioInfo info() const noexcept
+			{
+				return{ AudioFormat::AIFF, channels, sampleRate, frames };
+			}
 		};
 
 		[[nodiscard]]
@@ -289,7 +295,42 @@ namespace s3d
 		detail::AudioReaderCursor cursor{ reader };
 		if (const auto header = ReadHeader(cursor))
 		{
-			return AudioInfo{ AudioFormat::AIFF, header->channels, header->sampleRate, header->frames };
+			return header->info();
+		}
+
+		return none;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	PCMReader::OpenAIFF
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<detail::PCMReader> detail::PCMReader::OpenAIFF(std::unique_ptr<IReader> reader)
+	{
+		if ((not reader) || (not reader->isOpen()))
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ *reader };
+		const auto header = ReadHeader(cursor);
+		if (not header)
+		{
+			LOG_FAIL("AIFFDecoder: Invalid or unsupported AIFF header");
+			return none;
+		}
+
+		const uint16 bits = header->bits;
+		switch (header->encoding)
+		{
+		case Encoding::SignedBE:
+			return PCMReader{ std::move(reader), header->info(), bits, Signed<std::endian::big>(bits) };
+		case Encoding::SignedLE:
+			return PCMReader{ std::move(reader), header->info(), bits, Signed<std::endian::little>(bits) };
+		case Encoding::FloatBE:
+			return PCMReader{ std::move(reader), header->info(), bits, Float<std::endian::big>(bits, header->channels) };
 		}
 
 		return none;
@@ -308,30 +349,7 @@ namespace s3d
 
 	Wave AIFFDecoder::decode(std::unique_ptr<IReader> reader, FilePathView) const
 	{
-		if ((not reader) || (not reader->isOpen()))
-		{
-			return{};
-		}
-
-		detail::AudioReaderCursor cursor{ *reader };
-		const auto header = ReadHeader(cursor);
-		if (not header)
-		{
-			LOG_FAIL("AIFFDecoder: Invalid or unsupported AIFF header");
-			return{};
-		}
-
-		const detail::PCMReader pcm{ *reader, header->frames, header->sampleRate, header->channels };
-		switch (header->encoding)
-		{
-		case Encoding::SignedBE:
-			return pcm.readSigned<std::endian::big>(header->bits);
-		case Encoding::SignedLE:
-			return pcm.readSigned<std::endian::little>(header->bits);
-		case Encoding::FloatBE:
-			return pcm.readFloat<std::endian::big>(header->bits);
-		}
-
-		return{};
+		auto pcm = detail::PCMReader::OpenAIFF(std::move(reader));
+		return (pcm ? pcm->readRemaining() : Wave{});
 	}
 }

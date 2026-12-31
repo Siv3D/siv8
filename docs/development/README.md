@@ -237,6 +237,11 @@ changes.
   Compare names and skips in the test report (Catch2 XML on Windows) or list
   the selected cases on macOS and check the run outcome. A passing total can
   hide an omitted test group.
+- To verify [branch coverage within a case](#test-authoring), inspect its
+  `TestCase` in the XML. Check nested `Section` paths, their occurrence counts
+  and skips. Catch2 can emit the same parent once per child. Windows saves
+  XML automatically. On macOS, append `--reporter console --reporter xml::out=PATH`
+  to the runner arguments, replacing `PATH` with a fresh absolute file path.
 
 ### Inspecting D3D11 upload code generation
 
@@ -596,6 +601,11 @@ after engine, dependency or toolchain changes.
   The runner uses the `Siv3D-Test` target's link order and Metal sources, rebuilds
   the shader library and links the AVFoundation writer only for MP4 recording.
   Keep `example/` beside the app bundle.
+  If a sample times out before `Main()` and the main thread is waiting in
+  AppKit's `promptToIgnorePersistentState`, append `-- -ApplePersistenceIgnoreState YES`
+  to skip window restoration for that launch. If the sample already takes
+  arguments after `--`, append the two extra arguments after them. They are
+  visible to the sample, so check its argument handling first.
 
 Use `--no-pch` to compile the sample independently. Compilation and link failures
 return `1` with a summary and the build log path. Invalid arguments return `2`.
@@ -620,6 +630,11 @@ programs under `Test/Manual/` as self-contained Markdown (description, steps,
 expected results, complete sample code) rather than leaving temporary code in
 `Main.cpp`.
 
+Catch2 discovers sibling `SECTION`s as execution reaches their declarations.
+Returning from the test inside an early section can silently omit later ones.
+Set up each input in its section and branch on the expected outcome after
+all siblings, as in the [MP3 reader tests](../../Test/Test_MP3Reader.cpp).
+
 Keep renderer tests for pixels, state, and ordering usable across backends.
 On Windows, use [GetD3D11Renderer](../../Test/D3D11TestHelper.hpp) to guard
 only the native checks in a mixed test. Use `RequireD3D11Renderer()` before
@@ -637,6 +652,9 @@ advances the engine through several fixed frame rates.
 Run [`Profiler.main_to_first_update`](../../Test/Test_Profiler.cpp) alone with
 `--test-case=Profiler.main_to_first_update`. It needs the first `System::Update()`
 in a fresh process to verify the timing interval that starts at `Main()`.
+
+Run the hidden [default audio output test](../audio/README.md#checking-the-default-output)
+alone. Opening the engine's output changes the initial state for other tests.
 
 Run the hidden [System exit tests](../../Test/Test_SystemExit.cpp) one at a
 time in fresh processes. Each stops the engine permanently. Use the host's

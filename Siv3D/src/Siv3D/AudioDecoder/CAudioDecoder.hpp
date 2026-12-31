@@ -34,6 +34,8 @@ namespace s3d
 
 		Optional<AudioInfo> getAudioInfo(const IReader& reader, FilePathView pathHint, StringView decoderName) override;
 
+		Optional<AudioLoopInfo> getLoopInfo(const IReader& reader, FilePathView pathHint, StringView decoderName) override;
+
 		Wave decode(std::unique_ptr<IReader> reader, FilePathView pathHint, StringView decoderName) override;
 
 	private:

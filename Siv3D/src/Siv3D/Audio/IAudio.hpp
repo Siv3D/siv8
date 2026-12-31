@@ -10,12 +10,15 @@
 //-----------------------------------------------
 
 # pragma once
-# include <Siv3D/Common.hpp>
-
-struct ma_context;
+# include <Siv3D/MicrophoneInfo.hpp>
 
 namespace s3d
 {
+	namespace detail
+	{
+		class AudioPlaybackSystem;
+	}
+
 	class SIV3D_NOVTABLE ISiv3DAudio
 	{
 	public:
@@ -27,15 +30,18 @@ namespace s3d
 
 		virtual void init() = 0;
 
+		virtual void update() = 0;
 
+		[[nodiscard]]
+		virtual detail::AudioPlaybackSystem& playback() noexcept = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	getContext
+		//	enumerateMicrophones
 		//
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual ma_context* getContext() const noexcept = 0;
+		virtual Array<MicrophoneInfo> enumerateMicrophones() const = 0;
 	};
 }
