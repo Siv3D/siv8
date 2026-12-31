@@ -2736,6 +2736,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFlame.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageSmoke.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageBubble.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\GemPalette.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageGem.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp" />

@@ -322,7 +322,8 @@ void Main()
 | 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ParticleImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
 | 煙突の煙、星雲 | 煙突からは [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の丸い粒を少しずつ重ね、上がるほど大きく薄くします。星雲は `.advection = 0.78` で渦を加え、濃度ごとに色を変えます。[炎の画風と煙の渦を調整する](#炎の画風と煙の渦を調整する) |
 | 宝石、結晶片 | [Gem](../../Siv3D/include/Siv3D/ParticleImageGem.hpp) でカット石や原石の内部の反射を、[Shard](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) で回転する破片の大きな明暗を表現できます。[宝石を砕く](#宝石を砕く) |
-| シャボン玉、閃光 | [Bubble・Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) に反射や光条を描き込みます。破片と白い閃光を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
+| シャボン玉 | [Bubble](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は `.angle = 90_deg` で右上に光が映ります。光だけを動かすときは角度を変えた連番を用意し、膜の模様ごと回すときは描画時に回転させます。 |
+| 閃光 | 破片と白い [Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
 | 衝撃、放電 | [Shockwave](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の模様は位相で動かし、輪全体の大きさは描画時に変えます。[Lightning](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は両端を固定したまま揺らせます。 |
 
 異なる素材を混ぜる場合は `Image atlas{ layout.size(), Color{ 0, 0 } };` を用意し、

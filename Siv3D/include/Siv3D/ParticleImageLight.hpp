@@ -157,14 +157,14 @@ namespace s3d::ParticleImage
 		/// @brief 膜の基調色
 		ColorF color{ 0.39, 0.82, 1.0 };
 
-		/// @brief 膜の虹色の強さ（0～1 に制限）。0 で単色の水泡になります。
+		/// @brief 膜の虹色の強さ（0～1 に制限）。0 で基調色と白い反射だけを残します。
 		double iridescence = 0.82;
 
-		/// @brief 光の映り込みを左上から回転させる角度（ラジアン、時計回りが正）
+		/// @brief 膜の模様を固定したまま、光の映り込みだけを左上から回す角度（ラジアン、時計回りが正）
 		double angle = 0.0;
 	};
 
-	/// @brief 薄い膜に虹色の縁と白い光が映り込むシャボン玉を作ります。
+	/// @brief 透明感のある中心を虹色の膜と白い反射が囲むシャボン玉を作ります。
 	/// @param size 一辺の長さ（ピクセル）
 	/// @param options 膜の色と光の設定
 	/// @see @ref particle_image_light

@@ -144,12 +144,35 @@ TEST_CASE("ParticleImage.bubble_film_and_reflection")
 	CHECK(bubble[50, 50].a < 32);
 	CHECK(bubble[50, 95].a > 160);
 	CHECK(bubble[50, 100] == Color{ 0, 0 });
-	const Image rotated = PI::Bubble(101, { .angle = 180_deg });
-	CHECK(rotated != bubble);
+
+	const Image rotated = PI::Bubble(101, { .angle = 90_deg });
+	CHECK(bubble[27, 27] == Palette::White);
+	CHECK(rotated[27, 27].a < 100);
+	CHECK(bubble[27, 73].a < 100);
+	CHECK(rotated[27, 73] == Palette::White);
+
+	// The reflection moves clockwise, while the film stays in place.
+	CHECK(bubble[12, 50].b > (bubble[12, 50].g + 30));
+	CHECK(bubble[50, 12].g > (bubble[50, 12].b + 30));
+	CHECK(rotated[12, 50] == bubble[12, 50]);
+
 	const Image clear = PI::Bubble(101, { .color = Palette::White, .iridescence = 0 });
 	CHECK(std::ranges::all_of(clear, [](Color c) { return (c.r == c.g) && (c.g == c.b); }));
 	const Image rainbow = PI::Bubble(101, { .color = Palette::White, .iridescence = 1 });
 	CHECK(std::ranges::any_of(rainbow, [](Color c) { return (c.r + 60 < c.b); }));
+}
+
+TEST_CASE("ParticleImage.bubble_coverage_and_premultiplication")
+{
+	Image small{ 32, 16, Palette::Yellow };
+	REQUIRE(PI::Bubble(MutableImageView{ small }));
+	CHECK(small[8, 16].a < 32);
+	CHECK(small[1, 16].a > 120);
+	CHECK(small[8, 29].a > 120);
+	CHECK(small[8, 31] == Color{ 0, 0 });
+
+	const Image large = PI::Bubble(311);
+	CHECK(std::ranges::all_of(large, [](Color c) { return (c.r <= c.a) && (c.g <= c.a) && (c.b <= c.a); }));
 }
 
 TEST_CASE("ParticleImage.shard_seed_and_width")
