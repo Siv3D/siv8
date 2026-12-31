@@ -947,6 +947,7 @@
 // 音声再生
 # include <Siv3D/AudioPlaybackOptions.hpp> // 再生時の音量・左右のバランス・再生速度
 # include <Siv3D/SoundEffect.hpp> // 効果音の多重再生と 1 音ごとの操作
+# include <Siv3D/AudioTrack.hpp> // BGM やセリフの再生・一時停止・シーク・区間ループ・ストリーミング
 
 // ステレオサンプル
 # include <Siv3D/StereoSamples.hpp> // 整数と浮動小数点のステレオサンプル型を集約

@@ -123,9 +123,15 @@ bus commands alone also starts the output clock.
 
 ### Single tracks and effects
 
-Use [AudioTrackPlayer](../../Siv3D/src/Siv3D/Audio/AudioTrackPlayer.hpp)
-on the game thread for one resident wave or one dedicated stream. Copies
-share a playback cursor and loop policy. The track retains a 48 kHz wave
+[AudioTrack](../../Siv3D/include/Siv3D/AudioTrack.hpp) owns one resident
+wave or a dedicated stream. Only `Stream()` keeps an open file or encoded
+bytes for decoding on demand. Reject unsupported formats there so a caller
+can rely on the memory cost of streaming. Use the same playback-system
+factory for the engine and the [public API tests](../../Test/Test_AudioTrack.cpp)
+so tests can supply a controlled output without replacing the global device.
+
+Copies share an [AudioTrackPlayer](../../Siv3D/src/Siv3D/Audio/AudioTrackPlayer.hpp),
+including its cursor, loop policy and playback settings. The track retains a 48 kHz wave
 for direct mixing. At other rates it keeps the original wave and feeds it
 to the same continuous converter as a file stream. This avoids a second
 full-length copy and keeps the exact source boundaries. It costs one worker
@@ -152,6 +158,12 @@ the restart's elapsed-time reset. Acknowledge it after publishing the new
 position. Keep the control object alive until the old slot has saved its
 final snapshot, then reuse it. `update()` services a replay requested while
 the voice or worker registration is retiring.
+
+Validate the entire set of [playback options](../../Siv3D/include/Siv3D/AudioPlaybackOptions.hpp)
+before narrowing any values to floats. Keep the accepted doubles on the game
+thread across stops and replays. Deliver all three mixer values with the
+latest seek and pause request so consecutive changes cannot overwrite one
+another or reroute the voice to a different bus.
 
 For [tracks](../../Test/Test_AudioTrackPlayer.cpp), `seekFrame()` and
 `sourcePositionFrames()` use the original sample rate. A stopped seek sets

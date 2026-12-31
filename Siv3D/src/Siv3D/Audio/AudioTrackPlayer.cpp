@@ -34,6 +34,7 @@ namespace s3d::detail
 
 		std::weak_ptr<Context> context;
 		AudioPlayback::Track track;
+		AudioPlaybackOptions options; // ゲーム側で最後に受理した double の値
 		// 公開ハンドルの寿命とは独立に、合成が終了するまで再生枠も control を保持する。
 		std::shared_ptr<Control> control = std::make_shared<Control>();
 		Control::Request desired;
@@ -324,7 +325,8 @@ namespace s3d::detail
 				entry = &*it;
 			}
 
-			desired = { .frame = startFrame, .mode = ((intent == State::Paused) ? Mode::Pause : Mode::Play), .exitLoop = exitOnStart };
+			desired = { .frame = startFrame, .mode = ((intent == State::Paused) ? Mode::Pause : Mode::Play),
+				.exitLoop = exitOnStart, .controls = track.controls };
 			control->initialFrame = startFrame;
 			control->appliedSeek = 0;
 			control->confirmedSeek.store(0, std::memory_order_relaxed);
@@ -438,7 +440,7 @@ namespace s3d::detail
 
 	AudioTrackPlayer::AudioTrackPlayer(AudioPlaybackSystem& system, std::shared_ptr<const Wave> wave)
 		: AudioTrackPlayer{ system, ((wave && (wave->sampleRate() != AudioMixer::SampleRate))
-			? AudioPlayback::Track{ .stream = AudioStream::FromWave(std::move(wave), 16'384) }
+			? AudioPlayback::Track{ .stream = AudioStream::FromWave(std::move(wave)) }
 			: AudioPlayback::Track{ .wave = std::move(wave) }) } {}
 
 	AudioTrackPlayer::AudioTrackPlayer(AudioPlaybackSystem& system, AudioPlayback::Track track)
@@ -525,6 +527,33 @@ namespace s3d::detail
 		}
 		m_detail->moveTo(0, true);
 		return true;
+	}
+
+	bool AudioTrackPlayer::setOptions(const AudioPlaybackOptions& options) const noexcept
+	{
+		if ((not m_detail) || m_detail->context.expired())
+		{
+			return false;
+		}
+		const auto controls = AudioMixer::MakeControls(options);
+		if ((not controls) || (not AudioMixer::SupportsSpeed(m_detail->track.stream.get(), options.speed)))
+		{
+			return false;
+		}
+
+		m_detail->options = options;
+		m_detail->track.controls.applyOptions(*controls);
+		if (m_detail->voice && (m_detail->wait != Detail::Wait::Release) && (m_detail->intent != State::Stopped))
+		{
+			m_detail->desired.controls = *controls;
+			m_detail->control->requests.publish(m_detail->desired);
+		}
+		return true;
+	}
+
+	AudioPlaybackOptions AudioTrackPlayer::getOptions() const noexcept
+	{
+		return (m_detail ? m_detail->options : AudioPlaybackOptions{ .volume = 0.0 });
 	}
 
 	uint32 AudioTrackPlayer::sourceSampleRate() const noexcept

@@ -196,6 +196,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 処理時間を測る、タイムアウトを設ける、ポーズ中もメニューを動かす | [Stopwatch と Timer の選び方](guides/time.md#時計の選び方) | [ソートの所要時間](guides/time.md#処理時間を測る)・[ヒットストップ](guides/time.md#ヒットストップを自動で解除する) |
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC-LC（ADTS・M4A）の読み書き、AIFF-C の非圧縮 PCM と MP3 の読み込み、Windows での MP3 保存 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp)・[M4A と ADTS の選択](#開発版で迷いやすい点) | [編集した音を WAV で保存](../Test/Manual/Wave.md#run) |
+| 効果音を重ねて鳴らす、BGM をループ再生する | [SoundEffect](../Siv3D/include/Siv3D/SoundEffect.hpp)・[AudioTrack](../Siv3D/include/Siv3D/AudioTrack.hpp) | [BGM を一時停止して効果音を鳴らす](guides/audio.md) |
 | 音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |
 | 背景や図形に模様を付ける | [Pattern の作例](../Test/Manual/PatternCollection.md) | [模様の座標変換](../Test/Manual/PatternTransforms.md) |
 | 穴のある図形をグラデーションで塗る、図形ごとに軸や中心を変える | [配色と模様の位置を決める](guides/paths.md#配色と模様の位置を決める) | [葉と入場券の配色](../Test/Manual/GradientMapping.md) |
@@ -269,7 +270,8 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 - v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
 - [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
 - AAC-LC を M4A に保存するには `wave.save(U"sound.m4a")` または `wave.saveM4A(U"sound.m4a")` を使います。`Wave::saveAAC()` を使うか `AudioFormat::AAC` を明示すると、拡張子にかかわらず ADTS が書き出されます。
-- `Audio` による再生と公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
+- v0.6 の `Audio` で扱っていた再生には、[効果音用の SoundEffect と再生位置を管理する AudioTrack](guides/audio.md) を使います。
+- 公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
 - [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。
 
 エンジン自体の変更は[開発資料](../docs/README.md)から始めます。

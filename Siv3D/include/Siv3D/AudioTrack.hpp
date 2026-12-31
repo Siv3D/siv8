@@ -1,0 +1,345 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# pragma once
+# include <memory>
+# include "Common.hpp"
+# include "AudioFormat.hpp"
+# include "AudioPlaybackOptions.hpp"
+# include "IReader.hpp"
+# include "Optional.hpp"
+# include "WaveView.hpp"
+
+namespace s3d
+{
+	class Blob;
+
+	namespace detail
+	{
+		class AudioPlaybackSystem;
+		class AudioTrackPlayer;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	AudioTrack
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 1 つの再生位置を持つ音声トラックです。BGM やセリフなどの再生に使います。
+	/// @remark 通常の構築では音声全体を読み込みます。長い曲を少ないメモリで再生するには Stream() を使います。
+	/// コピーは再生位置、先読み、設定を共有します。最後のハンドルを手放すと再生と先読みを取り消します。
+	/// 構築、操作、状態の確認、最後のハンドルの破棄はゲームスレッドで行ってください。
+	/// @remark 操作の戻り値は要求を受け付けたときに true です。空のトラックへの操作は false を返します。
+	/// @code
+	/// const auto music = AudioTrack::Stream(U"stage.ogg");
+	/// music.setLoop(8s, 40s);
+	/// music.setVolume(0.6);
+	/// music.play();
+	/// @endcode
+	class AudioTrack
+	{
+	public:
+
+		/// @brief 停止後も保持する再生設定です。
+		using Options = AudioPlaybackOptions;
+
+		/// @brief トラックの再生状態です。
+		enum class State : uint8
+		{
+			Stopped, //!< 停止中。再生前の先読み中を含みます。
+			Starting, //!< 再生要求を受理し、開始を待っています。
+			Playing, //!< 再生中
+			Paused,  //!< 一時停止中
+			Seeking, //!< 移動先の音声を準備中
+			Starved, //!< 再生中に先読みが不足し、補充を待っています。
+			Ended,   //!< 自然終了
+			Failed,  //!< 出力の開始や復号などに失敗しました。
+		};
+
+		/// @brief 原音のフレーム単位のループ設定です。
+		struct Loop
+		{
+			/// @brief 区間の先頭
+			uint64 begin = 0;
+
+			/// @brief 区間の終端。この位置のフレームは反復しません。
+			uint64 end = 0;
+
+			/// @brief 初回の後に区間の先頭へ戻る回数。none は無限です。
+			Optional<uint64> repeats;
+		};
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	(constructor)
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 空のトラックを作成します。
+		[[nodiscard]]
+		AudioTrack() noexcept = default;
+
+		/// @brief ファイル全体を読み込みます。読み込めない場合や波形が空の場合は空のトラックになります。
+		/// @param path 音声ファイルのパス
+		/// @param format 音声形式。省略時は自動判定します。
+		[[nodiscard]]
+		explicit AudioTrack(FilePathView path, AudioFormat format = AudioFormat::Unspecified);
+
+		/// @brief リーダーの所有権を受け取り、音声全体を読み込みます。失敗時は空のトラックになります。
+		/// @param reader 音声データを読み込むリーダー
+		/// @param format 音声形式。省略時は自動判定します。
+		[[nodiscard]]
+		explicit AudioTrack(std::unique_ptr<IReader> reader, AudioFormat format = AudioFormat::Unspecified);
+
+		/// @brief 一時リーダーから音声全体を読み込みます。
+		/// @see AudioTrack(std::unique_ptr<IReader>, AudioFormat)
+		template <ReaderObject Reader>
+		[[nodiscard]]
+		explicit AudioTrack(Reader&& reader, AudioFormat format = AudioFormat::Unspecified);
+
+		/// @brief 波形またはその一部をコピーします。構築後は元の波形を破棄できます。
+		[[nodiscard]]
+		explicit AudioTrack(WaveView wave);
+
+		/// @brief 波形の所有権を受け取ります。
+		[[nodiscard]]
+		explicit AudioTrack(Wave&& wave);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	Stream
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 再生に合わせて音声を少しずつ復号するトラックを作成します。
+		/// @param path 音声ファイルのパス。再生に使う間はファイルを保持してください。
+		/// @param format WAV、AIFF、Ogg Vorbis に対応します。省略時は自動判定します。
+		/// @return トラック。非対応形式、全長を取得できない場合、空の音声の場合は空のトラック
+		/// @remark ファイルを開いたまま保持し、構築時に全長を確定します。再生用の先読みは prepare() または play() で開始します。
+		[[nodiscard]]
+		static AudioTrack Stream(FilePathView path, AudioFormat format = AudioFormat::Unspecified);
+
+		/// @brief メモリ上の音声ファイルを保持し、再生に合わせて復号します。
+		/// @param data 音声ファイルのバイト列。std::move で渡すとコピーを省けます。
+		/// @param format 音声形式。省略時は自動判定します。
+		/// @see Stream(FilePathView, AudioFormat)
+		[[nodiscard]]
+		static AudioTrack Stream(Blob data, AudioFormat format = AudioFormat::Unspecified);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	isEmpty, operator bool, release, isStreaming
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief トラックが空かを返します。
+		[[nodiscard]]
+		bool isEmpty() const noexcept;
+
+		/// @brief 音源が有効な場合に true を返します。出力機器の状態は判定しません。
+		[[nodiscard]]
+		explicit operator bool() const noexcept;
+
+		/// @brief このハンドルを空にします。ほかのコピーが残っている間は再生を継続します。
+		void release() noexcept;
+
+		/// @brief Stream() で作成した有効なトラックかを返します。
+		[[nodiscard]]
+		bool isStreaming() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	sampleRate, frameCount, duration
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 原音のサンプリング周波数（Hz）を返します。空の場合は 0 です。
+		[[nodiscard]]
+		uint32 sampleRate() const noexcept;
+
+		/// @brief 反復とレート変換を行う前の原音のフレーム数を返します。左右 1 組で 1 フレームです。
+		[[nodiscard]]
+		uint64 frameCount() const noexcept;
+
+		/// @brief 等速、反復なしでの原音の長さを返します。空の場合は 0 秒です。
+		[[nodiscard]]
+		Duration duration() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	prepare, play, pause, stop, restart
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 再生せずに先読みを開始します。play() 前の呼び出しは任意です。
+		/// @remark 48 kHz の常駐音源は準備済みです。他のレートの常駐音源も変換のために先読み枠を使います。
+		bool prepare() const&;
+
+		bool prepare() const&& = delete;
+
+		/// @brief 再生を開始します。一時停止中は再開し、すでに再生中ならそのまま継続します。
+		/// @return 開始待ちを含め、再生要求を受理した場合は true。再生枠や先読み枠が足りない場合などは false
+		/// @remark 自然終了後は先頭から再生します。受理後の復号失敗は state() で確認できます。
+		bool play() const&;
+
+		bool play() const&& = delete;
+
+		/// @brief 開始待ちを含む再生を一時停止します。すでに一時停止中の場合も true を返します。
+		bool pause() const noexcept;
+
+		/// @brief 再生と先読みを取り消し、再生位置と経過時間を 0 に戻します。設定は保持します。
+		bool stop() const noexcept;
+
+		/// @brief 一時停止を解除し、経過時間を 0 に戻して先頭から再生します。
+		bool restart() const&;
+
+		bool restart() const&& = delete;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	isReady, state, isPlaying, isPaused
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 先読みの準備ができているかを返します。出力機器や発音枠の確保は保証しません。
+		[[nodiscard]]
+		bool isReady() const;
+
+		/// @brief 再生状態を返します。空の場合は State::Stopped です。
+		[[nodiscard]]
+		State state() const noexcept;
+
+		/// @brief 開始待ち、シーク待ち、補充待ちを含む再生中かを返します。一時停止中は false です。
+		[[nodiscard]]
+		bool isPlaying() const noexcept;
+
+		/// @brief 一時停止中かを返します。
+		[[nodiscard]]
+		bool isPaused() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	positionFrames, position, elapsed, seekFrame, seek
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 次に再生する原音のフレーム位置を返します。自然終了時は frameCount() です。
+		/// @remark 合成済みの位置と実際に聞こえる位置には、出力の遅延分の差があります。
+		[[nodiscard]]
+		uint64 positionFrames() const noexcept;
+
+		/// @brief 原音上の再生位置を時間で返します。反復すると区間の先頭に戻ります。
+		[[nodiscard]]
+		Duration position() const noexcept;
+
+		/// @brief 反復を含む再生経過時間を返します。一時停止やシーク、先読み待ちの時間は含みません。
+		[[nodiscard]]
+		Duration elapsed() const noexcept;
+
+		/// @brief 原音のフレーム位置に移動します。停止中は次回の開始位置を指定します。
+		/// @param frame 原音の先頭を 0 とする位置。末尾ちょうどを含み、範囲外は受理しません。
+		/// @remark 再生中は一時停止の状態と経過時間を維持し、反復回数を初期化します。
+		bool seekFrame(uint64 frame) const;
+
+		/// @brief 原音上の時刻に移動します。範囲は 0 秒から duration() までです。
+		/// @see seekFrame()
+		bool seek(Duration time) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	setLoop, setLoopFrames, getLoopFrames, exitLoop
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 音源全体の無限ループを有効または無効にします。
+		/// @param enabled true で有効、false で無効
+		/// @remark ループ設定は再生や先読みを開始する前に行います。変更するには一度 stop() してください。
+		bool setLoop(Concept::ExactlyBool auto enabled) const noexcept;
+
+		/// @brief 原音上の時間でループ区間を指定します。両端をそれぞれ最も近いフレーム境界に丸めます。
+		/// @param begin 区間の先頭
+		/// @param end 区間に含めない終端。省略時は音源の末尾
+		/// @param repeats 初回の後に戻る回数。省略時は無限
+		/// @return 区間が空または範囲外の場合や、再生中、先読み中、先読み済みの場合は false
+		bool setLoop(Duration begin, Optional<Duration> end = none, Optional<uint64> repeats = none) const noexcept;
+
+		/// @brief 原音のフレーム単位で [begin, end) を反復します。指定回数が終わると続きから末尾まで再生します。
+		/// @param begin 区間の先頭
+		/// @param end 区間に含めない終端。省略時は音源の末尾
+		/// @param repeats 初回の後に戻る回数。省略時は無限
+		/// @see setLoop(Duration, Optional<Duration>, Optional<uint64>)
+		bool setLoopFrames(uint64 begin, Optional<uint64> end = none, Optional<uint64> repeats = none) const noexcept;
+
+		/// @brief 保存された区間と反復回数を返します。終端の省略時は frameCount()、設定がない場合は none です。
+		[[nodiscard]]
+		Optional<Loop> getLoopFrames() const noexcept;
+
+		/// @brief 今回の再生だけ反復を解除します。保存した設定は次のシークや再生時に使われます。
+		/// @remark 先読み済みの折り返しは再生されます。周回数を厳密に決めるときは開始前に回数を設定してください。
+		bool exitLoop() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	setOptions, getOptions, setVolume, getVolume, setPan, getPan, setSpeed, getSpeed
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 音量、左右のバランス、再生速度を一括で置き換えます。停止後も設定を保持します。
+		/// @return 全項目を受理すると true。範囲外の値がある場合はすべての設定を維持して false
+		bool setOptions(const Options& options) const noexcept;
+
+		/// @brief 最後に受理された設定を返します。空の場合は音量 0、パン 0、速度 1 です。
+		[[nodiscard]]
+		Options getOptions() const noexcept;
+
+		/// @brief 音量の倍率を変更します。
+		/// @param volume 音量の倍率。範囲は AudioPlaybackOptions::volume と同じです。
+		bool setVolume(double volume) const noexcept;
+
+		/// @brief 最後に受理された音量の倍率を返します。
+		[[nodiscard]]
+		double getVolume() const noexcept;
+
+		/// @brief 左右のバランスを変更します。
+		/// @param pan 左右のバランス（−1 ～ 1）
+		bool setPan(double pan) const noexcept;
+
+		/// @brief 最後に受理された左右のバランスを返します。
+		[[nodiscard]]
+		double getPan() const noexcept;
+
+		/// @brief 再生速度を変更します。音の高さも変わります。
+		/// @param speed 速度の倍率（0.25 ～ 4）
+		bool setSpeed(double speed) const noexcept;
+
+		/// @brief 最後に受理された再生速度の倍率を返します。
+		[[nodiscard]]
+		double getSpeed() const noexcept;
+
+	private:
+
+		friend class detail::AudioPlaybackSystem;
+
+		struct AudioTrackDetail;
+		std::shared_ptr<AudioTrackDetail> pImpl;
+
+		[[nodiscard]]
+		const detail::AudioTrackPlayer& player() const noexcept;
+
+		bool setWholeLoop(bool enabled) const noexcept;
+
+		[[nodiscard]]
+		static AudioTrack OpenStream(std::unique_ptr<IReader> reader, AudioFormat format);
+	};
+}
+
+# include "detail/AudioTrack.ipp"

@@ -18,6 +18,7 @@
 
 namespace s3d
 {
+	class AudioTrack;
 	class SoundEffect;
 }
 
@@ -68,6 +69,13 @@ namespace s3d::detail
 
 		// この出力を効果音の再生先にする。素材の構築時には機器を開かない。
 		void bindSoundEffect(SoundEffect& effect) const noexcept;
+
+		// この出力にトラックを結び付ける。ストリームはトラック専用とする。
+		[[nodiscard]]
+		AudioTrack makeTrack(std::shared_ptr<const Wave> wave);
+
+		[[nodiscard]]
+		AudioTrack makeTrack(std::shared_ptr<AudioStream> stream);
 
 		// 先読みは再生予約と独立。Ready を確認してから同時に開始したい音をまとめて予約する。
 		// 原音位置を指定すると復号側で移動してから先読みし、省略時は未再生の PCM を引き継ぐ。

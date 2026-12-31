@@ -252,6 +252,7 @@
 		9BC0E55BCAA6424DB9338BEE /* Test_AudioStream.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 4A532883BF3B4631837FDB63 /* Test_AudioStream.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		4B8C8C0D6CA54994A6679D5F /* Test_AudioStreamWorker.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 48BC93D571A242BD813803E8 /* Test_AudioStreamWorker.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		ABC6945C861D4277AC5596DE /* Test_AudioTrackPlayer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD7C41884B2D46C2BE360FD2 /* Test_AudioTrackPlayer.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
+		86F8DAECF55E4217B0660F17 /* Test_AudioTrack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 1690C6DFCCC24F488C38CF5D /* Test_AudioTrack.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		687DCB23647E4AF099139507 /* Test_SoundEffect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 39BBA1B7C29A46A78A684F3A /* Test_SoundEffect.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		707AB68636524522942FAF88 /* Test_StereoSample.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 7A33979F77654BA09F8B7953 /* Test_StereoSample.cpp */; };
 		065DC0FCD12443F393B1A331 /* Test_WaveView.cpp in Sources */ = {isa = PBXBuildFile; fileRef = ECE749CD807C4A0D981EC5FF /* Test_WaveView.cpp */; };
@@ -1651,6 +1652,7 @@
 		F9797DD72F60279A00518D26 /* CTextToSpeech.mm in Sources */ = {isa = PBXBuildFile; fileRef = F9797DD42F60279A00518D26 /* CTextToSpeech.mm */; };
 		F9797DDC2F6027C600518D26 /* SivStereoSampleInt16.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797DDA2F6027C600518D26 /* SivStereoSampleInt16.cpp */; };
 		94C1157D724542BF88552DAF /* SivSoundEffect.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 60FCA1B2CE8C431AAE7CA95C /* SivSoundEffect.cpp */; };
+		259C920E71A14DC38EF872AB /* SivAudioTrack.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F80299B28F3A4149942475F7 /* SivAudioTrack.cpp */; };
 		F9797DDD2F6027C600518D26 /* SivStereoSampleFloat32.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797DD82F6027C600518D26 /* SivStereoSampleFloat32.cpp */; };
 		F9797DE22F6275F900518D26 /* PDFDocument.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DDE2F6275F900518D26 /* PDFDocument.hpp */; };
 		F9797DE32F6275F900518D26 /* PDFLinkInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797DDF2F6275F900518D26 /* PDFLinkInfo.hpp */; };
@@ -1687,6 +1689,7 @@
 		F9797E2B2F631E6500518D26 /* AudioFormat.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E252F631E6500518D26 /* AudioFormat.hpp */; };
 		48C7775A3BB2405A90AF4BA9 /* AudioInfo.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 433F930004754E1FB66191EA /* AudioInfo.hpp */; };
 		026B3E802BA54FAAABB4A135 /* AudioPlaybackOptions.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5020680170C04659AC8FF7CA /* AudioPlaybackOptions.hpp */; };
+		85691A0EA26843CFBC50CDFC /* AudioTrack.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0EF8EF2DE7B744A889661514 /* AudioTrack.hpp */; };
 		F9797E2C2F631E6500518D26 /* IAudioDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E262F631E6500518D26 /* IAudioDecoder.hpp */; };
 		F9797E2F2F631E9600518D26 /* SivHTTPStatusCode.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E2D2F631E9600518D26 /* SivHTTPStatusCode.cpp */; };
 		F9797E322F63314300518D26 /* SivAudioFormat.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E302F63314300518D26 /* SivAudioFormat.cpp */; };
@@ -1701,6 +1704,7 @@
 		061EC4358F6949A29617882F /* OggVorbisReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FDE50EB696684E318BF65969 /* OggVorbisReader.hpp */; };
 		F9797E352F643F7F00518D26 /* AudioDecoder.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E332F643F7F00518D26 /* AudioDecoder.ipp */; };
 		F9797E362F643F7F00518D26 /* AudioEncoder.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E342F643F7F00518D26 /* AudioEncoder.ipp */; };
+		D6F9B06CDB534BAB8F4846CF /* AudioTrack.ipp in Headers */ = {isa = PBXBuildFile; fileRef = B1B5323491BB443F9B985FED /* AudioTrack.ipp */; };
 		F9797E432F643FC500518D26 /* CAudioEncoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E3E2F643FC500518D26 /* CAudioEncoder.hpp */; };
 		F9797E462F643FC500518D26 /* CAudioDecoder.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9797E382F643FC500518D26 /* CAudioDecoder.hpp */; };
 		F9797E472F643FC500518D26 /* CAudioEncoder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9797E3F2F643FC500518D26 /* CAudioEncoder.cpp */; };
@@ -3827,6 +3831,7 @@
 		4A532883BF3B4631837FDB63 /* Test_AudioStream.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioStream.cpp; sourceTree = "<group>"; };
 		48BC93D571A242BD813803E8 /* Test_AudioStreamWorker.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioStreamWorker.cpp; sourceTree = "<group>"; };
 		CD7C41884B2D46C2BE360FD2 /* Test_AudioTrackPlayer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioTrackPlayer.cpp; sourceTree = "<group>"; };
+		1690C6DFCCC24F488C38CF5D /* Test_AudioTrack.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_AudioTrack.cpp; sourceTree = "<group>"; };
 		39BBA1B7C29A46A78A684F3A /* Test_SoundEffect.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SoundEffect.cpp; sourceTree = "<group>"; };
 		7A33979F77654BA09F8B7953 /* Test_StereoSample.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_StereoSample.cpp; sourceTree = "<group>"; };
 		ECE749CD807C4A0D981EC5FF /* Test_WaveView.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_WaveView.cpp; sourceTree = "<group>"; };
@@ -5241,6 +5246,7 @@
 		9D0A8745F2AF478095A981D5 /* CTextInput.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CTextInput.cpp; sourceTree = "<group>"; };
 		F9797DD42F60279A00518D26 /* CTextToSpeech.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = CTextToSpeech.mm; sourceTree = "<group>"; };
 		60FCA1B2CE8C431AAE7CA95C /* SivSoundEffect.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivSoundEffect.cpp; sourceTree = "<group>"; };
+		F80299B28F3A4149942475F7 /* SivAudioTrack.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivAudioTrack.cpp; sourceTree = "<group>"; };
 		F9797DD82F6027C600518D26 /* SivStereoSampleFloat32.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivStereoSampleFloat32.cpp; sourceTree = "<group>"; };
 		F9797DDA2F6027C600518D26 /* SivStereoSampleInt16.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivStereoSampleInt16.cpp; sourceTree = "<group>"; };
 		F9797DDE2F6275F900518D26 /* PDFDocument.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PDFDocument.hpp; sourceTree = "<group>"; };
@@ -5277,6 +5283,7 @@
 		F9797E252F631E6500518D26 /* AudioFormat.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioFormat.hpp; sourceTree = "<group>"; };
 		433F930004754E1FB66191EA /* AudioInfo.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioInfo.hpp; sourceTree = "<group>"; };
 		5020680170C04659AC8FF7CA /* AudioPlaybackOptions.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioPlaybackOptions.hpp; sourceTree = "<group>"; };
+		0EF8EF2DE7B744A889661514 /* AudioTrack.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioTrack.hpp; sourceTree = "<group>"; };
 		F9797E262F631E6500518D26 /* IAudioDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IAudioDecoder.hpp; sourceTree = "<group>"; };
 		F9797E272F631E6500518D26 /* IAudioEncoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = IAudioEncoder.hpp; sourceTree = "<group>"; };
 		F9797E2D2F631E9600518D26 /* SivHTTPStatusCode.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = SivHTTPStatusCode.cpp; sourceTree = "<group>"; };
@@ -5291,6 +5298,7 @@
 		EBBBA510A6BC441DBCA99740 /* OggReader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = OggReader.hpp; sourceTree = "<group>"; };
 		F9797E332F643F7F00518D26 /* AudioDecoder.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioDecoder.ipp; sourceTree = "<group>"; };
 		F9797E342F643F7F00518D26 /* AudioEncoder.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioEncoder.ipp; sourceTree = "<group>"; };
+		B1B5323491BB443F9B985FED /* AudioTrack.ipp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioTrack.ipp; sourceTree = "<group>"; };
 		F9797E372F643FC500518D26 /* AudioDecoderFactory.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = AudioDecoderFactory.cpp; sourceTree = "<group>"; };
 		F9797E382F643FC500518D26 /* CAudioDecoder.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = CAudioDecoder.hpp; sourceTree = "<group>"; };
 		F9797E392F643FC500518D26 /* CAudioDecoder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = CAudioDecoder.cpp; sourceTree = "<group>"; };
@@ -7677,6 +7685,7 @@
 				4A532883BF3B4631837FDB63 /* Test_AudioStream.cpp */,
 				48BC93D571A242BD813803E8 /* Test_AudioStreamWorker.cpp */,
 				CD7C41884B2D46C2BE360FD2 /* Test_AudioTrackPlayer.cpp */,
+				1690C6DFCCC24F488C38CF5D /* Test_AudioTrack.cpp */,
 				39BBA1B7C29A46A78A684F3A /* Test_SoundEffect.cpp */,
 				7A33979F77654BA09F8B7953 /* Test_StereoSample.cpp */,
 				ECE749CD807C4A0D981EC5FF /* Test_WaveView.cpp */,
@@ -8234,6 +8243,7 @@
 				F9070B662B9F175000383E4D /* AsyncTask.ipp */,
 				F9797E332F643F7F00518D26 /* AudioDecoder.ipp */,
 				F9797E342F643F7F00518D26 /* AudioEncoder.ipp */,
+				B1B5323491BB443F9B985FED /* AudioTrack.ipp */,
 				F9528B1D2BAFB65000222F45 /* Base64Value.ipp */,
 				F9766B792C29C78800DE4107 /* BasicCamera2D.ipp */,
 				F9B7DA1C2D8C72F5002ABACE /* BCnData.ipp */,
@@ -8553,6 +8563,7 @@
 				F9797E252F631E6500518D26 /* AudioFormat.hpp */,
 				433F930004754E1FB66191EA /* AudioInfo.hpp */,
 				5020680170C04659AC8FF7CA /* AudioPlaybackOptions.hpp */,
+				0EF8EF2DE7B744A889661514 /* AudioTrack.hpp */,
 				F9528B1F2BAFB66200222F45 /* Base64Value.hpp */,
 				F9766B742C29C75F00DE4107 /* BasicCamera2D.hpp */,
 				F99881892F487FCE00C8991D /* BatteryChargeStatus.hpp */,
@@ -9633,6 +9644,7 @@
 				F9797E3C2F643FC500518D26 /* AudioDecoder */,
 				F9797E422F643FC500518D26 /* AudioEncoder */,
 				F9797E312F63314300518D26 /* AudioFormat */,
+				4AF862506CF94EB699B3D54D /* AudioTrack */,
 				F9528B222BAFB68400222F45 /* Base64Value */,
 				F99881932F48800700C8991D /* BatteryChargeStatus */,
 				F99881402F40B51200C8991D /* Bezier2 */,
@@ -12062,6 +12074,14 @@
 				F9797E2D2F631E9600518D26 /* SivHTTPStatusCode.cpp */,
 			);
 			path = HTTPStatusCode;
+			sourceTree = "<group>";
+		};
+		4AF862506CF94EB699B3D54D /* AudioTrack */ = {
+			isa = PBXGroup;
+			children = (
+				F80299B28F3A4149942475F7 /* SivAudioTrack.cpp */,
+			);
+			path = AudioTrack;
 			sourceTree = "<group>";
 		};
 		F9797E312F63314300518D26 /* AudioFormat */ = {
@@ -16012,6 +16032,7 @@
 				F9528B572BB6DC3700222F45 /* HardwareTickClock.hpp in Headers */,
 				F9797E352F643F7F00518D26 /* AudioDecoder.ipp in Headers */,
 				F9797E362F643F7F00518D26 /* AudioEncoder.ipp in Headers */,
+				D6F9B06CDB534BAB8F4846CF /* AudioTrack.ipp in Headers */,
 				F95122132CB62E6B00151291 /* MultiPolygon.hpp in Headers */,
 				F9070CBA2B9F175000383E4D /* FileChangeAction.hpp in Headers */,
 				F9E794532C197418002615BA /* StringRandom.ipp in Headers */,
@@ -16303,6 +16324,7 @@
 				F9797E2B2F631E6500518D26 /* AudioFormat.hpp in Headers */,
 				48C7775A3BB2405A90AF4BA9 /* AudioInfo.hpp in Headers */,
 				026B3E802BA54FAAABB4A135 /* AudioPlaybackOptions.hpp in Headers */,
+				85691A0EA26843CFBC50CDFC /* AudioTrack.hpp in Headers */,
 				F9797E2C2F631E6500518D26 /* IAudioDecoder.hpp in Headers */,
 				F9070CCF2B9F175100383E4D /* IntToString.hpp in Headers */,
 				F9E5FC272BC13CF00081A4F7 /* turbojpeg.h in Headers */,
@@ -17807,6 +17829,7 @@
 				9BC0E55BCAA6424DB9338BEE /* Test_AudioStream.cpp in Sources */,
 				4B8C8C0D6CA54994A6679D5F /* Test_AudioStreamWorker.cpp in Sources */,
 				ABC6945C861D4277AC5596DE /* Test_AudioTrackPlayer.cpp in Sources */,
+				86F8DAECF55E4217B0660F17 /* Test_AudioTrack.cpp in Sources */,
 				687DCB23647E4AF099139507 /* Test_SoundEffect.cpp in Sources */,
 				707AB68636524522942FAF88 /* Test_StereoSample.cpp in Sources */,
 				065DC0FCD12443F393B1A331 /* Test_WaveView.cpp in Sources */,
@@ -18360,6 +18383,7 @@
 				F98605192BCFF7DF006A4C0F /* SivEmoji.cpp in Sources */,
 				F9797DDC2F6027C600518D26 /* SivStereoSampleInt16.cpp in Sources */,
 				94C1157D724542BF88552DAF /* SivSoundEffect.cpp in Sources */,
+				259C920E71A14DC38EF872AB /* SivAudioTrack.cpp in Sources */,
 				F9797DDD2F6027C600518D26 /* SivStereoSampleFloat32.cpp in Sources */,
 				F986F8FD2BC8441F006A4C0F /* ascii.c in Sources */,
 				F9070E602B9F176B00383E4D /* SivFileSystem_macOS_Linux.cpp in Sources */,

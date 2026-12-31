@@ -230,6 +230,13 @@ TEST_CASE("AudioTrackPlayer.stop_and_play_while_retiring")
 		audio.frame(0.25f);
 		audio.frame(0.5f);
 	}
+	SECTION("Change options before the previous registration retires")
+	{
+		REQUIRE(player.setOptions({ .volume = 0.5, .pan = -1, .speed = 2 }));
+		audio.waitForReady(player);
+		CHECK(audio.render<2>() == std::array<float, 4>{ 0.125f, 0, 0.375f, 0 });
+		CHECK(player.state() == State::Ended);
+	}
 	SECTION("Cancel the queued replay")
 	{
 		REQUIRE(player.stop());
@@ -434,6 +441,55 @@ TEST_CASE("AudioTrackPlayer.stop_with_full_command_ring")
 	REQUIRE(audio.system.playOneShot(std::make_shared<const Wave>(Signal())));
 	audio.frame(0.25f);
 	CHECK(audio.system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioTrackPlayer.options_and_restart_are_independent_of_command_ring")
+{
+	Output audio{ { 1, 1 } };
+	const Player player{ audio.system, std::make_shared<const Wave>(Signal()) };
+	const auto copy = player;
+	// 唯一のコマンド枠は開始要求が使用中。最新の 3 項目は最初のブロックから一緒に適用する。
+	REQUIRE(player.play());
+	REQUIRE(player.setOptions({ .volume = 0.1, .pan = 0.3, .speed = 0.75 }));
+	CHECK(copy.getOptions().volume == 0.1);
+	CHECK(copy.getOptions().pan == 0.3);
+	REQUIRE(copy.setOptions({ .volume = 0.5, .pan = -1, .speed = 2 }));
+	CHECK(audio.render<1>() == std::array<float, 2>{ 0.125f, 0 });
+	CHECK(player.sourcePositionFrames() == 2);
+
+	// 別バッチのミュートを送信せずに、再スタート・一時停止・設定変更を受理する。
+	REQUIRE(audio.system.queueBusMute(0, true));
+	REQUIRE(copy.restart());
+	REQUIRE(player.pause());
+	REQUIRE(player.setOptions({ .volume = 1.5, .pan = 1, .speed = 0.5 }));
+	audio.frame(0);
+	CHECK(player.isPaused());
+	CHECK(copy.elapsedFrames() == 0);
+	CHECK(copy.sourcePositionFrames() == 0);
+	REQUIRE(copy.play());
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0, -0.375f, 0, -0.5625f });
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
+	audio.frame(0);
+	CHECK(audio.system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioTrackPlayer.small_stream_rejects_whole_speed_change")
+{
+	Output audio;
+	const Player player{ audio.system, Test::OpenAudioStream(Signal(), 3) };
+	REQUIRE(player.prepare());
+	audio.waitForReady(player);
+	REQUIRE(player.setOptions({ .volume = 0.5, .pan = 1 }));
+	// float に変換すると 1 になる速度も、原指定では等速ではない。
+	CHECK_FALSE(player.setOptions({ .volume = 1, .pan = -1, .speed = 1.000000001 }));
+	REQUIRE(player.play());
+	CHECK_FALSE(player.setOptions({ .volume = 2, .pan = 0, .speed = 0.5 }));
+	const auto options = player.getOptions();
+	CHECK(options.volume == 0.5);
+	CHECK(options.pan == 1);
+	CHECK(options.speed == 1);
+	CHECK(audio.render<3>() == std::array<float, 6>{ 0, -0.125f, 0, -0.25f, 0, -0.375f });
+	CHECK(player.state() == State::Ended);
 }
 
 TEST_CASE("AudioTrackPlayer.terminal_state_survives_slot_reuse")

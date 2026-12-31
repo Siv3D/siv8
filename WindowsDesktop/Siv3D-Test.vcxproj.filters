@@ -970,6 +970,9 @@
     <ClCompile Include="..\Test\Test_AudioTrackPlayer.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrack.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_SoundEffect.cpp">
       <Filter>Test</Filter>
     </ClCompile>

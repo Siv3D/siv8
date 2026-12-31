@@ -11,6 +11,7 @@
 
 # pragma once
 # include "AudioPlayback.hpp"
+# include <Siv3D/AudioTrack.hpp>
 
 namespace s3d::detail
 {
@@ -21,10 +22,7 @@ namespace s3d::detail
 	{
 	public:
 
-		enum class State : uint8
-		{
-			Stopped, Starting, Playing, Paused, Seeking, Starved, Ended, Failed,
-		};
+		using State = AudioTrack::State;
 
 		AudioTrackPlayer() = default;
 
@@ -43,6 +41,12 @@ namespace s3d::detail
 		bool stop() const noexcept;
 
 		bool restart() const;
+
+		// 再生中の変更もまとめて受理し、停止や再生位置の変更後も維持する。
+		bool setOptions(const AudioPlaybackOptions& options) const noexcept;
+
+		[[nodiscard]]
+		AudioPlaybackOptions getOptions() const noexcept;
 
 		// 位置・区間は変換前のステレオフレーム単位。停止中のシークは次回の開始位置を指定する。
 		[[nodiscard]]

@@ -36,9 +36,9 @@ namespace s3d::detail
 		return ((not source.empty()) && (source.sampleRate() == SampleRate) && ((not loop) || loop->isValid(source.size())));
 	}
 
-	bool AudioMixer::SupportsSpeed(const AudioStream* const stream, const float speed) noexcept
+	bool AudioMixer::HasSpeedBuffer(const AudioStream& stream) noexcept
 	{
-		return ((speed == 1.0f) || (not stream) || (MinSpeedBuffer <= stream->capacity()));
+		return (MinSpeedBuffer <= stream.capacity());
 	}
 
 	bool AudioMixer::Controls::isValid() const noexcept
@@ -760,14 +760,16 @@ namespace s3d::detail
 
 		const uint64 first = Max(begin, start);
 		using Mode = TrackControl::Mode;
-		TrackControl::Request request;
+		Mode mode = Mode::Play;
 		if (control)
 		{
-			request = control->requests.read();
-			if (request.mode == Mode::Stop)
+			const auto request = control->requests.read();
+			mode = request.mode;
+			if (mode == Mode::Stop)
 			{
 				return VoiceState::Stopped;
 			}
+			controls.applyOptions(request.controls);
 			if (request.seekSerial != control->appliedSeek)
 			{
 				seek(request.frame, (control->appliedSeek < request.restartSerial));
@@ -835,7 +837,7 @@ namespace s3d::detail
 		{
 			return VoiceState::Ended;
 		}
-		if (request.mode == Mode::Pause)
+		if (mode == Mode::Pause)
 		{
 			gain.hold(first, end);
 			return VoiceState::Paused;

@@ -29,14 +29,13 @@ namespace s3d
 			[[nodiscard]]
 			Optional<VoiceID> play(const std::shared_ptr<const Wave>& wave, const AudioPlaybackOptions& options) const
 			{
-				if ((not AudioMixer::ValidVolume(options.volume)) || (not AudioMixer::ValidPan(options.pan))
-					|| (not AudioMixer::ValidSpeed(options.speed)))
+				const auto controls = AudioMixer::MakeControls(options);
+				if (not controls)
 				{
 					return none;
 				}
 
-				const auto id = system.playOneShot(wave, { static_cast<float>(options.volume),
-					static_cast<float>(options.pan), static_cast<float>(options.speed) });
+				const auto id = system.playOneShot(wave, *controls);
 				if (id)
 				{
 					system.m_playback->m_slots[id->slot].effect = options;

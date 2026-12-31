@@ -16,6 +16,7 @@
 # include <limits>
 # include <memory>
 # include <span>
+# include <Siv3D/AudioPlaybackOptions.hpp>
 # include <Siv3D/Wave.hpp>
 
 namespace s3d::detail
@@ -53,6 +54,14 @@ namespace s3d::detail
 
 			[[nodiscard]]
 			bool isValid() const noexcept;
+
+			// 音量・パン・速度の一括変更は、別に設定した出力先を維持する。
+			void applyOptions(const Controls& options) noexcept
+			{
+				volume = options.volume;
+				pan = options.pan;
+				speed = options.speed;
+			}
 		};
 
 		struct Snapshot
@@ -113,6 +122,7 @@ namespace s3d::detail
 				uint64 restartSerial = 0; // restart の直後に seek しても経過時間をリセットする
 				Mode mode = Mode::Play;
 				bool exitLoop = false;
+				Controls controls{};
 			};
 
 			Latest<Request> requests;
@@ -215,6 +225,23 @@ namespace s3d::detail
 			return ((0.25f <= speed) && (speed <= MaxSpeed));
 		}
 
+		[[nodiscard]]
+		static constexpr Optional<Controls> MakeControls(const AudioPlaybackOptions& options) noexcept
+		{
+			if ((not ValidVolume(options.volume)) || (not ValidPan(options.pan)) || (not ValidSpeed(options.speed)))
+			{
+				return none;
+			}
+
+			return Controls{ static_cast<float>(options.volume), static_cast<float>(options.pan), static_cast<float>(options.speed) };
+		}
+
+		[[nodiscard]]
+		static bool SupportsSpeed(const AudioStream* stream, const auto speed) noexcept
+		{
+			return ((speed == 1) || (not stream) || HasSpeedBuffer(*stream));
+		}
+
 		// 現在のブロックの先頭で原音位置を変更する。再スタート時は一時停止と累積時間もリセットする。
 		[[nodiscard]]
 		bool seek(VoiceID id, uint64 sourceFrame, bool restart = false) noexcept;
@@ -244,7 +271,7 @@ namespace s3d::detail
 		static bool ValidWave(WaveView source, const Optional<AudioLoop>& loop) noexcept;
 
 		[[nodiscard]]
-		static bool SupportsSpeed(const AudioStream* stream, float speed) noexcept;
+		static bool HasSpeedBuffer(const AudioStream& stream) noexcept;
 
 		// 音源を検証してから呼ぶ。ストリームの予約と所有権は AudioPlayback が管理する。
 		[[nodiscard]]

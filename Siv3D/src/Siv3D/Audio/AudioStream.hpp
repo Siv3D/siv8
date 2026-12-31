@@ -32,13 +32,17 @@ namespace s3d::detail
 	{
 	public:
 
+		static constexpr uint32 DefaultCapacity = 16'384;
+
 		// capacity は変換後のステレオフレーム数。ループ位置は変換前の原音フレーム。
 		[[nodiscard]]
-		static std::shared_ptr<AudioStream> Open(std::unique_ptr<IReader> reader, AudioFormat format, uint32 capacity, Optional<AudioLoop> loop = none);
+		static std::shared_ptr<AudioStream> Open(std::unique_ptr<IReader> reader, AudioFormat format,
+			uint32 capacity = DefaultCapacity, Optional<AudioLoop> loop = none);
 
 		// 常駐の原音を所有し、ファイル入力と同じく反復してから連続してレートを変換する。
 		[[nodiscard]]
-		static std::shared_ptr<AudioStream> FromWave(std::shared_ptr<const Wave> wave, uint32 capacity, Optional<AudioLoop> loop = none);
+		static std::shared_ptr<AudioStream> FromWave(std::shared_ptr<const Wave> wave,
+			uint32 capacity = DefaultCapacity, Optional<AudioLoop> loop = none);
 
 		~AudioStream();
 

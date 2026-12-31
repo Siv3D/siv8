@@ -56,6 +56,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioPlaybackOptions.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioTrack.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\M4AEncoder.hpp" />
@@ -137,6 +138,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ArrayRandom.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\AudioDecoder.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\AudioEncoder.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\AudioTrack.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\BasicCamera2D.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\BCnData.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Bezier2.ipp" />
@@ -2190,6 +2192,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioStreamWorker.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\AudioTrackPlayer.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\CAudio.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioTrack\SivAudioTrack.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Base64Value\SivBase64Value.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\BatteryChargeStatus\SivBatteryChargeStatus.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Bezier2Walker\SivBezier2Walker.cpp" />

@@ -1393,6 +1393,9 @@
     <Filter Include="src\Siv3D\AudioFormat">
       <UniqueIdentifier>{6d4ef8b1-9c83-4cc9-a629-524d09fbd414}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\AudioTrack">
+      <UniqueIdentifier>{817f7f59-7d8e-4099-a374-31a047bdb175}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\IAudioDecoder">
       <UniqueIdentifier>{769fb4eb-0ec2-495b-a55c-308bae060267}</UniqueIdentifier>
     </Filter>
@@ -6618,6 +6621,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioPlaybackOptions.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioTrack.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioDecoder.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6634,6 +6640,9 @@
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\AudioEncoder.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\AudioTrack.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioDecoder\CAudioDecoder.hpp">
@@ -10102,6 +10111,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Audio\CAudio.cpp">
       <Filter>src\Siv3D\Audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\AudioTrack\SivAudioTrack.cpp">
+      <Filter>src\Siv3D\AudioTrack</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\MicrophoneInfo\SivMicrophoneInfo.cpp">
       <Filter>src\Siv3D\MicrophoneInfo</Filter>
