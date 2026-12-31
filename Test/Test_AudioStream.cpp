@@ -13,6 +13,7 @@
 # include <algorithm>
 # include <array>
 # include <barrier>
+# include <span>
 # include <thread>
 # include <Siv3D/Audio/AudioPlayback.hpp>
 # include <Siv3D/Audio/AudioStream.hpp>
@@ -655,6 +656,20 @@ namespace
 		return result;
 	}
 
+	void CheckPCM(const std::span<const float> output, const WaveView expected)
+	{
+		REQUIRE(output.size() == (2 * expected.size()));
+		for (size_t i = 0; i < expected.size(); ++i)
+		{
+			if ((not (std::abs(output[2 * i] - expected[i].left) < 1e-6f))
+				|| (not (std::abs(output[2 * i + 1] - expected[i].right) < 1e-6f)))
+			{
+				CAPTURE(i, output[2 * i], output[2 * i + 1], expected[i]);
+				FAIL("Stream output differs from offline PCM");
+			}
+		}
+	}
+
 	// 先読みの補充量と合成ブロックの境界をずらして比較する。
 	void CheckOutput(Playback& playback, const std::shared_ptr<Stream>& stream, const WaveView expected)
 	{
@@ -672,15 +687,7 @@ namespace
 		}
 		CHECK(stream->positionFrames() == expected.size());
 		CHECK(stream->underrunFrames() == 0);
-		for (size_t i = 0; i < expected.size(); ++i)
-		{
-			if ((not (std::abs(output[2 * i] - expected[i].left) < 1e-6f))
-				|| (not (std::abs(output[2 * i + 1] - expected[i].right) < 1e-6f)))
-			{
-				CAPTURE(i, output[2 * i], output[2 * i + 1], expected[i]);
-				FAIL("Stream output differs from offline PCM");
-			}
-		}
+		CheckPCM(output, expected);
 	}
 
 	void CheckAgainstWave(const std::shared_ptr<Stream>& stream, const WaveView expected, const bool loop = false)
@@ -696,6 +703,64 @@ namespace
 		CheckOutput(playback, stream, expected);
 		CHECK(stream->status() == (loop ? Status::Data : Status::End));
 		CHECK_FALSE(playback.contains(*id));
+	}
+}
+
+TEST_CASE("AudioStream.synchronized_mixed_formats_after_seek_and_reuse")
+{
+	constexpr std::array Formats{ AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC,
+		AudioFormat::OggVorbis, AudioFormat::Opus, AudioFormat::MP3 };
+	constexpr size_t Frames = (6 * 1'152);
+	constexpr uint32 Capacity = 317, Block = 257;
+	constexpr float Gain = 0.125f;
+	std::array<Playback::Track, Formats.size()> tracks{};
+	Wave mixed{ Frames, Arg::sampleRate = 48'000 };
+	for (size_t i = 0; i < tracks.size(); ++i)
+	{
+		const auto format = Formats[i];
+		CAPTURE(format);
+		// 各声で波形をずらし、非可逆圧縮も含めて全復号した PCM の和と比較する。
+		Blob bytes = ((format == AudioFormat::MP3) ? Test::MakeMP3Signal(Frames / 1'152)
+			: Signal(Frames + i).slice(i).encode(format));
+		const Wave pcm = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(pcm.size() == Frames);
+		for (size_t frame = 0; frame < Frames; ++frame)
+		{
+			mixed[frame] += (pcm[frame] * Gain);
+		}
+		tracks[i].gain = Gain;
+		tracks[i].stream = Stream::Open(std::make_unique<MemoryReader>(std::move(bytes)), format, Capacity);
+		REQUIRE(tracks[i].stream);
+	}
+
+	Playback playback{ Formats.size(), (Formats.size() + 1) };
+	std::array<Playback::VoiceID, Formats.size()> ids{};
+	// 先読みを残して全員を停止し、同じ復号器と再生枠で前の位置に戻る。
+	for (const size_t first : { 4'079, 1'121 })
+	{
+		CAPTURE(first);
+		for (size_t i = 0; i < tracks.size(); ++i)
+		{
+			CAPTURE(Formats[i]);
+			REQUIRE(tracks[i].stream->seekFrame(first));
+			REQUIRE(tracks[i].stream->prefetch(Capacity) == Capacity);
+		}
+		const uint64 start = playback.positionFrames();
+		REQUIRE(playback.queueSynchronized(tracks, start, ids));
+		REQUIRE(playback.queueStopGroup(ids.front(), start + Block));
+		playback.submit();
+		CheckPCM(Render<Block>(playback), mixed.subview(first, Block));
+		for (size_t i = 0; i < ids.size(); ++i)
+		{
+			CAPTURE(Formats[i]);
+			const auto snapshot = playback.snapshot(ids[i]);
+			REQUIRE(snapshot);
+			CHECK(snapshot->state == Playback::VoiceState::Stopped);
+			CHECK(snapshot->elapsedFrames == Block);
+			CHECK(snapshot->sourceFrame == (first + Block));
+			CHECK(tracks[i].stream->underrunFrames() == 0);
+		}
+		playback.collect();
 	}
 }
 

@@ -54,6 +54,42 @@ TEST_CASE("AudioTrackGroup.ended_layer_cannot_rejoin_via_independent_playback")
 	CHECK(group.isPlaying());
 }
 
+TEST_CASE("AudioTrackGroup.last_owner_preserves_natural_end")
+{
+	Output audio;
+	const auto shortTrack = audio.system.makeTrack(std::make_shared<const Wave>(Array<StereoSampleFloat32>{ { 0.5f, 0 } }));
+	const auto longTrack = audio.constant(0, 0.5f);
+	AudioTrackGroup group{ shortTrack, longTrack };
+	auto copy = group;
+	group.release();
+	SECTION("Selected track ends the group")
+	{
+		REQUIRE(copy.play(shortTrack));
+		audio.frame(0.5f, 0);
+		REQUIRE(copy.state() == State::Ended);
+		copy.release();
+		CHECK(longTrack.state() == State::Ended);
+		CHECK(longTrack.positionFrames() == 1);
+		CHECK(longTrack.elapsed() == FrameTime(1));
+	}
+	SECTION("Only the non-selected track has finished")
+	{
+		REQUIRE(copy.play(longTrack));
+		audio.frame(0, 0.5f);
+		REQUIRE(copy.isPlaying());
+		REQUIRE(shortTrack.state() == State::Ended);
+		copy.release();
+		CHECK(longTrack.state() == State::Stopped);
+		CHECK(longTrack.positionFrames() == 0);
+		audio.frame(0, 0);
+	}
+	CHECK(shortTrack.positionFrames() == 1);
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	CHECK(shortTrack.state() == State::Ended);
+	CHECK(shortTrack.positionFrames() == 1);
+	CHECK(shortTrack.elapsed() == FrameTime(1));
+}
+
 TEST_CASE("AudioTrackGroup.selected_end_during_crossfade_is_block_independent")
 {
 	const Wave source{ Array<StereoSampleFloat32>(3, StereoSampleFloat32{ 0, 0.5f }) };

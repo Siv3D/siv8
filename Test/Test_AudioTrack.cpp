@@ -533,6 +533,50 @@ TEST_CASE("AudioTrack.fade_boundaries_and_resume")
 	CHECK(track.elapsed() == Duration{});
 }
 
+TEST_CASE("AudioTrack.fade_while_waiting_for_the_previous_voice_to_stop")
+{
+	Output audio{ { 1, 4 } };
+	const auto track = audio.constant(0.5f, 0);
+	REQUIRE(track.play());
+	audio.frame(0.5f, 0);
+	REQUIRE(track.stop());
+	REQUIRE(track.play(FrameTime(2)));
+	CHECK(track.state() == State::Starting);
+	CHECK(track.isFading());
+
+	SECTION("Keep the fade")
+	{
+		audio.frame(0, 0);
+		CHECK(track.isFading());
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		CHECK(track.isFading());
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0, 0, 0.25f, 0, 0.5f, 0 });
+		CHECK_FALSE(track.isFading());
+	}
+	SECTION("Schedule a separate volume ramp on the next voice")
+	{
+		REQUIRE(track.stop());
+		REQUIRE(track.play());
+		REQUIRE(track.setVolume(0));
+		REQUIRE(track.setVolume(1, FrameTime(2)));
+		CHECK(track.isFading());
+		audio.frame(0, 0);
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0, 0, 0.25f, 0, 0.5f, 0 });
+		CHECK_FALSE(track.isFading());
+	}
+	SECTION("Cancel and replay without a fade")
+	{
+		REQUIRE(track.stop());
+		CHECK_FALSE(track.isFading());
+		REQUIRE(track.play());
+		CHECK_FALSE(track.isFading());
+		audio.frame(0, 0);
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		audio.frame(0.5f, 0);
+	}
+}
+
 TEST_CASE("AudioTrack.fade_stays_pending_until_the_stream_starts")
 {
 	Output audio;
@@ -646,6 +690,38 @@ TEST_CASE("AudioTrack.volume_ramp_is_independent_of_transport")
 	audio.frame(0.25f, 0);
 	REQUIRE(track.setVolume(0.125, 0s));
 	audio.frame(0.0625f, 0);
+	CHECK_FALSE(track.isFading());
+}
+
+TEST_CASE("AudioTrack.volume_ramp_starts_at_the_immediate_value_in_the_same_block")
+{
+	Output audio;
+	const auto track = audio.constant(0.5f, 0);
+	const auto copy = track;
+	REQUIRE(track.play());
+	audio.frame(0.5f, 0);
+	REQUIRE(track.setVolume(0));
+	REQUIRE(copy.setVolume(1, FrameTime(4)));
+	CHECK(track.isFading());
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0, 0, 0.125f, 0 });
+	SECTION("Finish the ramp")
+	{
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0.25f, 0, 0.375f, 0, 0.5f, 0 });
+	}
+	SECTION("Retarget from the current level without replaying the previous step")
+	{
+		REQUIRE(track.setVolume(0, FrameTime(2)));
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0.25f, 0, 0.125f, 0, 0, 0 });
+	}
+	SECTION("Keep the last immediate change and last ramp across other controls")
+	{
+		REQUIRE(track.setVolume(0));
+		REQUIRE(copy.setOptions({ .volume = 0.25 }));
+		REQUIRE(track.setVolume(0, FrameTime(4)));
+		REQUIRE(copy.setVolume(1, FrameTime(2)));
+		REQUIRE(track.setPan(-1));
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0.125f, 0, 0.3125f, 0, 0.5f, 0 });
+	}
 	CHECK_FALSE(track.isFading());
 }
 
@@ -928,6 +1004,8 @@ TEST_CASE("AudioTrack.crossfade_does_not_spend_fade_time_on_prefetch")
 	audio.frame(0.5f, 0);
 	REQUIRE(first.crossfadeTo(next, FrameTime(2)));
 	input.wait();
+	CHECK_FALSE(first.play());
+	CHECK_FALSE(first.play(FrameTime(4)));
 	CHECK(audio.render<3>() == std::array<float, 6>{ 0.5f, 0, 0.5f, 0, 0.5f, 0 });
 	CHECK(next.elapsed() == Duration{});
 	CHECK(first.positionFrames() == 4);
@@ -948,9 +1026,14 @@ TEST_CASE("AudioTrack.crossfade_does_not_spend_fade_time_on_prefetch")
 	{
 		input.gate->resume.set_value();
 		REQUIRE(Test::WaitForAudio([&] { return ((audio.system.update() == MA_SUCCESS) && next.isReady()); }));
-		CHECK(audio.render<3>() == std::array<float, 6>{ 0.5f, 0, 0.25f, 0.25f, 0, 0.5f });
+		audio.frame(0.5f, 0);
+		CHECK_FALSE(first.play());
+		CHECK_FALSE(first.play(FrameTime(4)));
+		CHECK(audio.render<2>() == std::array<float, 4>{ 0.25f, 0.25f, 0, 0.5f });
 		CHECK(first.state() == State::Stopped);
 		CHECK(next.positionFrames() == 3);
+		REQUIRE(first.play());
+		audio.frame(0.5f, 0.5f);
 	}
 	CHECK(input.stream->underrunFrames() == 0);
 }
@@ -1006,12 +1089,34 @@ TEST_CASE("AudioTrack.crossfade_prefetch_does_not_treat_cancellation_as_natural_
 	audio.frame(0.5f, 0);
 	REQUIRE(first.crossfadeTo(next, FrameTime(2)));
 	input.wait();
+	bool resume = false, ends = false;
 	SECTION("Explicit stop") { REQUIRE(first.stop()); }
 	SECTION("Explicit pause") { REQUIRE(first.pause()); }
+	SECTION("Resume the outgoing track before the destination is ready")
+	{
+		REQUIRE(first.pause());
+		resume = true;
+	}
+	SECTION("Resume and end naturally before the destination is ready")
+	{
+		REQUIRE(first.pause());
+		resume = ends = true;
+	}
 	audio.frame(0, 0);
+	if (resume)
+	{
+		REQUIRE(first.play());
+		if (ends)
+		{
+			REQUIRE(first.seekFrame(31));
+			audio.frame(0.5f, 0);
+			CHECK(first.state() == State::Ended);
+		}
+	}
 	input.gate->resume.set_value();
 	REQUIRE(Test::WaitForAudio([&] { return next.isReady() || (next.state() == State::Failed); }));
-	CHECK(audio.render<3>() == std::array<float, 6>{});
+	const float left = ((resume && !ends) ? 0.5f : 0);
+	CHECK(audio.render<3>() == std::array<float, 6>{ left, 0, left, 0, left, 0 });
 	CHECK(next.state() == State::Failed);
 	CHECK(next.elapsed() == Duration{});
 }
@@ -1050,6 +1155,8 @@ TEST_CASE("AudioTrack.failed_crossfade_prefetch_keeps_the_original_playback")
 	CHECK(first.isPlaying());
 	CHECK_FALSE(first.isFading());
 	CHECK(next.state() == State::Failed);
+	REQUIRE(first.play(FrameTime(2)));
+	audio.frame(0.5f, 0);
 }
 
 TEST_CASE("AudioTrack.crossfade_outlives_a_short_destination")
@@ -1076,6 +1183,7 @@ TEST_CASE("AudioTrack.crossfade_outlives_a_short_destination")
 	CHECK_FALSE(source.expired());
 	if (retained)
 	{
+		CHECK_FALSE(retained.play());
 		CHECK_FALSE(retained.crossfadeTo(next, FrameTime(2)));
 		retained.release();
 	}

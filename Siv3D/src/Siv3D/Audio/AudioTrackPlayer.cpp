@@ -34,6 +34,15 @@ namespace s3d::detail
 		AudioPlaybackSystem& system;
 		Array<Detail*> waiting; // 登録解除または再スタートの受理を待つ間だけ登録する。
 		Array<Handoff> handoffs;
+
+		[[nodiscard]]
+		bool isOutgoing(const AudioPlayback::VoiceID voice) const noexcept
+		{
+			return std::ranges::any_of(handoffs, [&](const Handoff& handoff)
+			{
+				return ((handoff.from == voice) && handoff.active(system));
+			});
+		}
 	};
 
 	struct AudioTrackPlayer::Detail
@@ -147,18 +156,27 @@ namespace s3d::detail
 				owner.waiting.push_back(this);
 			}
 			wait = reason;
+			if (reason == Wait::Release)
+			{
+				// 旧枠には停止要求を残し、新しい再生の音量変更は登録時にまとめて渡す。
+				desired.volume = {};
+				desired.volume.set(track.controls.volume, 0);
+			}
 		}
 
 		void publishControls(const Optional<uint64> volumeFrames) noexcept
 		{
-			if ((not voice) || (wait == Wait::Release) || (intent == State::Stopped))
+			if (intent == State::Stopped)
 			{
 				return;
 			}
 			if (volumeFrames)
 			{
-				desired.volumeFrames = *volumeFrames;
-				++desired.volumeSerial;
+				desired.volume.set(track.controls.volume, *volumeFrames);
+			}
+			if ((not voice) || (wait == Wait::Release))
+			{
+				return;
 			}
 			desired.controls = track.controls;
 			control->requests.publish(desired);
@@ -222,6 +240,11 @@ namespace s3d::detail
 				return { .sourceFrame = desired.frame };
 			}
 			auto result = owner->system.snapshot(*voice).value_or(control->last);
+			// 同期グループの残りの曲が停止しても、先に自然終了した曲の位置は保持する。
+			if (result.state == VoiceState::Ended)
+			{
+				return result;
+			}
 			if ((result.state == VoiceState::Stopped) || ((transport().mode == Mode::Stop) && (not transport().fadeFrames)))
 			{
 				return {};
@@ -407,7 +430,8 @@ namespace s3d::detail
 				startFade = 0;
 			}
 			desired = { .frame = startFrame, .mode = ((intent == State::Paused) ? Mode::Pause : Mode::Play),
-				.exitLoop = exitOnStart, .controls = track.controls, .fadeSerial = 1, .fadeFrames = startFade };
+				.exitLoop = exitOnStart, .controls = track.controls, .fadeSerial = 1, .fadeFrames = startFade,
+				.volume = ((wait == Wait::Release) ? desired.volume : AudioMixer::VolumeChange{}) };
 			control->group = group;
 			control->layer = layer;
 			control->transition = transition;
@@ -465,6 +489,8 @@ namespace s3d::detail
 			startFade = fade;
 			if (wait == Wait::Release)
 			{
+				// 先読み待ちの間に変更した音量を再生の始点にする。
+				desired.volume.set(track.controls.volume, 0);
 				return true;
 			}
 			if (wait == Wait::Restart)
@@ -521,17 +547,17 @@ namespace s3d::detail
 				}
 				player->startFrame = player->desired.frame;
 				player->exitOnStart = player->desired.exitLoop;
-				player->wait = Wait::Release;
+				player->watch(*m_players, Wait::Release);
 			}
 			if (player->needsRelease(*this))
 			{
 				return false;
 			}
-			player->wait = Wait::None;
 			if (not player->start(*this))
 			{
 				player->intent = AudioTrackPlayer::State::Failed;
 			}
+			player->wait = Wait::None;
 			return true;
 		});
 	}
@@ -589,7 +615,12 @@ namespace s3d::detail
 			m_detail->changeMode(Detail::Mode::Play, *frames);
 			return true;
 		}
-		return (Detail::IsPlaying(current) || m_detail->request(State::Starting, none, *frames));
+		if (Detail::IsPlaying(current))
+		{
+			const auto owner = m_detail->context.lock();
+			return (owner && ((not m_detail->voice) || (not owner->isOutgoing(*m_detail->voice))));
+		}
+		return m_detail->request(State::Starting, none, *frames);
 	}
 
 	bool AudioTrackPlayer::pause(const Duration fade) const noexcept
@@ -664,21 +695,18 @@ namespace s3d::detail
 		{
 			return false;
 		}
-		auto& system = owner->system;
-		for (const auto& handoff : owner->handoffs)
+		if (owner->isOutgoing(*m_detail->voice))
 		{
-			if ((handoff.from == *m_detail->voice) && handoff.active(system))
-			{
-				return false;
-			}
+			return false;
 		}
+		auto& system = owner->system;
 		system.collect();
 		if (system.m_playback->hasPending() || incoming.needsRelease(system) || (not system.contains(*m_detail->voice)))
 		{
 			return false;
 		}
 		const auto& source = system.m_playback->m_slots[m_detail->voice->slot].progress;
-		if (not incoming.start(system, {}, 0, Detail::Control::Transition{ &source, *frames, curve }))
+		if (not incoming.start(system, {}, 0, Detail::Control::Transition{ &source, m_detail->desired.fadeSerial, *frames, curve }))
 		{
 			return false;
 		}
@@ -692,11 +720,15 @@ namespace s3d::detail
 		{
 			return false;
 		}
+		if (m_detail->wait == Detail::Wait::Release)
+		{
+			return (m_detail->startFade || m_detail->desired.volume.frames);
+		}
 		const auto& request = m_detail->transport();
 		const auto snapshot = m_detail->progress();
 		const auto& group = m_detail->control->group;
 		return (snapshot.fading || (request.fadeFrames && (request.fadeSerial != snapshot.fadeSerial))
-			|| (m_detail->desired.volumeFrames && (m_detail->desired.volumeSerial != snapshot.volumeSerial))
+			|| (m_detail->desired.volume.frames && (m_detail->desired.volume.serial != snapshot.volumeSerial))
 			|| (group && group->desired.layerFrames && (snapshot.layerSerial != group->desired.layerSerial)));
 	}
 
@@ -978,7 +1010,7 @@ namespace s3d::detail
 
 	AudioTrackPlayer::Group::~Group()
 	{
-		if (m_group && (m_group->desired.transport.mode != Control::Mode::Stop))
+		if (m_group && (m_group->desired.transport.mode != Control::Mode::Stop) && active())
 		{
 			changeMode(Control::Mode::Stop, 0);
 		}

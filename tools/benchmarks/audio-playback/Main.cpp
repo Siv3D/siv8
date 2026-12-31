@@ -16,6 +16,7 @@
 # include <Siv3D/SoundEffect.hpp>
 # include <algorithm>
 # include <array>
+# include <atomic>
 # include <charconv>
 # include <cmath>
 # include <cstdio>
@@ -25,10 +26,12 @@
 # include <string>
 # include <string_view>
 # include <thread>
+# include <utility>
 # if SIV3D_PLATFORM(WINDOWS)
 #	include <Siv3D/Windows/Windows.hpp>
 #	include <mmdeviceapi.h>
 #	include <audioclient.h>
+#	include <psapi.h>
 #	include <wrl/client.h>
 # else
 #	include <sys/resource.h>
@@ -113,6 +116,40 @@ namespace
 		Clock::time_point ready{};
 		float left = 0, right = 0;
 	} marker;
+
+	// A seek target can start with silence in an already audible mix. Timestamp the
+	// first callback that consumes it. The stream outlives the playback system.
+	std::atomic<const Stream*> pendingStream{ nullptr };
+	Clock::time_point firstConsumption{};
+
+	// The worker serializes batches per stream. Read and reset a stream's
+	// counters only after detachment. Set the pointer table before starting it.
+	struct DecodeTimes
+	{
+		uint64 seekBatches = 0, fillBatches = 0;
+		Clock::time_point lastEnd{};
+		Clock::duration longestSeek{}, longestFill{}, longestGap{};
+	};
+	std::array<const Stream*, 8> measuredStreams{};
+	std::array<DecodeTimes, measuredStreams.size()> decodeTimes{};
+
+	void RecordBatch(const Stream& stream, bool seeking, Clock::time_point start, Clock::time_point end) noexcept
+	{
+		const auto it = std::ranges::find(measuredStreams, &stream);
+		if (it == measuredStreams.end())
+		{
+			return;
+		}
+		auto& times = decodeTimes[it - measuredStreams.begin()];
+		if (times.lastEnd != Clock::time_point{})
+		{
+			times.longestGap = std::max(times.longestGap, start - times.lastEnd);
+		}
+		times.lastEnd = end;
+		++(seeking ? times.seekBatches : times.fillBatches);
+		auto& longest = (seeking ? times.longestSeek : times.longestFill);
+		longest = std::max(longest, end - start);
+	}
 
 	// A single change of the default device can produce multiple notifications.
 	// Take a snapshot on actual output, then query the matching endpoint on the control thread.
@@ -226,6 +263,11 @@ namespace
 			stats.record(start, Seconds(end - start), pcm, count);
 			if (silent && count)
 			{
+				if (const auto* stream = pendingStream.load(std::memory_order_acquire); stream && stream->positionFrames())
+				{
+					firstConsumption = end;
+					pendingStream.store(nullptr, std::memory_order_release);
+				}
 				if ((marker.ready == Clock::time_point{}) && (pcm[0] != 0))
 				{
 					marker = { end, pcm[0], pcm[1] };
@@ -264,6 +306,9 @@ namespace
 # define ma_device_init OpenOutput
 # include <Siv3D/Audio/AudioDevice.cpp>
 # undef ma_device_init
+# define SIV3D_AUDIO_DECODE_PROBE RecordBatch
+# include <Siv3D/Audio/AudioStreamWorker.cpp>
+# undef SIV3D_AUDIO_DECODE_PROBE
 
 namespace
 {
@@ -445,9 +490,9 @@ namespace
 			&& !player.rejectedCommands() && !player.contains(ids[0]) && !player.contains(ids[1]), "Playback counters");
 	}
 
-	void WaitFor(Player& player, const auto& condition)
+	void WaitFor(Player& player, const auto& condition, std::chrono::seconds timeout = 5s)
 	{
-		const auto deadline = Clock::now() + 5s;
+		const auto deadline = Clock::now() + timeout;
 		while (not condition())
 		{
 			Require(Clock::now() < deadline, "Playback timed out");
@@ -594,6 +639,15 @@ namespace
 			RunRecovery((argc == 3) ? Parse(argv[2]) : 6);
 			return;
 		}
+		if (mode == "--seek")
+		{
+			Require((argc == 4) || (argc == 5), "Expected format, file and optional speed");
+			const auto speed = ((argc == 5) ? Parse(argv[4]) : 1);
+			Require((speed == 1) || (speed == 4), "Expected speed 1 or 4");
+			silent = true;
+			RunSeek(argv[2], argv[3], speed);
+			return;
+		}
 		if (mode == "--load")
 		{
 			const bool serial = (std::string_view{ argv[argc - 1] } == "--serial");
@@ -636,6 +690,7 @@ int main(int argc, char** argv)
 		std::puts("Usage: audio-playback SECONDS(5..86400) RESIDENT(0..120) [--controls] [--switch] [--listen]");
 		std::puts("       audio-playback --startup se|track idle|prepared|running [DELAY_US(0..100000)]");
 		std::puts("       audio-playback --load SECONDS(5..86400) STREAMS(2..8) SPEED(1|4) STALL_MS(0..2000) [RING_FRAMES(4096..262144)] [--serial]");
+		std::puts("       audio-playback --seek opus|mp3|wav|vorbis|flac|aiff ABSOLUTE_PATH(>=30s) [SPEED(1|4)]");
 		std::puts("       audio-playback --recover [SHOTS(0..256)]");
 		return (argc == 2) ? 0 : 2;
 	}

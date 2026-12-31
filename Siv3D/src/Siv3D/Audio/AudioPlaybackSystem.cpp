@@ -316,14 +316,8 @@ namespace s3d::detail
 		auto& control = m_buses[bus];
 		auto& request = control.desired;
 		control.volume = volume;
-		++request.volumeSerial;
 		request.target = static_cast<float>(volume);
-		request.frames = *frames;
-		if (not *frames)
-		{
-			request.stepSerial = request.volumeSerial;
-			request.step = request.target;
-		}
+		request.volume.set(request.target, *frames);
 		control.requests.publish(request);
 		return true;
 	}
@@ -353,13 +347,13 @@ namespace s3d::detail
 
 	bool AudioPlaybackSystem::isBusFading(const uint32 bus) const noexcept
 	{
-		if ((AudioMixer::MasterBus < bus) || (not m_buses[bus].desired.frames))
+		if ((AudioMixer::MasterBus < bus) || (not m_buses[bus].desired.volume.frames))
 		{
 			return false;
 		}
 		const auto& control = m_buses[bus];
 		const auto applied = control.applied.read();
-		return ((applied.volumeSerial != control.desired.volumeSerial) || (positionFrames() < applied.end));
+		return ((applied.volumeSerial != control.desired.volume.serial) || (positionFrames() < applied.end));
 	}
 
 	ma_result AudioPlaybackSystem::submit()

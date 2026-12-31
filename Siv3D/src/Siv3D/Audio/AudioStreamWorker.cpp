@@ -216,7 +216,13 @@ namespace s3d::detail
 					next->written = 0;
 				}
 				lock.unlock();
+			# if defined(SIV3D_AUDIO_DECODE_PROBE)
+				const auto start = std::chrono::steady_clock::now();
+			# endif
 				const uint32 written = (seeking ? stream.prefetchSeek(m_batchFrames, m_batchFrames) : stream.fill(m_batchFrames));
+			# if defined(SIV3D_AUDIO_DECODE_PROBE)
+				SIV3D_AUDIO_DECODE_PROBE(stream, seeking, start, std::chrono::steady_clock::now());
+			# endif
 				lock.lock();
 				next->written += written;
 				next->busy = false;

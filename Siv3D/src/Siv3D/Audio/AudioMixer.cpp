@@ -365,15 +365,8 @@ namespace s3d::detail
 					bus.muted = request->muted;
 					bus.muteSerial = request->muteSerial;
 				}
-				if (bus.volumeSerial != request->volumeSerial)
+				if (bus.gain.applyVolume(request->volume, request->target, m_position, bus.volumeSerial))
 				{
-					// 即時変更の後に同じブロックでフェードが届いた場合だけ開始音量を置き換える。
-					if ((bus.volumeSerial < request->stepSerial) && request->frames)
-					{
-						bus.gain = { request->step, request->step };
-					}
-					bus.gain.fade(request->target, m_position, request->frames);
-					bus.volumeSerial = request->volumeSerial;
 					control.applied.publish({ bus.volumeSerial, bus.gain.end });
 				}
 			}
@@ -448,6 +441,21 @@ namespace s3d::detail
 			boundary = source.size();
 			repeats = 0;
 		}
+	}
+
+	bool AudioMixer::Gain::applyVolume(const VolumeChange& change, const float target, const uint64 now, uint64& applied) noexcept
+	{
+		if (applied == change.serial)
+		{
+			return false;
+		}
+		if ((applied < change.stepSerial) && change.frames)
+		{
+			*this = { change.step, change.step };
+		}
+		fade(target, now, change.frames);
+		applied = change.serial;
+		return true;
 	}
 
 	float AudioMixer::Gain::interpolate(const uint64 frame) const noexcept
@@ -892,11 +900,7 @@ namespace s3d::detail
 		}
 
 		controls = local.controls;
-		if (volumeSerial != local.volumeSerial)
-		{
-			volume.fade(controls.volume, now, local.volumeFrames);
-			volumeSerial = local.volumeSerial;
-		}
+		volume.applyVolume(local.volume, controls.volume, now, volumeSerial);
 		if (group)
 		{
 			groupVolume = request.controls.volume;
@@ -941,7 +945,8 @@ namespace s3d::detail
 		using Mode = TrackControl::Mode;
 		const auto& transition = *incoming.control->transition;
 		// 先読みや一時停止中も毎ブロック確認する。再利用された枠で次の曲が終わっても結果を保つ。
-		incoming.outgoingEnded |= (transition.source->lastNaturalEnd == incoming.outgoing);
+		incoming.outgoingEnded |= ((transition.source->lastNaturalEnd == incoming.outgoing)
+			&& (transition.source->lastNaturalEndSerial == transition.fadeSerial));
 		// 切り替え待ちの間は通常の合成に入らない。一時停止中も移動先の先読みは進める。
 		if (incoming.mode != Mode::Stop)
 		{
@@ -980,7 +985,8 @@ namespace s3d::detail
 		if (not incoming.outgoingEnded)
 		{
 			const auto it = std::ranges::find(m_voices, incoming.outgoing, &Voice::id);
-			if ((it == m_voices.end()) || (it->mode != Mode::Play))
+			// 準備中に一時停止して再開した同じ曲に、古い切り替えを適用しない。
+			if ((it == m_voices.end()) || (it->mode != Mode::Play) || (it->fadeSerial != transition.fadeSerial))
 			{
 				incoming.transitionFailed = true;
 				return;
@@ -1131,6 +1137,7 @@ namespace s3d::detail
 				if (control && (state == VoiceState::Ended) && (mode == TrackControl::Mode::Play))
 				{
 					progress->lastNaturalEnd = id;
+					progress->lastNaturalEndSerial = fadeSerial;
 				}
 				progress->finished.store(true, std::memory_order_release);
 			}

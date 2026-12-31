@@ -196,6 +196,7 @@ namespace s3d
 
 		/// @brief 再生を開始します。一時停止中は再開し、すでに再生中ならそのまま継続します。
 		/// @return 開始待ちを含め、再生要求を受理した場合は true。再生枠や先読み枠が足りない場合などは false
+		/// @remark crossfadeTo() の切り替え元では、次の曲の準備待ちやフェードアウト中に呼ぶと false を返し、切り替えを続けます。
 		/// @remark 自然終了後は先頭から再生します。受理後の復号失敗は state() で確認できます。
 		bool play() const&;
 
@@ -203,7 +204,7 @@ namespace s3d
 
 		/// @brief フェードインしながら再生を開始または再開します。
 		/// @param fadeIn 通常の音量に達するまでの時間
-		/// @remark 一時停止や停止へのフェード中は、その時点の倍率から通常の音量に戻します。
+		/// @remark pause() や stop() のフェード中は、その時点の倍率から通常の音量に戻します。
 		/// 再生中のフェードインを繰り返し指示しても、進行中のフェードを継続します。
 		/// @see play()
 		bool play(Duration fadeIn) const&;
@@ -256,6 +257,7 @@ namespace s3d
 		/// @remark next の準備が整うと両方のフェードを同時に開始します。待つ間に元の曲が通常再生のまま自然終了した場合は、
 		/// 準備が整い次第 next だけをフェードインします。無音の時間を減らすには、早めに next.prepare() を呼んでください。
 		/// 開始前に next をシークすると移動先の準備を待ち、末尾を指定すると next だけが自然終了します。
+		/// 準備待ちの間に元の曲を一時停止または再スタートすると、再開後もこの切り替えは行われません。
 		/// 切り替え開始前に next の復号に失敗すると next.state() は State::Failed になり、保持している元の曲は継続します。
 		/// 開始後に next が先に終わっても元の曲のフェードアウトは続きます。両方を同期再生し続けるには AudioTrackGroup を使います。
 		bool crossfadeTo(const AudioTrack& next, Duration duration, AudioFadeCurve curve = AudioFadeCurve::Linear) const&;
@@ -373,6 +375,8 @@ namespace s3d
 		/// @brief 指定した時間をかけて音量を変更します。再生や停止、曲の切り替えのフェードとは独立して変化します。
 		/// @param volume 変更後の倍率。範囲は AudioPlaybackOptions::volume と同じです。
 		/// @param fadeTime 指定した音量に達するまでの時間
+		/// @remark 再生中の曲に対して次の合成までに音量を複数回指定すると、最後の即時変更の値から最後の指定音量へ変化します。
+		/// 即時変更がない場合は、その時点の音量から変化します。
 		bool setVolume(double volume, Duration fadeTime) const noexcept;
 
 		/// @brief 最後に受理された設定音量を返します。音量変更の途中も変更先の値を返し、フェードの倍率は含みません。

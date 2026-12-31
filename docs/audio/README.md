@@ -172,7 +172,10 @@ Waiting for the first block consumes no audio and counts no underruns.
 `isPlaying()` includes startup, seeking and starvation. Check `state()` for
 late failures or natural completion. Calling `play()` again resumes a paused
 track or reverses a pending pause or stop fade. Repeating a play request
-during fade-in leaves its endpoint intact.
+during fade-in leaves its endpoint intact. A new play request immediately
+after a stop can wait for the previous voice to retire. Report the pending
+fade on the game thread and keep its volume changes separate from the
+retiring voice.
 
 Normally the last handle requests a stop or cancels preparation without
 waiting for I/O. An accepted fade to stop survives the last handle. The
@@ -217,8 +220,10 @@ natural completion through the public API.
 ### Public fades and synchronized arrangements
 
 Keep the user's volume target, the play/pause/stop envelope and the gain
-of a synchronized layer independent. A replacement starts at the current
-gain on the first available mix frame. Bind the end action to that envelope
+of a synchronized layer independent. Playing tracks and buses use the same
+[volume change rule](#public-mixer-settings). Apply an immediate level
+once, then retarget any later ramp from the current gain on the first
+available mix frame. Bind the end action to the transport envelope
 so a reversal cannot leave a stop scheduled at the old endpoint. Round
 the duration once at 48 kHz. Prebuffering, seek waits and pauses hold
 the ramps. A speed change affects the source cursor only. Resolve EOF at
@@ -236,7 +241,11 @@ completion from a stop or a decoder failure.
 Wait for PCM at the latest requested position before starting either ramp.
 If the original ended naturally while waiting, fade in the destination alone
 for the full duration. A failed destination cancels the handoff before the
-switch. Once the mixer starts the outgoing stop, retain that track across
+switch. Reject repeated play requests on the outgoing track during the
+wait and the transition. If the user pauses the original and resumes it,
+the old handoff must never stop the resumed playback. Check the outgoing
+transport revision as well as the voice ID, including at natural completion.
+Once the mixer starts the outgoing stop, retain that track across
 scene changes until its own fade or playback ends, even if the destination
 is shorter. See the [handoff tests](../../Test/Test_AudioTrack.cpp).
 
@@ -252,8 +261,9 @@ Publish the remaining fades even on blocks that hold all cursors and
 produce no PCM. Preserve the common output clock even when the
 original sample rates differ. Bound the common mix interval by the selected
 layer's end before summing any layer. A shortage in another stream can
-still postpone that end. Retarget every layer from its current gain
-when the player selects a third arrangement mid-transition. For equal
+still postpone that end. Releasing the group stops live layers and preserves
+the final cursors of layers that already ended. Retarget every layer from
+its current gain when the player selects a third arrangement mid-transition. For equal
 power, interpolate squared gains with the squared sine of the quarter-cycle
 phase. This also preserves total power when reversing a partial switch
 between uncorrelated sources. See the [group tests](../../Test/Test_AudioTrackGroup.cpp)
@@ -709,6 +719,47 @@ output frames per stream, whereas `consumed` counts frames taken from its
 48 kHz ring. Avoid seeks during measurement because they reset both counters.
 With delay injection, a run can pass with missing frames. Check how many
 streams were affected and whether each progressed in the final second.
+
+**Long seeks under load.** Pass the absolute path to a local, seekable input
+at least 30 seconds long. The engine can change the working directory at
+startup. Use the same file across runs. Choose `wav`, `aiff`, `flac`, `vorbis`,
+`opus` or `mp3` to match its format. The optional speed (1 or 4, default 1)
+applies only to that input. These commands assume a three-minute Opus file.
+
+```sh
+"$work/audio-playback" --seek opus "$work/long.opus"
+"$work/audio-playback" --seek opus "$work/long.opus" 4
+```
+
+The probe keeps a separate 48 kHz WAV playing and requests bursts of 32
+effects about every 50 ms. It prepares the stopped track, plays it for
+about 400 ms and waits for detachment before reusing the same decoder.
+The first and repeat seeks land two seconds past five sixths of the file
+(152 s for a three-minute input). The `loop` phase adds a five-second loop
+at that five-sixths point and starts 125 ms before its end. `loop_repeat`
+reapplies that loop and seeks to the same frame with the decoder's loop
+history available. Check the reported source position against the consumed
+48 kHz frames, including
+the wrap. Both tracks must advance without missing frames, and the mixer
+must accept the effects. The [offline comparison](../../Test/Test_AudioStream.cpp)
+also checks the mixed samples of all six formats after synchronized starts
+and reuse. Independent playback here isolates the impact on the other track.
+
+- `ready_ms` runs from the seek request through preparation until the game
+  thread observes readiness, including polling and any worker startup.
+  It excludes file open. `play_to_consumed_ms` ends at the first callback
+  that mixes that track, even when its samples are silent. Neither includes
+  downstream device latency.
+- `seek_batches` counts bounded worker calls for the seek. `max_seek_ms`
+  includes the first fill if it occurs in the same call. In both load
+  modes, `max_fill_ms` measures the longest ordinary refill including reads,
+  injected stalls and conversion. `max_batch_gap_ms` measures the longest gap
+  between batches of the same stream, including time with a full ring.
+  Both include prefetch. Only the probe instruments the worker.
+- Process CPU covers the four phases after warmup. Peak resident bytes
+  cover the entire process lifetime. The effect counts, background
+  underrun total and callback statistics include warmup. Compare multiple
+  runs, checking `over_budget` and output settings alongside per-track counts.
 
 **Recovery.** `--recover` stops just the probe's miniaudio device, then
 uses the regular update and retry path to reopen the default output. Use

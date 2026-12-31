@@ -126,6 +126,27 @@ namespace s3d::detail
 			// 合成側専用。再生枠を再利用しても、直前の曲の自然終了を切り替え先が確認できる。
 			VoiceID voice = VoiceID::Invalid;
 			VoiceID lastNaturalEnd = VoiceID::Invalid;
+			uint64 lastNaturalEndSerial = 0;
+		};
+
+		// 次の合成までに複数の音量変更が届いても、最後の即時変更をフェードの始点として残す。
+		struct VolumeChange
+		{
+			uint64 serial = 0;
+			uint64 stepSerial = 0;
+			uint64 frames = 0;
+			float step = 1.0f;
+
+			void set(const float target, const uint64 duration) noexcept
+			{
+				++serial;
+				frames = duration;
+				if (not frames)
+				{
+					stepSerial = serial;
+					step = target;
+				}
+			}
 		};
 
 		// 出力の開始前から設定できる。通常の再生コマンドや未送信の予約とは独立。
@@ -133,11 +154,8 @@ namespace s3d::detail
 		{
 			struct Request
 			{
-				uint64 volumeSerial = 0;
+				VolumeChange volume;
 				uint64 muteSerial = 0;
-				uint64 stepSerial = 0; // 同じ合成境界でフェードに先行する最後の即時変更
-				uint64 frames = 0;
-				float step = 1.0f;
 				float target = 1.0f;
 				bool muted = false;
 			};
@@ -171,8 +189,7 @@ namespace s3d::detail
 				Controls controls{};
 				uint64 fadeSerial = 0;
 				uint64 fadeFrames = 0;
-				uint64 volumeSerial = 0;
-				uint64 volumeFrames = 0;
+				VolumeChange volume;
 			};
 
 			// 全員の操作をブロックの先頭で一度だけ読む。各音の音量、パン、出力先は独立。
@@ -196,6 +213,7 @@ namespace s3d::detail
 			struct Transition
 			{
 				const Progress* source;
+				uint64 fadeSerial;
 				uint64 frames;
 				AudioFadeCurve curve;
 			};
@@ -379,6 +397,8 @@ namespace s3d::detail
 			float interpolate(uint64 frame) const noexcept;
 
 			void fade(float target, uint64 now, uint64 duration, AudioFadeCurve shape = AudioFadeCurve::Linear) noexcept;
+
+			bool applyVolume(const VolumeChange& change, float target, uint64 now, uint64& applied) noexcept;
 
 			[[nodiscard]]
 			float at(uint64 frame) const noexcept;
