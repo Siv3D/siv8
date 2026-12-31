@@ -1586,6 +1586,13 @@ MIT_LICENSE
 },
 
 {
+R"-(TinySoundFont)-",
+R"-(Copyright (C) 2017-2025 Bernhard Schelling
+Based on SFZero, Copyright (C) 2012 Steve Folta (https://github.com/stevefolta/SFZero))-",
+MIT_LICENSE
+},
+
+{
 R"-(toml11)-",
 R"-(Copyright (c) 2017 Toru Niina)-",
 MIT_LICENSE

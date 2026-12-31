@@ -150,6 +150,28 @@ AudioTrack LoadBGM(FilePathView path)
 P で海鳴りを一時停止し、音が消える前にもう一度押すと途中から音量が戻る。M で探信音を消しても操作音は聞こえる。
 S でフェードアウトを開始し、途中でもう一度 S を押すとすぐに停止する。
 
+## MIDI の演奏と表示
+
+譜面だけが必要なときは `MIDISequence::Load(path)` で標準 MIDI ファイル（Format 0 / 1、PPQ）を開く。
+`notes()` で全ノート、`notesAt(tick)` でその瞬間に押鍵中またはペダル保持中のノートを取得できる。
+読み込んだ曲を編集するには `toBuilder()`、新規作成には `MIDISequenceBuilder` を使い、`build()` の結果を保存または演奏する。
+[MIDI 作成と WAV 出力の作例](../../Test/Manual/MIDIAuthoring.md) は、テンポ変更とペダルを含む曲を作って再読込する。
+
+演奏には別途 SF2 音源を用意し、`SoundFont::Load(path)` で開く。
+単音は `renderNote(preset, key, 350ms)` で合成できる。独自の音源なら `presets()` の一覧から
+バンクとプログラム番号の組を選び、`hasMatchingRegion(preset, key, velocity)` で鍵と強さを確認する。
+曲の音色指定を上書きしたい場合は `MIDIRenderOptions::channels` に対象チャンネルと音色を指定する。
+
+曲の合成はロード時に一度行い、`renderMIDI()` の結果から `wave` を `AudioTrack` に移して `timeline` を残す。
+再生中は毎フレーム `track.positionFrames()` を一度取得し、`timeline.notesAround(frame, 1s, 4s)` のように表示範囲を絞る。
+各ノートの `startOffset` から `keyUpOffset` までが押鍵、そこから `holdEndOffset` までがペダルで伸びる区間。
+移調後の鍵は `key`、原譜の鍵は `note.key` で調べられる。
+
+ゲーム中にループを抜けるときは `MIDILoop::ForPlayback` で区間を指定し、合成結果の `loopInfo` を
+`setLoopFrames()` に渡す。曲末の余韻を繰り返さずに済む。
+決まった回数だけ繰り返して WAV に保存するときは `MIDILoop::Expand` に追加の周回数を指定する。
+[ピアノロールの作例](../../Test/Manual/MIDIPianoRoll.md) では一時停止・再開とループ解除を試せる。
+
 ## BGM と効果音の音量を分ける
 
 [AudioMixer](../../Siv3D/include/Siv3D/AudioMixer.hpp) のバスを使うと、曲を切り替えたり効果音を重ねたりしても用途ごとに音量を調整できる。

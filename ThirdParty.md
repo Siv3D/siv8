@@ -73,6 +73,7 @@ Name | Version
 [stduuid](https://github.com/mariusbancila/stduuid) | 
 [The Parallel Hashmap](https://github.com/greg7mdp/parallel-hashmap) | v2.1.0
 [tinycolormap](https://github.com/yuki-koyama/tinycolormap) | 
+[TinySoundFont](https://github.com/schellingb/TinySoundFont/tree/a3621a19c6504885cd9583e6e26c35bc954fc8ec) | 0.9 ([modified](docs/development/third-party.md#tinysoundfont))
 [toml11](https://github.com/ToruNiina/toml11) | 
 [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/) | 17.0.0
 [WinToast](https://github.com/mohabouje/WinToast) | v1.3.2

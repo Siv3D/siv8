@@ -1417,6 +1417,18 @@
     <Filter Include="src\Siv3D\WAVSaveFormat">
       <UniqueIdentifier>{443101bd-f88b-4919-9577-3f655de59b58}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\MIDISequence">
+      <UniqueIdentifier>{5CC4AB3C-AADC-5E11-9BBA-4F1F0E3EDC52}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\MIDISequenceBuilder">
+      <UniqueIdentifier>{2205C775-B931-5E1D-B433-7069AA25718B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\Siv3D\SoundFont">
+      <UniqueIdentifier>{1AD985CB-350D-5DBB-82EA-3383FE232149}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ThirdParty\TinySoundFont">
+      <UniqueIdentifier>{B9B8E4AF-DCDA-5993-9712-774BAFE0AB2E}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D\WaveProcessing">
       <UniqueIdentifier>{361ba507-65d9-4739-9066-b116b5210ff7}</UniqueIdentifier>
     </Filter>
@@ -2522,6 +2534,24 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Window\CWindow.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Window</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\MIDISequence\MIDIData.hpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\MIDISequence\MIDISequenceDetail.hpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\MIDISequence\SMFValidation.hpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\SoundFont\SoundFontDetail.hpp">
+      <Filter>src\Siv3D\SoundFont</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\TinySoundFont\tsf.h">
+      <Filter>src\ThirdParty\TinySoundFont</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\ThirdParty\TinySoundFont\tsf_bank.h">
+      <Filter>src\ThirdParty\TinySoundFont</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\WaveProcessing\AudioResampler.hpp">
       <Filter>src\Siv3D\WaveProcessing</Filter>
@@ -6702,6 +6732,24 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\WAVSaveFormat.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\GMInstrument.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\MIDITimeline.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\MIDITypes.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\MIDISequence.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\MIDISequenceBuilder.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\SoundFont.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\WaveProcessing.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -9985,6 +10033,36 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\AudioResampler.cpp">
       <Filter>src\Siv3D\WaveProcessing</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\MIDISequence\MIDISequenceFinalize.cpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\MIDISequence\SMFReader.cpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\MIDISequence\SMFWriter.cpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\MIDISequence\SivMIDISequence.cpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\MIDISequence\SivMIDITimeline.cpp">
+      <Filter>src\Siv3D\MIDISequence</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\MIDISequenceBuilder\SivMIDISequenceBuilder.cpp">
+      <Filter>src\Siv3D\MIDISequenceBuilder</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SoundFont\SoundFontLoader.cpp">
+      <Filter>src\Siv3D\SoundFont</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SoundFont\SoundFontMIDI.cpp">
+      <Filter>src\Siv3D\SoundFont</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\SoundFont\SivSoundFont.cpp">
+      <Filter>src\Siv3D\SoundFont</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\ThirdParty\TinySoundFont\TinySoundFont.cpp">
+      <Filter>src\ThirdParty\TinySoundFont</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\WaveProcessing\SivWaveProcessing.cpp">
       <Filter>src\Siv3D\WaveProcessing</Filter>
