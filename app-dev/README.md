@@ -272,7 +272,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 - v0.6 の `Stopwatch` と `Timer` を使ったコードは、そのままコンパイルできても siv8 ではシーン時間で動きます。同一フレーム内の計測には `RealtimeStopwatch` を使います。[時計の移行時の注意](../docs/time/clocks.md#移行時の注意)も確認してください。
 - [ScreenCapture](../Siv3D/include/Siv3D/ScreenCapture.hpp) の取得要求は次の `System::Update()` で結果を受け取ります。最終コマを回収してから終了します。
 - AAC-LC を M4A に保存するには `wave.save(U"sound.m4a")` または `wave.saveM4A(U"sound.m4a")` を使います。`Wave::saveAAC()` を使うか `AudioFormat::AAC` を明示すると、拡張子にかかわらず ADTS が書き出されます。
-- v0.6 の `Audio` で扱っていた再生には、[効果音用の SoundEffect と再生位置を管理する AudioTrack](guides/audio.md) を使います。
+- 曲の終了を判定するには [`AudioTrack` の再生状態](guides/audio.md#再生の準備と状態の確認)を確認します。`isPlaying()` は一時停止中も `false` になります。
 - 公開の `VideoWriter` は未実装です。音付きの動画にする場合は、[実行ツールで収録した動画](#動画または連番-png-を収録する)と [Wave::saveWAV()](../Siv3D/include/Siv3D/Wave.hpp) で保存する音声を同じ時刻基準で作り、外部ツールで合成できます。
 - [Mesh3D](../Siv3D/include/Siv3D/Mesh3D.hpp) の用途は CPU 上での形状生成・編集・出力です。画面への 3D 描画は未実装です。
 

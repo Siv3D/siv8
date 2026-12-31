@@ -1,12 +1,32 @@
 # Audio
 
+For effects, music and synchronized arrangements, start with the [playback guide](../../app-dev/guides/audio.md).
 The [wave editor](../../Test/Manual/Wave.md) combines generation, mixing,
 trimming, rate conversion, display and WAV export without an audio device.
 
+## Checking playback changes
+
+Trace a public request from the game thread to the first affected mix frame.
+Acceptance, completion of [prefetch](#streaming-playback) and application by
+the [mixer](#mixing-and-playback-time) can occur at different times.
+
+| Question | Where to check |
+|---|---|
+| Did the right samples play? | Drive the [test output](../../Test/AudioTrackTest.hpp) in uneven blocks. Compare both channels and the cursor across the boundary. For [loops](#loop-boundaries), repeat the decoded source before resampling the reference. |
+| Can a rejected operation be retried? | Limit voice, command or worker capacity separately. For a [group or handoff](#public-fades-and-synchronized-arrangements), check every affected track, then free the resource and play the retained PCM. |
+| What happens during a delay or failure? | Use a [controlled reader](../../Test/AudioStreamTest.hpp) or [scripted device](../../Test/AudioDeviceBackend.hpp) to separate a pending request from a late failure. Exercise cancellation and reuse while work is outstanding. |
+| Does the engine reach the device? | Run the [default output check](#checking-the-default-output) separately. Use the [Release probe](#first-playback-stream-load-and-recovery) for timing, underruns and recovery. Its callback timestamps stop at synthesis. Measuring acoustic latency requires a separate recording. |
+
+For a cross-host comparison, use the [same encoded bytes](#cross-platform-codec-checks)
+and [verify the executed cases and sections](../development/README.md#validation-evidence).
+The [EchoDive replay](../../app-dev/samples/EchoDive/Main.cpp) demonstrates
+control sequences. Fixed scene steps leave the audio clock running in real time.
+
 ## Frames, time and ownership
 
-Use one frame counter across [Wave](../../Siv3D/include/Siv3D/Wave.hpp),
-codecs and device buffers. A frame holds the simultaneous channel values.
+Count frames in [Wave](../../Siv3D/include/Siv3D/Wave.hpp), codecs and
+device buffers. Keep decoded source frames, 48 kHz mix frames and native
+device frames in their own time bases. A frame holds the simultaneous channel values.
 The engine stores left and right floats together, including for mono input.
 Keep the original channel count in [AudioInfo](../../Siv3D/include/Siv3D/AudioInfo.hpp).
 
@@ -36,10 +56,9 @@ decoding side. The first output may need several input blocks. Measure readiness
 in available output frames and keep the decoder's read-ahead position separate
 from the position delivered to the consumer.
 
-For a continuous loop, rewind the reader and keep the converter running.
-Report `End` only on the final pass so the filter tail drains once and the
-length rounds once over the entire input. Rounding each 1,000-frame pass
-from 44.1 to 48 kHz would lose 64 frames over 147 passes. A reset discards
+For a [continuous loop](#loop-boundaries), rewind the reader and keep the
+converter running. Report `End` only on the final pass so the filter tail
+drains once and the length rounds once over the entire input. A reset discards
 the filter history and pending output, so restarting at a source frame may
 differ from trimming an already converted wave.
 See the [streaming tests](../../Test/Test_AudioResampler.cpp),
@@ -119,8 +138,10 @@ inside the fade. Set the speed first when checking a transition's duration.
 [AudioPlaybackSystem](../../Siv3D/src/Siv3D/Audio/AudioPlaybackSystem.hpp).
 Use `SIV3D_ENGINE(Audio)->playback()` from the game thread. The system
 creates the mixer and command storage on the first play reservation or
-explicitly queued bus command and starts a decoder worker only for streaming.
-Submitting a batch of bus commands alone also starts the output clock.
+explicitly queued bus command. Submitting a batch of bus commands alone
+also starts the output clock. [Worker registration](#single-tracks-and-effects)
+is independent and covers both streamed tracks and resident tracks that need
+rate conversion.
 
 ### Public mixer settings
 
@@ -616,10 +637,10 @@ their initial state. Use the command for the host.
 ./WindowsDesktop/run-tests.ps1 -TestArguments '--test-case=Playback.default_output_and_silent_voice'
 ```
 
-The test plays silence. It checks that the first voice finishes naturally
-and a pending bus fade advances only after playback starts. If the device
-cannot be opened, report the playback check as unverified. The default
-suite uses a scripted backend to cover preparation failure and retry.
+The test plays silence. If the device cannot be opened, keep the failure
+report and mark live playback unverified. Once preparation succeeds, investigate
+a timeout or failed assertion as a playback failure. The default suite uses
+a scripted backend to cover preparation failure and retry.
 
 ### Measuring real output
 
@@ -630,7 +651,9 @@ from the repository root with the [engine prerequisites](../development/README.m
 and Boost headers installed. Use a separate output directory for each checkout.
 
 On Apple Silicon, build the Release archive and probe with Xcode and Python 3
-outside the sandbox.
+outside the sandbox in a regular checkout. The helper redirects build
+products only. [Temporary checkouts](../development/README.md#temporary-macos-builds)
+also need a separate Xcode DerivedData directory.
 
 ```sh
 work=$(mktemp -d)
