@@ -8,6 +8,7 @@
 # pragma once
 # include "Siv3DTest.hpp"
 # include <array>
+# include <limits>
 # include <sstream>
 
 namespace s3d::ImageDrawingTest
@@ -82,12 +83,14 @@ namespace s3d::ImageDrawingTest
 	// Use with CHECK_THAT / REQUIRE_THAT to retain the caller's assertion location.
 	// The expected image must outlive the matcher. RGBA is byte-exact by default;
 	// an explicit RGB tolerance leaves alpha exact and bounds every color channel.
+	// A total limit can additionally restrict the sum of absolute differences across the image.
 	class ImageEquals : public Catch::Matchers::MatcherBase<Image>
 	{
 	public:
 
-		explicit ImageEquals(const Image& expected, const uint8 maxRGBDifference = 0)
-			: m_expected{ expected }, m_maxRGBDifference{ maxRGBDifference } {}
+		explicit ImageEquals(const Image& expected, const uint8 maxRGBDifference = 0,
+			const uint64 maxTotalDifference = std::numeric_limits<uint64>::max())
+			: m_expected{ expected }, m_maxRGBDifference{ maxRGBDifference }, m_maxTotalDifference{ maxTotalDifference } {}
 
 		bool match(const Image& actual) const override
 		{
@@ -140,7 +143,8 @@ namespace s3d::ImageDrawingTest
 					<< maximumPosition.x << ", " << maximumPosition.y << ')';
 				withinTolerance = ((maximumDifference[0] <= m_maxRGBDifference)
 					&& (maximumDifference[1] <= m_maxRGBDifference)
-					&& (maximumDifference[2] <= m_maxRGBDifference) && (maximumDifference[3] == 0));
+					&& (maximumDifference[2] <= m_maxRGBDifference) && (maximumDifference[3] == 0)
+					&& (totalDifference <= m_maxTotalDifference));
 			}
 			m_difference = message.str();
 			return withinTolerance;
@@ -152,6 +156,8 @@ namespace s3d::ImageDrawingTest
 			message << "equals expected image " << m_expected.width() << 'x' << m_expected.height();
 			if (m_maxRGBDifference != 0)
 				message << "; RGB tolerance " << uint32(m_maxRGBDifference) << " with exact alpha";
+			if (m_maxTotalDifference != std::numeric_limits<uint64>::max())
+				message << "; total difference limit " << m_maxTotalDifference;
 			if (!m_difference.empty()) message << "; " << m_difference;
 			return message.str();
 		}
@@ -160,6 +166,7 @@ namespace s3d::ImageDrawingTest
 
 		const Image& m_expected;
 		uint8 m_maxRGBDifference;
+		uint64 m_maxTotalDifference;
 		mutable std::string m_difference;
 	};
 }
