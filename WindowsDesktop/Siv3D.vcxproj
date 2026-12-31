@@ -53,10 +53,12 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\AsyncTaskStatus.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioEncoder.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFadeCurve.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioInfo.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioPlaybackOptions.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioTrack.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioTrackGroup.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACDecoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\AACEncoder.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat\M4AEncoder.hpp" />

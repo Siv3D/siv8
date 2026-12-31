@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/AudioTrack.hpp>
+# include <Siv3D/AudioTrackGroup.hpp>
 # include <Siv3D/AudioDecoder.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/MemoryReader.hpp>
@@ -172,9 +173,19 @@ namespace s3d
 		return player().play();
 	}
 
+	bool AudioTrack::play(const Duration fadeIn) const&
+	{
+		return player().play(fadeIn);
+	}
+
 	bool AudioTrack::pause() const noexcept
 	{
 		return player().pause();
+	}
+
+	bool AudioTrack::pause(const Duration fadeOut) const noexcept
+	{
+		return player().pause(fadeOut);
 	}
 
 	bool AudioTrack::stop() const noexcept
@@ -182,14 +193,35 @@ namespace s3d
 		return player().stop();
 	}
 
+	bool AudioTrack::stop(const Duration fadeOut) const noexcept
+	{
+		return player().stop(fadeOut);
+	}
+
 	bool AudioTrack::restart() const&
 	{
 		return player().restart();
 	}
 
+	bool AudioTrack::restart(const Duration fadeIn) const&
+	{
+		return player().restart(fadeIn);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
-	//	isReady, state, isPlaying, isPaused
+	//	crossfadeTo
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioTrack::crossfadeTo(const AudioTrack& next, const Duration duration, const AudioFadeCurve curve) const&
+	{
+		return player().crossfadeTo(next.player(), duration, curve);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isReady, state, isPlaying, isPaused, isFading
 	//
 	////////////////////////////////////////////////////////////////
 
@@ -211,6 +243,11 @@ namespace s3d
 	bool AudioTrack::isPaused() const noexcept
 	{
 		return player().isPaused();
+	}
+
+	bool AudioTrack::isFading() const noexcept
+	{
+		return player().isFading();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -297,9 +334,12 @@ namespace s3d
 
 	bool AudioTrack::setVolume(const double volume) const noexcept
 	{
-		auto options = getOptions();
-		options.volume = volume;
-		return setOptions(options);
+		return player().setVolume(volume, Duration{});
+	}
+
+	bool AudioTrack::setVolume(const double volume, const Duration fadeTime) const noexcept
+	{
+		return player().setVolume(volume, fadeTime);
 	}
 
 	double AudioTrack::getVolume() const noexcept
@@ -309,9 +349,7 @@ namespace s3d
 
 	bool AudioTrack::setPan(const double pan) const noexcept
 	{
-		auto options = getOptions();
-		options.pan = pan;
-		return setOptions(options);
+		return player().setPan(pan);
 	}
 
 	double AudioTrack::getPan() const noexcept
@@ -321,13 +359,192 @@ namespace s3d
 
 	bool AudioTrack::setSpeed(const double speed) const noexcept
 	{
-		auto options = getOptions();
-		options.speed = speed;
-		return setOptions(options);
+		return player().setSpeed(speed);
 	}
 
 	double AudioTrack::getSpeed() const noexcept
 	{
 		return getOptions().speed;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	AudioTrackGroup
+	//
+	////////////////////////////////////////////////////////////////
+
+	struct AudioTrackGroup::AudioTrackGroupDetail
+	{
+		detail::AudioTrackPlayer::Group group;
+
+		explicit AudioTrackGroupDetail(Array<detail::AudioTrackPlayer>&& players)
+			: group{ std::move(players) } {}
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	(constructor)
+	//
+	////////////////////////////////////////////////////////////////
+
+	AudioTrackGroup::AudioTrackGroup(const std::initializer_list<AudioTrack> tracks)
+	{
+		Array<detail::AudioTrackPlayer> players;
+		players.reserve(tracks.size());
+		for (const auto& track : tracks)
+		{
+			players.push_back(track.player());
+		}
+		auto data = std::make_shared<AudioTrackGroupDetail>(std::move(players));
+		if (data->group)
+		{
+			pImpl = std::move(data);
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isEmpty, operator bool, release
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioTrackGroup::isEmpty() const noexcept
+	{
+		return (not pImpl);
+	}
+
+	AudioTrackGroup::operator bool() const noexcept
+	{
+		return (not isEmpty());
+	}
+
+	void AudioTrackGroup::release() noexcept
+	{
+		pImpl.reset();
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	prepare, play, pause, stop, restart
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioTrackGroup::prepare() const&
+	{
+		return (pImpl && pImpl->group.prepare());
+	}
+
+	bool AudioTrackGroup::play(const Duration fadeIn) const&
+	{
+		return (pImpl && pImpl->group.play(fadeIn));
+	}
+
+	bool AudioTrackGroup::play(const AudioTrack& initial, const Duration fadeIn) const&
+	{
+		return (pImpl && pImpl->group.play(initial.player(), fadeIn));
+	}
+
+	bool AudioTrackGroup::pause(const Duration fadeOut) const
+	{
+		return (pImpl && pImpl->group.pause(fadeOut));
+	}
+
+	bool AudioTrackGroup::stop(const Duration fadeOut) const
+	{
+		return (pImpl && pImpl->group.stop(fadeOut));
+	}
+
+	bool AudioTrackGroup::restart(const Duration fadeIn) const&
+	{
+		return (pImpl && pImpl->group.restart(fadeIn));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	crossfadeTo
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioTrackGroup::crossfadeTo(const AudioTrack& next, const Duration duration, const AudioFadeCurve curve) const
+	{
+		return (pImpl && pImpl->group.crossfadeTo(next.player(), duration, curve));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	isReady, state, isPlaying, isPaused, isFading
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioTrackGroup::isReady() const
+	{
+		return (pImpl && pImpl->group.isReady());
+	}
+
+	AudioTrackGroup::State AudioTrackGroup::state() const noexcept
+	{
+		return (pImpl ? pImpl->group.state() : State::Stopped);
+	}
+
+	bool AudioTrackGroup::isPlaying() const noexcept
+	{
+		return (pImpl && pImpl->group.isPlaying());
+	}
+
+	bool AudioTrackGroup::isPaused() const noexcept
+	{
+		return (pImpl && pImpl->group.isPaused());
+	}
+
+	bool AudioTrackGroup::isFading() const noexcept
+	{
+		return (pImpl && pImpl->group.isFading());
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	position, elapsed, seek
+	//
+	////////////////////////////////////////////////////////////////
+
+	Duration AudioTrackGroup::position() const noexcept
+	{
+		return (pImpl ? pImpl->group.position() : Duration{});
+	}
+
+	Duration AudioTrackGroup::elapsed() const noexcept
+	{
+		return (pImpl ? pImpl->group.elapsed() : Duration{});
+	}
+
+	bool AudioTrackGroup::seek(const Duration time) const
+	{
+		return (pImpl && pImpl->group.seek(time));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	setVolume, getVolume, setSpeed, getSpeed
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool AudioTrackGroup::setVolume(const double volume) const
+	{
+		return (pImpl && pImpl->group.setVolume(volume));
+	}
+
+	double AudioTrackGroup::getVolume() const noexcept
+	{
+		return (pImpl ? pImpl->group.getVolume() : 0.0);
+	}
+
+	bool AudioTrackGroup::setSpeed(const double speed) const
+	{
+		return (pImpl && pImpl->group.setSpeed(speed));
+	}
+
+	double AudioTrackGroup::getSpeed() const noexcept
+	{
+		return (pImpl ? pImpl->group.getSpeed() : 1.0);
 	}
 }

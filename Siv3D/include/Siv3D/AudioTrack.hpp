@@ -12,6 +12,7 @@
 # pragma once
 # include <memory>
 # include "Common.hpp"
+# include "AudioFadeCurve.hpp"
 # include "AudioFormat.hpp"
 # include "AudioPlaybackOptions.hpp"
 # include "IReader.hpp"
@@ -36,14 +37,17 @@ namespace s3d
 
 	/// @brief 1 つの再生位置を持つ音声トラックです。BGM やセリフなどの再生に使います。
 	/// @remark 通常の構築では音声全体を読み込みます。長い曲を少ないメモリで再生するには Stream() を使います。
-	/// コピーは再生位置、先読み、設定を共有します。最後のハンドルを手放すと再生と先読みを取り消します。
+	/// コピーは再生位置、先読み、設定を共有します。最後のハンドルを手放すと再生と先読みを取り消しますが、
+	/// stop(Duration) や crossfadeTo() で停止を予約した場合はフェードアウトが完了するまで再生を続けます。
 	/// 構築、操作、状態の確認、最後のハンドルの破棄はゲームスレッドで行ってください。
 	/// @remark 操作の戻り値は要求を受け付けたときに true です。空のトラックへの操作は false を返します。
+	/// フェード時間は再生速度に依存しません。0 秒で即時に切り替わり、負の時間は受理しません。
+	/// AudioTrackGroup で同期再生中は、再生位置や速度の変更、一時停止、停止はグループ全体に対して行ってください。
 	/// @code
 	/// const auto music = AudioTrack::Stream(U"stage.ogg");
 	/// music.setLoop(8s, 40s);
 	/// music.setVolume(0.6);
-	/// music.play();
+	/// music.play(1s);
 	/// @endcode
 	class AudioTrack
 	{
@@ -193,20 +197,67 @@ namespace s3d
 
 		bool play() const&& = delete;
 
+		/// @brief フェードインしながら再生を開始または再開します。
+		/// @param fadeIn 通常の音量に達するまでの時間
+		/// @remark 一時停止や停止へのフェード中は、その時点の倍率から通常の音量に戻します。
+		/// 再生中のフェードインを繰り返し指示しても、進行中のフェードを継続します。
+		/// @see play()
+		bool play(Duration fadeIn) const&;
+
+		bool play(Duration fadeIn) const&& = delete;
+
 		/// @brief 開始待ちを含む再生を一時停止します。すでに一時停止中の場合も true を返します。
 		bool pause() const noexcept;
 
+		/// @brief フェードアウトが完了した位置で一時停止します。
+		/// @param fadeOut 一時停止までの時間
+		/// @remark フェードアウト中は isPlaying() が true で、完了すると isPaused() が true になります。
+		bool pause(Duration fadeOut) const noexcept;
+
 		/// @brief 再生と先読みを取り消し、再生位置と経過時間を 0 に戻します。設定は保持します。
 		bool stop() const noexcept;
+
+		/// @brief フェードアウトしてから停止します。一時停止中はすぐに停止します。
+		/// @param fadeOut 停止までの時間
+		/// @remark 最後のハンドルを破棄しても、フェードアウトまたは音源の終了まで再生を続けます。
+		/// @see stop()
+		bool stop(Duration fadeOut) const noexcept;
 
 		/// @brief 一時停止を解除し、経過時間を 0 に戻して先頭から再生します。
 		bool restart() const&;
 
 		bool restart() const&& = delete;
 
+		/// @brief 経過時間を 0 に戻し、先頭からフェードインします。
+		/// @param fadeIn 通常の音量に達するまでの時間
+		bool restart(Duration fadeIn) const&;
+
+		bool restart(Duration fadeIn) const&& = delete;
+
 		////////////////////////////////////////////////////////////////
 		//
-		//	isReady, state, isPlaying, isPaused
+		//	crossfadeTo
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief このトラックをフェードアウトしながら別のトラックをフェードインし、切り替え後にこのトラックを停止します。
+		/// @param next 切り替え先のトラック。停止中に指定した開始位置から再生します。
+		/// @param duration 両方のフェードにかける時間
+		/// @param curve 音量変化の曲線
+		/// @return 要求を受理すると true。同じトラックのコピー同士や再生枠が不足する場合などは false
+		/// @remark 切り替え先の先読みが必要な間は現在の曲を継続し、準備が整うと両方のフェードを同時に開始します。
+		/// 受理後は切り替え元を破棄できます。切り替え先は再生する間保持してください。
+		/// 切り替え前に復号に失敗した場合は next.state() が State::Failed になり、保持している元の曲は継続します。
+		/// 先に next.prepare() を呼んでおくと待ち時間を短縮できます。両方を同期再生し続けるには AudioTrackGroup を使います。
+		bool crossfadeTo(const AudioTrack& next, Duration duration, AudioFadeCurve curve = AudioFadeCurve::Linear) const&;
+
+		bool crossfadeTo(const AudioTrack&, Duration, AudioFadeCurve = AudioFadeCurve::Linear) const&& = delete;
+
+		bool crossfadeTo(const AudioTrack&&, Duration, AudioFadeCurve = AudioFadeCurve::Linear) const& = delete;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	isReady, state, isPlaying, isPaused, isFading
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -225,6 +276,10 @@ namespace s3d
 		/// @brief 一時停止中かを返します。
 		[[nodiscard]]
 		bool isPaused() const noexcept;
+
+		/// @brief 再生や停止、音量変更、曲の切り替えによるフェード中かを返します。
+		[[nodiscard]]
+		bool isFading() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -305,7 +360,12 @@ namespace s3d
 		/// @param volume 音量の倍率。範囲は AudioPlaybackOptions::volume と同じです。
 		bool setVolume(double volume) const noexcept;
 
-		/// @brief 最後に受理された音量の倍率を返します。
+		/// @brief 指定した時間をかけて音量を変更します。再生や停止、曲の切り替えのフェードとは独立して変化します。
+		/// @param volume 変更後の倍率。範囲は AudioPlaybackOptions::volume と同じです。
+		/// @param fadeTime 指定した音量に達するまでの時間
+		bool setVolume(double volume, Duration fadeTime) const noexcept;
+
+		/// @brief 最後に受理された設定音量を返します。音量変更の途中も変更先の値を返し、フェードの倍率は含みません。
 		[[nodiscard]]
 		double getVolume() const noexcept;
 
@@ -328,6 +388,7 @@ namespace s3d
 	private:
 
 		friend class detail::AudioPlaybackSystem;
+		friend class AudioTrackGroup;
 
 		struct AudioTrackDetail;
 		std::shared_ptr<AudioTrackDetail> pImpl;

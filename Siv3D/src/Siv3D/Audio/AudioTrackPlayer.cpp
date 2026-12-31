@@ -16,11 +16,35 @@
 
 namespace s3d::detail
 {
+	namespace
+	{
+		[[nodiscard]]
+		Optional<uint64> FadeFrames(const Duration duration) noexcept
+		{
+			const double frames = (duration.count() * AudioMixer::SampleRate);
+			if ((0 <= frames) && (frames < static_cast<double>(std::numeric_limits<int64>::max())))
+			{
+				return RoundWaveFrames(frames);
+			}
+			return none;
+		}
+	}
+
 	// ゲーム側だけで共有する。出力システムの終了後に残ったハンドルは無効になる。
 	struct AudioTrackPlayer::Context
 	{
+		// 切り替え元のハンドルがなくても、切り替え失敗、完了、別操作のいずれかまで保持する。
+		struct Handoff
+		{
+			std::shared_ptr<Detail> outgoing;
+			AudioPlayback::VoiceID from;
+			AudioPlayback::VoiceID to;
+			uint64 fadeSerial;
+		};
+
 		AudioPlaybackSystem& system;
 		Array<Detail*> waiting; // 登録解除または再スタートの受理を待つ間だけ登録する。
+		Array<Handoff> handoffs;
 	};
 
 	struct AudioTrackPlayer::Detail
@@ -38,6 +62,7 @@ namespace s3d::detail
 		// 公開ハンドルの寿命とは独立に、合成が終了するまで再生枠も control を保持する。
 		std::shared_ptr<Control> control = std::make_shared<Control>();
 		Control::Request desired;
+		uint64 startFade = 0;
 		Optional<AudioPlayback::VoiceID> voice;
 		State intent = State::Stopped; // 合成側に未反映の操作も含む、ゲーム側の希望
 		uint64 startFrame = 0;
@@ -61,12 +86,41 @@ namespace s3d::detail
 
 		~Detail()
 		{
+			// 停止フェードは再生枠が保持する音源と制御情報だけで最後まで処理できる。
+			if (voice && ((transport().mode == Mode::Stop) && transport().fadeFrames) && (wait != Wait::Release))
+			{
+				if (const auto owner = context.lock(); owner && (wait != Wait::None))
+				{
+					owner->waiting.erase_all(this);
+				}
+				return;
+			}
 			stop();
+		}
+
+		[[nodiscard]]
+		const Control::Request& transport() const noexcept
+		{
+			return (control->group ? control->group->desired.transport : desired);
+		}
+
+		[[nodiscard]]
+		bool linked() const noexcept
+		{
+			if ((not control->group) || (wait == Wait::Release))
+			{
+				return false;
+			}
+			const auto current = state();
+			return (IsPlaying(current) || (current == State::Paused));
 		}
 
 		void stop() noexcept
 		{
 			desired.mode = Mode::Stop;
+			desired.fadeFrames = 0;
+			++desired.fadeSerial;
+			startFade = 0;
 			control->requests.publish(desired);
 			if (const auto owner = context.lock())
 			{
@@ -106,14 +160,17 @@ namespace s3d::detail
 			wait = reason;
 		}
 
-		void setPaused(const bool paused) noexcept
+		void changeMode(const Mode mode, const uint64 frames) noexcept
 		{
-			intent = (paused ? State::Paused : State::Starting);
+			intent = (((mode == Mode::Pause) && (not frames)) ? State::Paused : State::Starting);
 			if (wait == Wait::Release)
 			{
+				startFade = frames;
 				return;
 			}
-			desired.mode = (paused ? Mode::Pause : Mode::Play);
+			desired.mode = mode;
+			desired.fadeFrames = frames;
+			++desired.fadeSerial;
 			control->requests.publish(desired);
 		}
 
@@ -137,6 +194,8 @@ namespace s3d::detail
 			if (restart)
 			{
 				desired.mode = Mode::Play;
+				desired.fadeFrames = startFade;
+				++desired.fadeSerial;
 				desired.restartSerial = desired.seekSerial;
 			}
 			control->requests.publish(desired);
@@ -159,6 +218,10 @@ namespace s3d::detail
 				return { .sourceFrame = desired.frame };
 			}
 			auto result = owner->system.snapshot(*voice).value_or(control->last);
+			if ((result.state == VoiceState::Stopped) || ((transport().mode == Mode::Stop) && (not transport().fadeFrames)))
+			{
+				return {};
+			}
 			// 初回の補充中はリングに前回の終了位置が残っていることがある。
 			if (result.state == VoiceState::Pending)
 			{
@@ -191,7 +254,8 @@ namespace s3d::detail
 			}
 
 			const auto snapshot = owner->system.snapshot(*voice);
-			const auto actual = (snapshot ? snapshot->state : control->last.state);
+			const auto& applied = (snapshot ? *snapshot : control->last);
+			const auto actual = applied.state;
 			switch (actual)
 			{
 			case VoiceState::Ended:
@@ -203,7 +267,13 @@ namespace s3d::detail
 			default:
 				break;
 			}
-			if (intent == State::Paused)
+			const auto& command = transport();
+			if ((command.mode == Mode::Stop) && (not command.fadeFrames))
+			{
+				return State::Stopped;
+			}
+			if ((intent == State::Paused) || ((command.mode == Mode::Pause) && ((not command.fadeFrames)
+				|| ((actual == VoiceState::Paused) && (applied.fadeSerial == command.fadeSerial)))))
 			{
 				return State::Paused;
 			}
@@ -268,7 +338,8 @@ namespace s3d::detail
 			return false;
 		}
 
-		bool start(AudioPlaybackSystem& system)
+		bool start(AudioPlaybackSystem& system, const std::shared_ptr<Control::Group>& group = {}, const size_t layer = 0,
+			const Optional<Control::Transition> transition = none)
 		{
 			voice.reset();
 			if (not track.isValid(true))
@@ -326,13 +397,21 @@ namespace s3d::detail
 			}
 
 			desired = { .frame = startFrame, .mode = ((intent == State::Paused) ? Mode::Pause : Mode::Play),
-				.exitLoop = exitOnStart, .controls = track.controls };
+				.exitLoop = exitOnStart, .controls = track.controls, .fadeSerial = 1, .fadeFrames = startFade };
+			control->group = group;
+			control->layer = layer;
+			control->transition = transition;
 			control->initialFrame = startFrame;
 			control->appliedSeek = 0;
 			control->confirmedSeek.store(0, std::memory_order_relaxed);
 			control->exited = false;
 			control->requests.publish(desired);
-			voice = player->reserve(track, 0, 0, control);
+			auto source = track;
+			if (group)
+			{
+				source.gain = ((layer == group->desired.selected) ? 1.0f : 0.0f);
+			}
+			voice = player->reserve(std::move(source), 0, (group ? group->id : 0), control);
 			if (not voice)
 			{
 				return false;
@@ -343,7 +422,7 @@ namespace s3d::detail
 				entry->preload = prepared = false;
 				rewind = true;
 			}
-			if (system.submit() != MA_SUCCESS)
+			if ((not group) && (system.submit() != MA_SUCCESS))
 			{
 				system.discard();
 				return false;
@@ -353,7 +432,7 @@ namespace s3d::detail
 			return true;
 		}
 
-		bool request(const State target, const Optional<uint64> from = none)
+		bool request(const State target, const Optional<uint64> from = none, const uint64 fade = 0)
 		{
 			const auto owner = context.lock();
 			if (not owner)
@@ -373,6 +452,7 @@ namespace s3d::detail
 				rewind = true;
 			}
 			intent = target;
+			startFade = fade;
 			if (wait == Wait::Release)
 			{
 				return true;
@@ -399,6 +479,11 @@ namespace s3d::detail
 
 	void AudioPlaybackSystem::updatePlayers()
 	{
+		m_players->handoffs.erase_all_if([this](const auto& handoff)
+		{
+			return ((not contains(handoff.from)) || (not contains(handoff.to))
+				|| (handoff.fadeSerial != handoff.outgoing->desired.fadeSerial));
+		});
 		if (m_players->waiting.isEmpty() || (m_playback && m_playback->hasPending()))
 		{
 			return;
@@ -474,64 +559,167 @@ namespace s3d::detail
 		return m_detail->request(State::Stopped);
 	}
 
-	bool AudioTrackPlayer::play() const
+	bool AudioTrackPlayer::play(const Duration fade) const
 	{
-		if (not m_detail)
+		const auto frames = FadeFrames(fade);
+		if ((not frames) || (not m_detail) || m_detail->linked())
 		{
 			return false;
 		}
 		const auto current = state();
-		if (current == State::Paused)
+		if ((current == State::Paused) || (Detail::IsPlaying(current) && (m_detail->wait != Detail::Wait::Release)
+			&& (m_detail->desired.mode != Detail::Mode::Play)))
 		{
-			m_detail->setPaused(false);
+			m_detail->changeMode(Detail::Mode::Play, *frames);
 			return true;
 		}
-		return (Detail::IsPlaying(current) || m_detail->request(State::Starting));
+		return (Detail::IsPlaying(current) || m_detail->request(State::Starting, none, *frames));
 	}
 
-	bool AudioTrackPlayer::pause() const noexcept
+	bool AudioTrackPlayer::pause(const Duration fade) const noexcept
 	{
+		const auto frames = FadeFrames(fade);
+		if ((not frames) || (not m_detail) || m_detail->linked())
+		{
+			return false;
+		}
 		const auto current = state();
 		if (not Detail::IsPlaying(current))
 		{
 			return (current == State::Paused);
 		}
-		m_detail->setPaused(true);
+		m_detail->changeMode(Detail::Mode::Pause, (m_detail->wait == Detail::Wait::Release) ? 0 : *frames);
 		return true;
 	}
 
-	bool AudioTrackPlayer::stop() const noexcept
+	bool AudioTrackPlayer::stop(const Duration fade) const noexcept
 	{
-		if (not m_detail)
+		const auto frames = FadeFrames(fade);
+		if ((not m_detail) || (not frames) || m_detail->linked())
 		{
 			return false;
 		}
-		m_detail->stop();
+		if (*frames && isPlaying() && (m_detail->wait != Detail::Wait::Release))
+		{
+			m_detail->changeMode(Detail::Mode::Stop, *frames);
+		}
+		else
+		{
+			m_detail->stop();
+		}
 		return true;
 	}
 
-	bool AudioTrackPlayer::restart() const
+	bool AudioTrackPlayer::restart(const Duration fade) const
 	{
+		const auto frames = FadeFrames(fade);
+		if ((not frames) || (not m_detail) || m_detail->linked())
+		{
+			return false;
+		}
 		const auto current = state();
 		if ((not Detail::IsPlaying(current)) && (current != State::Paused))
 		{
-			if (m_detail && m_detail->startFrame)
-			{
-				return m_detail->request(State::Starting, 0);
-			}
-			return play();
+			return (m_detail->startFrame ? m_detail->request(State::Starting, 0, *frames) : play(fade));
 		}
 		if (m_detail->wait != Detail::Wait::Release)
 		{
 			m_detail->watch(*m_detail->context.lock(), Detail::Wait::Restart);
 		}
+		m_detail->startFade = *frames;
 		m_detail->moveTo(0, true);
 		return true;
 	}
 
+	bool AudioTrackPlayer::crossfadeTo(const AudioTrackPlayer& next, const Duration fade, const AudioFadeCurve curve) const
+	{
+		const auto frames = FadeFrames(fade);
+		if ((not frames) || (not m_detail) || (not next.m_detail) || (m_detail == next.m_detail)
+			|| m_detail->linked() || (not isPlaying()) || (not m_detail->voice) || m_detail->pending()
+			|| (m_detail->desired.mode != Detail::Mode::Play))
+		{
+			return false;
+		}
+		const auto owner = m_detail->context.lock();
+		auto& incoming = *next.m_detail;
+		const auto current = next.state();
+		if ((not owner) || (owner != incoming.context.lock()) || ((current != State::Stopped) && (current != State::Ended))
+			|| (incoming.startFrame == next.sourceFrameCount()) || incoming.pending())
+		{
+			return false;
+		}
+		auto& system = owner->system;
+		for (const auto& handoff : owner->handoffs)
+		{
+			if ((handoff.from == *m_detail->voice) && system.contains(handoff.to))
+			{
+				return false;
+			}
+		}
+		system.collect();
+		if (system.m_playback->hasPending() || incoming.needsRelease(system) || (not system.contains(*m_detail->voice)))
+		{
+			return false;
+		}
+		incoming.intent = State::Starting;
+		incoming.startFade = 0;
+		if (not incoming.start(system, {}, 0, Detail::Control::Transition{ m_detail->voice->slot, *frames, curve }))
+		{
+			incoming.intent = State::Failed;
+			return false;
+		}
+		owner->handoffs.push_back({ m_detail, *m_detail->voice, *incoming.voice, m_detail->desired.fadeSerial });
+		return true;
+	}
+
+	bool AudioTrackPlayer::isFading() const noexcept
+	{
+		if (not isPlaying())
+		{
+			return false;
+		}
+		const auto& request = m_detail->transport();
+		const auto snapshot = m_detail->progress();
+		const auto& group = m_detail->control->group;
+		return (snapshot.fading || (request.fadeFrames && (request.fadeSerial != snapshot.fadeSerial))
+			|| (m_detail->desired.volumeFrames && (m_detail->desired.volumeSerial != snapshot.volumeSerial))
+			|| (group && group->desired.layerFrames && (snapshot.layerSerial != group->desired.layerSerial)));
+	}
+
+	bool AudioTrackPlayer::setVolume(const double volume, const Duration fade) const noexcept
+	{
+		const auto frames = FadeFrames(fade);
+		auto options = getOptions();
+		options.volume = volume;
+		return (frames && changeOptions(options, frames));
+	}
+
+	bool AudioTrackPlayer::setPan(const double pan) const noexcept
+	{
+		auto options = getOptions();
+		options.pan = pan;
+		return changeOptions(options, none);
+	}
+
+	bool AudioTrackPlayer::setSpeed(const double speed) const noexcept
+	{
+		if (m_detail && m_detail->linked())
+		{
+			return false;
+		}
+		auto options = getOptions();
+		options.speed = speed;
+		return changeOptions(options, none);
+	}
+
 	bool AudioTrackPlayer::setOptions(const AudioPlaybackOptions& options) const noexcept
 	{
-		if ((not m_detail) || m_detail->context.expired())
+		return changeOptions(options, 0);
+	}
+
+	bool AudioTrackPlayer::changeOptions(const AudioPlaybackOptions& options, const Optional<uint64> volumeFrames) const noexcept
+	{
+		if ((not m_detail) || m_detail->context.expired() || (m_detail->linked() && (options.speed != m_detail->options.speed)))
 		{
 			return false;
 		}
@@ -545,6 +733,11 @@ namespace s3d::detail
 		m_detail->track.controls.applyOptions(*controls);
 		if (m_detail->voice && (m_detail->wait != Detail::Wait::Release) && (m_detail->intent != State::Stopped))
 		{
+			if (volumeFrames)
+			{
+				m_detail->desired.volumeFrames = *volumeFrames;
+				++m_detail->desired.volumeSerial;
+			}
 			m_detail->desired.controls = *controls;
 			m_detail->control->requests.publish(m_detail->desired);
 		}
@@ -618,7 +811,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::seekFrame(const uint64 sourceFrame) const
 	{
-		if ((not m_detail) || m_detail->context.expired() || (sourceFrameCount() < sourceFrame))
+		if ((not m_detail) || m_detail->context.expired() || m_detail->linked() || (sourceFrameCount() < sourceFrame))
 		{
 			return false;
 		}
@@ -690,7 +883,7 @@ namespace s3d::detail
 	{
 		const auto policy = loop();
 		const auto current = state();
-		if ((not policy) || (policy->repeats == 0) || ((not Detail::IsPlaying(current)) && (current != State::Paused)))
+		if ((not policy) || m_detail->linked() || (policy->repeats == 0) || ((not Detail::IsPlaying(current)) && (current != State::Paused)))
 		{
 			return false;
 		}
@@ -714,7 +907,7 @@ namespace s3d::detail
 		{
 			return true;
 		}
-		if ((not m_detail->prepared) && (m_detail->control->confirmedSeek.load(std::memory_order_acquire) != m_detail->desired.seekSerial))
+		if ((not m_detail->prepared) && (m_detail->control->confirmedSeek.load(std::memory_order_acquire) != m_detail->transport().seekSerial))
 		{
 			// 移動要求を合成側がまだ読んでいない間、以前の先読みを準備完了とみなさない。
 			return false;
@@ -741,5 +934,371 @@ namespace s3d::detail
 	bool AudioTrackPlayer::isPlaying() const noexcept
 	{
 		return Detail::IsPlaying(state());
+	}
+	////////////////////////////////////////////////////////////////
+	//
+	//	AudioTrackPlayer::Group
+	//
+	////////////////////////////////////////////////////////////////
+
+	AudioTrackPlayer::Group::Group(Array<AudioTrackPlayer> tracks)
+	{
+		for (size_t i = 0; i < tracks.size(); ++i)
+		{
+			const auto& item = tracks[i].m_detail;
+			if ((not item) || item->context.expired() || (item->context.lock() != tracks.front().m_detail->context.lock())
+				|| std::ranges::contains(std::span{ tracks }.first(i), item, &AudioTrackPlayer::m_detail))
+			{
+				return;
+			}
+		}
+		m_tracks = std::move(tracks);
+	}
+
+	AudioTrackPlayer::Group::~Group()
+	{
+		if (m_group && (m_group->desired.transport.mode != Control::Mode::Stop))
+		{
+			changeMode(Control::Mode::Stop, 0);
+		}
+	}
+
+	size_t AudioTrackPlayer::Group::index(const AudioTrackPlayer& track) const noexcept
+	{
+		const auto it = std::ranges::find(m_tracks, track.m_detail, &AudioTrackPlayer::m_detail);
+		return static_cast<size_t>(it - m_tracks.begin());
+	}
+
+	bool AudioTrackPlayer::Group::active() const noexcept
+	{
+		const auto current = state();
+		return (Detail::IsPlaying(current) || (current == State::Paused));
+	}
+
+	bool AudioTrackPlayer::Group::prepare() const
+	{
+		if (active())
+		{
+			return true;
+		}
+		size_t streams = 0;
+		for (const auto& track : m_tracks)
+		{
+			if (track.isPlaying() || track.isPaused() || track.m_detail->pending())
+			{
+				return false;
+			}
+			streams += (track.m_detail->track.stream != nullptr);
+		}
+		const auto owner = m_tracks.front().m_detail->context.lock();
+		if ((not owner) || (owner->system.m_config.maxStreams < streams))
+		{
+			return false;
+		}
+		m_staged = true;
+		return std::ranges::all_of(m_tracks, [](const auto& track) { return track.prepare(); });
+	}
+
+	bool AudioTrackPlayer::Group::start(const size_t selected, const uint64 frames) const
+	{
+		const auto owner = m_tracks.front().m_detail->context.lock();
+		if (not owner)
+		{
+			return false;
+		}
+		auto& system = owner->system;
+		system.collect();
+		auto* const playback = system.ensurePlayback();
+		if ((not playback) || playback->hasPending() || (not playback->canReserve(m_tracks.size())))
+		{
+			return false;
+		}
+
+		// 先に全員の登録状態を確認する。予約途中で失敗しても一部の曲だけを開始しない。
+		for (const auto& track : m_tracks)
+		{
+			const auto& item = *track.m_detail;
+			if (track.isPlaying() || track.isPaused() || item.pending() || (item.startFrame == track.sourceFrameCount())
+				|| (item.track.stream && (not AudioMixer::SupportsSpeed(item.track.stream.get(), m_speed))))
+			{
+				return false;
+			}
+		}
+		if (not prepare())
+		{
+			return false;
+		}
+		for (const auto& track : m_tracks)
+		{
+			if (track.m_detail->pending() || track.m_detail->needsRelease(system))
+			{
+				return false;
+			}
+		}
+
+		auto group = std::make_shared<Control::Group>();
+		group->id = ++playback->m_lastGroup;
+		auto& request = group->desired;
+		request.selected = selected;
+		request.transport.fadeSerial = 1;
+		request.transport.fadeFrames = frames;
+		request.transport.controls.volume = static_cast<float>(m_volume);
+		request.transport.controls.speed = static_cast<float>(m_speed);
+		group->requests.publish(request);
+
+		for (size_t i = 0; i < m_tracks.size(); ++i)
+		{
+			auto& item = *m_tracks[i].m_detail;
+			item.intent = State::Starting;
+			item.startFade = 0;
+			if (not item.start(system, group, i))
+			{
+				item.intent = State::Stopped;
+				system.discard();
+				return false;
+			}
+		}
+		if (system.submit() != MA_SUCCESS)
+		{
+			system.discard();
+			return false;
+		}
+		m_group = std::move(group);
+		m_staged = false;
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::changeMode(const Control::Mode mode, const uint64 frames) const noexcept
+	{
+		auto& request = m_group->desired;
+		request.transport.mode = mode;
+		request.transport.fadeFrames = frames;
+		++request.transport.fadeSerial;
+		m_group->requests.publish(request);
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::play(const Duration fade) const
+	{
+		const auto frames = FadeFrames(fade);
+		if (not frames)
+		{
+			return false;
+		}
+		if (not active())
+		{
+			return start(0, *frames);
+		}
+		return ((m_group->desired.transport.mode == Control::Mode::Play) || changeMode(Control::Mode::Play, *frames));
+	}
+
+	bool AudioTrackPlayer::Group::play(const AudioTrackPlayer& initial, const Duration fade) const
+	{
+		const auto selected = index(initial);
+		const auto frames = FadeFrames(fade);
+		if ((selected == m_tracks.size()) || (not frames))
+		{
+			return false;
+		}
+		if (active())
+		{
+			return ((selected == m_group->desired.selected) && play(fade));
+		}
+		return start(selected, *frames);
+	}
+
+	bool AudioTrackPlayer::Group::pause(const Duration fade) const
+	{
+		const auto frames = FadeFrames(fade);
+		return (frames && (isPaused() || (isPlaying() && changeMode(Control::Mode::Pause, *frames))));
+	}
+
+	bool AudioTrackPlayer::Group::stop(const Duration fade) const
+	{
+		const auto frames = FadeFrames(fade);
+		if (not frames)
+		{
+			return false;
+		}
+		if (active())
+		{
+			return changeMode(Control::Mode::Stop, (isPaused() ? 0 : *frames));
+		}
+		if (m_staged)
+		{
+			for (const auto& track : m_tracks)
+			{
+				if (not (track.isPlaying() || track.isPaused()))
+				{
+					track.stop();
+				}
+			}
+			m_staged = false;
+		}
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::restart(const Duration fade) const
+	{
+		const auto frames = FadeFrames(fade);
+		if (not frames)
+		{
+			return false;
+		}
+		if (not active())
+		{
+			return (seek(Duration{}) && start((m_group ? m_group->desired.selected : 0), *frames));
+		}
+		if (not allLinked())
+		{
+			return false;
+		}
+		auto& request = m_group->desired;
+		request.position = {};
+		request.transport.restartSerial = ++request.transport.seekSerial;
+		return changeMode(Control::Mode::Play, *frames);
+	}
+
+	bool AudioTrackPlayer::Group::crossfadeTo(const AudioTrackPlayer& next, const Duration fade, const AudioFadeCurve curve) const
+	{
+		const auto selected = index(next);
+		const auto frames = FadeFrames(fade);
+		if ((not frames) || (selected == m_tracks.size()) || (not isPlaying()) || (not next.isPlaying())
+			|| (next.m_detail->control->group != m_group) || (m_group->desired.transport.mode != Control::Mode::Play))
+		{
+			return false;
+		}
+		auto& request = m_group->desired;
+		if (request.selected != selected)
+		{
+			request.selected = selected;
+			request.layerFrames = *frames;
+			request.curve = curve;
+			++request.layerSerial;
+			m_group->requests.publish(request);
+		}
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::allLinked() const noexcept
+	{
+		return std::ranges::all_of(m_tracks, [&](const auto& track)
+		{
+			return ((track.m_detail->control->group == m_group) && track.m_detail->linked());
+		});
+	}
+
+	bool AudioTrackPlayer::Group::seek(const Duration time) const
+	{
+		const bool playing = active();
+		if (playing && (not allLinked()))
+		{
+			return false;
+		}
+		for (const auto& track : m_tracks)
+		{
+			if ((not track.sourceFrameAt(time)) || (track.state() == State::Failed)
+				|| ((not playing) && (track.isPlaying() || track.isPaused())))
+			{
+				return false;
+			}
+		}
+		if (not playing)
+		{
+			m_staged = true;
+			return std::ranges::all_of(m_tracks, [time](const auto& track) { return track.seek(time); });
+		}
+		auto& request = m_group->desired;
+		request.position = time;
+		++request.transport.seekSerial;
+		m_group->requests.publish(request);
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::setVolume(const double volume) const
+	{
+		if (not AudioMixer::ValidVolume(volume))
+		{
+			return false;
+		}
+		m_volume = volume;
+		if (m_group)
+		{
+			m_group->desired.transport.controls.volume = static_cast<float>(volume);
+			m_group->requests.publish(m_group->desired);
+		}
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::setSpeed(const double speed) const
+	{
+		if (not AudioMixer::ValidSpeed(speed))
+		{
+			return false;
+		}
+		for (const auto& track : m_tracks)
+		{
+			if (not AudioMixer::SupportsSpeed(track.m_detail->track.stream.get(), speed))
+			{
+				return false;
+			}
+		}
+		m_speed = speed;
+		if (m_group)
+		{
+			m_group->desired.transport.controls.speed = static_cast<float>(speed);
+			m_group->requests.publish(m_group->desired);
+		}
+		return true;
+	}
+
+	bool AudioTrackPlayer::Group::isReady() const
+	{
+		return std::ranges::all_of(m_tracks, [](const auto& track) { return track.isReady(); });
+	}
+
+	AudioTrackPlayer::State AudioTrackPlayer::Group::state() const noexcept
+	{
+		if (m_staged)
+		{
+			return (std::ranges::any_of(m_tracks, [](const auto& track) { return (track.state() == State::Failed); })
+				? State::Failed : State::Stopped);
+		}
+		if (m_group)
+		{
+			const auto& selected = m_tracks[m_group->desired.selected];
+			if ((selected.m_detail->control->group == m_group) && (selected.m_detail->wait != Detail::Wait::Release))
+			{
+				return selected.state();
+			}
+		}
+		return State::Stopped;
+	}
+
+	bool AudioTrackPlayer::Group::isPlaying() const noexcept
+	{
+		return Detail::IsPlaying(state());
+	}
+
+	bool AudioTrackPlayer::Group::isFading() const noexcept
+	{
+		return (isPlaying() && std::ranges::any_of(m_tracks, [&](const auto& track)
+		{
+			return ((track.m_detail->control->group == m_group) && track.isFading());
+		}));
+	}
+
+	Duration AudioTrackPlayer::Group::position() const noexcept
+	{
+		if (m_staged)
+		{
+			return m_tracks.front().position();
+		}
+		return ((state() == State::Stopped) ? Duration{} : m_tracks[m_group->desired.selected].position());
+	}
+
+	Duration AudioTrackPlayer::Group::elapsed() const noexcept
+	{
+		return ((m_staged || (state() == State::Stopped)) ? Duration{} : m_tracks[m_group->desired.selected].elapsed());
 	}
 }

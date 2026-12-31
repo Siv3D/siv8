@@ -973,6 +973,9 @@
     <ClCompile Include="..\Test\Test_AudioTrack.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrackGroup.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_SoundEffect.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1292,6 +1295,9 @@
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\AudioStreamTest.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Test\AudioTrackTest.hpp">
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\WriterFaultInjection.hpp">

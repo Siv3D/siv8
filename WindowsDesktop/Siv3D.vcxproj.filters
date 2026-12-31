@@ -6612,6 +6612,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HTTPStatusCode.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioFadeCurve.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioFormat.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -6622,6 +6625,9 @@
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioTrack.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\AudioTrackGroup.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\AudioDecoder.hpp">

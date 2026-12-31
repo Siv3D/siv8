@@ -5,7 +5,8 @@
 
 曲やセリフの再生位置を管理するには [AudioTrack](../../Siv3D/include/Siv3D/AudioTrack.hpp) を使う。
 `AudioTrack{ path }` は全体をメモリに読み込む。長い WAV・AIFF・Ogg Vorbis には、必要な部分を順に復号する `AudioTrack::Stream(path)` が使える。
-コピーは同じ再生を操作し、最後のコピーを破棄すると止まる。シーンをまたいで曲を流すときは、シーンの外でトラックを保持する。
+コピーは同じ再生を操作する。通常は最後のコピーを破棄すると止まるので、シーンをまたいで曲を流すときはシーンの外でトラックを保持する。
+シーンを抜けるときに `music.stop(2s)` が受理されれば、直後に最後のコピーを破棄してもフェードアウトは続く。
 
 ## BGM を一時停止して効果音を鳴らす
 
@@ -65,3 +66,30 @@ void Main()
 この例では先頭から 40 秒まで再生し、8 秒の位置に戻る。曲の長さは 40 秒以上必要になる。
 素材の編集時にループ位置が決まっている場合は、`setLoopFrames(begin, end)` に原音のフレーム番号を渡す。
 終端のフレームは区間に含まれない。ループ設定は `prepare()` や `play()` の前に済ませる。
+
+会話中も BGM を進める場合は、開始時に `const double volume = music.getVolume();` で音量を保存し、
+`music.setVolume(volume * 0.2, 500ms)` で小さくする。終了時に `music.setVolume(volume, 500ms)` で元に戻す。
+メニューで曲を止める場合は、開いたときに `music.pause(300ms)`、閉じたときに `music.play(300ms)` を呼ぶ。
+フェードアウト中はまだ一時停止していないので、開閉の判定にはメニュー自身の状態を使う。
+
+## 曲を切り替える
+
+タイトルからステージに移るときは、再生中の曲から停止中の曲へ `title.crossfadeTo(stage, 2s)` で切り替える。
+ステージ曲の先読みが終わるまでタイトル曲が流れ、切り替えが始まってから 2 秒でタイトル曲が止まる。
+要求の受理後はタイトル曲の変数を破棄できる。ステージ曲は再生中も保持する。
+待ち時間を減らしたい場合は、タイトル画面で `stage.prepare()` を呼んでおく。
+
+同じ曲の通常版と戦闘版を行き来するには、[AudioTrackGroup](../../Siv3D/include/Siv3D/AudioTrackGroup.hpp) で両方を同期再生する。
+イントロとループ区間の長さを揃えた素材を使い、各曲にループを設定してから次のように操作する。
+
+| タイミング | 操作 |
+|---|---|
+| ステージ開始 | `const AudioTrackGroup music{ field, battle };` を作り、`music.play(field)` で通常版を聴かせる |
+| 戦闘開始 | `music.crossfadeTo(battle, 1s)` で同じ位置の戦闘版へ移る |
+| 戦闘終了 | `music.crossfadeTo(field, 1s)` で通常版へ戻る |
+| メニューの開閉 | 開くときに `music.pause(300ms)`、閉じるときに `music.play(300ms)` を呼ぶ |
+| ステージ終了 | `music.stop(1s)` で全曲をフェードアウトして止める |
+
+同期中は無音の曲も再生と復号が進む。再生・シーク・速度変更はグループに対して行う。
+切り替えの既定の曲線は `Linear`。音の重なりが少ない曲同士で中間の音量が下がって聞こえる場合は、
+`music.crossfadeTo(battle, 1s, AudioFadeCurve::EqualPower)` を試す。

@@ -16,6 +16,7 @@
 # include <limits>
 # include <memory>
 # include <span>
+# include <Siv3D/AudioFadeCurve.hpp>
 # include <Siv3D/AudioPlaybackOptions.hpp>
 # include <Siv3D/Wave.hpp>
 
@@ -72,6 +73,10 @@ namespace s3d::detail
 			uint64 elapsedFrames = 0; // 再生開始または再スタートから実際に合成した出力フレーム数
 			uint64 sourceFrame = 0; // 次の原音フレーム。Seeking は要求位置、自然終了時は原音の終端
 			Controls controls{};
+			uint64 fadeSerial = 0;
+			uint64 volumeSerial = 0;
+			uint64 layerSerial = 0;
+			bool fading = false;
 		};
 
 		// 書き手、読み手、受け渡し用の 3 面。双方向とも相手を待たず最後の値を受け取る。
@@ -123,9 +128,41 @@ namespace s3d::detail
 				Mode mode = Mode::Play;
 				bool exitLoop = false;
 				Controls controls{};
+				uint64 fadeSerial = 0;
+				uint64 fadeFrames = 0;
+				uint64 volumeSerial = 0;
+				uint64 volumeFrames = 0;
+			};
+
+			// 全員の操作をブロックの先頭で一度だけ読む。各音の音量とパンは独立。
+			struct GroupRequest
+			{
+				Request transport;
+				Duration position{};
+				size_t selected = 0;
+				uint64 layerSerial = 0;
+				uint64 layerFrames = 0;
+				AudioFadeCurve curve = AudioFadeCurve::Linear;
+			};
+
+			struct Group
+			{
+				Latest<GroupRequest> requests;
+				GroupRequest desired; // ゲーム側専用
+				uint64 id = 0;
+			};
+
+			struct Transition
+			{
+				uint32 sourceSlot;
+				uint64 frames;
+				AudioFadeCurve curve;
 			};
 
 			Latest<Request> requests;
+			std::shared_ptr<Group> group;
+			size_t layer = 0;
+			Optional<Transition> transition;
 			uint32 startupFrames = 0;
 			uint64 initialFrame = 0; // 予約から回収まで不変
 			uint64 appliedSeek = 0; // 合成側で最後に受け取った移動
@@ -276,7 +313,7 @@ namespace s3d::detail
 		// 音源を検証してから呼ぶ。ストリームの予約と所有権は AudioPlayback が管理する。
 		[[nodiscard]]
 		VoiceID addVoice(WaveView source, AudioStream* stream, Playback playback, Progress* progress, uint64 syncGroup,
-			TrackControl* control = nullptr) noexcept;
+			TrackControl* control = nullptr, VoiceID outgoing = VoiceID::Invalid) noexcept;
 
 		[[nodiscard]]
 		bool setGroupPaused(VoiceID member, uint64 frame, bool paused) noexcept;
@@ -291,13 +328,13 @@ namespace s3d::detail
 			uint64 begin = 0;
 			uint64 end = 0;
 			double step = 0;
+			AudioFadeCurve curve = AudioFadeCurve::Linear;
 
 			// 区間内のゲインはブロックの分割位置によらず、開始からの経過フレームで求める。
 			[[nodiscard]]
-			float interpolate(const uint64 frame) const noexcept
-			{
-				return static_cast<float>(from + (step * static_cast<double>(frame - begin)));
-			}
+			float interpolate(uint64 frame) const noexcept;
+
+			void fade(float target, uint64 now, uint64 duration, AudioFadeCurve shape = AudioFadeCurve::Linear) noexcept;
 
 			[[nodiscard]]
 			float at(uint64 frame) const noexcept;
@@ -333,6 +370,16 @@ namespace s3d::detail
 			uint64 syncGroup = 0;
 			Controls controls{};
 			TrackControl* control = nullptr;
+			VoiceID outgoing = VoiceID::Invalid;
+			Gain transport{ 1, 1 };
+			Gain volume{ 1, 1 };
+			float groupVolume = 1;
+			TrackControl::Mode mode = TrackControl::Mode::Play;
+			uint64 fadeSerial = 0;
+			uint64 volumeSerial = 0;
+			uint64 layerSerial = 0;
+			bool transitionFailed = false;
+			bool fading = false;
 			// 許容範囲の float 倍率を正確に表せる固定小数点。整数部は音源側のカーソル。
 			static constexpr uint64 Unit = (uint64{ 1 } << 25);
 			uint64 fraction = 0;
@@ -380,6 +427,12 @@ namespace s3d::detail
 
 			void seek(uint64 sourceFrame, bool restart) noexcept;
 
+			void applyTrack(uint64 now, const TrackControl::GroupRequest* group = nullptr) noexcept;
+
+			void holdFades(uint64 from, uint64 to) noexcept;
+
+			void submitStreamSeek() noexcept;
+
 			void exitLoop() noexcept;
 
 			[[nodiscard]]
@@ -414,6 +467,10 @@ namespace s3d::detail
 		};
 
 		Array<Voice> m_voices;
+		void beginTransition(Voice& incoming) noexcept;
+
+		[[nodiscard]]
+		bool renderTrackGroup(std::span<Voice> voices, float* output, uint64 end) noexcept;
 		size_t m_maxVoices;
 		uint64 m_position;
 		uint64 m_lastID = 0;

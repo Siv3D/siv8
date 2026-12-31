@@ -149,10 +149,14 @@ buffer at each block boundary so playback can begin between game updates.
 Waiting for the first block consumes no audio and counts no underruns.
 `isPlaying()` includes startup, seeking and starvation. Check `state()` for
 late failures or natural completion. Calling `play()` again resumes a paused
-track and leaves an active one alone.
+track or reverses a pending pause or stop fade. Repeating a play request
+during fade-in leaves its endpoint intact.
 
-The last handle requests a stop or cancels preparation without waiting for
-I/O. The mixer reads the latest track request even when the command queue
+Normally the last handle requests a stop or cancels preparation without
+waiting for I/O. An accepted fade to stop survives the last handle. The
+playback slot retains the source and the latest request until the mixer
+finishes. Release the resources on the game thread, including on shutdown.
+The mixer reads the latest track request even when the command queue
 is full. A seek can replace the target of a pending restart while preserving
 the restart's elapsed-time reset. Acknowledge it after publishing the new
 position. Keep the control object alive until the old slot has saved its
@@ -186,6 +190,33 @@ only after the whole batch fits. The [effect tests](../../Test/Test_SoundEffect.
 drive a custom output one frame at a time. A standalone caller should also
 check the default engine binding by playing a silent wave and observing
 natural completion through the public API.
+
+### Public fades and synchronized arrangements
+
+Keep the user's volume target, the play/pause/stop envelope and the gain
+of a synchronized layer independent. A replacement starts at the current
+gain on the first available mix frame. Bind the end action to that envelope
+so a reversal cannot leave a stop scheduled at the old endpoint. Round
+the duration once at 48 kHz. Prebuffering, seek waits and pauses hold
+the ramps. A speed change affects the source cursor only.
+
+For a change of song, reserve the destination with the outgoing voice ID.
+Wait for initial PCM before starting either ramp. Both durations start
+at that block boundary, even if prefetch took longer than the fade. A
+game-side reference keeps the outgoing track alive across scene changes
+until the switch finishes, fails or is superseded. Recheck voice identity
+when applying the switch because the old slot may have been reused.
+
+[AudioTrackGroup](../../Siv3D/include/Siv3D/AudioTrackGroup.hpp) reserves
+all layers in one batch. Read the shared selection, playback and seek
+request once per block. Wait for every decoder before consuming the first
+frame after start or seek. Preserve the common output clock even when the
+original sample rates differ. Retarget every layer from its current gain
+when the player selects a third arrangement mid-transition. For equal
+power, interpolate squared gains with the squared sine of the quarter-cycle
+phase. This also preserves total power when reversing a partial switch
+between uncorrelated sources. See the [group tests](../../Test/Test_AudioTrackGroup.cpp)
+and [application examples](../../app-dev/guides/audio.md).
 
 ### Explicit batches
 

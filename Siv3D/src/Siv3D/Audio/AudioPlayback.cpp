@@ -357,7 +357,10 @@ namespace s3d::detail
 			const auto& track = slot.track;
 			const WaveView wave = (track.wave ? WaveView{ *track.wave } : WaveView{});
 			const AudioMixer::Playback playback{ begin, track.gain, track.loop, track.controls };
-			slot.voice = m_mixer.addVoice(wave, track.stream.get(), playback, &slot.progress, slot.syncGroup, slot.control.get());
+			// ここでミキサー ID を固定する。先読み中に元の枠が再利用されても別の音には遷移しない。
+			const auto outgoing = ((slot.control && slot.control->transition)
+				? m_slots[slot.control->transition->sourceSlot].voice : AudioMixer::VoiceID::Invalid);
+			slot.voice = m_mixer.addVoice(wave, track.stream.get(), playback, &slot.progress, slot.syncGroup, slot.control.get(), outgoing);
 			if (slot.voice == AudioMixer::VoiceID::Invalid)
 			{
 				slot.progress.publish({ VoiceState::Failed });

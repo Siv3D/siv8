@@ -17,12 +17,13 @@ namespace s3d::detail
 {
 	class AudioPlaybackSystem;
 
-	// ゲーム側で 1 つの再生位置を共有する。最後の参照を手放すと先読み・再生を取り消す。
+	// ゲーム側で 1 つの再生位置を共有する。停止フェードは最後の参照を手放したあとも完了まで続ける。
 	class AudioTrackPlayer
 	{
 	public:
 
 		using State = AudioTrack::State;
+		class Group;
 
 		AudioTrackPlayer() = default;
 
@@ -34,13 +35,24 @@ namespace s3d::detail
 		// 先読みだけを前倒しする。再生要求を受理した後はゲームの次の更新を待たずに開始できる。
 		bool prepare() const;
 
-		bool play() const;
+		bool play(Duration fade = {}) const;
 
-		bool pause() const noexcept;
+		bool pause(Duration fade = {}) const noexcept;
 
-		bool stop() const noexcept;
+		bool stop(Duration fade = {}) const noexcept;
 
-		bool restart() const;
+		bool restart(Duration fade = {}) const;
+
+		bool crossfadeTo(const AudioTrackPlayer& next, Duration fade, AudioFadeCurve curve) const;
+
+		[[nodiscard]]
+		bool isFading() const noexcept;
+
+		bool setVolume(double volume, Duration fade = {}) const noexcept;
+
+		bool setPan(double pan) const noexcept;
+
+		bool setSpeed(double speed) const noexcept;
 
 		// 再生中の変更もまとめて受理し、停止や再生位置の変更後も維持する。
 		bool setOptions(const AudioPlaybackOptions& options) const noexcept;
@@ -110,7 +122,57 @@ namespace s3d::detail
 
 		AudioTrackPlayer(AudioPlaybackSystem& system, AudioPlayback::Track track);
 
+		bool changeOptions(const AudioPlaybackOptions& options, Optional<uint64> volumeFrames) const noexcept;
+
 		[[nodiscard]]
 		Optional<uint64> sourceFrameAt(Duration time) const noexcept;
+	};
+
+	class AudioTrackPlayer::Group
+	{
+	public:
+
+		explicit Group(Array<AudioTrackPlayer> tracks);
+		~Group();
+		Group(const Group&) = delete;
+		Group& operator =(const Group&) = delete;
+
+		explicit operator bool() const noexcept { return (not m_tracks.empty()); }
+
+		bool prepare() const;
+		bool play(Duration fade) const;
+		bool play(const AudioTrackPlayer& initial, Duration fade) const;
+		bool pause(Duration fade) const;
+		bool stop(Duration fade) const;
+		bool restart(Duration fade) const;
+		bool crossfadeTo(const AudioTrackPlayer& next, Duration fade, AudioFadeCurve curve) const;
+		bool seek(Duration time) const;
+		bool setVolume(double volume) const;
+		bool setSpeed(double speed) const;
+
+		[[nodiscard]] bool isReady() const;
+		[[nodiscard]] State state() const noexcept;
+		[[nodiscard]] bool isPlaying() const noexcept;
+		[[nodiscard]] bool isPaused() const noexcept { return (state() == State::Paused); }
+		[[nodiscard]] bool isFading() const noexcept;
+		[[nodiscard]] Duration position() const noexcept;
+		[[nodiscard]] Duration elapsed() const noexcept;
+		[[nodiscard]] double getVolume() const noexcept { return m_volume; }
+		[[nodiscard]] double getSpeed() const noexcept { return m_speed; }
+
+	private:
+
+		using Control = AudioMixer::TrackControl;
+		Array<AudioTrackPlayer> m_tracks;
+		mutable std::shared_ptr<Control::Group> m_group;
+		mutable bool m_staged = false;
+		mutable double m_volume = 1;
+		mutable double m_speed = 1;
+
+		[[nodiscard]] size_t index(const AudioTrackPlayer& track) const noexcept;
+		[[nodiscard]] bool active() const noexcept;
+		[[nodiscard]] bool allLinked() const noexcept;
+		bool start(size_t selected, uint64 frames) const;
+		bool changeMode(Control::Mode mode, uint64 frames) const noexcept;
 	};
 }

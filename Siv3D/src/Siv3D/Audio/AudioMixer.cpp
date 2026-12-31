@@ -11,8 +11,10 @@
 
 # include "AudioMixer.hpp"
 # include "AudioStream.hpp"
+# include <Siv3D/detail/WaveTime.hpp>
 # include <algorithm>
 # include <cmath>
+# include <numbers>
 
 namespace s3d::detail
 {
@@ -56,7 +58,7 @@ namespace s3d::detail
 	}
 
 	AudioMixer::VoiceID AudioMixer::addVoice(const WaveView source, AudioStream* const stream, const Playback playback,
-		Progress* const progress, const uint64 syncGroup, TrackControl* const control) noexcept
+		Progress* const progress, const uint64 syncGroup, TrackControl* const control, const VoiceID outgoing) noexcept
 	{
 		if ((playback.startFrame < m_position) || (m_voices.size() == m_maxVoices))
 		{
@@ -64,6 +66,9 @@ namespace s3d::detail
 		}
 		const auto id = static_cast<VoiceID>(++m_lastID);
 		Voice voice{ id, source, playback.startFrame, { playback.gain, playback.gain }, progress, stream, syncGroup, playback.controls, control };
+		voice.outgoing = outgoing;
+		voice.transitionFailed = (control && control->transition && (outgoing == VoiceID::Invalid));
+		voice.volume = { playback.controls.volume, playback.controls.volume };
 		if (stream)
 		{
 			voice.fraction = static_cast<uint64>(stream->m_resumeFraction * Voice::Unit);
@@ -357,7 +362,10 @@ namespace s3d::detail
 			setCursor(static_cast<size_t>(sourceFrame));
 		}
 		fraction = 0;
-		detach();
+		if ((not control) || (not control->group))
+		{
+			detach();
+		}
 		if (restart)
 		{
 			elapsed = 0;
@@ -397,6 +405,35 @@ namespace s3d::detail
 			boundary = source.size();
 			repeats = 0;
 		}
+	}
+
+	float AudioMixer::Gain::interpolate(const uint64 frame) const noexcept
+	{
+		const double offset = (step * static_cast<double>(frame - begin));
+		if (curve == AudioFadeCurve::EqualPower)
+		{
+			// 途中で別の層へ切り替えるときも、既存の各層のパワーから連続して補間する。
+			if (to == 0)
+			{
+				return static_cast<float>(from * std::cos(offset));
+			}
+			const double s = std::sin(offset);
+			const double a = (from * from);
+			return static_cast<float>(std::sqrt(a + (to * to - a) * s * s));
+		}
+		return static_cast<float>(from + offset);
+	}
+
+	void AudioMixer::Gain::fade(const float target, const uint64 now, const uint64 duration, const AudioFadeCurve shape) noexcept
+	{
+		const float initial = at(now);
+		if ((not duration) || (initial == target))
+		{
+			*this = { target, target };
+			return;
+		}
+		const double range = ((shape == AudioFadeCurve::EqualPower) ? (std::numbers::pi / 2) : (static_cast<double>(target) - initial));
+		*this = { initial, target, now, now + duration, range / static_cast<double>(duration), shape };
 	}
 
 	float AudioMixer::Gain::at(const uint64 frame) const noexcept
@@ -609,17 +646,19 @@ namespace s3d::detail
 
 	AudioMixer::VoiceState AudioMixer::Voice::mix(float* output, uint64 begin, const uint64 end) noexcept
 	{
-		const StereoSampleFloat32 levels{ (controls.volume * (1 - Max(controls.pan, 0.0f))),
-			(controls.volume * (1 + Min(controls.pan, 0.0f))) };
+		const StereoSampleFloat32 balance{ (1 - Max(controls.pan, 0.0f)), (1 + Min(controls.pan, 0.0f)) };
+		const bool changing = (control && ((begin < volume.end) || (begin < transport.end)));
+		const auto levels = (balance * (controls.volume * transport.to * groupVolume));
 		const uint64 step = static_cast<uint64>(controls.speed * Unit);
 		const auto mixFrames = [&](const size_t count, const auto sample)
 		{
 			const uint64 first = begin;
 			const uint64 limit = (first + count);
 			elapsed += count;
-			if (muted || (controls.volume == 0.0f))
+			if (muted || ((not changing) && (controls.volume == 0.0f)))
 			{
 				begin = limit;
+				output += (2 * count);
 				return;
 			}
 			size_t i = 0;
@@ -635,6 +674,15 @@ namespace s3d::detail
 				}
 				begin = until;
 			};
+			if (changing)
+			{
+				mixUntil(limit, [&](const uint64 frame)
+				{
+					return (balance * (volume.at(frame) * transport.at(frame) * groupVolume * gain.at(frame)));
+				});
+				output += (2 * count);
+				return;
+			}
 			// フェードの前後は左右の係数を区間ごとに一度だけ計算する。
 			if (begin < gain.begin)
 			{
@@ -749,39 +797,132 @@ namespace s3d::detail
 		return VoiceState::Playing;
 	}
 
+	void AudioMixer::Voice::applyTrack(const uint64 now, const TrackControl::GroupRequest* const group) noexcept
+	{
+		const auto local = control->requests.read();
+		const auto& request = (group ? group->transport : local);
+		const bool restart = (control->appliedSeek < request.restartSerial);
+		if (request.seekSerial != control->appliedSeek)
+		{
+			const uint64 frame = (group ? WaveSampleIndex(group->position,
+				(stream ? stream->sourceSampleRate() : SampleRate), (stream ? stream->sourceFrameCount() : source.size())) : request.frame);
+			seek(frame, restart);
+			control->appliedSeek = request.seekSerial;
+			control->confirmSeek = true;
+			control->exited = false;
+		}
+		if (request.exitLoop && (not control->exited))
+		{
+			exitLoop();
+			control->exited = true;
+		}
+
+		controls.applyOptions(local.controls);
+		if (volumeSerial != local.volumeSerial)
+		{
+			volume.fade(controls.volume, now, local.volumeFrames);
+			volumeSerial = local.volumeSerial;
+		}
+		if (group)
+		{
+			groupVolume = request.controls.volume;
+			controls.speed = request.controls.speed;
+			if (layerSerial != group->layerSerial)
+			{
+				gain.fade((control->layer == group->selected) ? 1.0f : 0.0f, now, group->layerFrames, group->curve);
+				layerSerial = group->layerSerial;
+			}
+		}
+		if (fadeSerial != request.fadeSerial)
+		{
+			mode = request.mode;
+			if ((mode == TrackControl::Mode::Play) && (restart || (not fadeSerial)))
+			{
+				transport = { 0, 0 };
+			}
+			transport.fade((mode == TrackControl::Mode::Play) ? 1.0f : 0.0f, now, request.fadeFrames);
+			fadeSerial = request.fadeSerial;
+		}
+	}
+
+	void AudioMixer::Voice::holdFades(const uint64 from, const uint64 to) noexcept
+	{
+		gain.hold(from, to);
+		transport.hold(from, to);
+		volume.hold(from, to);
+	}
+
+	void AudioMixer::Voice::submitStreamSeek() noexcept
+	{
+		if (submitSeek)
+		{
+			stream->requestSeek(seekTarget, exitAfterSeek);
+			submitSeek = false;
+		}
+	}
+
+	// 切り替え先の最初の PCM が揃うまで、現在の音は一切変更しない。
+	void AudioMixer::beginTransition(Voice& incoming) noexcept
+	{
+		using Mode = TrackControl::Mode;
+		if ((incoming.mode == Mode::Stop) || (incoming.mode == Mode::Pause))
+		{
+			// 未開始の音にはフェードアウトする PCM がない。停止は先読みを待たない。
+			incoming.transport = { 0, 0 };
+			return;
+		}
+		if (incoming.stream)
+		{
+			const auto ready = incoming.stream->startupStatus(incoming.control->startupFrames);
+			if (not ready)
+			{
+				return;
+			}
+			incoming.transitionFailed = (*ready != AudioReadStatus::Data);
+		}
+		const auto it = std::ranges::find(m_voices, incoming.outgoing, &Voice::id);
+		if (incoming.transitionFailed || (it == m_voices.end()) || (it->mode != Mode::Play)
+			|| (incoming.seekTarget != Voice::Never) || ((not incoming.stream) && (incoming.cursor == incoming.source.size())))
+		{
+			incoming.transitionFailed = true;
+			return;
+		}
+		if ((it->outgoing != VoiceID::Invalid) || (it->seekTarget != Voice::Never)
+			|| (it->stream && (not it->elapsed) && (it->stream->startupStatus(it->control->startupFrames) != AudioReadStatus::Data)))
+		{
+			return;
+		}
+
+		incoming.outgoing = VoiceID::Invalid;
+		const auto& transition = *incoming.control->transition;
+		it->mode = Mode::Stop;
+		it->transport.fade(0, m_position, transition.frames, transition.curve);
+		incoming.transport = { 0, 0 };
+		incoming.transport.fade(1, m_position, transition.frames, transition.curve);
+	}
+
 	AudioMixer::VoiceState AudioMixer::Voice::render(float* const output, const uint64 begin, const uint64 end) noexcept
 	{
-		// [pauseAt, resumeAt) を挟む場合も、前後の区間を同じ再生位置から連続して合成する。
 		const auto mixRange = [&](const uint64 from, const uint64 to)
 		{
-			// 一時停止中はフェード終端も動くので、実際に再生する区間だけをその終端で切る。
 			return mix((output + 2 * (from - begin)), from, (stopAfterFade ? Min(to, gain.end) : to));
 		};
 
 		const uint64 first = Max(begin, start);
 		using Mode = TrackControl::Mode;
-		Mode mode = Mode::Play;
-		if (control)
+		if ((mode == Mode::Stop) && ((transport.end <= first) || (stream && (not elapsed)
+			&& (not stream->startupStatus(control->startupFrames)))))
 		{
-			const auto request = control->requests.read();
-			mode = request.mode;
-			if (mode == Mode::Stop)
-			{
-				return VoiceState::Stopped;
-			}
-			controls.applyOptions(request.controls);
-			if (request.seekSerial != control->appliedSeek)
-			{
-				seek(request.frame, (control->appliedSeek < request.restartSerial));
-				control->appliedSeek = request.seekSerial;
-				control->confirmSeek = true;
-				control->exited = false;
-			}
-			if (request.exitLoop && (not control->exited))
-			{
-				exitLoop();
-				control->exited = true;
-			}
+			return VoiceState::Stopped;
+		}
+		if (transitionFailed)
+		{
+			return VoiceState::Failed;
+		}
+		if (outgoing != VoiceID::Invalid)
+		{
+			holdFades(first, end);
+			return ((mode == Mode::Pause) ? VoiceState::Paused : VoiceState::Pending);
 		}
 		if (resumeAt <= first)
 		{
@@ -789,15 +930,11 @@ namespace s3d::detail
 		}
 		if (seekTarget != Never)
 		{
-			if (submitSeek)
-			{
-				stream->requestSeek(seekTarget, exitAfterSeek);
-				submitSeek = false;
-			}
+			submitStreamSeek();
 			// 復号側が新しい位置の PCM を公開するまで、古いリングには触れない。
 			if (stream->seekPending())
 			{
-				gain.hold(first, end);
+				holdFades(first, end);
 				if (resumeAt <= end)
 				{
 					clearPause();
@@ -824,7 +961,7 @@ namespace s3d::detail
 				const auto status = stream->startupStatus(control->startupFrames);
 				if (not status)
 				{
-					gain.hold(first, end);
+					holdFades(first, end);
 					return VoiceState::Pending;
 				}
 				if (*status != AudioReadStatus::Data)
@@ -837,9 +974,9 @@ namespace s3d::detail
 		{
 			return VoiceState::Ended;
 		}
-		if (mode == Mode::Pause)
+		if ((mode == Mode::Pause) && (transport.end <= first))
 		{
-			gain.hold(first, end);
+			holdFades(first, end);
 			return VoiceState::Paused;
 		}
 		if (end <= start)
@@ -881,7 +1018,8 @@ namespace s3d::detail
 			}
 			const uint64 position = (stream ? ((seekTarget == Never) ? stream->sourcePositionFrames(phase) : seekTarget)
 				: (((cursor == boundary) && (repeats != 0)) ? loop.begin : cursor));
-			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position, controls });
+			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position, controls,
+				fadeSerial, volumeSerial, layerSerial, fading });
 			// 確認後にゲーム側が巻き戻し前の位置や経過時間を読み戻さないようにする。
 			if (control && control->confirmSeek)
 			{
@@ -897,7 +1035,15 @@ namespace s3d::detail
 
 	bool AudioMixer::Voice::renderUntil(float* const output, const uint64 begin, const uint64 end, const uint64 limit) noexcept
 	{
-		auto state = render(output, begin, Min(limit, stop));
+		using Mode = TrackControl::Mode;
+		const bool ending = ((mode != Mode::Play) && (begin < transport.end));
+		auto state = render(output, begin, Min((ending ? Min(limit, transport.end) : limit), stop));
+		if (ending && (transport.end <= end) && (state != VoiceState::Failed))
+		{
+			state = ((mode == Mode::Stop) ? VoiceState::Stopped : VoiceState::Paused);
+			holdFades(transport.end, end);
+		}
+		fading = ((end < transport.end) || (end < gain.end) || (end < volume.end));
 		if ((state == VoiceState::Stopped) || (state == VoiceState::Ended) || (state == VoiceState::Failed))
 		{
 			stop = end;
@@ -907,11 +1053,11 @@ namespace s3d::detail
 			stop = end;
 			state = VoiceState::Stopped;
 		}
-		else if (limit < end)
+		else if ((limit < end) && (state != VoiceState::Paused))
 		{
 			state = ((pauseAt == end) ? VoiceState::Paused : VoiceState::Starved);
 		}
-		if ((state == VoiceState::Paused) && (not groupPause) && (not detached))
+		if ((state == VoiceState::Paused) && (not control) && (not groupPause) && (not detached))
 		{
 			detach();
 		}
@@ -964,6 +1110,68 @@ namespace s3d::detail
 			m_buses[bus].active = true;
 		}
 		return buffer;
+	}
+
+	bool AudioMixer::renderTrackGroup(const std::span<Voice> voices, float* const output, const uint64 end) noexcept
+	{
+		const auto request = voices.front().control->group->requests.read();
+		bool waiting = false;
+		bool failed = false;
+		bool seeking = false;
+		bool ended = false;
+		bool selected = false;
+		for (auto& voice : voices)
+		{
+			voice.applyTrack(m_position, &request);
+			selected |= (voice.control->layer == request.selected);
+			if (voice.stream)
+			{
+				voice.submitStreamSeek();
+				seeking |= (voice.seekTarget != Voice::Never);
+				if ((not voice.elapsed) || (voice.seekTarget != Voice::Never))
+				{
+					const auto ready = voice.stream->startupStatus(voice.control->startupFrames);
+					waiting |= (not ready);
+					failed |= (ready == AudioReadStatus::Error);
+					ended |= (ready == AudioReadStatus::End);
+				}
+			}
+			else
+			{
+				ended |= ((voice.cursor == voice.source.size()) && (voice.repeats == 0));
+			}
+		}
+
+		// 先読み・移動中は常駐音も含めて位置とフェードを保持する。即時停止は復号を待たない。
+		using Mode = TrackControl::Mode;
+		const auto& first = voices.front();
+		const bool stopped = ((first.mode == Mode::Stop) && ((first.transport.end <= m_position) || (waiting && (not first.elapsed))));
+		if (stopped || failed || ended || waiting || (not selected))
+		{
+			const auto state = (stopped ? VoiceState::Stopped : failed ? VoiceState::Failed :
+				((ended || (not selected)) ? VoiceState::Ended : (seeking ? VoiceState::Seeking : VoiceState::Pending)));
+			const bool retire = ((state != VoiceState::Seeking) && (state != VoiceState::Pending));
+			for (auto& voice : voices)
+			{
+				voice.holdFades(m_position, end);
+				if (retire)
+				{
+					voice.stop = end;
+				}
+				voice.publish(state);
+			}
+			return retire;
+		}
+		if ((first.mode == Mode::Pause) && (first.transport.end <= m_position))
+		{
+			for (auto& voice : voices)
+			{
+				voice.holdFades(m_position, end);
+				voice.publish(VoiceState::Paused);
+			}
+			return false;
+		}
+		return renderGroup(voices, output, end);
 	}
 
 	bool AudioMixer::renderGroup(const std::span<Voice> voices, float* const output, const uint64 end) noexcept
@@ -1046,6 +1254,18 @@ namespace s3d::detail
 		std::fill_n(output, (size_t{ 2 } * frames), 0.0f);
 		const uint64 end = (m_position + frames);
 		bool finished = false;
+		// 単曲の要求は各ブロックで一度だけ確定する。送出側を合成する前に切り替え先も確認する。
+		for (auto& voice : m_voices)
+		{
+			if (voice.control && (not voice.syncGroup))
+			{
+				voice.applyTrack(m_position);
+				if (voice.outgoing != VoiceID::Invalid)
+				{
+					beginTransition(voice);
+				}
+			}
+		}
 		for (size_t i = 0; i < m_voices.size();)
 		{
 			auto& voice = m_voices[i];
@@ -1062,7 +1282,8 @@ namespace s3d::detail
 			{
 				++i;
 			}
-			finished |= renderGroup({ m_voices.data() + first, (i - first) }, output, end);
+			const std::span group{ m_voices.data() + first, (i - first) };
+			finished |= (voice.control ? renderTrackGroup(group, output, end) : renderGroup(group, output, end));
 		}
 
 		m_buses[0].apply(output, output, m_position, frames);
