@@ -91,16 +91,6 @@ namespace
 		bytes.append(title, sizeof(title));
 		bytes.append(block, sizeof(block));
 	}
-
-	void SetGaplessTrim(Blob& bytes, const bool known)
-	{
-		// LAME の 12 ビットずつの delay と padding。復号遅延 529 を含め、両端でパケットをまたぐ。
-		bytes.data()[StereoTag + 7] = Byte{ static_cast<uint8>(known) };
-		Byte* const lame = (bytes.data() + StereoTag + (known ? 12 : 8));
-		std::memcpy(lame, "LAME3.100", 9);
-		constexpr uint8 trim[] = { 0x30, 0x07, 0x80 };
-		std::memcpy((lame + 21), trim, sizeof(trim));
-	}
 }
 
 TEST_CASE("MP3Reader.partitioned_vbr_and_rewind")
@@ -235,7 +225,8 @@ TEST_CASE("MP3Reader.gapless_seek_and_redirection")
 		const Wave raw = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 		REQUIRE(raw.size() == (23 * PacketFrames));
 
-		SetGaplessTrim(bytes, known);
+		// 復号遅延 529 を含め、両端でパケットをまたぐ。
+		Test::SetStereoMP3Trim(bytes, known, 0x300, 0x780);
 		const auto expected = raw.subspan((0x300 + 529), (raw.size() - 0x300 - 0x780));
 		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 		CHECK(std::ranges::equal(decoded, expected));
@@ -271,10 +262,56 @@ TEST_CASE("MP3Reader.gapless_seek_and_redirection")
 	}
 }
 
+TEST_CASE("MP3Reader.gapless_length_boundaries")
+{
+	// 2 パケットから先頭の 576 と末尾の 1,727 を除くと 1 フレームだけ残る。
+	// dr_mp3 は復号遅延の 529 を末尾から先頭に振り替える。
+	for (const bool known : { false, true })
+	{
+		for (const uint32 padding : { 1'727u, 1'728u, 1'729u, 2'929u })
+		{
+			CAPTURE(known, padding);
+			Blob bytes = Test::MakeMP3Signal(2);
+			Test::SetStereoMP3Trim(bytes, known, 576, padding);
+			const bool hasAudio = (padding == 1'727);
+			MemoryViewReader input{ bytes.data(), bytes.size() };
+			const auto info = AudioDecoder::GetAudioInfo(input);
+			CHECK(input.getPos() == 0);
+			if (known && (not hasAudio))
+			{
+				CHECK_FALSE(info);
+			}
+			else
+			{
+				REQUIRE(info);
+				CHECK(info->frameCount == (known ? Optional<uint64>{ 1 } : none));
+			}
+
+			const Wave wave = AudioDecoder::Decode(std::move(input));
+			auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+			if (not hasAudio)
+			{
+				CHECK(wave.isEmpty());
+				CHECK_FALSE(reader);
+				continue;
+			}
+
+			REQUIRE(wave.size() == 1);
+			REQUIRE(reader);
+			CHECK(reader->info().frameCount == 1);
+			Wave output{ 1 };
+			const auto result = reader->readFrames(output);
+			CHECK(result.status == Status::End);
+			REQUIRE(result.frames == 1);
+			CHECK(output.front() == wave.front());
+		}
+	}
+}
+
 TEST_CASE("MP3Reader.long_seek_checkpoint")
 {
 	Blob bytes = MakeVBR(512, true, true);
-	SetGaplessTrim(bytes, true);
+	Test::SetStereoMP3Trim(bytes, true, 0x300, 0x780);
 	AppendAPEv2(bytes, true);
 	Test::CheckLongSeekCheckpoint<Reader>(std::move(bytes));
 }
@@ -354,7 +391,14 @@ TEST_CASE("MP3Reader.invalid_input_and_frame_count")
 	CHECK_FALSE(Reader::Open(std::make_unique<MemoryReader>(Wave{ 64 }.encodeWAV())));
 
 	Blob bytes = Test::MakeSilentMP3(7, true);
-	SECTION("Zero count") { bytes.data()[32] = Byte{ 0 }; }
+	SECTION("Zero count")
+	{
+		bytes.data()[32] = Byte{ 0 };
+		CHECK_FALSE(AudioDecoder::GetAudioInfo(MemoryViewReader{ bytes.data(), bytes.size() }));
+		CHECK(AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() }).isEmpty());
+		CHECK_FALSE(Reader::Open(std::make_unique<MemoryReader>(std::move(bytes))));
+		return;
+	}
 	SECTION("Short count") { bytes.data()[32] = Byte{ 6 }; }
 	SECTION("Long count") { bytes.data()[32] = Byte{ 8 }; }
 	SECTION("Truncated packet") { bytes.resize(bytes.size() - 1); }

@@ -37,6 +37,19 @@ namespace s3d
 			uint32 padding;
 		};
 
+		// dr_mp3 は個別に引けない余白を無視するため、両端を合わせて音声が残ることを確認する。
+		[[nodiscard]]
+		static bool SetTrimmedFrameCount(AudioInfo& info, const uint64 total, const uint32 delay, const uint32 padding) noexcept
+		{
+			const uint64 trim = (static_cast<uint64>(delay) + padding);
+			if (total <= trim)
+			{
+				return false;
+			}
+			info.frameCount = (total - trim);
+			return true;
+		}
+
 		// drmp3_read_pcm_frames_f32() と同じ符号付き 16 ビットの正規化を使う。
 		static void CopySamples(StereoSampleFloat32* const dst, const drmp3_int16* const src, const size_t frames, const uint32 channels) noexcept
 		{
@@ -83,7 +96,7 @@ namespace s3d
 			MP3StreamDecoder& operator =(const MP3StreamDecoder&) = delete;
 
 			[[nodiscard]]
-			Optional<AudioInfo> info()
+			Optional<AudioInfo> info() const
 			{
 				if ((not m_open) || m_failed)
 				{
@@ -91,17 +104,18 @@ namespace s3d
 				}
 
 				AudioInfo result{ AudioFormat::MP3, m_mp3.channels, m_mp3.sampleRate, none };
-				// 総数の分からない MP3 でこの関数を呼ぶと全フレームを走査する。
-				if (m_mp3.totalPCMFrameCount != DRMP3_UINT64_MAX)
+				// 総数の記録がなければ、情報取得では全フレームを走査しない。
+				if ((m_mp3.totalPCMFrameCount != DRMP3_UINT64_MAX)
+					&& (not SetTrimmedFrameCount(result, m_mp3.totalPCMFrameCount, m_mp3.delayInPCMFrames, m_mp3.paddingInPCMFrames)))
 				{
-					result.frameCount = drmp3_get_pcm_frame_count(&m_mp3);
+					return none;
 				}
 
 				return result;
 			}
 
 			[[nodiscard]]
-			Optional<MP3Header> streamHeader()
+			Optional<MP3Header> streamHeader() const
 			{
 				const auto source = info();
 				if ((not source) || (m_mp3.streamLength > static_cast<uint64>(m_cursor.size()))
@@ -357,7 +371,8 @@ namespace s3d
 					}
 					header.total += drmp3_hdr_frame_samples(packet.data());
 				}
-				if (not cursor.setPos(header.start))
+				if ((not SetTrimmedFrameCount(header.info, header.total, header.delay, header.padding))
+					|| (not cursor.setPos(header.start)))
 				{
 					return false;
 				}
@@ -366,13 +381,11 @@ namespace s3d
 
 			// 8 kbps・24 kHz で 24 バイトから 576 フレーム。明らかに過大な総数は再生前に除く。
 			constexpr uint64 MaxFramesPerByte = 24;
-			const uint64 trim = (header.delay + header.padding);
-			if ((header.total <= trim) || ((header.total / MaxFramesPerByte) > static_cast<uint64>(header.end - header.start)))
+			if ((header.total / MaxFramesPerByte) > static_cast<uint64>(header.end - header.start))
 			{
 				return false;
 			}
-			length = (header.total - trim);
-			header.info.frameCount = length;
+			length = *header.info.frameCount;
 			drmp3dec_init(&codec);
 			return true;
 		}

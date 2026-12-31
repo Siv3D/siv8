@@ -11,12 +11,12 @@
 
 # include <Siv3D/AudioTrack.hpp>
 # include <Siv3D/AudioTrackGroup.hpp>
-# include <Siv3D/AudioDecoder.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
 # include <Siv3D/MemoryReader.hpp>
 # include <Siv3D/Audio/AudioPlaybackSystem.hpp>
 # include <Siv3D/Audio/AudioStream.hpp>
 # include <Siv3D/Audio/IAudio.hpp>
+# include <Siv3D/AudioDecoder/IAudioDecoder.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
 namespace s3d
@@ -90,15 +90,15 @@ namespace s3d
 
 	AudioTrack AudioTrack::Stream(const FilePathView path, const AudioFormat format)
 	{
-		return OpenStream(std::make_unique<BinaryFileReader>(path), format);
+		return OpenStream(std::make_unique<BinaryFileReader>(path), path, format);
 	}
 
 	AudioTrack AudioTrack::Stream(Blob data, const AudioFormat format)
 	{
-		return OpenStream(std::make_unique<MemoryReader>(std::move(data)), format);
+		return OpenStream(std::make_unique<MemoryReader>(std::move(data)), {}, format);
 	}
 
-	AudioTrack AudioTrack::OpenStream(std::unique_ptr<IReader> reader, AudioFormat format)
+	AudioTrack AudioTrack::OpenStream(std::unique_ptr<IReader> reader, const FilePathView pathHint, AudioFormat format)
 	{
 		if ((not Siv3DEngine::isAvailable()) || (not reader->isOpen()))
 		{
@@ -107,7 +107,7 @@ namespace s3d
 
 		if (format == AudioFormat::Unspecified)
 		{
-			format = AudioDecoder::GetAudioFormat(*reader);
+			format = SIV3D_ENGINE(AudioDecoder)->getAudioFormat(*reader, pathHint, {});
 		}
 		return SIV3D_ENGINE(Audio)->playback().makeTrack(detail::AudioStream::Open(std::move(reader), format));
 	}

@@ -144,7 +144,9 @@ during device loss. See the [bus tests](../../Test/Test_AudioBus.cpp).
 [AudioTrack](../../Siv3D/include/Siv3D/AudioTrack.hpp) owns one resident
 wave or a dedicated stream. Only `Stream()` keeps an open file or encoded
 bytes for decoding on demand. Reject unsupported formats there so a caller
-can rely on the memory cost of streaming. Use the same playback-system
+can rely on the memory cost of streaming. Detect the format on the reader
+that will supply the stream. Pass the original path as a hint for the same
+extension fallback as whole-file decoding. Use the same playback-system
 factory for the engine and the [public API tests](../../Test/Test_AudioTrack.cpp)
 so tests can supply a controlled output without replacing the global device.
 
@@ -1013,10 +1015,13 @@ the rate for low-rate input. See the [M4A tests](../../Test/Test_M4AEncoder.cpp)
 ### MP3 decoding
 
 [`GetAudioInfo()`](../../Siv3D/include/Siv3D/AudioFormat/MP3Decoder.hpp)
-reads at most 128 KiB. Only ask dr_mp3 for a length when it already knows
-the count, since its fallback scans the entire stream. When upgrading
-dr_mp3, preserve the 64-bit multiplication of the Xing/Info packet count
-and the audio end before trailing APEv2 and ID3v1 tags. The APEv2 size
+reads at most 128 KiB. Leave the length unknown if Xing/Info has no count.
+Once the total is known, the combined delay and padding must leave at least
+one PCM frame. The dr_mp3 length query can ignore a trim that exceeds the
+remaining length or scan the whole stream when the count is missing.
+
+When upgrading dr_mp3, preserve the 64-bit multiplication of the Xing/Info
+packet count and the audio end before trailing APEv2 and ID3v1 tags. The APEv2 size
 includes the footer and excludes the optional header. Both whole-file
 and streaming decoders rely on this boundary to recognize the last audio
 packet. See the [codec tests](../../Test/Test_AudioCodecIO.cpp).

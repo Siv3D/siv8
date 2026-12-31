@@ -155,10 +155,7 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 
 	// Info と LAME の遅延・余白から、再生開始前に 6 × 1,152 − 576 − 1,536 フレームと分かる。
 	Blob tagged = Test::MakeMP3Signal(6);
-	Byte* const lame = (tagged.data() + 36 + 12);
-	std::memcpy(lame, "LAME3.100", 9);
-	constexpr uint8 trim[] = { 0x24, 0x06, 0 };
-	std::memcpy((lame + 21), trim, sizeof(trim));
+	Test::SetStereoMP3Trim(tagged, true, 576, 1'536);
 	const auto mp3 = Test::OutputPath(U"track.mp3");
 	REQUIRE(tagged.save(mp3));
 	check(AudioTrack::Stream(mp3), 48'000, 4'800);
@@ -168,6 +165,32 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 	CHECK(untagged.isStreaming());
 	CHECK(untagged.frameCount() == (6 * 1'152));
 	CHECK_FALSE(untagged.isReady());
+}
+
+TEST_CASE("AudioTrack.stream_uses_file_extension_only_as_a_hint")
+{
+	// 予約値の ID3 リビジョンでヘッダ判定だけを外し、拡張子による判定と形式指定の結果を比べる。
+	constexpr uint8 tag[] = { 'I', 'D', '3', 4, 0xFF, 0, 0, 0, 0, 0 };
+	Blob bytes{ tag, sizeof(tag) };
+	bytes.append(Test::MakeSilentMP3(7, true));
+	const auto path = Test::OutputPath(U"track-fallback.mp3");
+	REQUIRE(bytes.save(path));
+	REQUIRE(AudioDecoder::GetAudioFormat(path) == AudioFormat::MP3);
+	CHECK_FALSE(AudioTrack::Stream(bytes));
+	const uint64 frames = AudioTrack::Stream(path, AudioFormat::MP3).frameCount();
+	REQUIRE(frames == (7 * 1'152));
+	CHECK(AudioTrack::Stream(path).frameCount() == frames);
+
+	// 拡張子が一致しても音声パケットがなければ開けない。
+	REQUIRE(Blob{ 96 }.save(path));
+	CHECK_FALSE(AudioTrack::Stream(path));
+
+	// 形式を指定しなければ、拡張子よりもヘッダを優先する。
+	const auto renamed = Test::OutputPath(U"track-opus.mp3");
+	const Wave wave{ 100ms };
+	REQUIRE(wave.encodeOpus().save(renamed));
+	CHECK(AudioTrack::Stream(renamed).frameCount() == wave.size());
+	CHECK_FALSE(AudioTrack::Stream(renamed, AudioFormat::MP3));
 }
 
 TEST_CASE("AudioTrack.stream_does_not_fall_back_to_full_decode")

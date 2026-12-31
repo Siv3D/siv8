@@ -62,6 +62,18 @@ namespace s3d::Test
 		return bytes;
 	}
 
+	// Set the two 12-bit LAME fields in a stereo Info or Xing packet, optionally omitting its frame count.
+	inline void SetStereoMP3Trim(Blob& bytes, const bool withFrameCount, const uint32 delay, const uint32 padding)
+	{
+		Byte* const tag = (bytes.data() + 36);
+		tag[7] = Byte{ static_cast<uint8>(withFrameCount) };
+		Byte* const lame = (tag + (withFrameCount ? 12 : 8));
+		std::memcpy(lame, "LAME3.100", 9);
+		lame[21] = static_cast<Byte>(delay >> 4);
+		lame[22] = static_cast<Byte>(((delay & 0xF) << 4) | (padding >> 8));
+		lame[23] = static_cast<Byte>(padding & 0xFF);
+	}
+
 	class LimitedWriter final : public MemoryWriter
 	{
 	public:
