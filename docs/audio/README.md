@@ -416,7 +416,7 @@ prepare all positions in advance.
 ## Streaming playback
 
 Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per
-playback cursor. Opening a WAV, AIFF, [FLAC](#flac) or [Ogg Vorbis](#ogg-vorbis-and-opus)
+playback cursor. Opening a WAV, AIFF, [FLAC](#flac), [Ogg Vorbis or Ogg Opus](#ogg-vorbis-and-opus)
 stream determines its length and validates loop bounds. Divide
 `sourceFrameCount()` by `sourceSampleRate()` in floating point for the
 original duration in seconds before rate conversion and repetition.
@@ -448,7 +448,7 @@ streams assigned to the delayed reader's thread. Two simultaneous stalls
 can still block all refills. If the helper cannot start, decoding stays
 serial.
 
-Long Vorbis seeks also yield between batches of skipped source frames.
+Long Vorbis and Opus seeks yield between batches of skipped source frames.
 A batch can end early at a packet boundary. Check the actual source
 position before starting playback or servicing a replacement seek.
 Keep worker operations off the audio callback, including readiness checks
@@ -726,7 +726,7 @@ well. Frame seeks are relative to this start even in embedded files.
 The declared frame count bounds each read. Reuse the conversion buffer
 across reads and read native stereo Float32 directly into the destination.
 
-PCM and Vorbis readers share a [read result](../../Siv3D/src/Siv3D/AudioFormat/AudioReadResult.hpp).
+The streaming readers share a [read result](../../Siv3D/src/Siv3D/AudioFormat/AudioReadResult.hpp).
 Consume the returned frames even when the status is `End`. A physical seek
 or decode failure can leave the byte cursor ahead of the last valid PCM
 position. Discard that call's output and reopen the session on `Error`.
@@ -945,6 +945,23 @@ Apply pre-skip once across packet boundaries. A cropped stream can start at
 a positive granule offset, so derive the amount to retain on the last page
 from the preceding granule position. Handle a single audio page separately
 as specified in [RFC 7845 sections 4.4–4.5](https://www.rfc-editor.org/rfc/rfc7845.html#section-4.4).
+
+The [Opus reader](../../Siv3D/src/Siv3D/AudioFormat/Opus/OpusReader.hpp)
+counts the samples in the first completed packets without decoding them.
+Subtract the positive starting offset and pre-skip from the final granule
+to get the playable length. Bound output by that length and still decode
+through EOS to verify it. A trim can span multiple packets on the final
+page. Whole-file decoding instead trims the accumulated waveform at EOS
+and needs no tail probe.
+
+For sample-exact Opus seeks, decode intervening packets to preserve the
+prediction history. The first seek into a long track costs time proportional
+to the distance. Save one copy of the libopus decoder state, packet
+position and granule accounting immediately before the packet containing
+the loop start. Returning there only requires rereading the page and
+decoding from that packet. Keep this state local to the current decoder.
+See the [Opus reader tests](../../Test/Test_OpusReader.cpp) and
+[loop tests](../../Test/Test_AudioStream.cpp).
 
 Pass the original rate to [libopusenc](../development/third-party.md#libopus-and-libopusenc)
 and feed successive blocks to one encoder. This preserves filter state and

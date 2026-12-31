@@ -14,6 +14,7 @@
 # include "../AudioFormat/PCMReader.hpp"
 # include "../AudioFormat/FLAC/FLACReader.hpp"
 # include "../AudioFormat/OggVorbis/OggVorbisReader.hpp"
+# include "../AudioFormat/Opus/OpusReader.hpp"
 # include "../WaveProcessing/AudioResampler.hpp"
 # include <algorithm>
 # include <type_traits>
@@ -55,7 +56,7 @@ namespace s3d::detail
 			}
 		};
 
-		std::variant<PCMReader, FLACReader, OggVorbisReader, WaveReader> reader;
+		std::variant<PCMReader, FLACReader, OggVorbisReader, OpusReader, WaveReader> reader;
 		const uint32 sampleRate;
 		const uint64 frameCount;
 		AudioResampler converter;
@@ -92,29 +93,36 @@ namespace s3d::detail
 			loop = range;
 			loopEnd = (loop ? loop->end.value_or(frameCount) : 0);
 			remaining = (loopEnd ? loop->repeats : Optional<uint64>{ 0 });
-			if (auto* vorbis = std::get_if<OggVorbisReader>(&reader))
+			std::visit([&](auto& input)
 			{
-				vorbis->setLoopStart((remaining != 0) ? loop->begin : 0);
-			}
+				if constexpr (requires { input.setLoopStart(uint64{}); })
+				{
+					input.setLoopStart((remaining != 0) ? loop->begin : 0);
+				}
+			}, reader);
 		}
 
 		[[nodiscard]]
 		SeekResult seek(const uint64 frame, const uint64 maxSkip)
 		{
-			if (auto* vorbis = std::get_if<OggVorbisReader>(&reader))
+			const auto result = std::visit([=](auto& input)
 			{
-				if (not vorbis->seekTowards(frame, maxSkip))
+				if constexpr (requires { input.seekTowards(frame, maxSkip); })
 				{
-					return SeekResult::Failed;
+					if (not input.seekTowards(frame, maxSkip))
+					{
+						return SeekResult::Failed;
+					}
+					return ((input.positionFrames() == frame) ? SeekResult::Complete : SeekResult::Pending);
 				}
-				if (vorbis->positionFrames() != frame)
+				else
 				{
-					return SeekResult::Pending;
+					return (input.seekFrame(frame) ? SeekResult::Complete : SeekResult::Failed);
 				}
-			}
-			else if (not std::visit([frame](auto& input) { return input.seekFrame(frame); }, reader))
+			}, reader);
+			if (result != SeekResult::Complete)
 			{
-				return SeekResult::Failed;
+				return result;
 			}
 
 			converter.reset();
@@ -251,6 +259,8 @@ namespace s3d::detail
 			return create(FLACReader::Open(std::move(reader)));
 		case AudioFormat::OggVorbis:
 			return create(OggVorbisReader::OpenForStreaming(std::move(reader)));
+		case AudioFormat::Opus:
+			return create(OpusReader::Open(std::move(reader)));
 		default:
 			return{};
 		}

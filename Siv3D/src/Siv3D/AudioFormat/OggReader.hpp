@@ -102,13 +102,13 @@ namespace s3d::detail
 
 		// ヘッダーの直後から、最初にパケットが完結するページまで先読みする。
 		[[nodiscard]]
-		bool peekFirstPackets(auto inspect)
+		bool peekFirstPackets(auto inspect, const long maxBytes = LONG_MAX)
 		{
 			const auto first = nextPacket();
 			int32 result;
 			while ((result = ogg_stream_packetpeek(&m_stream, nullptr)) == 0)
 			{
-				if (ogg_stream_eos(&m_stream) || (not readPage()))
+				if (ogg_stream_eos(&m_stream) || (maxBytes < (m_stream.body_fill - m_stream.body_returned)) || (not readPage()))
 				{
 					return false;
 				}
@@ -123,7 +123,7 @@ namespace s3d::detail
 			ogg_packet packet{};
 			while (ogg_stream_packetout(&packets, &packet) == 1)
 			{
-				if (not inspect(packet))
+				if ((maxBytes < packet.bytes) || (not inspect(packet)))
 				{
 					return false;
 				}

@@ -980,7 +980,7 @@ TEST_CASE("AudioStream.exit_preserves_prefetched_pcm_and_seek_restarts_loop")
 TEST_CASE("AudioStream.reject_invalid_loop_ranges")
 {
 	const Wave source = Signal(17);
-	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC, AudioFormat::OggVorbis })
+	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC, AudioFormat::OggVorbis, AudioFormat::Opus })
 	{
 		CAPTURE(format);
 		const Blob bytes = source.encode(format);
@@ -1067,6 +1067,41 @@ TEST_CASE("AudioStream.live_seek_resampled_vorbis")
 	CHECK(ended->sourceFrame == decoded.size());
 }
 
+namespace
+{
+	void CheckLiveSeekWithLoop(const Blob& bytes, const AudioFormat format, const Wave& decoded,
+		const size_t first, const size_t end, const size_t target)
+	{
+		const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
+			format, 317, AudioLoop{ first, end, 2 });
+		REQUIRE(stream);
+		CHECK(stream->sourceFrameCount() == decoded.size());
+		CHECK_FALSE(stream->seekFrame(decoded.size() + 1));
+		REQUIRE(stream->prefetch(317) == 317);
+		Playback playback{ 1, 1 };
+		const auto id = playback.queueStream(stream);
+		REQUIRE(id);
+		playback.submit();
+		(void) Render<31>(playback);
+
+		REQUIRE(playback.queueSeek(*id, target));
+		playback.submit();
+		CHECK(Render<1>(playback) == std::array<float, 2>{});
+		const auto seeking = playback.snapshot(*id);
+		REQUIRE(seeking);
+		CHECK(seeking->state == Playback::VoiceState::Seeking);
+		CHECK(seeking->sourceFrame == target);
+		const Wave joined = WithRepeats(decoded, first, end, 2);
+		const Wave expected = WaveProcessing::Resample(joined.subview(target), 48'000);
+		CheckOutput(playback, stream, expected);
+		const auto ended = playback.snapshot(*id);
+		REQUIRE(ended);
+		CHECK(ended->state == Playback::VoiceState::Ended);
+		CHECK(ended->sourceFrame == decoded.size());
+		CHECK(ended->elapsedFrames == (31 + expected.size()));
+	}
+}
+
 TEST_CASE("AudioStream.deep_vorbis_seek_retains_loop_and_outro")
 {
 	constexpr size_t Frames = 352'817;
@@ -1076,31 +1111,22 @@ TEST_CASE("AudioStream.deep_vorbis_seek_retains_loop_and_outro")
 	const Blob bytes = Signal(Frames, 44'100).encodeOggVorbis();
 	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 	REQUIRE(decoded.size() == Frames);
-	const auto stream = Stream::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()),
-		AudioFormat::OggVorbis, 317, AudioLoop{ First, End, 2 });
-	REQUIRE(stream);
-	CHECK(stream->sourceFrameCount() == Frames);
-	CHECK_FALSE(stream->seekFrame(Frames + 1));
-	REQUIRE(stream->prefetch(317) == 317);
-	Playback playback{ 1, 1 };
-	const auto id = playback.queueStream(stream);
-	REQUIRE(id);
-	playback.submit();
-	(void) Render<31>(playback);
-
 	// 長いイントロとループ始点を飛び越し、折り返し直前へ移動する。ループは PCM キャッシュより長い。
-	REQUIRE(playback.queueSeek(*id, Target));
-	playback.submit();
-	CHECK(Render<1>(playback) == std::array<float, 2>{});
-	CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
-	const Wave joined = WithRepeats(decoded, First, End, 2);
-	const Wave expected = WaveProcessing::Resample(joined.subview(Target), 48'000);
-	CheckOutput(playback, stream, expected);
-	const auto ended = playback.snapshot(*id);
-	REQUIRE(ended);
-	CHECK(ended->state == Playback::VoiceState::Ended);
-	CHECK(ended->sourceFrame == Frames);
-	CHECK(ended->elapsedFrames == (31 + expected.size()));
+	CheckLiveSeekWithLoop(bytes, AudioFormat::OggVorbis, decoded, First, End, Target);
+}
+
+TEST_CASE("AudioStream.opus_live_seek_retains_loop_and_outro")
+{
+	const Blob bytes = Signal(96'017).encodeOpus();
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == 96'017);
+	constexpr size_t First = 80'123;
+	// ループ直前へシークし、1 フレーム、キャッシュより長い区間、末尾までの区間で前後の PCM を比較する。
+	for (const size_t end : { 80'124, 95'123, 96'017 })
+	{
+		CAPTURE(end);
+		CheckLiveSeekWithLoop(bytes, AudioFormat::Opus, decoded, First, end, (First - 1'001));
+	}
 }
 
 TEST_CASE("AudioStream.live_seek_paused_then_restart_loop")
@@ -1187,7 +1213,7 @@ TEST_CASE("AudioStream.live_seek_replaces_pending_target_and_expires_pause")
 TEST_CASE("AudioStream.live_seek_to_end_of_implicit_loop")
 {
 	const Wave wave = Signal(257);
-	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC, AudioFormat::OggVorbis })
+	for (const auto format : { AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC, AudioFormat::OggVorbis, AudioFormat::Opus })
 	{
 		CAPTURE(format);
 		const Blob bytes = wave.encode(format);

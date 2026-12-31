@@ -197,8 +197,13 @@
     <ClCompile Include="..\Test\Test_M4AEncoder.cpp" />
     <ClCompile Include="..\Test\Test_AIFFDecoder.cpp" />
     <ClCompile Include="..\Test\Test_AIFFEncoder.cpp" />
-    <ClCompile Include="..\Test\Test_AudioCodecIO.cpp" />
+    <ClCompile Include="..\Test\Test_AudioCodecIO.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_PCMReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_OpusReader.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_FLACReader.cpp">

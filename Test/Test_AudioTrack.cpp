@@ -117,30 +117,50 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 	const Wave wave{ 100ms, Arg::sampleRate = 44'100 };
 	const auto path = Test::OutputPath(U"track.wav");
 	const auto flac = Test::OutputPath(U"track.flac");
+	const auto opus = Test::OutputPath(U"track.opus");
+	const Blob bytes = wave.encodeOpus();
 	REQUIRE(wave.saveWAV(path));
 	REQUIRE(wave.saveFLAC(flac));
+	REQUIRE(bytes.save(opus));
 	const AudioTrack resident{ path, AudioFormat::WAV };
 	REQUIRE(resident);
 	CHECK_FALSE(resident.isStreaming());
 	CHECK(resident.frameCount() == 4'410);
 	CHECK(resident.duration() == wave.duration());
 
+	const auto check = [&](const AudioTrack& track, const uint32 rate, const uint64 frames)
+	{
+		REQUIRE(track);
+		CHECK(track.isStreaming());
+		CHECK(track.sampleRate() == rate);
+		CHECK(track.frameCount() == frames);
+		CHECK(track.duration() == resident.duration());
+		CHECK(track.state() == State::Stopped);
+		CHECK_FALSE(track.isReady());
+	};
 	for (const auto& track : { AudioTrack::Stream(path), AudioTrack::Stream(wave.encodeWAV(), AudioFormat::WAV),
 		AudioTrack::Stream(wave.encodeAIFF()), AudioTrack::Stream(wave.encodeOggVorbis()),
 		AudioTrack::Stream(flac), AudioTrack::Stream(wave.encodeFLAC(), AudioFormat::FLAC) })
 	{
-		REQUIRE(track);
-		CHECK(track.isStreaming());
-		CHECK(track.sampleRate() == resident.sampleRate());
-		CHECK(track.frameCount() == resident.frameCount());
-		CHECK(track.duration() == resident.duration());
-		CHECK(track.state() == State::Stopped);
-		CHECK_FALSE(track.isReady());
+		check(track, resident.sampleRate(), resident.frameCount());
 	}
-	// 通常読み込みに対応していても Stream で全体を暗黙に展開しない。
-	const auto opus = wave.encodeOpus();
-	REQUIRE(AudioTrack{ MemoryReader{ opus } });
-	CHECK_FALSE(AudioTrack::Stream(opus));
+
+	// Opus は入力が 44.1 kHz でも、再生位置と長さを復号後の 48 kHz で扱う。
+	check(AudioTrack::Stream(opus), 48'000, 4'800);
+	check(AudioTrack::Stream(opus, AudioFormat::Opus), 48'000, 4'800);
+	check(AudioTrack::Stream(bytes), 48'000, 4'800);
+	check(AudioTrack::Stream(bytes, AudioFormat::Opus), 48'000, 4'800);
+	CHECK_FALSE(AudioTrack::Stream(bytes, AudioFormat::OggVorbis));
+}
+
+TEST_CASE("AudioTrack.stream_does_not_fall_back_to_full_decode")
+{
+	// STREAMINFO に全長の記録がない FLAC は通常読み込みのみ可能。
+	Blob bytes = Signal().encodeFLAC();
+	REQUIRE(bytes.size() > 42);
+	bytes.data()[25] = Byte{ 0 };
+	REQUIRE(AudioTrack{ MemoryReader{ bytes } });
+	CHECK_FALSE(AudioTrack::Stream(bytes));
 }
 
 TEST_CASE("AudioTrack.loop_and_seek_use_source_frames")
