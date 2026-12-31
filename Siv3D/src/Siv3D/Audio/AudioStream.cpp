@@ -65,6 +65,7 @@ namespace s3d::detail
 		uint64 loopEnd = 0;
 		Optional<uint64> remaining;
 		bool jumpPending = false;
+		bool rewindForLoop = false;
 		std::atomic<bool> exitRequested{ false };
 
 		// シーク以降の連続した入力を原音位置へ戻す。
@@ -91,14 +92,26 @@ namespace s3d::detail
 
 		void setLoop(const Optional<AudioLoop> range) noexcept
 		{
+			const auto start = [](const Optional<AudioLoop>& value)
+			{
+				return ((value && (value->repeats != 0)) ? value->begin : 0);
+			};
+			const uint64 previous = start(loop);
 			loop = range;
 			loopEnd = (loop ? loop->end.value_or(frameCount) : 0);
 			remaining = (loopEnd ? loop->repeats : Optional<uint64>{ 0 });
+
+			// 終点や回数を変更しても、同じ始点への復帰に使う復号状態は有効。
+			const uint64 begin = start(loop);
+			if (begin == previous)
+			{
+				return;
+			}
 			std::visit([&](auto& input)
 			{
 				if constexpr (requires { input.setLoopStart(uint64{}); })
 				{
-					input.setLoopStart((remaining != 0) ? loop->begin : 0);
+					rewindForLoop = (not input.setLoopStart(begin));
 				}
 			}, reader);
 		}
@@ -106,10 +119,21 @@ namespace s3d::detail
 		[[nodiscard]]
 		SeekResult seek(const uint64 frame, const uint64 maxSkip)
 		{
-			const auto result = std::visit([=](auto& input)
+			const auto result = std::visit([&](auto& input)
 			{
 				if constexpr (requires { input.seekTowards(frame, maxSkip); })
 				{
+					// 新しい始点を通過済みなら、最初の折り返しに再復号を残さず、
+					// 移動先の準備中に一度だけ巻き戻して通常の分割シークで履歴を作る。
+					// 終点以降へ進むだけなら不要。後方へのシークではその巻き戻しを兼ねる。
+					if (rewindForLoop && ((frame < loopEnd) || (frame < input.positionFrames())))
+					{
+						if (not input.seekFrame(0))
+						{
+							return SeekResult::Failed;
+						}
+						rewindForLoop = false;
+					}
 					if (not input.seekTowards(frame, maxSkip))
 					{
 						return SeekResult::Failed;

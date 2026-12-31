@@ -400,10 +400,17 @@ namespace s3d
 		return wave;
 	}
 
-	void detail::OggVorbisReader::setLoopStart(const uint64 frame) noexcept
+	bool detail::OggVorbisReader::setLoopStart(const uint64 frame) noexcept
 	{
 		m_decoder->loopStart = frame;
 		m_decoder->loopCheckpoint.reset();
+		// 始点直前のパケットを保存するため、未消費の PCM と次の 1 ブロックを考慮する。
+		if ((frame == 0) || (m_decoder->position == 0))
+		{
+			return true;
+		}
+		const auto buffered = static_cast<uint64>(vorbis_synthesis_pcmout(&m_decoder->dsp, nullptr));
+		return ((m_decoder->position + buffered + 2 * m_decoder->quarterBlock[1]) <= frame);
 	}
 
 	bool detail::OggVorbisReader::seekFrame(const uint64 frame)

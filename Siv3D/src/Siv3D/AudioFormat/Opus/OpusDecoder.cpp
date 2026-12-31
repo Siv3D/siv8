@@ -492,10 +492,11 @@ namespace s3d
 		return (decoder.read(nullptr, count).status != AudioReadStatus::Error);
 	}
 
-	void detail::OpusReader::setLoopStart(const uint64 frame) noexcept
+	bool detail::OpusReader::setLoopStart(const uint64 frame) noexcept
 	{
 		m_decoder->loopStart = frame;
 		m_decoder->checkpoint.reset();
+		return ((frame == 0) || (m_decoder->decoder.time.decoded <= frame));
 	}
 
 	////////////////////////////////////////////////////////////////

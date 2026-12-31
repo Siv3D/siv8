@@ -48,7 +48,8 @@ namespace s3d::detail
 		Wave readRemaining();
 
 		// 復号の開始前に指定すると、周回時にイントロの再復号を省くための位置を 1 つ記録する。
-		void setLoopStart(uint64 frame) noexcept;
+		// 既にその位置を復号済みで、履歴を作るために巻き戻しが必要な場合は false を返す。
+		bool setLoopStart(uint64 frame) noexcept;
 
 		// 復号後の原音フレームで位置を指定する。全長を超えると終端まで読み、false を返す。
 		[[nodiscard]]

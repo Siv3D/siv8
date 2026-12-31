@@ -825,6 +825,107 @@ TEST_CASE("AudioStream.vorbis_loop_change_replaces_checkpoint_and_history")
 	CheckAgainstWave(stream, changed);
 }
 
+TEST_CASE("AudioStream.reconfigured_loop_prepares_first_return")
+{
+	class CountingReader final : public MemoryViewReader
+	{
+	public:
+
+		using MemoryViewReader::MemoryViewReader;
+		using MemoryViewReader::read;
+
+		int64 read(void* dst, const int64 count) override
+		{
+			const int64 n = MemoryViewReader::read(dst, count);
+			bytesRead += n;
+			return n;
+		}
+
+		int64 bytesRead = 0;
+	};
+
+	constexpr size_t Frames = 288'000;
+	const auto check = [&](const Blob& bytes, const AudioFormat format)
+	{
+		constexpr size_t First = 270'123;
+		constexpr size_t End = 285'123;
+		constexpr size_t Target = (End - 37);
+		const AudioLoop loop{ First, End, 2 };
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(decoded.size() == Frames);
+		const Wave expected = WithRepeats(decoded, First, End, 2);
+
+		// アウトロへ進むだけなら先頭まで戻らない。後退時に用意した状態は次のシークで使う。
+		{
+			auto reader = std::make_unique<CountingReader>(bytes.data(), bytes.size());
+			auto* const input = reader.get();
+			const auto stream = Stream::Open(std::move(reader), format, 317);
+			REQUIRE(stream);
+			REQUIRE(stream->seekFrame(First + 6'000));
+			REQUIRE(stream->setLoop(loop));
+			input->bytesRead = 0;
+			REQUIRE(stream->seekFrame(Frames));
+			CHECK(input->bytesRead < (bytes.ssize() / 2));
+			REQUIRE(stream->seekFrame(End));
+			input->bytesRead = 0;
+			REQUIRE(stream->seekFrame(Target));
+			CHECK(input->bytesRead < (bytes.ssize() / 2));
+			CheckAgainstWave(stream, expected.subview(Target));
+		}
+
+		// 始点直前で止めた場合も、その位置を含むパケットは既に復号済みになり得る。
+		for (const size_t position : { (First - 1), (First + 6'000) })
+		{
+			CAPTURE(position);
+			auto reader = std::make_unique<CountingReader>(bytes.data(), bytes.size());
+			auto* const input = reader.get();
+			const auto stream = Stream::Open(std::move(reader), format, 317);
+			REQUIRE(stream);
+			REQUIRE(stream->seekFrame(position));
+
+			for (const bool reapply : { false, true })
+			{
+				CAPTURE(reapply);
+				if (reapply)
+				{
+					REQUIRE(stream->seekFrame(First + 6'000));
+					REQUIRE(stream->prefetch(317) == 317);
+				}
+				// 前方へのシーク中に復帰に必要な履歴を用意する。
+				input->bytesRead = 0;
+				REQUIRE(stream->setLoop(loop));
+				CHECK(input->bytesRead == 0);
+				REQUIRE(stream->seekFrame(Target));
+				if (reapply)
+				{
+					// 同じ始点の再指定ならシーク時にもイントロを読み直さない。
+					CHECK(input->bytesRead < (bytes.ssize() / 2));
+				}
+
+				// 最初の補充で折り返す。長いイントロの再読込を検出し、2 周とアウトロの PCM を照合する。
+				input->bytesRead = 0;
+				REQUIRE(stream->prefetch(317) == 317);
+				CHECK(input->bytesRead < (bytes.ssize() / 2));
+				CheckAgainstWave(stream, expected.subview(Target));
+				CHECK(stream->sourcePositionFrames() == Frames);
+			}
+		}
+	};
+
+	SECTION("Ogg Vorbis")
+	{
+		check(Signal(Frames).encodeOggVorbis(), AudioFormat::OggVorbis);
+	}
+	SECTION("Ogg Opus")
+	{
+		check(Signal(Frames).encodeOpus(), AudioFormat::Opus);
+	}
+	SECTION("MP3")
+	{
+		check(Test::MakeMP3Signal(Frames / 1'152), AudioFormat::MP3);
+	}
+}
+
 TEST_CASE("AudioStream.source_position_through_resampled_vorbis_loops")
 {
 	// イントロ 147、終端までの 294 フレームを計 3 回。全長には反復とレート変換を含めない。

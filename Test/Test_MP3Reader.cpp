@@ -50,6 +50,26 @@ namespace
 		return bytes;
 	}
 
+	void AppendAPEv2(Blob& bytes, const bool withHeader)
+	{
+		// Title 1 件。サイズの下位バイトが 0x80 以上になる長さを使う。
+		constexpr uint8 TitleSize = 128;
+		constexpr uint8 Item[] = { TitleSize, 0, 0, 0, 0, 0, 0, 0, 'T', 'i', 't', 'l', 'e', 0 };
+		constexpr uint8 TagSize = (sizeof(Item) + TitleSize + 32);
+		uint8 block[32] = { 'A', 'P', 'E', 'T', 'A', 'G', 'E', 'X', 0xD0, 7, 0, 0, TagSize, 0, 0, 0, 1 };
+		if (withHeader)
+		{
+			block[23] = 0xA0;
+			bytes.append(block, sizeof(block));
+			block[23] = 0x80;
+		}
+		bytes.append(Item, sizeof(Item));
+		char title[TitleSize];
+		std::memset(title, 'A', sizeof(title));
+		bytes.append(title, sizeof(title));
+		bytes.append(block, sizeof(block));
+	}
+
 	class ObservedReader final : public MemoryViewReader
 	{
 	public:
@@ -124,6 +144,47 @@ TEST_CASE("MP3Reader.partitioned_vbr_and_rewind")
 		REQUIRE(reader.seekFrame(0));
 		REQUIRE(reader.readFrames(output).frames == output.size());
 		CHECK(std::ranges::equal(output, expected));
+	}
+}
+
+TEST_CASE("MP3Reader.trailing_apev2_preserves_audio")
+{
+	constexpr size_t Packets = 11;
+	for (const bool known : { false, true })
+	{
+		for (const bool vbr : { false, true })
+		{
+			CAPTURE(known, vbr);
+			const Blob audio = (vbr ? MakeVBR(Packets, known) : Test::MakeMP3Signal(Packets, known));
+			const Wave expected = AudioDecoder::Decode(MemoryViewReader{ audio.data(), audio.size() });
+			REQUIRE(expected.size() == (Packets * PacketFrames));
+
+			for (const bool header : { false, true })
+			{
+				for (const bool id3 : { false, true })
+				{
+					CAPTURE(header, id3);
+					Blob file = audio;
+					AppendAPEv2(file, header);
+					if (id3)
+					{
+						constexpr uint8 ID3v1[128] = { 'T', 'A', 'G' };
+						file.append(ID3v1, sizeof(ID3v1));
+					}
+
+					const Wave decoded = AudioDecoder::Decode(Test::ChunkedReader{ file, file.ssize() });
+					CHECK(std::ranges::equal(decoded, expected));
+					auto reader = Reader::Open(std::make_unique<Test::ChunkedReader>(file, file.ssize()));
+					REQUIRE(reader);
+					CHECK(reader->info().frameCount == expected.size());
+					Wave output{ expected.size() };
+					const auto result = reader->readFrames(output);
+					REQUIRE(result.frames == expected.size());
+					CHECK(result.status == Status::End);
+					CHECK(std::ranges::equal(output, expected));
+				}
+			}
+		}
 	}
 }
 
@@ -280,6 +341,21 @@ TEST_CASE("MP3Reader.invalid_input_and_frame_count")
 	SECTION("Short count") { bytes.data()[32] = Byte{ 6 }; }
 	SECTION("Long count") { bytes.data()[32] = Byte{ 8 }; }
 	SECTION("Truncated packet") { bytes.resize(bytes.size() - 1); }
+	SECTION("Truncated packet before an APEv2 tag")
+	{
+		bytes.resize(bytes.size() - 1);
+		AppendAPEv2(bytes, true);
+	}
+	SECTION("APEv2 tag smaller than its footer")
+	{
+		AppendAPEv2(bytes, false);
+		bytes.data()[bytes.size() - 20] = Byte{ 31 };
+	}
+	SECTION("APEv2 tag larger than the file")
+	{
+		AppendAPEv2(bytes, true);
+		std::memset((bytes.data() + bytes.size() - 20), 0xFF, 4);
+	}
 	SECTION("Truncated packet without a count")
 	{
 		bytes = Test::MakeSilentMP3(7, false);

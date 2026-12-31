@@ -517,10 +517,11 @@ namespace s3d
 		return (decoder.read(nullptr, count).status != AudioReadStatus::Error);
 	}
 
-	void detail::MP3Reader::setLoopStart(const uint64 frame) noexcept
+	bool detail::MP3Reader::setLoopStart(const uint64 frame) noexcept
 	{
 		m_decoder->loopStart = frame;
 		m_decoder->checkpoint.reset();
+		return ((frame == 0) || (m_decoder->rawFrame <= (m_decoder->header.delay + frame)));
 	}
 
 	////////////////////////////////////////////////////////////////

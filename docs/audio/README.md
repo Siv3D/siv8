@@ -485,10 +485,19 @@ channels against concatenated decoded PCM resampled in one pass.
 Set the track's loop before starting playback or prefetch. Stop first to
 change a prepared loop. Wait for the worker to release the old decoder
 before applying the new range. Round time endpoints separately from the
-source origin using the same rule as `Wave`. A live `exitLoop()` leaves the
-saved range intact for the next seek, restart or replay.
+source origin using the same rule as `Wave`.
 
-`queueExitLoop()` takes effect when the mixer receives the command batch.
+For Vorbis, Opus and MP3, keep the saved decoder state when the loop start
+stays the same. A new start can fall inside a packet already decoded, even
+ahead of the reader's logical position. Rebuild the history during the
+worker's bounded seek before playback reaches the first repeat. Deferring
+that work to the wrap can stall a refill for the duration of the entire
+intro decode, even with memory input. A seek into the outro needs no
+repeat. See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
+
+A live `exitLoop()` leaves the saved range intact for the next seek,
+restart or replay. `queueExitLoop()` takes effect when the mixer receives
+the command batch.
 Directly mixed voices continue to the end from the next unplayed frame.
 Streams keep every jump already taken by the decoder, including input
 inside the filter. A larger ring can therefore delay a live exit by
@@ -839,9 +848,12 @@ the rate for low-rate input. See the [M4A tests](../../Test/Test_M4AEncoder.cpp)
 
 [`GetAudioInfo()`](../../Siv3D/include/Siv3D/AudioFormat/MP3Decoder.hpp)
 reads at most 128 KiB. Only ask dr_mp3 for a length when it already knows
-the count, since its fallback scans the entire stream. Keep the bundled
-header's 64-bit multiplication of the Xing/Info packet count when upgrading
-dr_mp3. See the [codec tests](../../Test/Test_AudioCodecIO.cpp).
+the count, since its fallback scans the entire stream. When upgrading
+dr_mp3, preserve the 64-bit multiplication of the Xing/Info packet count
+and the audio end before trailing APEv2 and ID3v1 tags. The APEv2 size
+includes the footer and excludes the optional header. Both whole-file
+and streaming decoders rely on this boundary to recognize the last audio
+packet. See the [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
 The [MP3 reader](../../Siv3D/src/Siv3D/AudioFormat/MP3/MP3Reader.hpp) uses
 the same tag parser. Without a count, it walks the compressed frames once

@@ -48,7 +48,8 @@ namespace s3d::detail
 		bool seekTowards(uint64 frame, uint64 maxFrames);
 
 		// ループ開始位置を含むパケットの復号直前に、再開に必要な状態を保存する。
-		void setLoopStart(uint64 frame) noexcept;
+		// 既にその位置を復号済みで、履歴を作るために巻き戻しが必要な場合は false を返す。
+		bool setLoopStart(uint64 frame) noexcept;
 
 	private:
 

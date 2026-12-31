@@ -217,6 +217,10 @@ TEST_CASE("AudioStreamWorker.error_does_not_block_other_streams")
 TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 {
 	using Playback = s3d::detail::AudioPlayback;
+	bool prepareLoop = false;
+	SECTION("Seek during playback") {}
+	SECTION("Prepare a loop after passing its start") { prepareLoop = true; }
+
 	for (const auto format : { AudioFormat::OggVorbis, AudioFormat::Opus, AudioFormat::MP3 })
 	{
 		CAPTURE(format);
@@ -227,8 +231,17 @@ TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 		REQUIRE(decoded.size() == Frames);
 		const auto music = Stream::Open(std::make_unique<MemoryReader>(bytes), format, 9000);
 		REQUIRE(music);
-		REQUIRE(music->prefetch(9000) == decoded.size());
-		REQUIRE(music->status() == Status::End);
+		if (prepareLoop)
+		{
+			// 目標は 1 フレーム先でも、新しい始点への復帰に必要な履歴は分割して作る。
+			REQUIRE(music->seekFrame(7216));
+			REQUIRE(music->setLoop(Loop{ 4001, 7218, 1 }));
+		}
+		else
+		{
+			REQUIRE(music->prefetch(9000) == decoded.size());
+			REQUIRE(music->status() == Status::End);
+		}
 
 		// ワーカーの最初の読み取りを止め、長いシークと別の音源の補充を同じ巡回にそろえる。
 		const auto makeGate = [] { return std::make_unique<Test::GatedAudioReader>(Wave{ 1 }.encodeWAV()); };
@@ -244,27 +257,47 @@ TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 		Worker worker{ 3, Worker::Mode::Serial, 127 };
 		REQUIRE(worker.attach(before));
 		REQUIRE(a->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
-		REQUIRE(worker.attach(music));
+		REQUIRE(worker.attach(music, (prepareLoop ? Optional<uint64>{ 7217 } : none)));
 		REQUIRE(worker.attach(after));
+		const auto checkFirstBatch = [&]
+		{
+			// 1 回の移動で全区間を読み飛ばすと、ここで先に Ready になってしまう。
+			a->resume.set_value();
+			REQUIRE(b->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+			CHECK(worker.readiness(*music, 1) == Readiness::Buffering);
+		};
+		const auto finishSeek = [&]
+		{
+			b->resume.set_value();
+			REQUIRE(Test::WaitForAudio([&] { return worker.ready(*music, 2); }));
+		};
+
 		Playback playback{ 1, 3 };
+		std::array<float, 4> output{};
+		if (prepareLoop)
+		{
+			checkFirstBatch();
+			finishSeek();
+			REQUIRE(playback.queueStream(music));
+			playback.submit();
+			playback.render(output.data(), 2);
+			CHECK(output == std::array<float, 4>{ decoded[7217].left, decoded[7217].right, decoded[4001].left, decoded[4001].right });
+			CHECK(music->underrunFrames() == 0);
+			continue;
+		}
+
 		const auto id = playback.queueStream(music);
 		REQUIRE(id);
 		REQUIRE(playback.queueGain(*id, 0, 0, 4));
 		REQUIRE(playback.queueSeek(*id, 7217));
 		playback.submit();
-		std::array<float, 4> output{};
 		playback.render(output.data(), 2);
-		a->resume.set_value();
-
-		// 1 回の移動で全区間を読み飛ばすと、ここで先に Ready になってしまう。
-		REQUIRE(b->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
-		CHECK(worker.readiness(*music, 1) == Readiness::Buffering);
+		checkFirstBatch();
 		playback.render(output.data(), 2);
 		CHECK(output == std::array<float, 4>{});
 		REQUIRE(playback.snapshot(*id));
 		CHECK(playback.snapshot(*id)->state == Playback::VoiceState::Seeking);
-		b->resume.set_value();
-		REQUIRE(Test::WaitForAudio([&] { return worker.ready(*music, 2); }));
+		finishSeek();
 		playback.render(output.data(), 2);
 		CHECK(output == std::array<float, 4>{ decoded[7217].left, decoded[7217].right,
 			(decoded[7218].left * 0.75f), (decoded[7218].right * 0.75f) });
