@@ -315,6 +315,73 @@ TEST_CASE("AudioTrackGroup.individual_buses_during_crossfade")
 	CHECK(b.positionFrames() == 6);
 }
 
+TEST_CASE("AudioTrackGroup.mixed_rate_loops_music_fade_and_menu_audio")
+{
+	Output audio;
+	// ともに 10 ms でループ。左の基準値は Vorbis を復号してから 2 周分まとめて変換する。
+	Wave field{ 441, Arg::sampleRate = 44'100 };
+	field.fill({ 0.5f, 0.5f });
+	const Blob bytes = field.encodeOggVorbis();
+	Wave decoded = AudioDecoder::Decode(MemoryReader{ bytes });
+	REQUIRE(decoded.size() == 441);
+	decoded.append(decoded);
+	const Wave expected = WaveProcessing::Resample(std::move(decoded), 48'000);
+	REQUIRE(expected.size() == 960);
+	Wave battle{ 480 };
+	battle.fill({ 0, 0.5f });
+	battle[160] = { 0, 0.25f }; // シーク先の目印
+	const auto a = audio.system.makeTrack(Stream::Open(std::make_unique<MemoryReader>(bytes), AudioFormat::OggVorbis, 1'024));
+	const auto b = audio.system.makeTrack(Test::OpenAudioStream(battle, 1'024));
+	REQUIRE(a.setPan(-1));
+	REQUIRE(a.setLoop(true));
+	REQUIRE(b.setLoop(true));
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.play(a));
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	(void)audio.render<480>();
+	CHECK(a.positionFrames() == 0);
+	CHECK(b.positionFrames() == 0);
+
+	// 切り替えの中点で Music のフェードを開始。両曲に同じバス音量が掛かる。
+	constexpr uint32 Music = AudioMixer::Music.index();
+	REQUIRE(group.crossfadeTo(b, FrameTime(4)));
+	(void)audio.render<2>();
+	REQUIRE(audio.system.setBusVolume(Music, 0.5, FrameTime(4)));
+	const auto mix = audio.render<2>();
+	CHECK(std::abs(mix[0] - expected[482].left * 0.5f) < 1e-6f);
+	CHECK(mix[1] == 0.25f);
+	CHECK(std::abs(mix[2] - expected[483].left * 0.25f * 0.875f) < 1e-6f);
+	CHECK(mix[3] == 0.375f * 0.875f);
+	CHECK_FALSE(group.isFading());
+	CHECK(audio.system.isBusFading(Music));
+
+	// メニュー中は曲の位置だけを止め、UI の効果音とバスの時計は進める。
+	REQUIRE(group.pause());
+	SoundEffect click{ Wave{ Array<StereoSampleFloat32>{ { 0.5f, 0 }, { 0, 0.25f } } } };
+	audio.system.bindSoundEffect(click);
+	REQUIRE(click.playOneShot(AudioMixer::UI));
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0.5f, 0, 0, 0.25f });
+	CHECK(group.isPaused());
+	CHECK(group.elapsed() == FrameTime(484));
+	CHECK_FALSE(audio.system.isBusFading(Music));
+
+	// 一時停止中に両方のシークを処理し、復号の完了順に依存せず同じ位置から再開する。
+	REQUIRE(group.seek(FrameTime(160)));
+	audio.frame(0, 0);
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	CHECK(a.positionFrames() == 147);
+	CHECK(b.positionFrames() == 160);
+	REQUIRE(group.play());
+	const auto resumed = audio.render<160>();
+	CHECK(resumed[0] == 0);
+	CHECK(resumed[1] == 0.125f);
+	CHECK(resumed[3] == 0.25f);
+	CHECK(group.state() == State::Playing);
+	CHECK(group.elapsed() == FrameTime(644));
+	CHECK(a.positionFrames() == 294);
+	CHECK(b.positionFrames() == 320);
+}
+
 TEST_CASE("AudioTrackGroup.equal_power_reversal_across_mixer_blocks")
 {
 	Output audio;

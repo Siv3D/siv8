@@ -591,6 +591,80 @@ conversion. A 48 kHz client rate alone leaves it undetermined. The shared
 mix can change when switching devices. Keep the source conversion on the
 decoder side independent of this final output path.
 
+### First playback, stream load and recovery
+
+Use the same Release probe and output directory as [above](#measuring-real-output).
+The following modes measure PCM before clipping and zero the callback buffer
+before it reaches the device. Run one probe at a time on a stable output.
+Keep hardware timings out of pass criteria in the engine tests.
+
+```sh
+python3 -B tools/benchmarks/audio-playback/startup.py "$work/audio-playback" "$work/startup.csv"
+"$work/audio-playback" --load 6 8 4 0
+"$work/audio-playback" --load 6 8 4 150
+"$work/audio-playback" --load 60 8 4 0
+"$work/audio-playback" --load 60 8 4 0 32768
+"$work/audio-playback" --recover 6
+```
+
+In PowerShell use `python` and `"$work/audio-playback.exe"`. Prefix direct
+executable invocations with `&`. The CSV path must be new.
+
+**First playback.** The [driver](../../tools/benchmarks/audio-playback/startup.py)
+rotates six conditions, starting a fresh process per observation. For a
+single trial use `--startup se idle` or `--startup track prepared`. Both
+sources are resident. Context initialization, asset construction and saved
+bus settings precede timing. The driver stops if the reported output
+settings change. Keep the same endpoint selected, since different devices
+can report identical settings. Each new process shares the host's OS and
+hardware state.
+
+| Mode | Work before the first play call | Mix clock |
+|---|---|---|
+| `idle` | None | Stopped |
+| `prepared` | Open the default output with internal `prepareOutput()` | Stopped |
+| `running` | Submit an empty bus mix and wait for a callback | Advancing, including bus fades |
+
+`prep_ms` measures the synchronous preparation call. The wait for the
+running clock and the varied delay before play are outside both timings.
+`call_ms` measures the first `playOneShot()` or `play()`. From that same
+start, `pcm_ms` runs until the callback finishes mixing the first nonzero
+block. It includes callback scheduling and excludes downstream device
+latency. Opening the device moves part of the cost to preparation.
+Starting the mix also allocates playback slots and consumes CPU while idle.
+Track prefetch alone prepares decoder input independently of device startup.
+
+**Worker contention.** [Load](../../tools/benchmarks/audio-playback/Load.hpp)
+takes seconds, stream count (2–8), speed (1 or 4), a single injected
+read delay in milliseconds (0–2000) and optionally the capacity of each
+ring in frames. Compare each delay with zero at the same speed. The probe
+fills all rings before playback to isolate sustained refill performance.
+Repeat the highest load for at least a minute. Short runs can miss sporadic
+underruns. Independent looping WAV and Vorbis tracks distinguish a shared
+decoder stall from a synchronized group waiting for one layer. The probe
+also requests bursts of 32 short effects. It counts game-side reservation
+failures separately from commands rejected during mixing.
+
+Only the first WAV reader sleeps. Compare the actual `waited_ms` with
+the buffered time at playback speed. A full 16,384-frame ring covers at
+most 341 ms at 1× or 85 ms at 4×. Doubling its capacity costs another
+128 KiB per stereo stream. The worker can block while other rings
+drain even if every render finishes within its budget. `missing` counts
+output frames per stream, whereas `consumed` counts frames taken from its
+48 kHz ring. Avoid seeks during measurement because they reset both counters.
+With delay injection, a run can pass with missing frames. Check how many
+streams were affected and whether each progressed in the final second.
+
+**Recovery.** `--recover` stops just the probe's miniaudio device, then
+uses the regular update and retry path to reopen the default output. Use
+0, 6, 12 and 160 requests to compare a quiet restart, a burst, a peak
+above unity and exhaustion of the voice pool. The first resumed frame
+separates the looping track (left) from the accepted effects (right).
+Times start when the forced stop returns. This characterizes the current
+queueing behavior. Use `--switch` separately for real route changes and
+the [scripted tests](../../Test/Test_AudioPlaybackSystem.cpp) for failed
+reopens and cancellation during the outage.
+
 ## Codec I/O
 
 The [reader cursor](../../Siv3D/src/Siv3D/AudioFormat/AudioReaderCursor.hpp)

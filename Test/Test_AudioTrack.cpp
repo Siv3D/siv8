@@ -628,6 +628,53 @@ TEST_CASE("AudioTrack.crossfade_rejection_keeps_the_original_playback")
 	audio.frame(0.5f, 0.5f);
 }
 
+TEST_CASE("AudioTrack.first_ui_sound_and_prepared_scene_change")
+{
+	Output audio;
+	constexpr uint32 Music = AudioMixer::Music.index();
+	REQUIRE(audio.system.setBusVolume(AudioMixer::UI.index(), 0.5));
+	REQUIRE(audio.system.setBusVolume(Music, 0.5, FrameTime(2)));
+	CHECK(audio.backend.calls == "init");
+	SECTION("First play opens the output")
+	{
+		CHECK(audio.system.state() == s3d::detail::AudioDevice::State::Idle);
+		CHECK(audio.system.isBusFading(Music));
+	}
+	SECTION("Opening the output leaves the mix clock idle")
+	{
+		REQUIRE(audio.system.prepareOutput() == MA_SUCCESS);
+		CHECK(audio.backend.calls == "init open");
+		CHECK(audio.system.positionFrames() == 0);
+		CHECK(audio.system.isBusFading(Music));
+	}
+	SECTION("An empty running mix advances the fade")
+	{
+		REQUIRE(audio.system.queueBusGain(AudioMixer::Effects.index(), 1));
+		REQUIRE(audio.system.submit() == MA_SUCCESS);
+		CHECK(audio.render<2>() == std::array<float, 4>{});
+		CHECK_FALSE(audio.system.isBusFading(Music));
+	}
+
+	SoundEffect click{ Wave{ Array<StereoSampleFloat32>{ { 0.5f, 0 }, { 0, 0.5f } } } };
+	audio.system.bindSoundEffect(click);
+	REQUIRE(click.playOneShot(AudioMixer::UI));
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0.25f, 0, 0, 0.25f });
+	CHECK_FALSE(audio.system.isBusFading(Music));
+	const auto stage = audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0, 0.5f), 64));
+	{
+		const auto title = audio.constant(0.5f, 0);
+		REQUIRE(title.play());
+		REQUIRE(stage.prepare());
+		audio.frame(0.25f, 0);
+		REQUIRE(Test::WaitForAudio([&] { return stage.isReady(); }));
+		REQUIRE(title.crossfadeTo(stage, FrameTime(2)));
+	}
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	CHECK(audio.render<3>() == std::array<float, 6>{ 0.25f, 0, 0.125f, 0.125f, 0, 0.25f });
+	CHECK(stage.positionFrames() == 3);
+	CHECK(audio.backend.calls == "init open start");
+}
+
 TEST_CASE("AudioTrack.crossfade_retains_the_outgoing_scene_until_completion")
 {
 	Output audio;

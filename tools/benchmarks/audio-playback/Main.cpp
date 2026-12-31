@@ -11,7 +11,9 @@
 
 # include <Siv3D/Audio/AudioPlaybackSystem.hpp>
 # include <Siv3D/Audio/AudioStream.hpp>
+# include <Siv3D/AudioTrack.hpp>
 # include <Siv3D/BinaryFileReader.hpp>
+# include <Siv3D/SoundEffect.hpp>
 # include <algorithm>
 # include <array>
 # include <charconv>
@@ -92,7 +94,7 @@ namespace
 			std::printf("callbacks=%llu frames=%llu block_min=%u block_max=%u peak=%.8f invalid=%d\n",
 				static_cast<unsigned long long>(calls), static_cast<unsigned long long>(frames), (calls ? minBlock : 0), maxBlock, peak, invalid);
 			std::printf("render_us_mean=%.3f p99_us_lt=%s%zu render_us_max=%.3f over_budget=%llu max_interval_ms=%.3f\n",
-				(calls ? total * 1e6 / calls : 0), (p99 == microseconds.size() ? "overflow_" : ""), p99,
+				(calls ? total * 1e6 / static_cast<double>(calls) : 0), (p99 == microseconds.size() ? "overflow_" : ""), p99,
 				worst * 1e6, static_cast<unsigned long long>(overBudget), maxGap * 1e3);
 		}
 	};
@@ -101,6 +103,16 @@ namespace
 	std::atomic<uint32> routes{ 0 }, stops{ 0 };
 	ma_device_data_proc render;
 	ma_device_notification_proc notify;
+
+	// For silent probes only. The first sample of each marker is nonzero.
+	// A reopen joins the previous device's callbacks before replacing its marker.
+	bool silent = false;
+	ma_device* currentOutput = nullptr;
+	struct Marker
+	{
+		Clock::time_point ready{};
+		float left = 0, right = 0;
+	} marker;
 
 	// A single change of the default device can produce multiple notifications.
 	// Take a snapshot on actual output, then query the matching endpoint on the control thread.
@@ -208,9 +220,18 @@ namespace
 		{
 			const auto start = Clock::now();
 			render(d, output, input, count);
-			const double cost = Seconds(Clock::now() - start);
+			const auto end = Clock::now();
 			Observe(*d, start);
-			stats.record(start, cost, static_cast<const float*>(output), count);
+			auto* pcm = static_cast<float*>(output);
+			stats.record(start, Seconds(end - start), pcm, count);
+			if (silent && count)
+			{
+				if ((marker.ready == Clock::time_point{}) && (pcm[0] != 0))
+				{
+					marker = { end, pcm[0], pcm[1] };
+				}
+				std::fill_n(pcm, 2 * size_t{ count }, 0.0f);
+			}
 		};
 		measured.notificationCallback = [](const ma_device_notification* event)
 		{
@@ -224,11 +245,16 @@ namespace
 				stops.fetch_add(1, std::memory_order_relaxed);
 			}
 		};
+		marker = {};
 		const auto result = ma_device_init(context, &measured, device);
 		if (result == MA_SUCCESS)
 		{
-			std::printf("open backend=%s mix_hz=%u backend_hz=%u period=%u\n", ma_get_backend_name(context->backend),
-				device->sampleRate, device->playback.internalSampleRate, device->playback.internalPeriodSizeInFrames);
+			currentOutput = device;
+			if (not silent)
+			{
+				std::printf("open backend=%s mix_hz=%u backend_hz=%u period=%u\n", ma_get_backend_name(context->backend),
+					device->sampleRate, device->playback.internalSampleRate, device->playback.internalPeriodSizeInFrames);
+			}
 		}
 		return result;
 	}
@@ -249,6 +275,16 @@ namespace
 		}
 	}
 
+	void InitPlayer(Player& player)
+	{
+	# if SIV3D_PLATFORM(WINDOWS)
+		constexpr auto backend = ma_backend_wasapi;
+	# else
+		constexpr auto backend = ma_backend_coreaudio;
+	# endif
+		Require(player.init(backend) == MA_SUCCESS, "Native audio backend unavailable");
+	}
+
 	double ProcessCPU()
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
@@ -259,7 +295,7 @@ namespace
 	# else
 		rusage usage{};
 		Require(getrusage(RUSAGE_SELF, &usage) == 0, "getrusage");
-		const auto seconds = [](timeval t) { return t.tv_sec + 1e-6 * t.tv_usec; };
+		const auto seconds = [](timeval t) { return static_cast<double>(t.tv_sec) + 1e-6 * t.tv_usec; };
 		return (seconds(usage.ru_utime) + seconds(usage.ru_stime));
 	# endif
 	}
@@ -307,11 +343,7 @@ namespace
 		const auto b = Stream::Open(std::make_unique<BinaryFileReader>(ogg), AudioFormat::OggVorbis, 16384, Loop{ 44'100, 44'100 * 6 });
 		const auto effect = std::make_shared<const Wave>(Signal(Rate, 600, Rate / 10));
 		Player player;
-	# if SIV3D_PLATFORM(WINDOWS)
-		Require(player.init(ma_backend_wasapi) == MA_SUCCESS, "WASAPI unavailable");
-	# else
-		Require(player.init(ma_backend_coreaudio) == MA_SUCCESS, "Core Audio unavailable");
-	# endif
+		InitPlayer(player);
 		Require(a && b && player.prepareStream(a) && player.prepareStream(b), "Prepare streams");
 		const auto deadline = Clock::now() + 5s;
 		while ((player.readiness(*a) != Player::Readiness::Ready) || (player.readiness(*b) != Player::Readiness::Ready))
@@ -332,7 +364,7 @@ namespace
 		{
 			Require(player.queueBusGain(Mixer::MasterBus, 0.75f), "Set master level");
 		}
-		const float effectGain = gain / (voices + 4);
+		const float effectGain = gain / static_cast<float>(voices + 4);
 		for (uint32 i = 0; i < voices; ++i)
 		{
 			Mixer::Controls settings;
@@ -413,6 +445,125 @@ namespace
 			&& !player.rejectedCommands() && !player.contains(ids[0]) && !player.contains(ids[1]), "Playback counters");
 	}
 
+	void WaitFor(Player& player, const auto& condition)
+	{
+		const auto deadline = Clock::now() + 5s;
+		while (not condition())
+		{
+			Require(Clock::now() < deadline, "Playback timed out");
+			std::this_thread::sleep_for(1ms);
+			Require(player.update() == MA_SUCCESS, "Output update failed");
+		}
+	}
+
+	Wave Constant(uint32 frames, float left, float right)
+	{
+		return Wave{ Array<StereoSampleFloat32>(frames, StereoSampleFloat32{ left, right }) };
+	}
+
+	void RunStartup(std::string_view source, std::string_view mode, uint32 delayUs)
+	{
+		Require((source == "se") || (source == "track"), "Expected se or track");
+		Require((mode == "idle") || (mode == "prepared") || (mode == "running"), "Invalid startup mode");
+		Require(delayUs <= 100'000, "Invalid delay");
+		double prep = 0, call = 0;
+		Clock::time_point start;
+		{
+			Player player;
+			InitPlayer(player);
+			SoundEffect click{ Constant(Rate / 20, 0.5f, 0) };
+			player.bindSoundEffect(click);
+			const auto track = player.makeTrack(std::make_shared<const Wave>(Constant(Rate / 20, 0.5f, 0)));
+			const bool effect = (source == "se");
+			const auto bus = (effect ? AudioMixer::UI : AudioMixer::Music);
+			Require(player.setBusVolume(bus.index(), 0.5) && player.setBusVolume(Mixer::MasterBus, 0.5), "Saved levels");
+			if (mode != "idle")
+			{
+				const auto before = Clock::now();
+				if (mode == "prepared")
+				{
+					Require(player.prepareOutput() == MA_SUCCESS, "Open output");
+				}
+				else
+				{
+					// Only a submitted batch starts the mix clock. No dummy voice.
+					Require(player.queueBusGain(Mixer::BusCount - 1, 1) && (player.submit() == MA_SUCCESS), "Start empty mix");
+				}
+				prep = Seconds(Clock::now() - before);
+			}
+			if (mode == "running")
+			{
+				WaitFor(player, [&] { return player.positionFrames() != 0; });
+			}
+			std::this_thread::sleep_for(std::chrono::microseconds{ delayUs });
+			Require((player.positionFrames() != 0) == (mode == "running"), "Unexpected mix clock");
+			SoundEffect::Voice voice;
+			start = Clock::now();
+			if (effect)
+			{
+				voice = click.playOneShot(bus);
+			}
+			else
+			{
+				Require(track.play(), "Start track");
+			}
+			call = Seconds(Clock::now() - start);
+			WaitFor(player, [&] { return (effect ? !voice.isPlaying() : !track.isPlaying()); });
+			Require(!player.rejectedCommands() && (effect || (track.state() == AudioTrack::State::Ended)), "Startup playback");
+		}
+		Require((start <= marker.ready) && (marker.left == 0.125f), "Missing first PCM or incorrect saved levels");
+		std::printf("prep_ms=%.6f call_ms=%.6f pcm_ms=%.6f\n", prep * 1e3, call * 1e3, Seconds(marker.ready - start) * 1e3);
+	}
+
+	void RunRecovery(uint32 shots)
+	{
+		Require(shots <= 256, "Too many shots");
+		Clock::time_point stopped, reopened;
+		uint32 accepted = 0;
+		{
+			Player player;
+			InitPlayer(player);
+			const auto music = player.makeTrack(std::make_shared<const Wave>(Constant(Rate, 0.125f, 0)));
+			SoundEffect click{ Constant(Rate / 20, 0, 0.125f) };
+			player.bindSoundEffect(click);
+			Require(music.setLoop(true) && music.play(), "Start BGM");
+			WaitFor(player, [&] { return Rate / 4 <= player.positionFrames(); });
+
+			// Stop only this probe's real output. Let the regular update path reopen it.
+			Require(currentOutput && (ma_device_stop(currentOutput) == MA_SUCCESS), "Stop output");
+			stopped = Clock::now();
+			Require(player.state() == s3d::detail::AudioDevice::State::Disconnected, "Stop not detected");
+			const auto frozen = player.positionFrames();
+			Require(player.update() == MA_SUCCESS, "Schedule reconnect");
+			for (uint32 i = 0; i < shots; ++i)
+			{
+				std::this_thread::sleep_until(stopped + 600ms * (i + 1) / shots);
+				if (click.playOneShot(AudioMixer::UI))
+				{
+					++accepted;
+				}
+			}
+			Require((player.positionFrames() == frozen) && (music.positionFrames() == frozen % Rate), "Mix clock advanced");
+			std::printf("frozen_frame=%llu queued=%u request_rejected=%u\n",
+				static_cast<unsigned long long>(frozen), accepted, shots - accepted);
+			Require((accepted == std::min(shots, Player::Config{}.maxVoices - 1)) && (click.activeVoiceCount() == accepted),
+				"Unexpected queued voice count");
+			WaitFor(player, [&] { return player.state() == s3d::detail::AudioDevice::State::Running; });
+			reopened = Clock::now();
+			WaitFor(player, [&] { return player.positionFrames() >= (frozen + Rate / 4); });
+			Require(music.isPlaying() && !click.activeVoiceCount() && !player.rejectedCommands(), "Incomplete recovery");
+		}
+		Require((marker.ready >= stopped) && (marker.left == 0.125f) && (marker.right == 0.125f * static_cast<float>(accepted)),
+			"Missing resumed BGM or queued UI");
+		std::printf("reopen_ms=%.3f resumed_pcm_ms=%.3f left=%.3f right=%.3f\n",
+			Seconds(reopened - stopped) * 1e3, Seconds(marker.ready - stopped) * 1e3, marker.left, marker.right);
+	}
+}
+
+# include "Load.hpp"
+
+namespace
+{
 	uint32 Parse(const std::string_view text)
 	{
 		uint32 value = 0;
@@ -421,21 +572,38 @@ namespace
 		Require((parsed.ec == std::errc{}) && (parsed.ptr == end), "Expected unsigned integer");
 		return value;
 	}
-}
 
-void Main() {}
-
-int main(int argc, char** argv)
-{
-	std::setvbuf(stdout, nullptr, _IONBF, 0);
-	if ((argc < 3) || (argc > 6))
+	void RunProbe(int argc, char** argv)
 	{
-		std::puts("Usage: audio-playback SECONDS(5..86400) RESIDENT(0..120) [--controls] [--switch] [--listen]");
-		return ((argc == 2) && (std::string_view{ argv[1] } == "--help")) ? 0 : 2;
-	}
-	try
-	{
-		const auto seconds = Parse(argv[1]);
+		const std::string_view mode{ argv[1] };
+		if (mode == "--startup")
+		{
+			Require((argc == 4) || (argc == 5), "Expected source, mode and optional delay");
+			silent = true;
+			RunStartup(argv[2], argv[3], ((argc == 5) ? Parse(argv[4]) : 0));
+			return;
+		}
+		if (mode == "--recover")
+		{
+			Require(argc <= 3, "Unexpected recovery argument");
+			silent = true;
+			RunRecovery((argc == 3) ? Parse(argv[2]) : 6);
+			return;
+		}
+		if (mode == "--load")
+		{
+			Require((argc == 6) || (argc == 7), "Expected seconds, streams, speed, stall and optional ring capacity");
+			const auto seconds = Parse(argv[2]), streams = Parse(argv[3]), speed = Parse(argv[4]), stall = Parse(argv[5]);
+			const auto capacity = ((argc == 7) ? Parse(argv[6]) : Stream::DefaultCapacity);
+			Require((5 <= seconds) && (seconds <= 86400) && (2 <= streams) && (streams <= 8)
+				&& ((speed == 1) || (speed == 4)) && (stall <= 2000)
+				&& (4096 <= capacity) && (capacity <= 262144), "Argument out of range");
+			silent = true;
+			RunLoad(seconds, streams, speed, stall, capacity);
+			return;
+		}
+		Require((3 <= argc) && (argc <= 6), "Expected seconds, resident voices and optional flags");
+		const auto seconds = Parse(mode);
 		const auto voices = Parse(argv[2]);
 		Require((5 <= seconds) && (seconds <= 86400) && (voices <= 120), "Argument out of range");
 		bool switching = false, listen = false, controls = false;
@@ -448,8 +616,44 @@ int main(int argc, char** argv)
 			else { throw std::runtime_error{ "Unknown argument" }; }
 		}
 		Run(seconds, voices, (listen ? 0.01f : 0.00001f), controls);
-		Require(stats.calls && (0 < stats.peak) && !stats.invalid, "Missing or invalid PCM");
 		Require(!switching || RoundTrip(), "Need a round trip with a second of callbacks on both the other and restored outputs");
+	}
+}
+
+void Main() {}
+
+int main(int argc, char** argv)
+{
+	std::setvbuf(stdout, nullptr, _IONBF, 0);
+	if ((argc < 2) || (std::string_view{ argv[1] } == "--help"))
+	{
+		std::puts("Usage: audio-playback SECONDS(5..86400) RESIDENT(0..120) [--controls] [--switch] [--listen]");
+		std::puts("       audio-playback --startup se|track idle|prepared|running [DELAY_US(0..100000)]");
+		std::puts("       audio-playback --load SECONDS(5..86400) STREAMS(2..8) SPEED(1|4) STALL_MS(0..2000) [RING_FRAMES(4096..262144)]");
+		std::puts("       audio-playback --recover [SHOTS(0..256)]");
+		return (argc == 2) ? 0 : 2;
+	}
+	try
+	{
+		RunProbe(argc, argv);
+		if (silent)
+		{
+		# if SIV3D_PLATFORM(WINDOWS)
+			// The playback context has already released its COM initialization.
+			const auto initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+		# endif
+			for (size_t i = 0; i < published.load(); ++i)
+			{
+				ReportEndpoint(outputs[i]);
+			}
+		# if SIV3D_PLATFORM(WINDOWS)
+			if (SUCCEEDED(initialized))
+			{
+				CoUninitialize();
+			}
+		# endif
+		}
+		Require(stats.calls && (0 < stats.peak) && !stats.invalid, "Missing or invalid PCM");
 	}
 	catch (const std::exception& e)
 	{

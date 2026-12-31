@@ -231,6 +231,56 @@ TEST_CASE("AudioPlaybackSystem.reconnect_preserves_stream_and_commands")
 	REQUIRE(WaitForRelease(system, *stream));
 }
 
+TEST_CASE("AudioPlaybackSystem.reconnect_after_queued_one_shots")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const auto music = system.makeTrack(std::make_shared<const Wave>(Array<StereoSampleFloat32>{
+		{ 0.125f, 0 }, { 0.25f, 0 }, { 0.375f, 0 }, { 0.5f, 0 } }));
+	SoundEffect click{ Wave{ Array<StereoSampleFloat32>{ { 0, 0.25f }, { 0, 0.125f } } } };
+	system.bindSoundEffect(click);
+	REQUIRE(music.play());
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.125f, 0 });
+
+	const PlaybackSystem::Clock::time_point now{};
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	REQUIRE(system.state() == State::Disconnected);
+	const auto cancelled = click.playOneShot(AudioMixer::UI);
+	REQUIRE(cancelled);
+	const auto playClicks = [&](const PlaybackSystem::Clock::time_point start)
+	{
+		for (const auto delay : { 250ms, 500ms, 750ms })
+		{
+			REQUIRE(system.update(start + delay) == MA_SUCCESS);
+			REQUIRE(click.playOneShot(AudioMixer::UI));
+		}
+	};
+	playClicks(now);
+
+	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	REQUIRE(system.update(now + 1s) == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	REQUIRE(cancelled.stop());
+	REQUIRE(system.setBusVolume(AudioMixer::UI.index(), 0.5));
+	playClicks(now + 1s);
+
+	backend.failure = MA_SUCCESS;
+	REQUIRE(system.update(now + 2s) == MA_SUCCESS);
+	REQUIRE(system.state() == State::Running);
+	CHECK(system.positionFrames() == 1);
+	CHECK(music.positionFrames() == 1);
+	CHECK(click.activeVoiceCount() == 6);
+
+	// 現状の挙動を記録する。停止した 1 音を除き、切断中に受け付けた 6 音が復帰直後に重なる。
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, 0.75f });
+	CHECK(click.activeVoiceCount() == 6);
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0.375f, 0.375f, 0.5f, 0 });
+	CHECK(click.activeVoiceCount() == 0);
+	CHECK(music.positionFrames() == 4);
+	CHECK(system.rejectedCommands() == 0);
+}
+
 TEST_CASE("AudioPlaybackSystem.stream_controls_and_bus_routing_survive_reconnect")
 {
 	Backend backend;
