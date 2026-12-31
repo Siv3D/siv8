@@ -5,8 +5,9 @@
 出力機器の停止を検知してから復帰するまでの `playOneShot()` は無効なハンドルを返す。復帰時に古い操作音がまとめて鳴るのを防ぐため、その間の要求は持ち越さない。
 
 曲やセリフの再生位置を管理するには [AudioTrack](../../Siv3D/include/Siv3D/AudioTrack.hpp) を使う。
-`AudioTrack{ path }` は全体をメモリに読み込む。長い WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus には、必要な部分を順に復号する `AudioTrack::Stream(path)` が使える。
+`AudioTrack{ path }` は全体をメモリに読み込む。長い WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・MP3 には、必要な部分を順に復号する `AudioTrack::Stream(path)` が使える。
 FLAC は総フレーム数が記録されているものが対象。全長が不明な FLAC には `AudioTrack{ path }` を使う。
+MP3 は総フレーム数の記録がないと構築時にファイル全体を走査する。長い曲はロード画面で作成しておく。
 Ogg Opus の再生位置やループ範囲をフレーム数で指定するときは、元の音声のサンプルレートにかかわらず 1 秒を 48,000 フレームとして数える。
 
 コピーは同じ再生を操作する。通常は最後のコピーを破棄すると止まるので、シーンをまたいで曲を流すときはシーンの外でトラックを保持する。

@@ -11,8 +11,10 @@
 
 # include <Siv3D/AudioFormat/MP3Decoder.hpp>
 # include <Siv3D/Utility.hpp>
+# include "MP3Reader.hpp"
 # include "../AudioReaderCursor.hpp"
 # include "../MPEGHeader.hpp"
+# include <cstring>
 
 #define DR_MP3_NO_STDIO
 #define DR_MP3_IMPLEMENTATION
@@ -22,6 +24,38 @@ namespace s3d
 {
 	namespace
 	{
+		static constexpr size_t InspectionLimit = (128 * 1024);
+
+		struct MP3Header
+		{
+			AudioInfo info;
+			int64 start;
+			int64 end;
+			uint64 total;
+			uint32 delay;
+			uint32 padding;
+		};
+
+		// drmp3_read_pcm_frames_f32() と同じ符号付き 16 ビットの正規化を使う。
+		static void CopySamples(StereoSampleFloat32* const dst, const drmp3_int16* const src, const size_t frames, const uint32 channels) noexcept
+		{
+			constexpr float Scale = (1.0f / 32'768);
+			if (channels == 1)
+			{
+				for (size_t i = 0; i < frames; ++i)
+				{
+					dst[i].set(src[i] * Scale);
+				}
+			}
+			else
+			{
+				for (size_t i = 0; i < frames; ++i)
+				{
+					dst[i].set((src[i * 2] * Scale), (src[i * 2 + 1] * Scale));
+				}
+			}
+		}
+
 		class MP3StreamDecoder
 		{
 		public:
@@ -31,6 +65,9 @@ namespace s3d
 				, m_remaining{ maxReadBytes }
 			{
 				m_open = (drmp3_init(&m_mp3, OnRead, OnSeek, OnTell, nullptr, this, nullptr) != 0);
+				// Xing / Info の読み取りで dr_mp3 が音声先頭へ戻した値を、先読み済みの位置に合わせる。
+				// 末尾に ID3v1 などがあるときも、タグの手前で読み取りを止める。
+				m_mp3.streamCursor = static_cast<uint64>(cursor.pos());
 			}
 
 			~MP3StreamDecoder()
@@ -63,6 +100,20 @@ namespace s3d
 			}
 
 			[[nodiscard]]
+			Optional<MP3Header> streamHeader()
+			{
+				const auto source = info();
+				if ((not source) || (m_mp3.streamLength > static_cast<uint64>(m_cursor.size()))
+					|| (m_mp3.streamLength <= m_mp3.streamStartOffset))
+				{
+					return none;
+				}
+
+				return MP3Header{ *source, static_cast<int64>(m_mp3.streamStartOffset), static_cast<int64>(m_mp3.streamLength),
+					m_mp3.totalPCMFrameCount, m_mp3.delayInPCMFrames, m_mp3.paddingInPCMFrames };
+			}
+
+			[[nodiscard]]
 			Wave readAll()
 			{
 				const auto source = info();
@@ -80,10 +131,10 @@ namespace s3d
 				}
 
 				constexpr size_t ChunkFrames = 4096;
-				auto samples = std::make_unique_for_overwrite<float[]>(ChunkFrames * source->channels);
+				auto samples = std::make_unique_for_overwrite<drmp3_int16[]>(ChunkFrames * source->channels);
 				for (;;)
 				{
-					const size_t frames = static_cast<size_t>(drmp3_read_pcm_frames_f32(&m_mp3, ChunkFrames, samples.get()));
+					const size_t frames = static_cast<size_t>(drmp3_read_pcm_frames_s16(&m_mp3, ChunkFrames, samples.get()));
 					if (m_failed)
 					{
 						return{};
@@ -96,21 +147,17 @@ namespace s3d
 
 					const size_t offset = wave.size();
 					wave.resize(offset + frames);
-					StereoSampleFloat32* const dst = (wave.data() + offset);
-					if (source->channels == 1)
+					CopySamples((wave.data() + offset), samples.get(), frames, source->channels);
+				}
+
+				// 総数がない場合、dr_mp3 は先頭の遅延だけを取り除く。
+				if ((not source->frameCount) && m_mp3.paddingInPCMFrames)
+				{
+					if (wave.size() < m_mp3.paddingInPCMFrames)
 					{
-						for (size_t i = 0; i < frames; ++i)
-						{
-							dst[i].set(samples[i]);
-						}
+						return{};
 					}
-					else
-					{
-						for (size_t i = 0; i < frames; ++i)
-						{
-							dst[i].set(samples[i * 2], samples[i * 2 + 1]);
-						}
-					}
+					wave.resize(wave.size() - m_mp3.paddingInPCMFrames);
 				}
 
 				return wave;
@@ -171,6 +218,309 @@ namespace s3d
 				return DRMP3_TRUE;
 			}
 		};
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	MP3Reader
+	//
+	////////////////////////////////////////////////////////////////
+
+	struct detail::MP3Reader::Decoder
+	{
+		struct Checkpoint
+		{
+			int64 byteOffset;
+			uint64 rawFrame;
+			drmp3dec codec;
+		};
+
+		std::unique_ptr<IReader> reader;
+		AudioReaderCursor cursor;
+		MP3Header header{};
+		uint64 length = 0;
+		uint64 position = 0;
+		uint64 loopStart = 0;
+		std::unique_ptr<Checkpoint> checkpoint;
+		bool failed = false;
+
+		// 圧縮データの先読み位置と、次のパケットの先頭を分けて管理する。
+		uint8 buffer[16 * 1024];
+		size_t begin = 0;
+		size_t end = 0;
+		drmp3dec codec{};
+		drmp3_int16 samples[DRMP3_MAX_SAMPLES_PER_FRAME];
+		uint64 rawFrame = 0;
+		size_t offset = 0;
+		size_t available = 0;
+
+		explicit Decoder(std::unique_ptr<IReader> source)
+			: reader{ std::move(source) }
+			, cursor{ *reader } {}
+
+		[[nodiscard]]
+		int64 byteOffset() const noexcept
+		{
+			return (cursor.pos() - static_cast<int64>(end - begin));
+		}
+
+		[[nodiscard]]
+		bool fill(const size_t required)
+		{
+			const size_t left = (end - begin);
+			if (required <= left)
+			{
+				return true;
+			}
+
+			std::memmove(buffer, (buffer + begin), left);
+			begin = 0;
+			end = left;
+			const size_t count = Min((sizeof(buffer) - left), static_cast<size_t>(header.end - cursor.pos()));
+			if (((left + count) < required) || (not cursor.readFully((buffer + left), static_cast<int64>(count))))
+			{
+				return false;
+			}
+			end += count;
+			return true;
+		}
+
+		// フリー形式を除く Layer III。VBR と 1 バイトのパディングに対応し、途中の形式変更や欠落は許さない。
+		[[nodiscard]]
+		std::span<const uint8> readPacket()
+		{
+			if (not fill(4))
+			{
+				return{};
+			}
+			const auto* const p = (buffer + begin);
+			if ((not IsMP3Frame(p)) || (drmp3_hdr_sample_rate_hz(p) != header.info.sampleRate)
+				|| ((DRMP3_HDR_IS_MONO(p) ? 1u : 2u) != header.info.channels))
+			{
+				return{};
+			}
+			const size_t bytes = static_cast<size_t>(drmp3_hdr_frame_bytes(p, 0) + drmp3_hdr_padding(p));
+			if (not fill(bytes))
+			{
+				return{};
+			}
+			const auto* const packet = (buffer + begin);
+			begin += bytes;
+			return{ packet, bytes };
+		}
+
+		[[nodiscard]]
+		bool init()
+		{
+			const auto parsed = MP3StreamDecoder{ cursor, InspectionLimit }.streamHeader();
+			if ((not parsed) || (not cursor.setPos(parsed->start)))
+			{
+				return false;
+			}
+
+			header = *parsed;
+			if (header.total == DRMP3_UINT64_MAX)
+			{
+				// Xing / Info に総数がないときだけ、PCM を合成せずに各フレームの長さを調べる。
+				header.total = 0;
+				while (byteOffset() < header.end)
+				{
+					const auto packet = readPacket();
+					if (packet.empty())
+					{
+						return false;
+					}
+					header.total += drmp3_hdr_frame_samples(packet.data());
+				}
+				if (not cursor.setPos(header.start))
+				{
+					return false;
+				}
+				begin = end = 0;
+			}
+
+			// 8 kbps・24 kHz で 24 バイトから 576 フレーム。明らかに過大な総数は再生前に除く。
+			constexpr uint64 MaxFramesPerByte = 24;
+			const uint64 trim = (header.delay + header.padding);
+			if ((header.total <= trim) || ((header.total / MaxFramesPerByte) > static_cast<uint64>(header.end - header.start)))
+			{
+				return false;
+			}
+			length = (header.total - trim);
+			header.info.frameCount = length;
+			drmp3dec_init(&codec);
+			return true;
+		}
+
+		[[nodiscard]]
+		bool decodePacket()
+		{
+			const int64 start = byteOffset();
+			const auto packet = readPacket();
+			if (packet.empty())
+			{
+				return false;
+			}
+
+			const uint32 frames = drmp3_hdr_frame_samples(packet.data());
+			// 直前のパケットに格納された音声データと合成フィルタの履歴を含めて保存する。
+			const uint64 rawLoopStart = (header.delay + loopStart);
+			if (loopStart && (not checkpoint) && (rawFrame <= rawLoopStart) && (rawLoopStart < (rawFrame + frames)))
+			{
+				checkpoint = std::make_unique<Checkpoint>(start, rawFrame, codec);
+			}
+
+			drmp3dec_frame_info info{};
+			const int count = drmp3dec_decode_frame(&codec, packet.data(), static_cast<int>(packet.size()), samples, &info);
+			if ((count != static_cast<int>(frames)) || (info.frame_bytes != static_cast<int>(packet.size())))
+			{
+				return false;
+			}
+
+			offset = ((rawFrame < header.delay) ? Min<uint64>(frames, (header.delay - rawFrame)) : 0);
+			available = (frames - offset);
+			rawFrame += frames;
+			return (rawFrame <= header.total);
+		}
+
+		[[nodiscard]]
+		bool restore(const uint64 frame)
+		{
+			failed = true;
+			const bool useLoop = (checkpoint && (checkpoint->rawFrame <= (frame + header.delay)));
+			if (not cursor.setPos(useLoop ? checkpoint->byteOffset : header.start))
+			{
+				return false;
+			}
+			begin = end = 0;
+			available = 0;
+			if (useLoop)
+			{
+				codec = checkpoint->codec;
+				rawFrame = checkpoint->rawFrame;
+			}
+			else
+			{
+				drmp3dec_init(&codec);
+				rawFrame = 0;
+			}
+			position = ((header.delay < rawFrame) ? (rawFrame - header.delay) : 0);
+			failed = false;
+			return true;
+		}
+
+		[[nodiscard]]
+		AudioReadResult read(StereoSampleFloat32* const dst, const size_t limit)
+		{
+			if (failed)
+			{
+				return{ 0, AudioReadStatus::Error };
+			}
+			failed = true;
+			const size_t count = Min(limit, static_cast<size_t>(length - position));
+			for (size_t written = 0; written < count;)
+			{
+				if (not available)
+				{
+					if (not decodePacket())
+					{
+						return{ 0, AudioReadStatus::Error };
+					}
+					continue;
+				}
+
+				const size_t frames = Min((count - written), available);
+				if (dst)
+				{
+					CopySamples((dst + written), (samples + offset * header.info.channels), frames, header.info.channels);
+				}
+				offset += frames;
+				available -= frames;
+				written += frames;
+			}
+
+			// 末尾の余白がパケットをまたいでも、記録された総数と実際の音声終端を照合する。
+			const bool atEnd = ((position + count) == length);
+			if (atEnd)
+			{
+				while (rawFrame < header.total)
+				{
+					if (not decodePacket())
+					{
+						return{ 0, AudioReadStatus::Error };
+					}
+				}
+				if (byteOffset() != header.end)
+				{
+					return{ 0, AudioReadStatus::Error };
+				}
+			}
+			position += count;
+			failed = false;
+			return{ count, (atEnd ? AudioReadStatus::End : AudioReadStatus::Data) };
+		}
+	};
+
+	detail::MP3Reader::MP3Reader(std::unique_ptr<Decoder> decoder) noexcept
+		: m_decoder{ std::move(decoder) } {}
+
+	detail::MP3Reader::MP3Reader(MP3Reader&&) noexcept = default;
+	detail::MP3Reader& detail::MP3Reader::operator =(MP3Reader&&) noexcept = default;
+	detail::MP3Reader::~MP3Reader() = default;
+
+	Optional<detail::MP3Reader> detail::MP3Reader::Open(std::unique_ptr<IReader> reader)
+	{
+		if ((not reader) || (not reader->isOpen()))
+		{
+			return none;
+		}
+		auto decoder = std::make_unique<Decoder>(std::move(reader));
+		if (not decoder->init())
+		{
+			return none;
+		}
+		return MP3Reader{ std::move(decoder) };
+	}
+
+	AudioInfo detail::MP3Reader::info() const noexcept
+	{
+		return m_decoder->header.info;
+	}
+
+	uint64 detail::MP3Reader::positionFrames() const noexcept
+	{
+		return m_decoder->position;
+	}
+
+	detail::AudioReadResult detail::MP3Reader::readFrames(const std::span<StereoSampleFloat32> dst)
+	{
+		return m_decoder->read(dst.data(), dst.size());
+	}
+
+	bool detail::MP3Reader::seekFrame(const uint64 frame)
+	{
+		return seekTowards(frame, frame);
+	}
+
+	bool detail::MP3Reader::seekTowards(const uint64 frame, const uint64 maxFrames)
+	{
+		auto& decoder = *m_decoder;
+		if (decoder.failed || (decoder.length < frame))
+		{
+			return false;
+		}
+		if ((frame < decoder.position) && (not decoder.restore(frame)))
+		{
+			return false;
+		}
+		const auto count = static_cast<size_t>(Min(maxFrames, (frame - decoder.position)));
+		return (decoder.read(nullptr, count).status != AudioReadStatus::Error);
+	}
+
+	void detail::MP3Reader::setLoopStart(const uint64 frame) noexcept
+	{
+		m_decoder->loopStart = frame;
+		m_decoder->checkpoint.reset();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -237,7 +587,7 @@ namespace s3d
 
 		// 不正な入力でも先頭の音声フレームの探索で全体を読み込まない。
 		detail::AudioReaderCursor cursor{ reader };
-		return MP3StreamDecoder{ cursor, (128 * 1024) }.info();
+		return MP3StreamDecoder{ cursor, InspectionLimit }.info();
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -416,8 +416,8 @@ prepare all positions in advance.
 ## Streaming playback
 
 Open one [AudioStream](../../Siv3D/src/Siv3D/Audio/AudioStream.hpp) per
-playback cursor. Opening a WAV, AIFF, [FLAC](#flac), [Ogg Vorbis or Ogg Opus](#ogg-vorbis-and-opus)
-stream determines its length and validates loop bounds. Divide
+playback cursor. Opening a WAV, AIFF, [FLAC](#flac), [Ogg Vorbis, Ogg Opus](#ogg-vorbis-and-opus)
+or [MP3](#mp3-decoding) stream determines its length and validates loop bounds. Divide
 `sourceFrameCount()` by `sourceSampleRate()` in floating point for the
 original duration in seconds before rate conversion and repetition.
 Both values are available without I/O as soon as the stream opens.
@@ -448,7 +448,7 @@ streams assigned to the delayed reader's thread. Two simultaneous stalls
 can still block all refills. If the helper cannot start, decoding stays
 serial.
 
-Long Vorbis and Opus seeks yield between batches of skipped source frames.
+Long Vorbis, Opus and MP3 seeks yield between batches of skipped source frames.
 A batch can end early at a packet boundary. Check the actual source
 position before starting playback or servicing a replacement seek.
 Keep worker operations off the audio callback, including readiness checks
@@ -733,12 +733,6 @@ position. Discard that call's output and reopen the session on `Error`.
 PCM allows seeking back from the end and rejects out-of-range requests
 without changing position. See the [partition and seek tests](../../Test/Test_PCMReader.cpp).
 
-MP3 inspection limits bytes read during decoder initialization. Only ask
-dr_mp3 for a length when it already knows the frame count, since its fallback
-scans the entire stream. The bundled header widens the Xing/Info packet
-count before multiplication. Check this when upgrading dr_mp3 with the
-[codec tests](../../Test/Test_AudioCodecIO.cpp).
-
 ### Cross-platform codec checks
 
 When a change affects timing or container metadata, save a short sample on
@@ -840,6 +834,33 @@ when enumerating and selecting M4A output types to keep the 1,024-frame
 packet duration valid. Request the native sample rate explicitly when
 decoding AAC-LC to float PCM. Otherwise the Source Reader can choose twice
 the rate for low-rate input. See the [M4A tests](../../Test/Test_M4AEncoder.cpp).
+
+### MP3 decoding
+
+[`GetAudioInfo()`](../../Siv3D/include/Siv3D/AudioFormat/MP3Decoder.hpp)
+reads at most 128 KiB. Only ask dr_mp3 for a length when it already knows
+the count, since its fallback scans the entire stream. Keep the bundled
+header's 64-bit multiplication of the Xing/Info packet count when upgrading
+dr_mp3. See the [codec tests](../../Test/Test_AudioCodecIO.cpp).
+
+The [MP3 reader](../../Siv3D/src/Siv3D/AudioFormat/MP3/MP3Reader.hpp) uses
+the same tag parser. Without a count, it walks the compressed frames once
+at open. Use the bit rate and padding bit of each frame for VBR. The
+sample rate and channel count must stay constant. Frames must be contiguous
+between the tags recognized by dr_mp3. For tagged files,
+a short or long packet count can surface as an error during playback.
+
+Track positions count PCM after removing the delay and padding reported
+by dr_mp3. Without gapless metadata the decoder cannot distinguish encoder
+padding from intentional silence. For whole-file decoding with LAME
+padding and no packet count, trim the tail after decoding. With a known
+count dr_mp3 already applies both trims.
+
+A frame can reference audio data in earlier frames through the MP3 bit
+reservoir. Decode through seeks to preserve both the reservoir and synthesis
+history. Keep one checkpoint at the packet containing the loop start, so
+long loops can restore the same samples without replaying the intro.
+See the [MP3 reader tests](../../Test/Test_MP3Reader.cpp).
 
 ### AAC and MP3 export
 

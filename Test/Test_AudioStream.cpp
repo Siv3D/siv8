@@ -1129,6 +1129,21 @@ TEST_CASE("AudioStream.opus_live_seek_retains_loop_and_outro")
 	}
 }
 
+TEST_CASE("AudioStream.mp3_live_seek_retains_loop_and_outro")
+{
+	constexpr size_t First = 80'123;
+	const Blob bytes = Test::MakeMP3Signal(84, false);
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == (84 * 1'152));
+	// ループ始点を飛び越してから折り返す。パケット途中の 1 フレーム、長区間と末尾までを確認する。
+	const size_t ends[] = { (First + 1), 95'123, decoded.size() };
+	for (const size_t end : ends)
+	{
+		CAPTURE(end);
+		CheckLiveSeekWithLoop(bytes, AudioFormat::MP3, decoded, First, end, (end - 1));
+	}
+}
+
 TEST_CASE("AudioStream.live_seek_paused_then_restart_loop")
 {
 	const Wave wave = Signal(7);

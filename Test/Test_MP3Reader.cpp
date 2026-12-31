@@ -1,0 +1,299 @@
+﻿//-----------------------------------------------
+//
+//	This file is part of the Siv3D Engine.
+//
+//	Copyright (c) 2008-2026 Ryo Suzuki
+//	Copyright (c) 2016-2026 OpenSiv3D Project
+//
+//	Licensed under the MIT License.
+//
+//-----------------------------------------------
+
+# include "CodecIOTest.hpp"
+# include <Siv3D/AudioFormat/MP3/MP3Reader.hpp>
+# include <cstring>
+
+namespace
+{
+	using Reader = s3d::detail::MP3Reader;
+	using Status = s3d::detail::AudioReadStatus;
+
+	constexpr size_t PacketBytes = 96;
+	constexpr size_t PacketFrames = 1'152;
+	constexpr size_t StereoTag = (4 + 32);
+
+	// 32 kbps と 40 kbps を交互に使用する。音声データの後ろに空きを増やして PCM は保つ。
+	Blob MakeVBR(const size_t packets, const bool known)
+	{
+		const Blob source = Test::MakeMP3Signal(packets, known);
+		Blob bytes;
+		if (known)
+		{
+			bytes.append(source.data(), PacketBytes);
+			std::memcpy((bytes.data() + StereoTag), "Xing", 4);
+		}
+		for (size_t i = 0; i < packets; ++i)
+		{
+			const size_t pos = bytes.size();
+			bytes.append((source.data() + (i + known) * PacketBytes), PacketBytes);
+			if (i % 2)
+			{
+				bytes.data()[pos + 2] = Byte{ 0x24 };
+				bytes.resize(pos + 120);
+			}
+			if ((i % 3) == 1)
+			{
+				bytes.data()[pos + 2] |= Byte{ 2 }; // 1 バイトのパディング
+				bytes.resize(bytes.size() + 1);
+			}
+		}
+		return bytes;
+	}
+
+	class ObservedReader final : public MemoryViewReader
+	{
+	public:
+
+		using MemoryViewReader::MemoryViewReader;
+		using MemoryViewReader::read;
+
+		int64 read(void* dst, const int64 count) override
+		{
+			requested += count;
+			return (failReads ? 0 : MemoryViewReader::read(dst, count));
+		}
+
+		int64 setPos(const int64 pos) override
+		{
+			return ((pos < allowedFrom) ? -1 : MemoryViewReader::setPos(pos));
+		}
+
+		int64 requested = 0;
+		int64 allowedFrom = 0;
+		bool failReads = false;
+	};
+}
+
+TEST_CASE("MP3Reader.partitioned_vbr_and_rewind")
+{
+	constexpr size_t Packets = 23;
+	for (const bool known : { false, true })
+	{
+		CAPTURE(known);
+		const Blob bytes = MakeVBR(Packets, known);
+		const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(expected.size() == (Packets * PacketFrames));
+		REQUIRE(std::ranges::any_of(expected, [](const auto& s) { return (s.left != s.right); }));
+
+		// 途中から始まる音声に ID3v2 と ID3v1 を追加し、3 バイトずつしか読めない入力で確認する。
+		Blob file{ 7 };
+		constexpr uint8 id3v2[15] = { 'I', 'D', '3', 4, 0, 0, 0, 0, 0, 5 };
+		constexpr uint8 id3v1[128] = { 'T', 'A', 'G' };
+		file.append(id3v2, sizeof(id3v2));
+		file.append(bytes);
+		file.append(id3v1, sizeof(id3v1));
+		auto input = std::make_unique<Test::ChunkedReader>(file, file.ssize());
+		REQUIRE(input->setPos(7) == 7);
+		auto opened = Reader::Open(std::move(input));
+		REQUIRE(opened);
+		CHECK(opened->info().audioFormat == AudioFormat::MP3);
+		CHECK(opened->info().channels == 2);
+		CHECK(opened->info().sampleRate == 48'000);
+		CHECK(opened->info().frameCount == expected.size());
+		CHECK(opened->readFrames({}).status == Status::Data);
+		CHECK(opened->positionFrames() == 0);
+
+		Wave output{ expected.size() };
+		REQUIRE(opened->readFrames(output.head_span(1)).frames == 1);
+		auto reader = std::move(*opened);
+		constexpr size_t Sizes[] = { 1'150, 1, 13, 1'153, 4'097 };
+		size_t pos = 1;
+		for (size_t i = 0; pos < output.size(); ++i)
+		{
+			const size_t count = Min(Sizes[i % std::size(Sizes)], (output.size() - pos));
+			const auto part = reader.readFrames(output.subspan(pos, count));
+			REQUIRE(part.frames == count);
+			pos += count;
+			CHECK(reader.positionFrames() == pos);
+			CHECK(part.status == ((pos == output.size()) ? Status::End : Status::Data));
+		}
+		CHECK(std::ranges::equal(output, expected));
+		CHECK(reader.readFrames(output).frames == 0);
+		CHECK_FALSE(reader.seekFrame(output.size() + 1));
+		CHECK(reader.positionFrames() == output.size());
+		REQUIRE(reader.seekFrame(0));
+		REQUIRE(reader.readFrames(output).frames == output.size());
+		CHECK(std::ranges::equal(output, expected));
+	}
+}
+
+TEST_CASE("MP3Reader.mono_mpeg_versions")
+{
+	// いずれも 96 バイトのパケット。MPEG-2 と 2.5 はパケットあたりの PCM が半分になる。
+	struct Format
+	{
+		uint8 version;
+		uint8 bitrateAndRate;
+		uint32 rate;
+		size_t frames;
+	};
+	constexpr Format formats[] = { { 0xFB, 0x14, 48'000, 1'152 }, { 0xF3, 0x44, 24'000, 576 }, { 0xE3, 0x24, 12'000, 576 } };
+	for (const auto& format : formats)
+	{
+		CAPTURE(format.rate);
+		Blob bytes = Test::MakeSilentMP3(7, false);
+		for (size_t i = 0; i < bytes.size(); i += PacketBytes)
+		{
+			bytes.data()[i + 1] = Byte{ format.version };
+			bytes.data()[i + 2] = Byte{ format.bitrateAndRate };
+		}
+		auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+		REQUIRE(reader);
+		CHECK(reader->info().channels == 1);
+		CHECK(reader->info().sampleRate == format.rate);
+		REQUIRE(reader->info().frameCount == (7 * format.frames));
+		REQUIRE(reader->seekFrame(format.frames - 1));
+		Wave output{ 6 * format.frames + 1 };
+		output.fill(StereoSampleFloat32{ 1.0f, -1.0f });
+		const auto result = reader->readFrames(output);
+		REQUIRE(result.frames == output.size());
+		CHECK(result.status == Status::End);
+		CHECK(std::ranges::all_of(output, [](const auto& s) { return (s == StereoSampleFloat32::Zero()); }));
+	}
+}
+
+TEST_CASE("MP3Reader.gapless_seek_and_redirection")
+{
+	for (const bool known : { false, true })
+	{
+		CAPTURE(known);
+		Blob bytes = MakeVBR(23, true);
+		const Wave raw = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(raw.size() == (23 * PacketFrames));
+
+		// LAME の 12 ビットずつの delay と padding。復号遅延 529 を含め、両端でパケットをまたぐ。
+		bytes.data()[StereoTag + 7] = Byte{ static_cast<uint8>(known) };
+		Byte* const lame = (bytes.data() + StereoTag + (known ? 12 : 8));
+		std::memcpy(lame, "LAME3.100", 9);
+		constexpr uint8 trim[] = { 0x30, 0x07, 0x80 };
+		std::memcpy((lame + 21), trim, sizeof(trim));
+		const auto expected = raw.subspan((0x300 + 529), (raw.size() - 0x300 - 0x780));
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		CHECK(std::ranges::equal(decoded, expected));
+
+		auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+		REQUIRE(reader);
+		REQUIRE(reader->info().frameCount == expected.size());
+		Wave output{ expected.size() + 1 };
+		reader->setLoopStart(2'317);
+		for (const uint64 budget : { 1u, 127u, 2'048u, 257u })
+		{
+			const uint64 before = reader->positionFrames();
+			REQUIRE(reader->seekTowards(20'000, budget));
+			const uint64 next = reader->positionFrames();
+			REQUIRE(before < next);
+			REQUIRE(next <= (before + budget));
+			REQUIRE(reader->readFrames(output.head_span(91)).frames == 91);
+			CHECK(std::ranges::equal(output.head_span(91), expected.subspan(next, 91)));
+		}
+
+		// 目標を変更した後も、ループ復帰、先頭、末尾の位置を余白除去後の PCM で比較する。
+		const size_t targets[] = { 137, 2'317, 0, expected.size(), (expected.size() - 1) };
+		for (const auto start : targets)
+		{
+			CAPTURE(start);
+			REQUIRE(reader->seekFrame(start));
+			CHECK(reader->positionFrames() == start);
+			const auto result = reader->readFrames(output);
+			REQUIRE(result.frames == (expected.size() - start));
+			CHECK(result.status == Status::End);
+			CHECK(std::ranges::equal(output.head_span(result.frames), expected.subspan(start)));
+		}
+	}
+}
+
+TEST_CASE("MP3Reader.bounded_open_and_loop_checkpoint")
+{
+	constexpr size_t Packets = 1'536;
+	constexpr size_t Start = (1'157 * PacketFrames + 713);
+	Blob bytes = Test::MakeMP3Signal(Packets);
+	// 2 番目以降の音声パケットは直前のパケット末尾から 4 バイトを参照する。
+	for (size_t pos = (2 * PacketBytes); pos < bytes.size(); pos += PacketBytes)
+	{
+		Byte* const packet = (bytes.data() + pos);
+		std::memcpy((packet - 4), (packet + StereoTag), 4);
+		std::memset((packet + StereoTag), 0, 4);
+		packet[4] = Byte{ 2 }; // main_data_begin = 4
+	}
+	constexpr uint8 id3v1[128] = { 'T', 'A', 'G' };
+	bytes.append(id3v1, sizeof(id3v1));
+	auto input = std::make_unique<ObservedReader>(bytes.data(), bytes.size());
+	auto* const source = input.get();
+	auto reader = Reader::Open(std::move(input));
+	REQUIRE(reader);
+	REQUIRE(reader->info().frameCount == (Packets * PacketFrames));
+	CHECK(source->requested < (bytes.ssize() / 2));
+
+	SECTION("Restore without rereading the intro")
+	{
+		const Wave expected = AudioDecoder::Decode(MemoryReader{ Test::MakeMP3Signal(Packets) });
+		REQUIRE(expected.size() == (Packets * PacketFrames));
+		const Wave tagged = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		CHECK(std::ranges::equal(tagged, expected));
+		reader->setLoopStart(Start);
+		Wave output{ expected.size() - Start };
+		// 事前に末尾タグを読んだ後でも、初回と巻き戻し後で終端位置が変わらない。
+		for (int32 i = 0; i < 2; ++i)
+		{
+			REQUIRE(reader->seekFrame(0));
+			REQUIRE(reader->seekFrame(expected.size() - 33));
+			const auto tail = reader->readFrames(output);
+			REQUIRE(tail.frames == 33);
+			CHECK(tail.status == Status::End);
+			CHECK(std::ranges::equal(output.head_span(33), expected.subspan(expected.size() - 33)));
+		}
+		source->allowedFrom = (bytes.ssize() / 2);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			REQUIRE(reader->seekFrame(Start));
+			REQUIRE(reader->readFrames(output).frames == output.size());
+			CHECK(std::ranges::equal(output, expected.subspan(Start)));
+		}
+		CHECK_FALSE(reader->seekFrame(0));
+	}
+	SECTION("Read failure after opening")
+	{
+		source->failReads = true;
+		CHECK_FALSE(reader->seekFrame(Start));
+	}
+	CHECK(reader->readFrames({}).status == Status::Error);
+	CHECK_FALSE(reader->seekFrame(0));
+}
+
+TEST_CASE("MP3Reader.invalid_input_and_frame_count")
+{
+	CHECK_FALSE(Reader::Open(nullptr));
+	CHECK_FALSE(Reader::Open(std::make_unique<MemoryReader>(Wave{ 64 }.encodeWAV())));
+
+	Blob bytes = Test::MakeSilentMP3(7, true);
+	SECTION("Zero count") { bytes.data()[32] = Byte{ 0 }; }
+	SECTION("Short count") { bytes.data()[32] = Byte{ 6 }; }
+	SECTION("Long count") { bytes.data()[32] = Byte{ 8 }; }
+	SECTION("Truncated packet") { bytes.resize(bytes.size() - 1); }
+	SECTION("Truncated packet without a count")
+	{
+		bytes = Test::MakeSilentMP3(7, false);
+		bytes.resize(bytes.size() - 1);
+	}
+	SECTION("Channel count changes within the stream") { bytes.data()[5 * PacketBytes + 3] = Byte{ 0 }; }
+
+	// 構築時に判別できない不整合も、読み取りが終端に到達した時点で失敗する。
+	if (auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes))))
+	{
+		Wave output{ 9 * PacketFrames };
+		const auto result = reader->readFrames(output);
+		CHECK(result.frames == 0);
+		CHECK(result.status == Status::Error);
+		CHECK_FALSE(reader->seekFrame(0));
+	}
+}

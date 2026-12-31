@@ -937,6 +937,9 @@
     <ClCompile Include="..\Test\Test_OpusReader.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_MP3Reader.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FLACReader.cpp">
       <Filter>Test</Filter>
     </ClCompile>

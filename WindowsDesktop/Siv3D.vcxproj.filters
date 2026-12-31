@@ -6966,6 +6966,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\Opus\OpusReader.hpp">
       <Filter>src\Siv3D\AudioFormat\Opus</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\MP3\MP3Reader.hpp">
+      <Filter>src\Siv3D\AudioFormat\MP3</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\FLAC\FLACReader.hpp">
       <Filter>src\Siv3D\AudioFormat\FLAC</Filter>
     </ClInclude>

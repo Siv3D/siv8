@@ -11,32 +11,12 @@
 
 # include "CodecIOTest.hpp"
 # include <Siv3D/AudioFormat/Opus/OpusReader.hpp>
+# include <Siv3D/AudioFormat/MP3/MP3Reader.hpp>
 # include <cmath>
 # include <limits>
 
 namespace
 {
-	// MPEG-1 Layer III, 32 kbit/s at 48 kHz. Empty granules produce 1,152 silent PCM frames per packet.
-	Blob MakeSilentMP3(const size_t packets, const bool withFrameCount)
-	{
-		constexpr size_t PacketBytes = 96;
-		Blob bytes{ (packets + withFrameCount) * PacketBytes };
-		for (size_t i = 0; i < bytes.size(); i += PacketBytes)
-		{
-			constexpr uint8 header[] = { 0xFF, 0xFB, 0x14, 0xC0 };
-			std::memcpy((bytes.data() + i), header, sizeof(header));
-		}
-
-		if (withFrameCount)
-		{
-			// A mono MPEG-1 frame has 17 bytes of side information after the 4-byte header.
-			const uint8 tag[] = { 'I', 'n', 'f', 'o', 0, 0, 0, 1, 0, 0, 0, static_cast<uint8>(packets) };
-			std::memcpy((bytes.data() + 21), tag, sizeof(tag));
-		}
-
-		return bytes;
-	}
-
 	void CheckOpusStream(const Blob& bytes, const Wave& decoded)
 	{
 		auto reader = s3d::detail::OpusReader::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
@@ -380,7 +360,7 @@ TEST_CASE("AudioCodecIO.MP3.chunked_and_embedded")
 	{
 		CAPTURE(known);
 		Blob bytes{ 7 };
-		bytes.append(MakeSilentMP3(5, known));
+		bytes.append(Test::MakeSilentMP3(5, known));
 		Test::ChunkedReader reader{ bytes, bytes.ssize() };
 		REQUIRE(reader.setPos(7) == 7);
 		const auto info = AudioDecoder::GetAudioInfo(reader);
@@ -405,7 +385,7 @@ TEST_CASE("AudioCodecIO.MP3.chunked_and_embedded")
 TEST_CASE("AudioCodecIO.MP3.detect_mpeg_2_5")
 {
 	// MPEG-2.5 Layer III, 16 kbit/s at 12 kHz also uses 96-byte packets.
-	Blob bytes = MakeSilentMP3(5, false);
+	Blob bytes = Test::MakeSilentMP3(5, false);
 	for (size_t i = 0; i < bytes.size(); i += 96)
 	{
 		bytes.data()[i + 1] = Byte{ 0xE3 };
@@ -425,12 +405,13 @@ TEST_CASE("AudioCodecIO.MP3.detect_mpeg_2_5")
 
 TEST_CASE("AudioCodecIO.MP3.frame_count_over_32_bits")
 {
-	Blob bytes = MakeSilentMP3(5, true);
+	Blob bytes = Test::MakeSilentMP3(5, true);
 	constexpr uint8 count[] = { 0, 0x40, 0, 0 }; // 2^22 packets, only the Info tag is needed.
 	std::memcpy((bytes.data() + 29), count, sizeof(count));
 	const auto info = AudioDecoder::GetAudioInfo(MemoryViewReader{ bytes.data(), bytes.size() });
 	REQUIRE(info);
 	CHECK(info->frameCount == ((1ULL << 22) * 1152));
+	CHECK_FALSE(AudioTrack::Stream(bytes)); // A complete stream cannot fit this count in five packets.
 }
 
 TEST_CASE("AudioCodecIO.MP3.info_does_not_scan_for_length")
@@ -450,7 +431,7 @@ TEST_CASE("AudioCodecIO.MP3.info_does_not_scan_for_length")
 		mutable int64 bytesRead = 0;
 	};
 
-	const Blob bytes = MakeSilentMP3(4096, false);
+	const Blob bytes = Test::MakeSilentMP3(4096, false);
 	const CountingReader reader{ bytes.data(), bytes.size() };
 	const auto info = AudioDecoder::GetAudioInfo(reader);
 	REQUIRE(info);
@@ -558,6 +539,14 @@ TEST_CASE("AudioCodecIO.AAC_and_MP3.file_and_stream")
 				const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 				REQUIRE(decoded);
 				CHECK(decoded.sampleRate() == sampleRate);
+				auto reader = s3d::detail::MP3Reader::Open(std::make_unique<MemoryViewReader>(bytes.data(), bytes.size()));
+				REQUIRE(reader);
+				REQUIRE(reader->info().frameCount == decoded.size());
+				Wave output{ decoded.size() };
+				const auto result = reader->readFrames(output);
+				REQUIRE(result.status == s3d::detail::AudioReadStatus::End);
+				REQUIRE(result.frames == decoded.size());
+				CHECK(std::ranges::equal(output, decoded));
 			}
 		};
 

@@ -217,12 +217,14 @@ TEST_CASE("AudioStreamWorker.error_does_not_block_other_streams")
 TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 {
 	using Playback = s3d::detail::AudioPlayback;
-	for (const auto format : { AudioFormat::OggVorbis, AudioFormat::Opus })
+	for (const auto format : { AudioFormat::OggVorbis, AudioFormat::Opus, AudioFormat::MP3 })
 	{
 		CAPTURE(format);
-		const Blob bytes = Wave{ Array<StereoSampleFloat32>(8209, StereoSampleFloat32{ 0.25f, -0.5f }) }.encode(format);
+		constexpr size_t Frames = (7 * 1'152);
+		const Blob bytes = ((format == AudioFormat::MP3) ? Test::MakeMP3Signal(7)
+			: Wave{ Array<StereoSampleFloat32>(Frames, StereoSampleFloat32{ 0.25f, -0.5f }) }.encode(format));
 		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
-		REQUIRE(decoded.size() == 8209);
+		REQUIRE(decoded.size() == Frames);
 		const auto music = Stream::Open(std::make_unique<MemoryReader>(bytes), format, 9000);
 		REQUIRE(music);
 		REQUIRE(music->prefetch(9000) == decoded.size());

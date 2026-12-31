@@ -151,6 +151,22 @@ TEST_CASE("AudioTrack.stream_has_length_before_preparation")
 	check(AudioTrack::Stream(bytes), 48'000, 4'800);
 	check(AudioTrack::Stream(bytes, AudioFormat::Opus), 48'000, 4'800);
 	CHECK_FALSE(AudioTrack::Stream(bytes, AudioFormat::OggVorbis));
+
+	// Info と LAME の遅延・余白から、再生開始前に 6 × 1,152 − 576 − 1,536 フレームと分かる。
+	Blob tagged = Test::MakeMP3Signal(6);
+	Byte* const lame = (tagged.data() + 36 + 12);
+	std::memcpy(lame, "LAME3.100", 9);
+	constexpr uint8 trim[] = { 0x24, 0x06, 0 };
+	std::memcpy((lame + 21), trim, sizeof(trim));
+	const auto mp3 = Test::OutputPath(U"track.mp3");
+	REQUIRE(tagged.save(mp3));
+	check(AudioTrack::Stream(mp3), 48'000, 4'800);
+	check(AudioTrack::Stream(std::move(tagged), AudioFormat::MP3), 48'000, 4'800);
+	const auto untagged = AudioTrack::Stream(Test::MakeMP3Signal(6, false));
+	REQUIRE(untagged);
+	CHECK(untagged.isStreaming());
+	CHECK(untagged.frameCount() == (6 * 1'152));
+	CHECK_FALSE(untagged.isReady());
 }
 
 TEST_CASE("AudioTrack.stream_does_not_fall_back_to_full_decode")

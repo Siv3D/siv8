@@ -127,11 +127,12 @@ namespace s3d
 
 		/// @brief 再生に合わせて音声を少しずつ復号するトラックを作成します。
 		/// @param path 音声ファイルのパス。再生に使う間はファイルを保持してください。
-		/// @param format WAV、AIFF、総フレーム数が記録された FLAC、Ogg Vorbis、Ogg Opus に対応します。省略時は自動判定します。
+		/// @param format WAV、AIFF、総フレーム数が記録された FLAC、Ogg Vorbis、Ogg Opus、MP3 に対応します。省略時は自動判定します。
 		/// @return トラック。非対応形式、全長を取得できない場合、空の音声の場合は空のトラック
 		/// @remark ファイルを開いたまま保持し、構築時に全長を確定します。再生用の先読みは prepare() または play() で開始します。
 		/// @remark Ogg Opus のフレーム位置は、先頭と末尾の余白を除いた 48,000 Hz の音声を基準にします。
-		/// @remark Ogg Opus で曲の後半へ頻繁にシークする場合は、全体をメモリに読み込むと移動時の再復号を省けます。
+		/// @remark 総フレーム数が記録されていない MP3 は、構築時にファイル全体を走査します。
+		/// @remark Ogg Opus や MP3 で曲の後半へ頻繁にシークする場合は、全体をメモリに読み込むと移動時の再復号を省けます。
 		[[nodiscard]]
 		static AudioTrack Stream(FilePathView path, AudioFormat format = AudioFormat::Unspecified);
 
