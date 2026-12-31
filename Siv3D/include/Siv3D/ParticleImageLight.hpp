@@ -111,6 +111,7 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 光条のあるきらめきの設定
+	/// @remark 細い光条が多いほど生成に時間がかかります。向きだけを変える場合は、テクスチャを回転して描くと細線が少しぼけることがありますが、角度ごとの生成を省けます。
 	/// @anchor particle_image_light
 	/// @remark Sparkle, Bubble, Shard, Lightning は color の各成分を 0～1 に制限し、アルファ値を光沢を含む全体の不透明度に掛けます。
 	/// @see @ref particle_image

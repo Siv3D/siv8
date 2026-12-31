@@ -11,14 +11,18 @@
 
 # include <algorithm>
 # include <array>
+# include <bit>
 # include <cmath>
+# include <cstring>
 # include <limits>
 # include <span>
+# include <type_traits>
 # include <Siv3D/ParticleImageLight.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Utility.hpp>
 # include "GemPalette.hpp"
+# include "ParticleFieldSIMD.hpp"
 
 namespace s3d::ParticleImage
 {
@@ -42,21 +46,6 @@ namespace s3d::ParticleImage
 		{
 			const uint8 alpha = Color::ToUint8(opacity);
 			return { alpha, alpha };
-		}
-
-		[[nodiscard]]
-		Color Pixel(const Vec3 rgb, const double opacity) noexcept
-		{
-			return ColorF{ rgb, opacity }.premultiplied().toColor();
-		}
-
-		// A pair of opposite spikes has the same transverse profile on either
-		// side. Broaden the profile for small sprites while reducing its peak.
-		[[nodiscard]]
-		double Spike(const double distance, const double width, const double pixelRadius) noexcept
-		{
-			const double w = std::sqrt(Square(width) + Square(pixelRadius));
-			return (width * w / (Square(w) + Square(distance)));
 		}
 
 		struct ShardVertex
@@ -275,7 +264,7 @@ namespace s3d::ParticleImage
 		}
 
 		const double radius = Math::Saturate(options.radius);
-		const double thickness = Math::Saturate(options.thickness);
+		const double thickness = Min(2.0 * radius, Math::Saturate(options.thickness));
 		const double fill = Math::Saturate(options.fill);
 		if ((radius == 0.0) || ((thickness == 0.0) && (fill == 0.0)))
 		{
@@ -285,19 +274,72 @@ namespace s3d::ParticleImage
 
 		// Subtract two softened disks. The opacity difference also covers
 		// subpixel rings, and a vanishing inner disk leaves no central pinhole.
-		const double halfWidth = Min(radius, thickness * 0.5);
+		const double halfWidth = (thickness * 0.5);
 		const double outer = (radius + halfWidth);
 		const double inner = (radius - halfWidth);
-		const double pixelRadius = (1.0 / Min(dst.width(), dst.height()));
-		const double feather = Max(pixelRadius, thickness * Math::Saturate(options.softness));
+		const int32 width = dst.width(), height = dst.height();
+		const double dx = (1.0 / width), dy = (1.0 / height);
+		const double feather = Max(Max(dx, dy), thickness * Math::Saturate(options.softness));
 		const double outerWeight = Min(1.0, outer / feather);
 		const double innerWeight = ((1.0 - fill) * Min(1.0, inner / feather));
-		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
+		const int32 columns = ((width + 1) / 2);
+		const bool square = (width == height);
+		Field::Dispatch([&]<class V>()
 		{
-			const double r = Centered(uv).length();
-			const double disk = (outerWeight * Math::Smoothstep(-feather, feather, outer - r));
-			const double hole = (innerWeight * Math::Smoothstep(-feather, feather, inner - r));
-			return WhiteMaskPixel(disk - hole);
+			for (int32 y = 0; y < ((height + 1) / 2); ++y)
+			{
+				Color* row = dst[y];
+				const double v2 = Square(2.0 * (y * dy + 0.5 * dy) - 1.0);
+
+				// Reflect the top-left quadrant. In a square the preceding rows
+				// have already filled [0, y) by reflection across the diagonal.
+				int32 x = (square ? y : 0);
+			# if SIV3D_PARTICLE_AVX2
+				if constexpr (std::is_same_v<V, Field::Float8>)
+				{
+					// Evaluate four radii in double precision to resolve narrow rings.
+					const auto broadcast = [](const double t) { return _mm256_set1_pd(t); };
+					const auto disk = [&](const __m256d r, const double edge, const double weight)
+					{
+						const __m256d d = _mm256_sub_pd(broadcast(edge), r);
+						const __m256d t = _mm256_mul_pd(_mm256_add_pd(d, broadcast(feather)), broadcast(0.5 / feather));
+						const __m256d u = _mm256_min_pd(broadcast(1.0), _mm256_max_pd(broadcast(0.0), t));
+						const __m256d s = _mm256_mul_pd(_mm256_mul_pd(u, u), _mm256_sub_pd(broadcast(3.0), _mm256_add_pd(u, u)));
+						return _mm256_mul_pd(broadcast(weight), s);
+					};
+					for (; (x + 4) <= columns; x += 4)
+					{
+						const __m256d index = _mm256_add_pd(broadcast(x), _mm256_setr_pd(0.0, 1.0, 2.0, 3.0));
+						const __m256d uv = _mm256_add_pd(_mm256_mul_pd(index, broadcast(dx)), broadcast(0.5 * dx));
+						const __m256d u = _mm256_sub_pd(_mm256_add_pd(uv, uv), broadcast(1.0));
+						const __m256d r = _mm256_sqrt_pd(_mm256_add_pd(_mm256_mul_pd(u, u), broadcast(v2)));
+						const __m256d a = _mm256_sub_pd(disk(r, outer, outerWeight), disk(r, inner, innerWeight));
+						const __m128i alpha = _mm256_cvttpd_epi32(_mm256_add_pd(_mm256_mul_pd(a, broadcast(255.0)), broadcast(0.5)));
+						const __m128i pixels = _mm_mullo_epi32(alpha, _mm_set1_epi32(0x01010101));
+						std::memcpy(row + x, &pixels, sizeof(pixels));
+					}
+				}
+			# endif
+				for (; x < columns; ++x)
+				{
+					const double r = std::sqrt(Square(2.0 * (x * dx + 0.5 * dx) - 1.0) + v2);
+					const double disk = (outerWeight * Math::Smoothstep(-feather, feather, outer - r));
+					const double hole = (innerWeight * Math::Smoothstep(-feather, feather, inner - r));
+					row[x] = WhiteMaskPixel(disk - hole);
+				}
+				if (square)
+				{
+					for (int32 i = (y + 1); i < columns; ++i)
+					{
+						dst[i][y] = row[i];
+					}
+				}
+				std::reverse_copy(row, row + width / 2, row + columns);
+				if (y < (height / 2))
+				{
+					std::copy_n(row, width, dst[height - 1 - y]);
+				}
+			}
 		});
 		return true;
 	}
@@ -307,6 +349,320 @@ namespace s3d::ParticleImage
 	//	Sparkle
 	//
 	////////////////////////////////////////////////////////////////
+
+	namespace
+	{
+		template <class V>
+		struct SparkleSample
+		{
+			V alpha, white;
+		};
+
+		[[nodiscard]] inline float SpikeRoot(float x) noexcept { return std::sqrt(x); }
+
+	# if SIV3D_PARTICLE_AVX2
+
+		using Field::Float8;
+
+		[[nodiscard]] inline Float8 SpikeRoot(Float8 x) noexcept { return _mm256_sqrt_ps(x.value); }
+
+		[[nodiscard]] inline float SumLanes(Float8 x) noexcept
+		{
+			__m128 v = _mm_add_ps(_mm256_castps256_ps128(x.value), _mm256_extractf128_ps(x.value, 1));
+			v = _mm_add_ps(v, _mm_movehl_ps(v, v));
+			return _mm_cvtss_f32(_mm_add_ss(v, _mm_shuffle_ps(v, v, 0x55)));
+		}
+
+	# endif
+
+		template <bool Cross>
+		struct SparkleProfile
+		{
+			struct Axis { Float2 main, side; };
+
+			std::array<Axis, 8> axes;
+			int32 pairs;
+			float width, glow, opacity;
+			Float3 tintLoss;
+			float dx, dy, span, filterSq;
+			float offsetX, offsetY;
+
+			SparkleProfile(const Size size, const SparkleOptions& options, const int32 rayPairs) noexcept
+				: pairs{ rayPairs }
+			{
+				width = static_cast<float>(Clamp(options.width, 0.0, 3.0));
+				glow = static_cast<float>(Math::Saturate(options.glow));
+				opacity = static_cast<float>(Math::Saturate(options.color.a));
+				tintLoss = Float3{ Vec3::One() - Math::Saturate(options.color.rgb()) };
+				for (int32 i = 0; i < (Cross ? 1 : pairs); ++i)
+				{
+					const double a = (options.angle + i * Math::Pi / pairs);
+					axes[i] = { Float2{ Vec2{ 1, 0 }.rotated(a) }, Float2{ Vec2{ 1, 0 }.rotated(a + 0.5 * Math::Pi / pairs) } };
+				}
+
+				// Keep the optical filter independent of the integration rule. Match
+				// the second moment of the dense grid with two samples per axis.
+				dx = (2.0f / size.x);
+				dy = (2.0f / size.y);
+				span = Max(dx, dy);
+				const float grid = static_cast<float>(Max(4, 512 / Min(size.x, size.y)));
+				const float filter = (0.4f * span / grid);
+				filterSq = (filter * filter);
+				const float offset = std::sqrt((1.0f - 1.0f / (grid * grid)) / 12.0f);
+				offsetX = (dx * offset);
+				offsetY = (dy * offset);
+			}
+
+			template <class V>
+			struct Distances { V main, side; };
+
+			template <class V>
+			[[nodiscard]] Distances<V> distances(V x, V y) const noexcept
+			{
+				const auto distance = [=](Float2 n)
+				{
+					const V d = (x * n.x + y * n.y);
+					return Field::Max(d, -d);
+				};
+				if constexpr (Cross)
+				{
+					// In a cross the secondary rays bisect the two perpendicular axes.
+					const Float2 n = axes[0].main;
+					const V u = distance(n), v = distance({ -n.y, n.x });
+					return { Field::Min(u, v), Field::Max(u - v, v - u) * 0.70710678f };
+				}
+				Distances<V> d{ 1.0f, 1.0f };
+				for (int32 i = 0; i < pairs; ++i)
+				{
+					d.main = Field::Min(d.main, distance(axes[i].main));
+					d.side = Field::Min(d.side, distance(axes[i].side));
+				}
+				return d;
+			}
+
+			template <class V>
+			[[nodiscard]] V taper(V r2) const noexcept
+			{
+				return (width * (0.012f + 0.085f * Field::Inverse(1.0f + 60.0f * r2)));
+			}
+
+			template <class V>
+			[[nodiscard]] V spike(V distance, V halfWidth) const noexcept
+			{
+				// Broaden a narrow spike without changing its transverse integral.
+				const V w2 = (halfWidth * halfWidth + filterSq);
+				return (halfWidth * SpikeRoot(w2) * Field::Inverse(w2 + distance * distance));
+			}
+
+			template <class V>
+			[[nodiscard]] SparkleSample<V> sample(V x, V y) const noexcept
+			{
+				const V r2 = Field::Min(1.0f, x * x + y * y);
+				const V core = Field::Exp(-72.0f * r2);
+				const V halo = (glow * (1.0f - r2) * (1.0f - r2) * Field::Inverse(1.0f + 9.0f * r2));
+				const V base = Field::Min(1.0f, core + halo);
+				const V center = Field::Min(1.0f, 1.8f * core);
+
+				const auto d = distances(x, y);
+				const V w = taper(r2);
+				const V main = ((1.0f - r2 * r2) * spike(d.main, w));
+				const V fade = Field::Max(0.0f, 1.0f - 2.6f * r2);
+				const V side = ((Cross || (1 < pairs)) ? (0.67f * fade * fade * spike(d.side, 0.46f * w)) : V{ 0.0f });
+
+				// Screen the rays into the light left by the core. Squaring their
+				// contribution to white keeps the shoulders and tips tinted.
+				const V rays = (main + (1.0f - main) * side);
+				const V sheen = (0.91f * main * main + (1.0f - main * main) * 0.30f * side * side);
+				const V alpha = (base + (1.0f - base) * rays);
+				return { alpha, alpha * (center + (1.0f - center) * sheen) };
+			}
+
+			template <class V>
+			[[nodiscard]] SparkleSample<V> fourSamples(V x, V y) const noexcept
+			{
+				const auto a = sample(x - offsetX, y - offsetY), b = sample(x + offsetX, y - offsetY);
+				const auto c = sample(x - offsetX, y + offsetY), d = sample(x + offsetX, y + offsetY);
+				return { (a.alpha + b.alpha + c.alpha + d.alpha), (a.white + b.white + c.white + d.white) };
+			}
+
+			// Estimate the shortest scale across the pixel. Close to a ray it is
+			// the half-width, farther away it is the distance to the nearest edge.
+			template <class V>
+			[[nodiscard]] V spacing(V x, V y) const noexcept
+			{
+				const V r2 = (x * x + y * y);
+				const V w = taper(r2);
+				const auto d = distances(x, y);
+				const float reach = (0.65f * span);
+				V scale = Field::Max(w, d.main - reach);
+				if (Cross || (1 < pairs))
+				{
+					const V side = Field::Max(0.46f * w, d.side - reach);
+					scale = Field::Min(scale, Field::Max(1.45f * side, r2 - 0.32f));
+				}
+				// A pixel straddling the white core needs extra samples even
+				// when a ray is broad compared with the pixel footprint.
+				const V core = Field::Max(Min(1.0f / 64.0f, 0.45f * span), r2 - 0.025f);
+				return Field::Max(r2 - 1.0f, Field::Min(core, scale * (1.0f / 1.35f)));
+			}
+
+			[[nodiscard]] Color resolve(float alpha, float white, float weight) const noexcept
+			{
+				const float a = (Min(1.0f, alpha * weight) * opacity);
+				const float w = Min(a, white * weight * opacity);
+				const float k = (a - w);
+				return { Color::ToUint8(a - k * tintLoss.x), Color::ToUint8(a - k * tintLoss.y),
+					Color::ToUint8(a - k * tintLoss.z), Color::ToUint8(a) };
+			}
+
+			template <class V>
+			[[nodiscard]] Color integrate(float x, float y, float pitch) const noexcept
+			{
+				// A multiple of four fits a 4 x 2 SIMD tile without padded lanes.
+				// Bound the work separately on each axis for non-square cells.
+				const float blocks = (0.25f / Max(1.0f / 256.0f, pitch));
+				const int32 nx = (4 * Clamp(static_cast<int32>(std::ceil(dx * blocks)), 1, 16));
+				const int32 ny = (4 * Clamp(static_cast<int32>(std::ceil(dy * blocks)), 1, 16));
+				const float sx = (dx / nx), sy = (dy / ny);
+				const float weight = (1.0f / (nx * ny));
+				V left = (x - 0.5f * (dx - sx)), top = (y - 0.5f * (dy - sy));
+				constexpr int32 StepX = (Field::Lanes<V> == 8 ? 4 : 1);
+				constexpr int32 StepY = (Field::Lanes<V> / StepX);
+			# if SIV3D_PARTICLE_AVX2
+				if constexpr (std::is_same_v<V, Float8>)
+				{
+					left = (left + Float8{ _mm256_setr_ps(0, 1, 2, 3, 0, 1, 2, 3) } * sx);
+					top = (top + Float8{ _mm256_setr_ps(0, 0, 0, 0, 1, 1, 1, 1) } * sy);
+				}
+			# endif
+				V alpha = 0.0f, white = 0.0f;
+				for (int32 j = 0; j < ny; j += StepY)
+				{
+					for (int32 i = 0; i < nx; i += StepX)
+					{
+						const auto p = sample(left + i * sx, top + j * sy);
+						alpha = (alpha + p.alpha);
+						white = (white + p.white);
+					}
+				}
+			# if SIV3D_PARTICLE_AVX2
+				if constexpr (std::is_same_v<V, Float8>)
+				{
+					return resolve(SumLanes(alpha), SumLanes(white), weight);
+				}
+				else
+			# endif
+				{
+					return resolve(alpha, white, weight);
+				}
+			}
+
+		# if SIV3D_PARTICLE_AVX2
+
+			void store(Color* row, SparkleSample<Float8> s, int32 count) const noexcept
+			{
+				const Float8 a = (s.alpha * (opacity * (255.0f / 4)));
+				const Float8 w = (s.white * (opacity * (255.0f / 4)));
+				const Float8 k = (a - w);
+				const auto channel = [](Float8 v) { return _mm256_cvttps_epi32((v + 0.5f).value); };
+				const __m256i rg = _mm256_or_si256(channel(a - k * tintLoss.x), _mm256_slli_epi32(channel(a - k * tintLoss.y), 8));
+				const __m256i ba = _mm256_or_si256(channel(a - k * tintLoss.z), _mm256_slli_epi32(channel(a), 8));
+				const __m256i pixels = _mm256_or_si256(rg, _mm256_slli_epi32(ba, 16));
+				if (count == Field::Lanes<Float8>)
+				{
+					std::memcpy(row, &pixels, sizeof(pixels));
+				}
+				else
+				{
+					std::memcpy(row, &pixels, count * sizeof(Color));
+				}
+			}
+
+		# endif
+
+			template <class V>
+			void scan(Color* row, int32 count, float left, float y) const noexcept
+			{
+				constexpr int32 Lanes = Field::Lanes<V>;
+				for (int32 x = 0; x < count; x += Lanes)
+				{
+					const float u = ((x - left) * dx);
+				# if SIV3D_PARTICLE_AVX2
+					if constexpr (std::is_same_v<V, Float8>)
+					{
+						// Shade adjacent pixels together, then refine only the lanes
+						// where two samples per axis cannot resolve the profile.
+						const Float8 centers = (u + Float8{ _mm256_setr_ps(0, 1, 2, 3, 4, 5, 6, 7) } * dx);
+						const int32 valid = Min(Lanes, count - x);
+						store(row + x, fourSamples(centers, Float8{ y }), valid);
+						const Float8 pitch = spacing(centers, Float8{ y });
+						const Float8 test = (pitch - 0.5f * span);
+						uint32 mask = (_mm256_movemask_ps(test.value) & ((1u << valid) - 1));
+						float steps[Lanes];
+						Field::Store(steps, pitch);
+						while (mask)
+						{
+							const int32 i = std::countr_zero(mask);
+							row[x + i] = integrate<V>(u + i * dx, y, steps[i]);
+							mask &= (mask - 1);
+						}
+					}
+					else
+				# endif
+					{
+						const float pitch = spacing(u, y);
+						if (pitch < 0.5f * span)
+						{
+							row[x] = integrate<float>(u, y, pitch);
+						}
+						else
+						{
+							const auto s = fourSamples(u, y);
+							row[x] = resolve(s.alpha, s.white, 0.25f);
+						}
+					}
+				}
+			}
+
+			template <class V>
+			void draw(const MutableImageView dst, const bool mirror) const
+			{
+				const int32 w = dst.width(), h = dst.height();
+				const int32 columns = ((w + 1) / 2), rows = ((h + 1) / 2);
+				// All profiles repeat after half a turn. An even number of pairs
+				// also repeats after a quarter turn on a square pixel grid.
+				const bool quarter = ((w == h) && (pairs % 2 == 0));
+				for (int32 y = 0; y < rows; ++y)
+				{
+					const int32 count = ((mirror && quarter) ? (y + 1) : ((mirror || quarter) ? columns : w));
+					scan<V>(dst[y], count, (w - 1) * 0.5f, (y - (h - 1) * 0.5f) * dy);
+				}
+				for (int32 y = 0; y < rows; ++y)
+				{
+					Color* row = dst[y];
+					if (quarter)
+					{
+						for (int32 x = (mirror ? y + 1 : columns); x < (mirror ? columns : w); ++x)
+						{
+							row[x] = dst[mirror ? x : w - 1 - x][y];
+						}
+					}
+					if (mirror)
+					{
+						std::reverse_copy(row, row + w / 2, row + columns);
+						if (y < h / 2)
+						{
+							std::copy_n(row, w, dst[h - 1 - y]);
+						}
+					}
+					else if (y < h / 2)
+					{
+						std::reverse_copy(row, row + w, dst[h - 1 - y]);
+					}
+				}
+			}
+		};
+	}
 
 	Image Sparkle(const int32 size, const SparkleOptions& options)
 	{
@@ -322,42 +678,25 @@ namespace s3d::ParticleImage
 			return false;
 		}
 
-		const int32 pairs = Clamp(options.rayPairs, 1, 8);
-		const double width = Clamp(options.width, 0.0, 3.0);
-		const double glow = Math::Saturate(options.glow);
-		const Vec3 color = Math::Saturate(options.color.rgb());
-		const double opacity = Math::Saturate(options.color.a);
-		const double pixelRadius = (0.8 / Min(dst.width(), dst.height()));
-		std::array<Vec2, 8> mainNormals, sideNormals;
-		for (int32 i = 0; i < pairs; ++i)
+		if (options.color.a <= 0.0)
 		{
-			mainNormals[i] = Vec2{ 1, 0 }.rotated(options.angle + i * Math::Pi / pairs);
-			sideNormals[i] = Vec2{ 1, 0 }.rotated(options.angle + (i + 0.5) * Math::Pi / pairs);
+			dst.fill(Color{ 0, 0 });
+			return true;
 		}
 
-		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
+		const int32 pairs = ((0.0 < options.width) ? Clamp(options.rayPairs, 1, 8) : 0);
+		Field::Dispatch([&]<class V>()
 		{
-			const Vec2 p = Centered(uv);
-			const double r2 = p.lengthSq();
-			if (1.0 <= r2)
+			if (pairs == 2)
 			{
-				return Color{ 0, 0 };
+				const SparkleProfile<true> profile{ dst.size(), options, pairs };
+				profile.draw<V>(dst, (options.angle == 0.0));
 			}
-
-			double main = 1.0, side = 1.0;
-			for (int32 i = 0; i < pairs; ++i)
+			else
 			{
-				main = Min(main, std::abs(p.dot(mainNormals[i])));
-				side = Min(side, std::abs(p.dot(sideNormals[i])));
+				const SparkleProfile<false> profile{ dst.size(), options, pairs };
+				profile.draw<V>(dst, (options.angle == 0.0) || (pairs == 0));
 			}
-
-			const double core = std::exp(-72.0 * r2);
-			const double halo = (glow * Square(1.0 - r2) / (1.0 + 9.0 * r2));
-			const double taper = (width * (0.008 + 0.12 / (1.0 + 65.0 * r2)));
-			const double rays = ((1.0 - r2) * Spike(main, taper, pixelRadius)
-				+ (pairs == 1 ? 0.0 : 0.74 * Square(Max(0.0, 1.0 - 3.0 * r2)) * Spike(side, taper * 0.5, pixelRadius)));
-			const double white = Math::Saturate(1.8 * core + 0.67 * rays);
-			return Pixel(color.lerp(Vec3::One(), white), opacity * Math::Saturate(core + halo + rays));
 		});
 		return true;
 	}

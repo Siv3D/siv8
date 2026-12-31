@@ -49,12 +49,15 @@ TEST_CASE("ParticleImage.light_views_and_alpha")
 		REQUIRE(generate(rectangle));
 		REQUIRE(generate(MutableImageView{ expected }));
 		CHECK(rectangle.cloned() == expected);
+		rectangle.fill(marker);
+		CHECK(std::ranges::all_of(atlas, [=](Color c) { return (c == marker); }));
 	};
 
 	check([](auto dst) { return PI::SoftDot(dst); }, true);
 	check([](auto dst) { return PI::Streak(dst); }, true);
 	check([](auto dst) { return PI::SoftRing(dst); }, true);
 	check([](auto dst) { return PI::Sparkle(dst, { .color = ColorF{ 1.0, 0.5 } }); });
+	check([](auto dst) { return PI::Sparkle(dst, { .color = ColorF{ 0.4, 0.6, 1, 0.5 }, .rayPairs = 3, .angle = 17_deg }); });
 	check([](auto dst) { return PI::Lightning(dst, { .color = ColorF{ 1.0, 0.5 }, .width = 3 }); });
 	check([](auto dst) { return PI::Bubble(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 	check([](auto dst) { return PI::Shard(dst, { .color = ColorF{ 1.0, 0.5 } }); });
@@ -119,6 +122,20 @@ TEST_CASE("ParticleImage.soft_ring_rim_and_bokeh")
 	CHECK(thin[4, 7].a < PI::SoftRing(9)[4, 7].a);
 }
 
+TEST_CASE("ParticleImage.soft_ring_diameter")
+{
+	// Once the inner disk disappears, extra thickness must not spread out the blur.
+	for (const int32 size : { 32, 129 })
+	{
+		CAPTURE(size);
+		const Image disk = PI::SoftRing(size, { .radius = 0.1, .thickness = 0.2 });
+		CHECK(disk[size / 2, size / 2] == Palette::White);
+		CHECK(disk == PI::SoftRing(size, { .radius = 0.1, .thickness = 1.0 }));
+		CHECK(disk == PI::SoftRing(size, { .radius = 0.1, .thickness = 1.0, .fill = 0.46 }));
+		CHECK(std::equal(disk.begin(), disk.end(), disk.rbegin()));
+	}
+}
+
 TEST_CASE("ParticleImage.sparkle_rays")
 {
 	const Image cross = PI::Sparkle(81);
@@ -132,10 +149,46 @@ TEST_CASE("ParticleImage.sparkle_rays")
 
 	const Image glow = PI::Sparkle(81, { .width = 0 });
 	const Image core = PI::Sparkle(81, { .width = 0, .glow = 0 });
+	CHECK(glow == PI::Sparkle(81, { .rayPairs = 7, .width = 0, .angle = 23_deg }));
 	CHECK(glow[40, 62].a == glow[18, 40].a);
 	CHECK(glow[40, 62].a > core[40, 62].a);
 	const Image wide = PI::Sparkle(81, { .width = 2 });
 	CHECK(wide[39, 62].a > cross[39, 62].a);
+}
+
+TEST_CASE("ParticleImage.sparkle_core_and_tips")
+{
+	// The main rays should still be distinct four fifths of the way to the edge.
+	CHECK(PI::Sparkle(128)[64, 114].a > 96);
+
+	// Even with many rays, retain the tint just outside the white core.
+	const Image blue = PI::Sparkle(128, { .color = ColorF{ 0, 0, 1, 0.5 }, .rayPairs = 8 });
+	CHECK(blue[64, 64] == Color{ 128, 128 });
+	const Color shoulder = blue[65, 73];
+	CHECK(shoulder.b > (shoulder.r + 12));
+	CHECK(PI::Sparkle(32, { .color = ColorF{ 1.0, 0.0 } }) == Image{ 32, Color{ 0, 0 } });
+}
+
+TEST_CASE("ParticleImage.sparkle_thin_ray_rotation")
+{
+	// At zero angle each main ray falls between two pixel centers.
+	const auto coverage = [](const double angle)
+	{
+		const Image image = PI::Sparkle(32, { .width = 0.25, .glow = 0, .angle = angle });
+		int32 total = 0;
+		for (const Color c : image)
+		{
+			total += c.a;
+		}
+		return total;
+	};
+	const int32 upright = coverage(0);
+	REQUIRE(0 < upright);
+	for (const double angle : { 4_deg, 17_deg, 31_deg, 45_deg })
+	{
+		CAPTURE(angle);
+		CHECK(std::abs(coverage(angle) - upright) < (0.02 * upright));
+	}
 }
 
 TEST_CASE("ParticleImage.bubble_film_and_reflection")

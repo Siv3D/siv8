@@ -45,8 +45,7 @@ namespace s3d::ParticleImage
 		}
 
 		[[nodiscard]] inline float Root(float x) noexcept { return std::sqrt(x); }
-		[[nodiscard]] inline float Inverse(float x) noexcept { return (1.0f / x); }
-		[[nodiscard]] inline float Exp(float x) noexcept { return std::exp(x); }
+		using Field::Inverse, Field::Exp;
 		[[nodiscard]] inline float Tanh(float x) noexcept { return std::tanh(x); }
 		[[nodiscard]] inline Phase<float> SinCos(float x) noexcept { return { std::sin(x), std::cos(x) }; }
 
@@ -55,24 +54,6 @@ namespace s3d::ParticleImage
 		using Field::Float8;
 
 		[[nodiscard]] inline Float8 Root(Float8 x) noexcept { return _mm256_sqrt_ps(x.value); }
-
-		[[nodiscard]] inline Float8 Inverse(Float8 x) noexcept
-		{
-			const Float8 a = _mm256_rcp_ps(x.value);
-			return (a * (2.0f - x * a));
-		}
-
-		// Range reduction for the bounded film functions. Only the Gaussian
-		// tails can underflow, well below the precision of a color channel.
-		[[nodiscard]] inline Float8 Exp(Float8 x) noexcept
-		{
-			const Float8 t = Field::Max(-125.0f, x * std::numbers::log2e_v<float>);
-			const Float8 k = _mm256_round_ps(t.value, _MM_FROUND_TO_NEAREST_INT | _MM_FROUND_NO_EXC);
-			const Float8 r = (t - k) * std::numbers::ln2_v<float>;
-			const __m256i exponent = _mm256_add_epi32(_mm256_cvtps_epi32(k.value), _mm256_set1_epi32(127));
-			const Float8 scale = _mm256_castsi256_ps(_mm256_slli_epi32(exponent, 23));
-			return (scale * (1 + r * (1 + r * (0.5f + r * (1.f/6 + r * (1.f/24 + r * (1.f/120 + r * (1.f/720))))))));
-		}
 
 		[[nodiscard]] inline Float8 Tanh(Float8 x) noexcept
 		{
