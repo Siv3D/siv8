@@ -17,7 +17,6 @@
 # include <Siv3D/ParticleImageLight.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
-# include <Siv3D/Random.hpp>
 # include <Siv3D/Utility.hpp>
 # include "GemPalette.hpp"
 
@@ -145,33 +144,6 @@ namespace s3d::ParticleImage
 					const Vec3 rgb = (row[x].color * gain);
 					const double a = ((FullCoverage <= row[x].coverage) ? alpha : (row[x].coverage * gain));
 					out[x] = ColorF{ rgb, a }.toColor();
-				}
-			}
-		}
-
-		// Resolve the brightest contribution once at crossings and junctions.
-		void BoltSegment(Grid<float>& light, const Vec2 start, const Vec2 end, const double width)
-		{
-			const Vec2 axis = (end - start);
-			const Vec2 projection = (axis / axis.lengthSq());
-			const double core = std::sqrt(Square(width) + 0.25);
-			const double range = (core * 10);
-			const auto x0 = Max(0, static_cast<int32>(Min(start.x, end.x) - range));
-			const auto x1 = Min(light.size().x, static_cast<int32>(Max(start.x, end.x) + range + 1));
-			const auto y0 = Max(0, static_cast<int32>(Min(start.y, end.y) - range));
-			const auto y1 = Min(light.size().y, static_cast<int32>(Max(start.y, end.y) + range + 1));
-
-			for (int32 y = y0; y < y1; ++y)
-			{
-				float* row = light[y];
-				for (int32 x = x0; x < x1; ++x)
-				{
-					const Vec2 p = (Vec2{ x + 0.5, y + 0.5 } - start);
-					const Vec2 delta = (p - axis * Math::Saturate(p.dot(projection)));
-					const double d = (delta.lengthSq() / Square(core));
-					const double peak = (1.08 / (1.0 + d) + 0.37 / (1.0 + 0.065 * d));
-					const double intensity = (width / core * peak * Max(0.0, 1.0 - d * 0.01));
-					row[x] = Max(row[x], static_cast<float>(intensity));
 				}
 			}
 		}
@@ -491,84 +463,6 @@ namespace s3d::ParticleImage
 		}
 
 		RasterizeShard(dst, std::span{ facets }.first(count), opacity);
-		return true;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	Lightning
-	//
-	////////////////////////////////////////////////////////////////
-
-	Image Lightning(const int32 size, const LightningOptions& options)
-	{
-		Image image{ size };
-		Lightning(image, options);
-		return image;
-	}
-
-	bool Lightning(const MutableImageView dst, const LightningOptions& options)
-	{
-		if (not dst)
-		{
-			return false;
-		}
-		const double width = (0.0065 * Min(dst.width(), dst.height()) * Clamp(options.width, 0.0, 3.0));
-		if (width == 0.0)
-		{
-			dst.fill(Color{ 0, 0 });
-			return true;
-		}
-
-		Grid<float> light{ dst.size(), 0.0f };
-		DefaultRNG rng{ options.seed };
-		const Vec2 size{ dst.size() };
-		const double angle = ((options.phase - std::floor(options.phase)) * Math::TwoPi);
-		const double roughness = Math::Saturate(options.roughness);
-		// Keep each root on the moving trunk. Each subdivision adds a shorter,
-		// faster oscillation while retaining the same endpoints and period.
-		const auto bolt = [&](const Vec2 start, const Vec2 end, const bool branch)
-		{
-			std::array<Vec2, 33> path{};
-			const int32 count = (branch ? 8 : 32);
-			path[0] = start;
-			path[count] = end;
-			for (int32 n = count; n > 1; n /= 2)
-			{
-				for (int32 i = n / 2; i < count; i += n)
-				{
-					Vec2 p = (path[i - n / 2] + path[i + n / 2]) * 0.5;
-					const double wave = std::sin(angle * (n < 8 ? 2 : 1) + Random(0.0, Math::TwoPi, rng));
-					p.x += (roughness * std::sqrt(n / 32.0) * (Random(-0.17, 0.17, rng) + 0.066 * wave));
-					p.x = Clamp(p.x, 0.055, 0.945);
-					path[i] = p;
-				}
-			}
-			for (int32 i = 0; i < count; ++i)
-			{
-				const double taper = (branch ? (0.72 - 0.58 * i / count) : 1.0);
-				BoltSegment(light, path[i] * size, path[i + 1] * size, width * taper);
-			}
-			return path;
-		};
-
-		const auto trunk = bolt({ 0.5, 0.06 }, { 0.5, 0.94 }, false);
-		const int32 branches = Clamp(options.branches, 0, 8);
-		for (int32 i = 0; i < branches; ++i)
-		{
-			const Vec2 start = trunk[4 + (19 * i / branches) + Random(0, 2, rng)];
-			const double dx = ((i % 2 ? 1 : -1) * Random(0.16, 0.32, rng));
-			const Vec2 end{ Clamp(start.x + dx, 0.07, 0.93), Min(0.93, start.y + Random(0.09, 0.28, rng)) };
-			bolt(start, end, true);
-		}
-
-		const Vec3 color = Math::Saturate(options.color.rgb());
-		const double opacity = Math::Saturate(options.color.a);
-		ImageProcessing::Generate(dst, [&](const int32 x, const int32 y)
-		{
-			const double value = light[y][x];
-			return Pixel(color.lerp(Vec3::One(), Math::Smoothstep(0.42, 1.14, value)), opacity * Math::Saturate(value));
-		});
 		return true;
 	}
 }

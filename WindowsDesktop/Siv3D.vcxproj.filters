@@ -9083,6 +9083,9 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp">
       <Filter>src\Siv3D\ParticleImage</Filter>
     </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLightning.cpp">
+      <Filter>src\Siv3D\ParticleImage</Filter>
+    </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageBubble.cpp">
       <Filter>src\Siv3D\ParticleImage</Filter>
     </ClCompile>

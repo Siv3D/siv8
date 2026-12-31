@@ -231,10 +231,17 @@ TEST_CASE("ParticleImage.lightning_fixed_endpoints_and_cycle")
 	const auto bolt = PI::Lightning(101);
 	REQUIRE(bolt);
 	CHECK(bolt == PI::Lightning(101, { .phase = 1.0 }));
-	CHECK(bolt != PI::Lightning(101, { .phase = 0.25 }));
+	const auto later = PI::Lightning(101, { .phase = 0.25 });
+	CHECK(bolt != later);
+	CHECK(later == PI::Lightning(101, { .phase = -0.75 }));
 	CHECK(bolt != PI::Lightning(101, { .seed = 88 }));
 	CHECK(bolt != PI::Lightning(101, { .branches = 0 }));
 	CHECK(PI::Lightning(48, { .width = 0 }) == Image{ 48, Color{ 0, 0 } });
+
+	// The first fork turns upward. Only its halo should reach the top of the cell.
+	const Image forks = PI::Lightning(128, { .seed = 47553, .roughness = 1, .branches = 8 });
+	REQUIRE(forks);
+	CHECK(std::ranges::all_of(forks.row(0), [](Color c) { return (c.a < 128); }));
 
 	Image atlas{ 109, 185, Palette::Yellow };
 	const auto slot = atlas(5, 4, 95, 175);
@@ -248,4 +255,36 @@ TEST_CASE("ParticleImage.lightning_fixed_endpoints_and_cycle")
 	CHECK(slot[89, 47].a > slot[89, 48].a);
 	CHECK(slot[89, 32] == Color{ 0, 0 });
 	CHECK(std::count(atlas.begin(), atlas.end(), Palette::Yellow) == (atlas.size().area() - slot.size().area()));
+}
+
+TEST_CASE("ParticleImage.lightning_subpixel_core_and_glow")
+{
+	// With a blue halo, red measures the white core. A branch must not mask a gap.
+	for (const int32 size : { 16, 32 })
+	{
+		const Image trunk = PI::Lightning(size, { .color = ColorF{ 0, 0, 1 }, .phase = 0.375, .branches = 0 });
+		REQUIRE(trunk);
+		CHECK(std::ranges::any_of(trunk, [](Color c) { return (c.r + 40 < c.b); }));
+		const int32 margin = static_cast<int32>(std::ceil(0.06 * size));
+		for (int32 y = margin; y < (size - margin); ++y)
+		{
+			CAPTURE(size, y);
+			CHECK(std::ranges::any_of(trunk.row(y), [](Color c) { return (32 <= c.r); }));
+		}
+	}
+
+	// Reducing the sample count must not change the weight of a thin channel.
+	const auto coverage = [](const int32 size)
+	{
+		const Image image = PI::Lightning(size, { .width = 0.25 });
+		int32 total = 0;
+		for (const Color c : image)
+		{
+			total += c.a;
+		}
+		return (static_cast<double>(total) / (size * size));
+	};
+	const double even = coverage(160);
+	REQUIRE(0 < even);
+	CHECK(std::abs(coverage(159) - even) < (0.02 * even));
 }

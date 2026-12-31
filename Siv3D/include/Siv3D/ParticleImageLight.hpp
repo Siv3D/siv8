@@ -237,7 +237,7 @@ namespace s3d::ParticleImage
 		/// @brief 主線と枝が折れ曲がる強さ（0～1）
 		double roughness = 0.82;
 
-		/// @brief 枝の本数（0～8）
+		/// @brief 主線から伸びる枝の本数（0～8）。roughness が正のときは枝先も分岐します。
 		int32 branches = 4;
 	};
 
