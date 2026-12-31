@@ -9,10 +9,14 @@
 //
 //-----------------------------------------------
 
+# include <algorithm>
+# include <bit>
 # include <cmath>
+# include <memory>
 # include <type_traits>
 # include <Siv3D/ParticleImage.hpp>
 # include <Siv3D/ImageProcessing.hpp>
+# include <Siv3D/SIMD.hpp>
 # include <Siv3D/Utility.hpp>
 # include "ParticleField.hpp"
 # include "ParticleFieldSIMD.hpp"
@@ -27,12 +31,231 @@ namespace s3d::ParticleImage
 			return Clamp(x, 0.0, 1.0);
 		}
 
+		struct Slope
+		{
+			double dx = 0, dy = 0;
+		};
+
+		// Accumulate taps in increasing order along both axes.
+		// The two independent lanes store a derivative and a smoothing value
+		// during the first pass, then the actual x and y slopes during the second.
+		inline void AddSpan(Slope* dst, const Slope* src, const int32 count, const Slope gain) noexcept
+		{
+		# if SIV3D_INTRINSIC(SSE)
+			const __m128d scale = std::bit_cast<__m128d>(gain);
+			for (int32 i = 0; i < count; ++i)
+			{
+				const __m128d old = std::bit_cast<__m128d>(dst[i]);
+				const __m128d in = std::bit_cast<__m128d>(src[i]);
+				dst[i] = std::bit_cast<Slope>(_mm_add_pd(old, _mm_mul_pd(in, scale)));
+			}
+		# else
+			for (int32 i = 0; i < count; ++i)
+			{
+				dst[i].dx += src[i].dx * gain.dx;
+				dst[i].dy += src[i].dy * gain.dy;
+			}
+		# endif
+		}
+
+		struct Slopes
+		{
+			struct Span
+			{
+				int32 begin, end;
+			};
+			const int32 w, h;
+			int32 r = 0;
+			Array<Slope> kernel, horizontal, row;
+			Array<Span> active;
+
+			Slopes(const ImageView image, const double strength)
+				: w{ image.width() }, h{ image.height() }
+			{
+				if (strength <= 0)
+				{
+					return;
+				}
+
+				// Integrate the Gaussian over a pixel at fractional offsets ±s.
+				const double s = (0.018 * Min(w, h));
+				const double sigma = (2.05 * s);
+				r = static_cast<int32>(std::ceil(4 * sigma + s + 0.5));
+				const double scale = 1 / (std::sqrt(2.0) * sigma);
+				const auto gaussian = [scale](double v)
+				{
+					return (0.5 * (std::erf((v + 0.5) * scale) - std::erf((v - 0.5) * scale)));
+				};
+
+				// The reversed horizontal kernel lets a nonzero source texel
+				// contribute to its neighbours with a single alpha conversion.
+				kernel.resize(2 * r + 1);
+				for (int32 i = 0; i <= r; ++i)
+				{
+					const double d = (gaussian(i - s) - gaussian(i + s)), k = gaussian(i);
+					kernel[r - i] = { d, k };
+					kernel[r + i] = { -d, k };
+				}
+				row.resize(w);
+				active.resize(h);
+				horizontal.resize(static_cast<size_t>(w) * h);
+				for (int32 y = 0; y < h; ++y)
+				{
+					const Color* src = image[y];
+					Slope* dst = horizontal.data() + static_cast<size_t>(y) * w;
+					Span bounds{ w, 0 };
+					for (int32 x = 0; x < w; ++x)
+					{
+						if (not src[x].a)
+						{
+							continue;
+						}
+						const double a = src[x].a / 255.0;
+						const int32 l = Max(x - r, 0);
+						const int32 u = Min(x + r + 1, w);
+						bounds.begin = Min(bounds.begin, l);
+						bounds.end = u;
+						AddSpan(dst + l, kernel.data() + (l - x + r), u - l, { a, a });
+					}
+					active[y] = bounds;
+				}
+			}
+
+			// Process only the part of this row that can show a highlight.
+			// The vertical pass needs a single row of storage.
+			[[nodiscard]]
+			const Slope* line(const int32 y, const Color* face, const Color* rim) noexcept
+			{
+				if (row.empty())
+				{
+					return nullptr;
+				}
+				const auto visible = [&](int32 x) { return (face[x].a || (rim && rim[x].a)); };
+				int32 left = 0, right = w;
+				while ((left < right) && (not visible(left)))
+				{
+					++left;
+				}
+				if (left == right)
+				{
+					return nullptr;
+				}
+				while (not visible(right - 1))
+				{
+					--right;
+				}
+
+				std::fill(row.begin() + left, row.begin() + right, Slope{});
+				for (int32 i = Max(0, y - r); i <= Min(h - 1, y + r); ++i)
+				{
+					const int32 l = Max(left, active[i].begin), u = Min(right, active[i].end);
+					if (u > l)
+					{
+						const Slope g = kernel[y - i + r];
+						AddSpan(row.data() + l, horizontal.data() + static_cast<size_t>(i) * w + l, u - l, { g.dy, g.dx });
+					}
+				}
+				return row.data();
+			}
+		};
+
+		// An inside neighbour of an outside texel is exactly +0.5.
+		// With at most three outside neighbours, even replacing all inside
+		// distances by +0.5 gives >= 0.5 - 3/8 before adding the outline.
+		// At 0.375 px and up that saturates. Four outside neighbours need
+		// no approximation because all five distances are known exactly.
+		[[nodiscard]]
+		Grid<float> OutlineDistances(const ImageView mask, const double radius)
+		{
+			// Keep the full distance field for wide outlines.
+			if (radius > 12.0)
+			{
+				return ImageProcessing::SignedDistanceField(mask);
+			}
+
+			const int32 w = mask.width(), h = mask.height();
+			// Clamping one sample at cap leaves its neighbours at least
+			// cap-1 away. Their entire cross lies at distance >= radius+1,
+			// where the resulting outline alpha is already zero.
+			const int32 cap = static_cast<int32>(std::ceil(radius + 3));
+			const auto horizontal = std::make_unique_for_overwrite<float[]>(static_cast<size_t>(w) * h);
+			for (int32 y = 0; y < h; ++y)
+			{
+				const auto* src = mask[y];
+				float* row = horizontal.get() + y * w;
+				int32 dx = cap;
+				for (int32 x = 0; x < w; ++x)
+				{
+					dx = ((src[x].a >= 128) ? 0 : Min(cap, dx + 1));
+					row[x] = static_cast<float>(dx * dx);
+				}
+				dx = cap;
+				for (int32 x = w; x-- > 0;)
+				{
+					dx = ((src[x].a >= 128) ? 0 : Min(cap, dx + 1));
+					row[x] = Min(row[x], static_cast<float>(dx * dx));
+				}
+			}
+
+			Grid<float> field{ mask.size() };
+			for (int32 y = 0; y < h; ++y)
+			{
+				float* row = field[y];
+				const float* center = horizontal.get() + y * w;
+				std::copy_n(center, w, row);
+				for (int32 i = 1; i < cap; ++i)
+				{
+					const float* a = y >= i ? center - i * w : center;
+					const float* b = y + i < h ? center + i * w : center;
+					const float dy2 = static_cast<float>(i * i);
+					int32 x = 0;
+		# if SIV3D_INTRINSIC(SSE)
+					const __m128 bias = _mm_set1_ps(dy2);
+					for (; x + 4 <= w; x += 4)
+					{
+						const auto best = _mm_min_ps(_mm_loadu_ps(a + x), _mm_loadu_ps(b + x));
+						_mm_storeu_ps(row + x, _mm_min_ps(_mm_loadu_ps(row + x), _mm_add_ps(best, bias)));
+					}
+		# endif
+					for (; x < w; ++x)
+					{
+						row[x] = Min(row[x], Min(a[x], b[x]) + dy2);
+					}
+				}
+				for (int32 x = 0; x < w; ++x)
+				{
+					row[x] = 0.5f - std::sqrt(row[x]);
+				}
+			}
+			// For thin outlines a boundary texel can depend on the next
+			// layer inside. Its neighbours are at most two lattice steps
+			// from the outside. Only 1, sqrt(2), and 2 can occur there.
+			if (radius < 0.375)
+			{
+				for (int32 y = 1; y + 1 < h; ++y)
+				{
+					const float* a = field[y - 1];
+					float* b = field[y];
+					const float* c = field[y + 1];
+					for (int32 x = 1; x + 1 < w; ++x)
+					{
+						if ((b[x] > 0) && (a[x] > 0) && (c[x] > 0) && (b[x - 1] > 0) && (b[x + 1] > 0))
+						{
+							const bool corner = ((a[x - 1] < 0) || (a[x + 1] < 0) || (c[x - 1] < 0) || (c[x + 1] < 0));
+							b[x] = corner ? std::sqrt(2.0f) - 0.5f : 1.5f;
+						}
+					}
+				}
+			}
+			return field;
+		}
+
 		// Smooth only the distance used to expand the backing. Keep the original
 		// antialiased coverage for the face, including subpixel details.
 		[[nodiscard]]
 		Image MakeBacking(const ImageView mask, const double radius)
 		{
-			const Grid<float> field = ImageProcessing::SignedDistanceField(mask);
+			const Grid<float> field = OutlineDistances(mask, radius);
 			Image result{ mask.size() };
 			for (int32 y = 0; y < mask.height(); ++y)
 			{
@@ -50,24 +273,263 @@ namespace s3d::ParticleImage
 			return result;
 		}
 
-		// Sample the slope of a rounded surface under a soft light from the
-		// upper left. Highlights follow the shape, including interior cutouts.
+		// The shadow uses only alpha. Preserve GaussianBlur's two rounding
+		// steps for weights and its centre-first, symmetric pair order.
 		[[nodiscard]]
-		ColorF Gloss(const ColorF color, const Image& surface, const int32 x, const int32 y,
-			const int32 step, const double strength) noexcept
+		Image ShadowAlpha(const ImageView mask, const int32 radius)
 		{
-			const auto alpha = [&](const int32 u, const int32 v)
+			if (radius == 0)
 			{
-				return (((0 <= u) && (u < surface.width()) && (0 <= v) && (v < surface.height()))
-					? (surface[v][u].a / 255.0) : 0.0);
+				return ImageProcessing::WhiteMask(mask);
+			}
+
+			const int32 w = mask.width(), h = mask.height();
+			const size_t count = (static_cast<size_t>(w) * h);
+			// Horizontal results, a padded row and half the kernel share one allocation.
+			const auto storage = std::make_unique_for_overwrite<float[]>(count + w + 3 * radius + 1);
+			float* const temp = storage.get();
+			float* const row = (temp + count + radius);
+			float* const weights = (row + w + radius);
+			const double sigma = (0.3 * radius + 0.5);
+			const double scale = (-0.5 / (sigma * sigma));
+			double sum = 1.0;
+			weights[0] = 1.0f;
+			for (int32 i = 1; i <= radius; ++i)
+			{
+				const double value = std::exp(scale * i * i);
+				weights[i] = static_cast<float>(value);
+				sum += (2.0 * value);
+			}
+			for (int32 i = 0; i <= radius; ++i)
+			{
+				weights[i] = static_cast<float>(weights[i] / sum);
+			}
+
+			// Accumulate across x for both axes so each vector lane can handle
+			// a different output pixel without reordering any floating-point sums.
+			const auto addPair = [w](float* dst, const float* a, const float* b, float weight) {
+				for (int32 x = 0; x < w; ++x)
+				{
+					dst[x] += ((a[x] + b[x]) * weight);
+				}
 			};
-			const double dx = (alpha(x + step, y) - alpha(x - step, y));
-			const double dy = (alpha(x, y + step) - alpha(x, y - step));
-			const double light = (0.6 * dx + 0.8 * dy);
-			const double specular = Unit(1.0 - 14.0 * ((dx - 0.20) * (dx - 0.20) + (dy - 0.28) * (dy - 0.28)));
-			const double white = (strength * Unit(Max(light, 0.0) * 0.68 + specular * specular * 0.76));
-			return (color * (1.0 + Min(light, 0.0) * strength * 0.68)).lerp(ColorF{ 1, color.a }, white);
+			std::fill_n(row - radius, radius, 0.0f);
+			std::fill_n(row + w, radius, 0.0f);
+			const int32 reach = Min(radius, w - 1);
+			for (int32 y = 0; y < h; ++y)
+			{
+				const Color* const src = mask[y];
+				float* const dst = (temp + y * w);
+				for (int32 x = 0; x < w; ++x)
+				{
+					row[x] = src[x].a;
+					dst[x] = (row[x] * weights[0]);
+				}
+				for (int32 i = 1; i <= reach; ++i)
+				{
+					addPair(dst, row - i, row + i, weights[i]);
+				}
+			}
+
+			Image result{ mask.size() };
+			for (int32 y = 0; y < h; ++y)
+			{
+				const float* const center = (temp + y * w);
+				for (int32 x = 0; x < w; ++x)
+				{
+					row[x] = (center[x] * weights[0]);
+				}
+				const int32 above = Min(y, radius), below = Min(h - 1 - y, radius);
+				const int32 pairs = Min(above, below);
+				for (int32 i = 1; i <= pairs; ++i)
+				{
+					addPair(row, center - i * w, center + i * w, weights[i]);
+				}
+				// Outside the view the missing half of a pair is transparent.
+				const int32 stride = ((above < below) ? w : -w);
+				const int32 last = Max(above, below);
+				for (int32 i = (pairs + 1); i <= last; ++i)
+				{
+					const float* const src = (center + i * stride);
+					const float weight = weights[i];
+					for (int32 x = 0; x < w; ++x)
+					{
+						row[x] += (src[x] * weight);
+					}
+				}
+				Color* const dst = result[y];
+				for (int32 x = 0; x < w; ++x)
+				{
+					const auto a = static_cast<uint8>(row[x] + 0.5f);
+					dst[x] = Color{ a, a };
+				}
+			}
+			return result;
 		}
+
+		[[nodiscard]]
+		double Ease(const double a, const double b, const double x) noexcept
+		{
+			const double t = Unit((x - a) / (b - a));
+			return (t * t * (3 - 2 * t));
+		}
+
+		[[nodiscard]]
+		double Peak(const double value, const double center, const double width) noexcept
+		{
+			const double z = ((value - center) / width);
+			return std::exp(-0.5 * z * z);
+		}
+
+		// Sample colours from the caller's gradient once. Only the original
+		// gradient coordinate supplies opacity, even where a reflection bends.
+		struct Lighting
+		{
+			const PaintOptions& options;
+			const double scale;
+			const double bevel = Unit(options.bevel);
+			const double gloss = Unit(options.gloss);
+			const double lx = -std::sin(options.lightAngle), ly = std::cos(options.lightAngle);
+			const double gx = -std::sin(options.angle), gy = std::cos(options.angle);
+			const bool metal = (options.surface == Surface::Metal);
+
+			// Blend from smooth to the material, then widen the metal bevel.
+			const double relief = ((options.surface == Surface::Smooth) ? 0.0 : Ease(0, 0.35, bevel));
+			const double profile = Ease(0.35, 1, bevel);
+			const double resinGain = Ease(12, 56, scale);
+			const double blur = ((2.3 - 0.9 * profile) / scale);
+			const double polish = (1 - 0.60 * (1 - profile) * (1 - Ease(16, 90, scale)));
+			const double metalGain = (0.45 + 0.55 * Ease(15, 49, scale));
+			const double grainScale = (metal ? Min(1.0, scale / 128) : 1.0);
+
+			const ColorF white{ 1 };
+			const ColorF pale = options.gradient(0.4), mid = options.gradient(0.5), dark = options.gradient(0.545);
+			const ColorF glintColor = pale.lerp(white, 0.35);
+			const ColorF light = options.gradient(0.1), resinDark = (options.gradient(0.94) * 0.7);
+			const ColorF resinGlow = light.lerp(white, 0.6), reflection = light.lerp(white, 0.78);
+			const ColorF bounce = options.gradient(0.56).lerp(white, 0.50);
+
+			struct Local
+			{
+				double dot, magnitude, edge, facing, tangent;
+			};
+
+			[[nodiscard]]
+			Local local(const Slope p) const noexcept
+			{
+				const double dot = (lx * p.dx + ly * p.dy);
+				const double magnitude = std::sqrt(p.dx * p.dx + p.dy * p.dy);
+				const double divisor = Max(0.001, magnitude);
+				// A straight alpha step gives a peak slope of about 0.374.
+				return{ dot, magnitude, Unit(magnitude / 0.374), dot / divisor, (ly * p.dx - lx * p.dy) / divisor };
+			}
+
+			[[nodiscard]]
+			ColorF smooth(const ColorF color, const Local s) const noexcept
+			{
+				const double h = Unit(1 - 14 * (s.magnitude * s.magnitude + 0.1184 - 2 * 0.344 * s.dot));
+				const double shine = Unit(Max(s.dot, 0.0) * 0.68 + 0.76 * h * h);
+				return (color * (1 + Min(s.dot, 0.0) * 0.68)).lerp(white, shine);
+			}
+
+			[[nodiscard]]
+			ColorF resin(ColorF color, const Local s, const double u, const double v) const noexcept
+			{
+				const double q = s.edge;
+				const double direct = Max(0.0, s.facing), fill = Max(0.0, -s.facing);
+				const double edge = Ease(0.7, 1, q);
+				color = color.lerp(resinDark, edge * (0.31 - 0.16 * direct) + q * 0.27 * fill);
+				color = color.lerp(resinGlow, 0.33 * direct * q);
+
+				// A small, bright highlight faces the light. The opposite side
+				// catches a broader, tinted reflection through the resin.
+				const double highlight = ((direct == 0) ? 0.0
+					: Peak(q, 0.85 - 0.37 * bevel, 0.105 + 1.7 / scale) * direct * direct * (0.42 + 0.54 * resinGain));
+				const double reflected = ((fill == 0) ? 0.0
+					: Peak(q, 0.87 - 0.29 * bevel, 0.17 + 0.8 / scale) * fill * fill * (0.19 + 0.12 * resinGain));
+				color = color.lerp(bounce, reflected);
+				const double band = (v + 0.15 * u - 0.16 * u * u);
+				color = color.lerp(reflection, 0.17 * (1 - Ease(-0.129 - 1 / scale, -0.113 + 1 / scale, band)) * (1 - edge));
+				return color.lerp(white, Unit(highlight));
+			}
+
+			[[nodiscard]]
+			ColorF metalFace(ColorF color, const Local s) const noexcept
+			{
+				const double f = profile, q = s.edge, l = s.facing, t = s.tangent;
+				const double lip = Ease(0.67 * (1 - f) + 0.04 * f - blur * (1 - f), 0.77 - 0.23 * f + blur * (1 - f), q);
+				if (f < 1)
+				{
+					color = color.lerp(dark * 0.88, 0.55 * Peak(q, 0.52, 0.09 + blur) * polish * (1 - f));
+				}
+
+				// Reflect alternating light and dark bands around the bevel.
+				// The flat centre does not need the angular reflection profile.
+				if (lip > 0)
+				{
+					const double k = (l + 0.26 * t);
+					const double z = (0.52 + (0.29 * k * (1 - f) + (0.31 * l + 0.18 * t) * f)
+						+ 0.29 * std::sin(6.8 * k * (1 - f) + 5.2 * q * (0.76 * l + 0.19 * t) * f + 0.3 + 0.4 * f));
+					auto rim = (dark * 0.67).lerp(mid * 0.94, Ease(-0.02, 0.53, z)).lerp(pale, Ease(0.54, 0.86, z));
+					rim = rim.lerp(white, 0.94 * Peak(z, 0.88 + 0.04 * f, 0.12 + blur));
+					color = color.lerp(rim, lip * polish);
+				}
+				if (f > 0)
+				{
+					color = color.lerp(pale, Ease(0.78 - 0.2 * blur, 0.98, q) * (0.49 + 0.36 * l) * f);
+				}
+				const double glint = (Peak(q, 0.695 - 0.345 * f, 0.042 + 0.036 * f + blur) * polish
+					* (0.85 * (1 - f) + f * (0.4 + 0.58 * Max(l, 0.0))));
+				return color.lerp(glintColor, glint);
+			}
+
+			[[nodiscard]]
+			ColorF face(const double u, const double v, const Slope p, const double grain) const noexcept
+			{
+				const double z = (0.5 + gx * u + gy * v);
+				const ColorF base = options.gradient(z);
+				ColorF color = base;
+				if (gloss > 0)
+				{
+					const Local s = local(p);
+					const ColorF common = smooth(base, s);
+					ColorF raised = common;
+					if (relief > 0)
+					{
+						if (metal)
+						{
+							const double f = profile;
+							const double pos = (z + 0.055 * f * p.dx + (0.022 + 0.103 * f) * p.dy
+								+ (0.046 + 0.144 * f) * u * u - 0.005 - 0.011 * f);
+							const ColorF pigment = options.gradient(pos);
+							raised = pigment.lerp(metalFace(pigment, s), metalGain);
+						}
+						else
+						{
+							raised = resin(base, s, u, v);
+						}
+					}
+					color = base.lerp(common.lerp(raised, relief), gloss);
+				}
+				if (grain != 0)
+				{
+					color = color.lerp(ColorF{ (grain > 0 ? 1.0 : 0.0) }, std::abs(grain) * grainScale);
+				}
+				color.a = base.a;
+				return color;
+			}
+
+			[[nodiscard]]
+			ColorF metalRim(const Slope p) const noexcept
+			{
+				ColorF color = options.outlineColor;
+				const double k = Ease(-0.12, 0.92, (lx * p.dx + ly * p.dy) / 0.374);
+				const ColorF tone = (color * 0.76).lerp(color.lerp(mid, 0.87), k);
+				color = color.lerp(tone, gloss * relief);
+				color.a = options.outlineColor.a;
+				return color;
+			}
+		};
 
 		// Both layers are premultiplied.
 		[[nodiscard]]
@@ -75,6 +537,35 @@ namespace s3d::ParticleImage
 		{
 			const double k = (1.0 - front.a);
 			return{ front.r + k * back.r, front.g + k * back.g, front.b + k * back.b, front.a + k * back.a };
+		}
+
+		// A vertical gradient needs only one lookup per scanline.
+		void PaintRows(const MutableImageView image, const ColorGradient& gradient)
+		{
+			for (int32 y = 0; y < image.height(); ++y)
+			{
+				const ColorF tint = gradient(0.5 + ((y + 0.5) / image.height() - 0.5));
+				const Color solid = tint.premultiplied().toColor();
+				Color* const row = image[y];
+				for (int32 x = 0; x < image.width(); ++x)
+				{
+					const uint8 a = row[x].a;
+					if (a == 0)
+					{
+						row[x] = Color{ 0, 0 };
+					}
+					else if (a == 255)
+					{
+						row[x] = solid;
+					}
+					else
+					{
+						ColorF color = tint;
+						color.a *= (a / 255.0);
+						row[x] = color.premultiplied().toColor();
+					}
+				}
+			}
 		}
 
 		[[nodiscard]]
@@ -526,12 +1017,18 @@ namespace s3d::ParticleImage
 	PaintOptions PaintOptions::Sticker()
 	{
 		return{
-			.gradient = { { 0.14, Color{ 255, 243, 132 } }, { 0.52, Color{ 255, 147, 88 } }, { 0.90, Color{ 243, 56, 126 } } },
-			.gloss = 0.95,
-			.outline = 0.026,
-			.shadowColor = ColorF{ 0.28, 0.08, 0.31, 0.50 },
-			.shadowOffset = Vec2{ 0, 0.028 },
-			.shadowBlur = 0.058
+			.gradient = {
+				{ 0.09, Color{ 255, 181, 58 } }, { 0.32, Color{ 255, 135, 58 } },
+				{ 0.57, Color{ 255, 75, 86 } }, { 0.81, Color{ 230, 27, 108 } },
+				{ 0.95, Color{ 182, 26, 114 } } },
+			.angle = -0.19,
+			.gloss = 1.0,
+			.outline = 0.035,
+			.shadowColor = ColorF{ 0.16, 0.045, 0.25, 0.49 },
+			.shadowOffset = Vec2{ 0, 0.031 },
+			.shadowBlur = 0.052,
+			.surface = Surface::Resin,
+			.bevel = 1.0
 		};
 	}
 
@@ -539,15 +1036,18 @@ namespace s3d::ParticleImage
 	{
 		return{
 			.gradient = {
-				{ 0.10, Color{ 255, 219, 95 } }, { 0.35, Color{ 255, 250, 202 } },
-				{ 0.46, Color{ 255, 202, 64 } }, { 0.49, Color{ 165, 78, 16 } },
-				{ 0.63, Color{ 242, 166, 45 } }, { 0.80, Color{ 255, 246, 149 } },
-				{ 0.96, Color{ 199, 96, 24 } } },
-			.angle = 0.42,
-			.gloss = 0.85,
-			.grain = 0.14,
+				{ 0.03, Color{ 215, 115, 10 } }, { 0.19, Color{ 255, 188, 37 } },
+				{ 0.35, Color{ 255, 240, 129 } }, { 0.40, Color{ 255, 249, 179 } },
+				{ 0.50, Color{ 255, 180, 21 } }, { 0.545, Color{ 180, 80, 6 } },
+				{ 0.63, Color{ 230, 129, 9 } }, { 0.80, Color{ 255, 217, 56 } },
+				{ 0.92, Color{ 255, 244, 139 } }, { 0.99, Color{ 204, 104, 7 } } },
+			.angle = 0.52,
+			.gloss = 1.0,
+			.grain = 0.093,
 			.outline = 0.014,
-			.outlineColor = ColorF{ 0.68, 0.34, 0.05 }
+			.outlineColor = Color{ 158, 70, 6 },
+			.surface = Surface::Metal,
+			.bevel = 0.35
 		};
 	}
 
@@ -558,64 +1058,73 @@ namespace s3d::ParticleImage
 			return false;
 		}
 
+		if ((options.angle == 0) && (options.gloss <= 0) && (options.outline <= 0)
+			&& (options.grain <= 0) && (options.shadowColor.a <= 0))
+		{
+			PaintRows(image, options.gradient);
+			return true;
+		}
+
 		const int32 w = image.width(), h = image.height();
 		const double scale = Min(w, h);
+		const Lighting light{ options, scale };
 		const double outline = (Clamp(options.outline, 0.0, 0.25) * scale);
-		const double gloss = Unit(options.gloss), grain = Unit(options.grain);
-		const int32 step = Max(1, static_cast<int32>(scale * 0.018 + 0.5));
+		const Image backing = (outline > 0.0 ? MakeBacking(image, outline) : Image{});
+		const bool litRim = (backing && light.metal && (light.gloss > 0) && (light.relief > 0));
+		Slopes slopes{ image, light.gloss };
 		const Point offset{
 			static_cast<int32>(std::round(Clamp(options.shadowOffset.x, -1.0, 1.0) * scale)),
 			static_cast<int32>(std::round(Clamp(options.shadowOffset.y, -1.0, 1.0) * scale)) };
 
-		const Image backing = (outline > 0.0 ? MakeBacking(image, outline) : Image{});
-		const Image surface = (gloss > 0.0 ? ImageProcessing::GaussianBlur(image, step * 6) : Image{});
 		Image shadow;
 		if (options.shadowColor.a > 0.0)
 		{
 			const auto radius = static_cast<int32>(Clamp(options.shadowBlur, 0.0, 0.5) * scale + 0.5);
-			shadow = ImageProcessing::GaussianBlur((backing ? ImageView{ backing } : ImageView{ image }), radius);
+			shadow = ShadowAlpha((backing ? ImageView{ backing } : ImageView{ image }), radius);
 		}
 
 		DefaultRNG random{ options.seed };
-		const double dx = (-std::sin(options.angle) / w), dy = (std::cos(options.angle) / h);
+		const double grain = Unit(options.grain);
 		for (int32 y = 0; y < h; ++y)
 		{
-			const double base = (0.5 + (y + 0.5 - 0.5 * h) * dy);
-			const ColorF rowColor = options.gradient(base);
+			const double v = ((y + 0.5) / h - 0.5);
+			Color* const row = image[y];
+			const Color* const edge = (backing ? backing[y] : nullptr);
+			const int32 sy = (y - offset.y);
+			const Color* const shade = ((shadow && (0 <= sy) && (sy < h)) ? shadow[sy] : nullptr);
+			const Slope* const gradient = slopes.line(y, row, (litRim ? edge : nullptr));
 			for (int32 x = 0; x < w; ++x)
 			{
-				Color& pixel = image[y][x];
+				// Consume a sample even in the transparent margin to keep the grain in place.
+				const double noise = ((grain > 0) ? (random.generateReal() - 0.5) * grain : 0.0);
+				Color& pixel = row[x];
+				const int32 sx = (x - offset.x);
+				const auto shadowAlpha = ((shade && (0 <= sx) && (sx < w)) ? shade[sx].a : 0);
+				if ((not pixel.a) && (not (edge && edge[x].a)) && (not shadowAlpha))
+				{
+					pixel = Color{ 0, 0 };
+					continue;
+				}
+
 				ColorF output{ 0, 0 };
-				const double shade = ((grain > 0) ? (random.generateReal() - 0.5) * grain : 0.0);
 				if (pixel.a)
 				{
-					ColorF color = (dx == 0.0 ? rowColor : options.gradient(base + (x + 0.5 - 0.5 * w) * dx));
-					if (surface)
-					{
-						color = Gloss(color, surface, x, y, step, gloss);
-					}
-					if (grain > 0)
-					{
-						color = color.lerp(ColorF{ (shade > 0 ? 1.0 : 0.0), color.a }, std::abs(shade));
-					}
+					const double u = ((x + 0.5) / w - 0.5);
+					ColorF color = light.face(u, v, (gradient ? gradient[x] : Slope{}), noise);
 					color.a *= (pixel.a / 255.0);
 					output = color.premultiplied();
 				}
-				if (backing && (output.a < 1.0))
+				if (edge && edge[x].a && (output.a < 1.0))
 				{
-					ColorF rim = options.outlineColor;
-					rim.a *= (backing[y][x].a / 255.0);
+					ColorF rim = (litRim ? light.metalRim(gradient[x]) : options.outlineColor);
+					rim.a *= (edge[x].a / 255.0);
 					output = Over(output, rim.premultiplied());
 				}
-				if (shadow && (output.a < 1.0))
+				if (shadowAlpha && (output.a < 1.0))
 				{
-					const Point p{ x - offset.x, y - offset.y };
-					if ((0 <= p.x) && (p.x < w) && (0 <= p.y) && (p.y < h))
-					{
-						ColorF tint = options.shadowColor;
-						tint.a *= (shadow[p].a / 255.0);
-						output = Over(output, tint.premultiplied());
-					}
+					ColorF tint = options.shadowColor;
+					tint.a *= (shadowAlpha / 255.0);
+					output = Over(output, tint.premultiplied());
 				}
 				pixel = output.toColor();
 			}

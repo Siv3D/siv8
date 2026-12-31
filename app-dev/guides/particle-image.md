@@ -140,8 +140,9 @@ void Main()
 }
 ```
 
-- 辺を外にふくらませるには `bulge` を正に、くびれさせるには負にします。先端を残したいときは `tipRoundness = 0`。谷の丸みは `valleyRoundness` で調整します。
-- `auto paint = PI::PaintOptions::Sticker();` として配色や縁を変えられます。例えば `paint.outline = 0.025;` なら 160 px の画像で約 4 px の縁です。影と縁が収まるよう、マスクの周りに透明域を残します。
+- 辺を外にふくらませるには `bulge` を正に、くびれさせるには負にします。先端と谷の丸みはそれぞれ `tipRoundness` と `valleyRoundness` で調整します。手描き風にするには `roughness` を上げ、`seed` を固定したまま丸みを比べます。
+- `Sticker()` は樹脂のような光沢、`Gold()` は明暗の帯が入った金属の仕上げです。`auto paint = PI::PaintOptions::Gold();` で設定を取り出し、`paint.bevel = 0.7;` にすると面取りが強調されます。配色を保って反射を樹脂風に変えるには `paint.surface = PI::Surface::Resin;`、光沢を消すには `paint.gloss = 0;` とします。
+- 配色の向きは `angle`、光源の向きは `lightAngle` で別々に変えられます。例えば `paint.lightAngle = 35_deg;` で右上から光が当たります。`outline` は外側の縁の太さで、160 px の画像なら 0.025 で約 4 px です。影と縁が収まるよう、マスクの周りに透明域を残します。
 - 光沢はマスクの起伏に沿います。元の RGB を使わないので、[任意の図形のマスク](../../Siv3D/include/Siv3D/ShapeMask.hpp) や透過 PNG にも使えます。多色の絵を保ったまま染めるには [Tint](../../Siv3D/include/Siv3D/ImageMask.hpp) が使えます。
 
 ## 炎のループを作る

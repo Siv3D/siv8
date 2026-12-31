@@ -125,6 +125,67 @@ TEST_CASE("ParticleImage.paint_preserves_coverage")
 	CHECK(PI::Painted(Image{ 1, Color{ 0, 0 } }, PI::PaintOptions::Sticker()) == Image{ 1, Color{ 0, 0 } });
 }
 
+TEST_CASE("ParticleImage.paint_surface_and_bevel")
+{
+	CHECK(PI::PaintOptions::Sticker().surface == PI::Surface::Resin);
+	CHECK(PI::PaintOptions::Gold().surface == PI::Surface::Metal);
+	const Image mask = PI::Star(48);
+	PI::PaintOptions paint{ .gradient = { { 0, ColorF{ 1, 0, 0, 0 } }, { 1, ColorF{ 0, 0, 1, 0.75 } } } };
+	const Image flat = PI::Painted(mask, paint);
+	paint.gloss = 1;
+	const Image smooth = PI::Painted(mask, paint);
+	for (const auto surface : { PI::Surface::Resin, PI::Surface::Metal })
+	{
+		paint.surface = surface;
+		paint.gloss = 1;
+		paint.bevel = 0;
+		CHECK(PI::Painted(mask, paint) == smooth);
+		paint.bevel = 0.8;
+		const Image raised = PI::Painted(mask, paint);
+		CHECK(raised != smooth);
+		CHECK(ImageProcessing::WhiteMask(raised) == ImageProcessing::WhiteMask(flat));
+		CHECK(std::ranges::all_of(raised, [](const Color c) { return (c.r <= c.a) && (c.g <= c.a) && (c.b <= c.a); }));
+		paint.gloss = 0;
+		CHECK(PI::Painted(mask, paint) == flat);
+	}
+}
+
+TEST_CASE("ParticleImage.paint_light_direction_and_scale")
+{
+	const auto lit = [](const int32 height, const double angle)
+	{
+		Image mask{ 121, height, Color{ 0, 0 } };
+		mask(20, 16, 80, 50).fill(Palette::White);
+		REQUIRE(PI::Paint(mask, { .gradient = { { 0, ColorF{ 0.25 } } }, .gloss = 1, .lightAngle = angle }));
+		return mask;
+	};
+	const Image above = lit(83, 0);
+	const Image below = lit(83, Math::Pi);
+	CHECK(above[16, 60].r > above[65, 60].r);
+	CHECK(below[16, 60].r < below[65, 60].r);
+
+	// Keep the same edge in place across the former integer sampling step.
+	const Image taller = lit(84, 0);
+	for (int32 y = 16; y < 28; ++y)
+	{
+		CHECK(std::abs(above[y, 60].r - taller[y, 60].r) < 8);
+	}
+}
+
+TEST_CASE("ParticleImage.paint_thin_outline_threshold")
+{
+	const PI::PaintOptions paint{ .outline = (0.25 / 16), .shadowColor = ColorF{ 0, 1 }, .shadowOffset = Vec2{ 0, 0.5 } };
+	Image mask{ 24, 16, Color{ 0, 0 } };
+	mask(5, 2, 14, 8).fill(Color{ 127, 127 });
+	const Image faint = PI::Painted(mask, paint);
+	CHECK(faint[6, 4].a == 0);
+	CHECK(faint[12, 12].a == 0);
+	mask(5, 2, 14, 8).fill(Color{ 128, 128 });
+	const Image solid = PI::Painted(mask, paint);
+	CHECK(solid[6, 4].a == 64);
+	CHECK(solid[12, 12].a == 255);
+}
+
 TEST_CASE("ParticleImage.paint_outline_shadow_and_atlas")
 {
 	Image mask{ 64, Color{ 0, 0 } };

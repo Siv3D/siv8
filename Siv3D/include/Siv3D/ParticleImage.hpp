@@ -72,6 +72,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 着色した面の質感
+		enum class Surface : uint8
+		{
+			/// @brief 輪郭に沿って光を反射する滑らかな面
+			Smooth,
+
+			/// @brief 丸い縁と面の映り込みがある樹脂
+			Resin,
+
+			/// @brief 面取りに沿って明暗の帯が曲がる金属
+			Metal,
+		};
+
 		/// @brief 画像のアルファを使って着色する設定。長さは画像の短辺に対する割合です。
 		struct PaintOptions
 		{
@@ -105,11 +118,20 @@ namespace s3d
 			/// @brief 影のぼかし半径（0～0.5）
 			double shadowBlur = 0.0;
 
-			/// @brief 白い縁と影を付けた光沢のあるステッカーの設定を返します。
+			/// @brief 表面の質感。Metal では短辺が 128 px 未満のとき粒状感を弱めます。
+			Surface surface = Surface::Smooth;
+
+			/// @brief 樹脂や金属の面取りの強さ（0～1）。0 では滑らかな面と同じ光沢になります。
+			double bevel = 0.0;
+
+			/// @brief 光沢の光源の方向（上向きを 0 として時計回り、ラジアン）
+			double lightAngle = -0.588;
+
+			/// @brief 白い縁と影を付けた樹脂のステッカーの設定を返します。
 			[[nodiscard]]
 			static PaintOptions Sticker();
 
-			/// @brief 明暗の帯を重ねた金箔の設定を返します。
+			/// @brief 金属の縁に明暗の帯が映る金箔の設定を返します。
 			[[nodiscard]]
 			static PaintOptions Gold();
 		};

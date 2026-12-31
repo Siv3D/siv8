@@ -14,9 +14,10 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 
 ## Expected results
 
-- Compare the first three stars. Follow the curvature of the sides and tips
-  through the white border and the reflections. The heart uses an independent
-  shape mask with the same finish. Grain stays attached to the painted shapes.
+- Compare the straight sides of the first star with the rounded tips and
+  white border of the sticker. On the gold star, look for a highlight that
+  follows the rim and a band of light across the face. The heart uses the
+  sticker finish on a different mask. Grain stays attached to the painted shapes.
 - The brush has broken strands along the sweep. Look for the cuts in the feather
   and the background through the soap film.
 - The third row starts with a pointed shard and an oval gem. Compare the broad

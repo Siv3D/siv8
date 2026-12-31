@@ -91,6 +91,33 @@ TEST_CASE("ParticleImage.star_curvature")
 	CHECK(PI::Star(96, { .roughness = 1, .seed = 3 }) != PI::Star(96, { .roughness = 1, .seed = 4 }));
 }
 
+TEST_CASE("ParticleImage.star_roughness_across_straight_edges")
+{
+	PI::StarOptions options{ .points = 13, .bulge = 0, .tipRoundness = 0, .valleyRoundness = 0,
+		.roughness = 1, .seed = 0 };
+	const Image straight = PI::Star(128, options);
+	for (const double bulge : { -0.000001, 0.000001 })
+	{
+		CAPTURE(bulge);
+		options.bulge = bulge;
+		const Image curved = PI::Star(128, options);
+		// A sample on the edge may change sides, but the jitter must not jump.
+		CHECK(std::ranges::equal(straight, curved, [](Color a, Color b) { return (std::abs(a.a - b.a) <= 16); }));
+	}
+
+	const Color marker{ 110, 30, 20 };
+	Image atlas{ 157, 89, marker };
+	const auto tile = atlas(9, 11, 137, 53);
+	Image reference{ tile.size() };
+	options.points = 32;
+	options.tipRoundness = 0.5;
+	options.valleyRoundness = 0.5;
+	REQUIRE(PI::Star(reference, options));
+	REQUIRE(PI::Star(tile, options));
+	CHECK(tile.cloned() == reference);
+	CHECK(std::ranges::count(atlas, marker) == (atlas.size().area() - tile.size().area()));
+}
+
 TEST_CASE("ParticleImage.petal_leaf_and_feather")
 {
 	const Image empty{ 48, Color{ 0, 0 } };

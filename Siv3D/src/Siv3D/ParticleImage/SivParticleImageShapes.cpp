@@ -40,17 +40,9 @@ namespace s3d::ParticleImage
 		}
 
 		// Work in a square of radius 1. Keep a margin for the outline and shadow.
-		bool Mask(const MutableImageView dst, LineString& outline, const double roughness = 0, const uint64 seed = 0)
+		bool Mask(const MutableImageView dst, LineString& outline)
 		{
-			const Vec2 scale = (dst.size() * ShapeRadius);
-			if (0 < roughness)
-			{
-				JitterOutline(outline, roughness, seed, scale);
-			}
-			else
-			{
-				outline.scaleFromOrigin(scale);
-			}
+			outline.scaleFromOrigin(dst.size() * ShapeRadius);
 			return ImageProcessing::ShapeMask(outline, dst);
 		}
 
@@ -69,10 +61,41 @@ namespace s3d::ParticleImage
 			return Max(12, static_cast<int32>(std::ceil(std::sqrt(2.0 * Max(dst.width(), dst.height())))));
 		}
 
-		// Trim each end of a quadratic independently. Projecting its control point onto
-		// the symmetry axis gives a round cap tangent to both the edge and its reflection.
+		// A rational quadratic gives a circular arc. Its two tangents meet
+		// at the control point, equally far from both ends of the arc.
+		struct StarArc
+		{
+			Vec2 start, control, end;
+			double weight, trim;
+
+			StarArc(const Vec2 a, const Vec2 b, const Vec2 c, const Vec2 across, const double amount)
+			{
+				const auto tangent = [&](double t) { return (b - a).lerp(c - b, t).normalized_or(across); };
+				// Match the tip setback of the original quadratic on a straight edge.
+				trim = (amount * 0.5 * (1 + tangent(amount).dot(across)));
+				const Vec2 direction = tangent(trim);
+				end = Bezier2{ a, b, c }.pointAt(trim);
+				const double k = (1 + direction.dot(across));
+				const double length = (end.dot(across) / k);
+				control = (end - direction * length);
+				start = (control - across * length);
+				weight = std::sqrt(0.5 * k);
+			}
+
+			[[nodiscard]]
+			Vec2 pointAt(const double t) const noexcept
+			{
+				const double a = ((1 - t) * (1 - t)), b = (2 * weight * t * (1 - t)), c = (t * t);
+				return ((start * a + control * b + end * c) / (a + b + c));
+			}
+		};
+
+		constexpr int32 StarArcSteps = 24;
+		constexpr int32 StarEdgeSteps = 48;
+		constexpr int32 StarSideCapacity = (2 * StarArcSteps + StarEdgeSteps + 1);
+
 		[[nodiscard]]
-		LineString StarSide(const StarOptions& options, const double angle, const int32 detail)
+		LineString StarSide(const StarOptions& options, const double angle)
 		{
 			const double radius = Clamp(options.innerRadius, 0.05, 1.0);
 			const Vec2 tip{ 0, -1 };
@@ -83,25 +106,189 @@ namespace s3d::ParticleImage
 			const Vec2 control = tip.lerp(valley, 0.5).lerp((options.bulge < 0 ? inward : outward),
 				Min(std::abs(options.bulge), 1.0));
 			const Bezier2 edge{ tip, control, valley };
-			const double a = (0.48 * Clamp(options.tipRoundness, 0.0, 1.0));
-			const double b = (0.48 * Clamp(options.valleyRoundness, 0.0, 1.0));
-			const Vec2 top = tip.lerp(control, a);
-			const Vec2 bottom = valley.lerp(control, b);
-			const Vec2 end = (axis * axis.dot(bottom));
+			const StarArc a{ tip, control, valley, { 1, 0 }, 0.48 * Clamp(options.tipRoundness, 0.0, 1.0) };
+			const StarArc b{ valley, control, tip, -axis.rotated90(), 0.48 * Clamp(options.valleyRoundness, 0.0, 1.0) };
 
 			LineString side;
-			side.reserve(detail * 2 + 1);
-			if (0 < a)
+			side.reserve(StarSideCapacity);
+			if (0 < a.trim)
 			{
-				AppendCurve(side, Bezier2{ { 0, top.y }, top, edge.pointAt(a) }, (detail / 2));
+				AppendCurve(side, a, StarArcSteps);
 			}
-			AppendCurve(side, edge.subcurve(a, (1 - b)), (options.bulge == 0 ? 1 : detail));
-			if (0 < b)
+			// Even a straight edge becomes curved under the hand-drawn deformation.
+			for (int32 i = 0; i < StarEdgeSteps; ++i)
 			{
-				AppendCurve(side, Bezier2{ edge.pointAt(1 - b), bottom, end }, (detail / 2));
+				const double t = (static_cast<double>(i) / StarEdgeSteps);
+				side << edge.pointAt(a.trim + (1 - b.trim - a.trim) * t);
 			}
-			side << end;
+			if (0 < b.trim)
+			{
+				for (int32 i = 0; i < StarArcSteps; ++i)
+				{
+					side << b.pointAt(1 - static_cast<double>(i) / StarArcSteps);
+				}
+			}
+			side << ((0 < b.trim) ? b.start : valley);
 			return side;
+		}
+
+		[[nodiscard]]
+		LineString StarContour(const StarOptions& options)
+		{
+			constexpr int32 MaxPoints = 32;
+			const int32 points = Clamp(options.points, 3, MaxPoints);
+			const double angle = (Math::Pi / points);
+			const LineString side = StarSide(options, angle);
+			const int32 segments = static_cast<int32>(side.size() - 1);
+			const double roughness = Clamp(options.roughness, 0.0, 1.0);
+			const bool deform = (0 < roughness);
+
+			// One radial and angular displacement per tip and valley. Smoothstep
+			// has slope <= 1.5, so the angular derivative stays >= 1 - 1.5 * 2/8.
+			struct Phase
+			{
+				int32 segment;
+				double blend;
+			};
+			std::array<Vec2, (2 * MaxPoints)> shifts;
+			std::array<Phase, StarSideCapacity> phases;
+			if (deform)
+			{
+				DefaultRNG rng{ options.seed };
+				for (int32 i = 0; i < (2 * points); ++i)
+				{
+					shifts[i] = { (rng.generateReal() * 2 - 1) * 0.096 * roughness,
+						(rng.generateReal() * 2 - 1) * 0.125 * angle * roughness };
+				}
+
+				// Rotating a point shifts its phase by an even integer. Reflection
+				// about the tip reverses the interpolation between the same knots.
+				for (int32 j = 0; j <= segments; ++j)
+				{
+					const double t = (std::atan2(side[j].x, -side[j].y) / angle);
+					const int32 k = static_cast<int32>(std::floor(t));
+					const double f = (t - k);
+					phases[j] = { k, f * f * (3 - 2 * f) };
+				}
+			}
+
+			const auto wrap = [count = (2 * points)](int32 k)
+			{
+				return ((k < 0) ? (k + count) : ((count <= k) ? (k - count) : k));
+			};
+			LineString outline;
+			outline.reserve(2 * points * segments);
+			for (int32 i = 0; i < points; ++i)
+			{
+				const Vec2 x = Vec2{ 1, 0 }.rotated(2 * angle * i);
+				const Vec2 y = x.rotated90();
+				for (int32 j = -segments; j < segments; ++j)
+				{
+					const Vec2 h = side[std::abs(j)];
+					const Vec2 p = (x * ((j < 0) ? -h.x : h.x) + y * h.y);
+					if (not deform)
+					{
+						outline << p;
+						continue;
+					}
+					const auto [k, blend] = phases[std::abs(j)];
+					const int32 sign = ((j < 0) ? -1 : 1);
+					const int32 a = (2 * i + sign * k);
+					const Vec2 shift = shifts[wrap(a)].lerp(shifts[wrap(a + sign)], blend);
+					outline << (p.rotated(shift.y) * (1 + shift.x));
+				}
+			}
+			return outline;
+		}
+
+		// Group intersections by sample row. Each edge touches only the rows
+		// between its endpoints. Keep ShapeMask's half-open 4x4 sample grid.
+		void RasterStar(const MutableImageView dst, LineString& outline)
+		{
+			const int32 width = dst.width(), height = dst.height();
+			const Vec2 scale = (dst.size() * ShapeRadius), origin = (dst.size() * 0.5);
+			for (Vec2& p : outline)
+			{
+				p = (p * scale + origin);
+			}
+			const auto sample = [](double value, int32 size)
+			{
+				return Clamp(static_cast<int32>(std::ceil(4 * value - 0.5)), 0, (4 * size));
+			};
+			const auto visitEdges = [&](const auto visit)
+			{
+				Vec2 prev = outline.back();
+				int32 last = sample(prev.y, height);
+				for (const Vec2 p : outline)
+				{
+					const int32 next = sample(p.y, height);
+					if (last != next)
+					{
+						visit(p, prev, Min(last, next), Max(last, next));
+					}
+					prev = p;
+					last = next;
+				}
+			};
+
+			// Prefix sums give the end of each row. Inserting in reverse leaves
+			// the start offsets, including a sentinel past the last row.
+			Array<int32> offsets(4 * height + 1);
+			visitEdges([&](Vec2, Vec2, int32 first, int32 end)
+			{
+				++offsets[first];
+				--offsets[end];
+			});
+			int32 active = 0, total = 0;
+			for (int32& offset : offsets)
+			{
+				active += offset;
+				total += active;
+				offset = total;
+			}
+
+			Array<int32> cuts(total);
+			visitEdges([&](Vec2 p, Vec2 prev, int32 first, int32 end)
+			{
+				for (int32 row = first; row < end; ++row)
+				{
+					const double y = ((row + 0.5) * 0.25);
+					const double x = ((prev.x - p.x) * (y - p.y) / (prev.y - p.y) + p.x);
+					cuts[--offsets[row]] = sample(x, width);
+				}
+			});
+
+			// Each crossing starts or ends a span of four samples per pixel.
+			// Split the change in coverage across two adjacent differences.
+			Array<int32> delta(width + 2);
+			for (int32 y = 0; y < height; ++y)
+			{
+				for (int32 row = (4 * y); row < (4 * y + 4); ++row)
+				{
+					const int32 first = offsets[row], end = offsets[row + 1];
+					if (first == end)
+					{
+						continue;
+					}
+					std::sort(cuts.begin() + first, cuts.begin() + end);
+					for (int32 i = first; i < end; ++i)
+					{
+						const int32 x = (cuts[i] / 4), k = (cuts[i] % 4);
+						const int32 sign = (((i - first) & 1) ? -1 : 1);
+						delta[x] += (sign * (4 - k));
+						delta[x + 1] += (sign * k);
+					}
+				}
+				Color* const row = dst[y];
+				int32 count = 0;
+				for (int32 x = 0; x < width; ++x)
+				{
+					count += delta[x];
+					delta[x] = 0;
+					const auto a = static_cast<uint8>((count * 255 + 8) / 16);
+					row[x] = Color{ a, a };
+				}
+			}
 		}
 
 		// Both edges follow the same curved axis, so even a very thin leaf stays closed.
@@ -525,26 +712,9 @@ namespace s3d::ParticleImage
 			return false;
 		}
 
-		const int32 points = Clamp(options.points, 3, 32);
-		const double angle = (Math::Pi / points);
-		const auto side = StarSide(options, angle, Detail(dst));
-		const size_t segments = (side.size() - 1);
-		LineString outline;
-		outline.reserve(points * segments * 2);
-		for (int32 i = 0; i < points; ++i)
-		{
-			const Vec2 x = Vec2{ 1, 0 }.rotated(2 * angle * i);
-			const Vec2 y = x.rotated90();
-			for (size_t j = segments; 0 < j; --j)
-			{
-				outline << (y * side[j].y - x * side[j].x);
-			}
-			for (size_t j = 0; j < segments; ++j)
-			{
-				outline << (y * side[j].y + x * side[j].x);
-			}
-		}
-		return Mask(dst, outline, options.roughness, options.seed);
+		LineString outline = StarContour(options);
+		RasterStar(dst, outline);
+		return true;
 	}
 
 	////////////////////////////////////////////////////////////////
