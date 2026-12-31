@@ -382,14 +382,39 @@ namespace s3d::detail
 			return true;
 		}
 
+		void cancelStart(AudioPlaybackSystem& system)
+		{
+			// 今回新しく登録した音源だけを discard() で回収し、既存の先読みは再生前の登録に戻す。
+			if (prepared)
+			{
+				auto& entry = *std::ranges::find(system.m_streams, voice, &AudioPlaybackSystem::Registration::voice);
+				entry.voice.reset();
+				entry.preload = true;
+				rewind = false;
+			}
+			voice.reset();
+			control->group.reset();
+			intent = State::Stopped;
+		}
+
+		void commitStart(const uint64 owner) noexcept
+		{
+			// 出力開始の失敗時は元の位置から再試行できるよう、成功後にだけ先読みを移動する。
+			// publishBatch() より後では、合成側が移動前の PCM を読み始める可能性がある。
+			if (prepared && (startFrame != desired.frame))
+			{
+				track.stream->requestSeek(desired.frame);
+			}
+			startFrame = 0;
+			prepared = false;
+			exitOnStart = false;
+			groupOwner = owner;
+		}
+
 		bool start(AudioPlaybackSystem& system, const uint64 frame, const std::shared_ptr<Control::Group>& group = {},
 			const size_t layer = 0, const Optional<Control::Transition> transition = none)
 		{
 			const bool coordinated = (group || transition);
-			if (not coordinated)
-			{
-				voice.reset();
-			}
 			if (not track.isValid(true))
 			{
 				return false;
@@ -434,6 +459,12 @@ namespace s3d::detail
 
 				if (explicitPreparation)
 				{
+					if (prepared && (frame != startFrame))
+					{
+						track.stream->requestSeek(frame);
+					}
+					startFrame = frame;
+					voice.reset();
 					prepared = true;
 					return true;
 				}
@@ -483,15 +514,14 @@ namespace s3d::detail
 				// グループ全員の予約と出力開始が成功するまで、元の開始位置を保持する。
 				return true;
 			}
-			prepared = false;
-			if (system.submit() != MA_SUCCESS)
+			if (system.startOutputIfNeeded() != MA_SUCCESS)
 			{
+				cancelStart(system);
 				system.discard();
 				return false;
 			}
-			startFrame = 0;
-			groupOwner = 0;
-			exitOnStart = false;
+			commitStart(0);
+			system.publishBatch();
 			return true;
 		}
 
@@ -507,34 +537,39 @@ namespace s3d::detail
 			{
 				return false;
 			}
-			if (from)
-			{
-				// 別のバッチとの競合を確認してから、以前の先読みを取り消す。
-				resetStartFrame(*from);
-			}
-			intent = target;
-			startFade = fade;
-			if (wait == Wait::Release)
-			{
-				// 先読み待ちの間に変更した音量を再生の始点にする。
-				desired.volume.set(track.controls.volume, 0);
-				return true;
-			}
 			if (wait == Wait::Restart)
 			{
 				owner->waiting.erase_all(this);
 				wait = Wait::None;
 			}
-			system.collect();
-			if (needsRelease(system))
+			if (wait != Wait::Release)
 			{
+				system.collect();
+			}
+			if ((wait == Wait::Release) || needsRelease(system))
+			{
+				if (from)
+				{
+					resetStartFrame(*from);
+				}
+				intent = target;
+				startFade = fade;
 				watch(*owner, Wait::Release);
 				return true;
 			}
-			if (not start(system, startFrame))
+
+			// 受理前の枠不足や出力開始失敗では、停止中の位置や自然終了時の最終状態を保つ。
+			const State previous = intent;
+			intent = target;
+			startFade = fade;
+			if (not start(system, from.value_or(startFrame)))
 			{
-				intent = State::Failed;
+				intent = ((track.stream && (track.stream->status() == AudioReadStatus::Error)) ? State::Failed : previous);
 				return false;
+			}
+			if (from)
+			{
+				groupOwner = 0;
 			}
 			return true;
 		}
@@ -583,6 +618,7 @@ namespace s3d::detail
 			}
 			if (not player->start(*this, player->startFrame))
 			{
+				player->voice.reset();
 				player->intent = AudioTrackPlayer::State::Failed;
 			}
 			player->wait = Wait::None;
@@ -908,7 +944,7 @@ namespace s3d::detail
 			return false;
 		}
 
-		// 準備済みなら古い先読みを取り消し、登録解除後に新しい位置から補充する。
+		// 準備済みなら登録枠を確保してから新しい位置へ先読みを移動する。
 		if (m_detail->prepared || (m_detail->wait == Detail::Wait::Release))
 		{
 			return m_detail->request(State::Stopped, sourceFrame);
@@ -1229,37 +1265,16 @@ namespace s3d::detail
 		}
 		if ((reserved != m_tracks.size()) || (system.startOutputIfNeeded() != MA_SUCCESS))
 		{
-			// 以前からの先読みだけを残す。今回登録した曲は discard() が再生枠とともに回収する。
 			for (const auto& track : std::span{ m_tracks }.first(reserved))
 			{
-				auto& item = *track.m_detail;
-				if (item.prepared)
-				{
-					auto& entry = *std::ranges::find(system.m_streams, item.voice, &AudioPlaybackSystem::Registration::voice);
-					entry.voice.reset();
-					entry.preload = true;
-					item.rewind = false;
-				}
-				item.voice.reset();
-				item.control->group.reset();
-				item.intent = State::Stopped;
+				track.m_detail->cancelStart(system);
 			}
 			system.discard();
 			return false;
 		}
-		// 出力開始に失敗したら以前の先読みを再利用できるよう、シークは成功後に限る。
-		// publishBatch() より後に要求すると、合成側が移動前の PCM を読み始める可能性がある。
 		for (const auto& track : m_tracks)
 		{
-			auto& item = *track.m_detail;
-			if (item.prepared && (item.startFrame != item.desired.frame))
-			{
-				item.track.stream->requestSeek(item.desired.frame);
-			}
-			item.startFrame = 0;
-			item.prepared = false;
-			item.exitOnStart = false;
-			item.groupOwner = m_id;
+			track.m_detail->commitStart(m_id);
 		}
 		system.publishBatch();
 		m_group = std::move(group);

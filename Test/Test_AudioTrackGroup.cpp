@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "AudioTrackTest.hpp"
+# include <cmath>
+# include <random>
 
 using namespace s3d::Test::AudioTrackTest;
 
@@ -1265,4 +1267,121 @@ TEST_CASE("AudioTrackGroup.restart_rewinds_prepared_layers")
 	REQUIRE(group.crossfadeTo(b, 0s));
 	audio.frame(0, 0.25f);
 	CHECK(group.elapsed() == FrameTime(2));
+}
+
+TEST_CASE("AudioTrackGroup.interrupted_stop_fade_can_finish_or_be_cancelled")
+{
+	Output audio;
+	const auto a = audio.constant(0.5f, 0);
+	const auto b = audio.constant(0, 0.5f);
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.play(a));
+	audio.frame(0.5f, 0);
+	REQUIRE(group.stop(FrameTime(4)));
+	audio.frame(0.5f, 0);
+	audio.backend.notify(ma_device_notification_type_stopped);
+	const PlaybackSystem::Clock::time_point now{};
+	REQUIRE(audio.system.update(now) == MA_SUCCESS);
+	audio.backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	REQUIRE(audio.system.update(now + 1s) == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	CHECK(group.isPlaying());
+	CHECK(group.isFading());
+	CHECK(group.position() == FrameTime(2));
+	audio.backend.failure = MA_SUCCESS;
+	SECTION("Continue at the next mix frame")
+	{
+		REQUIRE(audio.system.update(now + 2s) == MA_SUCCESS);
+		CHECK(audio.render<3>() == std::array<float, 6>{ 0.375f, 0, 0.25f, 0, 0.125f, 0 });
+	}
+	SECTION("An immediate stop during the outage skips the rest of the fade")
+	{
+		REQUIRE(group.stop());
+		CHECK(group.state() == State::Stopped);
+		CHECK_FALSE(group.isFading());
+		REQUIRE(audio.system.update(now + 2s) == MA_SUCCESS);
+	}
+	audio.frame(0, 0);
+	CHECK(group.state() == State::Stopped);
+	REQUIRE(group.play(b));
+	audio.frame(0, 0.5f);
+}
+
+TEST_CASE("AudioTrackGroup.mixed_requests_release_and_reuse_all_voices")
+{
+	// Keep decoding and device timing out of the sequence. The seed and step reproduce each mix boundary.
+	for (const uint32 seed : { 41u, 0xC0FFEEu })
+	{
+		CAPTURE(seed);
+		std::mt19937 random{ seed };
+		Output audio{ { 4, 16 } };
+		const auto a = audio.constant(0.25f, 0);
+		const auto b = audio.constant(0, 0.25f);
+		REQUIRE(a.setLoop(true));
+		REQUIRE(b.setLoop(true));
+		const AudioTrackGroup group{ a, b };
+		const auto left = audio.constant(0.125f, 0);
+		const auto right = audio.constant(0, 0.125f);
+		SoundEffect effect{ ConstantWave(0.0625f, 0.0625f) };
+		audio.system.bindSoundEffect(effect);
+		REQUIRE(group.play(a));
+		audio.frame(0.25f, 0);
+
+		for (uint32 step = 0; step < 256; ++step)
+		{
+			CAPTURE(step);
+			// A single callback can see several changes, including requests rejected under pressure.
+			const uint32 count = (1 + random() % 4);
+			for (uint32 i = 0; i < count; ++i)
+			{
+				const auto operation = (random() % 16);
+				const bool first = (random() % 2 == 0);
+				const auto& track = (first ? left : right);
+				const auto fade = FrameTime(random() % 12);
+				switch (operation)
+				{
+				case 0: group.play(fade); break;
+				case 1: group.pause(fade); break;
+				case 2: group.stop(fade); break;
+				case 3: group.restart(fade); break;
+				case 4: group.crossfadeTo((first ? a : b), fade); break;
+				case 5: group.seek(FrameTime(random() % 32)); break;
+				case 6: group.setSpeed(first ? 0.5 : 2.0); break;
+				case 7: track.play(fade); break;
+				case 8: track.pause(fade); break;
+				case 9: track.stop(fade); break;
+				case 10: track.restart(fade); break;
+				case 11: track.crossfadeTo((first ? right : left), fade); break;
+				case 12: track.seekFrame(random() % 33); break;
+				case 13: effect.stopAll(); break;
+				default: effect.playOneShot(); break;
+				}
+			}
+
+			const auto output = audio.render<7>();
+			REQUIRE(std::ranges::all_of(output, [](float sample) { return std::isfinite(sample); }));
+			REQUIRE(audio.system.update() == MA_SUCCESS);
+			for (const auto& track : { a, b, left, right })
+			{
+				REQUIRE(track.positionFrames() <= track.frameCount());
+			}
+			if (group.isPlaying() || group.isPaused())
+			{
+				REQUIRE(a.positionFrames() == b.positionFrames());
+			}
+		}
+
+		REQUIRE(group.stop());
+		REQUIRE(left.stop());
+		REQUIRE(right.stop());
+		REQUIRE(effect.stopAll());
+		audio.frame(0, 0);
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		CHECK_FALSE(group.isPlaying());
+		CHECK(effect.activeVoiceCount() == 0);
+		REQUIRE(group.play(b));
+		REQUIRE(left.play());
+		REQUIRE(right.play());
+		CHECK_FALSE(effect.playOneShot());
+		audio.frame(0.125f, 0.375f);
+	}
 }

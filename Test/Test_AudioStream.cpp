@@ -1296,6 +1296,23 @@ TEST_CASE("AudioStream.opus_live_seek_retains_loop_and_outro")
 	}
 }
 
+TEST_CASE("AudioStream.mp3_loop_with_trailing_zero_padding")
+{
+	for (const bool known : { false, true })
+	{
+		CAPTURE(known);
+		Blob bytes = Test::MakeMP3Signal(16, known);
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(decoded.size() == (16 * 1'152));
+		bytes.resize(bytes.size() + 1);
+		const auto stream = Stream::Open(std::make_unique<MemoryReader>(std::move(bytes)), AudioFormat::MP3, 317, AudioLoop{});
+		REQUIRE(stream);
+		CHECK(stream->sourceFrameCount() == decoded.size());
+		const Wave expected = WithRepeats(decoded, 0, decoded.size(), 2);
+		CheckAgainstWave(stream, expected, true);
+	}
+}
+
 TEST_CASE("AudioStream.mp3_live_seek_retains_loop_and_outro")
 {
 	constexpr size_t First = 80'123;

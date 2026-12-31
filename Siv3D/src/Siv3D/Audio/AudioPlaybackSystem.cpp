@@ -58,20 +58,27 @@ namespace s3d::detail
 		return m_device.state();
 	}
 
-	bool AudioPlaybackSystem::isOutputInterrupted() const
+	bool AudioPlaybackSystem::isWaitingForOutput() const
 	{
 		// 停止通知直後から自動復帰までを含む。再オープンに失敗した場合は Idle に戻る。
-		return (m_hasStarted && (state() != AudioDevice::State::Running));
+		return ((m_startup == Startup::Started) ? (state() != AudioDevice::State::Running)
+			: (m_startup == Startup::DeferOneShots));
 	}
 
 	ma_result AudioPlaybackSystem::prepareOutput()
 	{
-		if (m_hasStarted)
+		if (m_startup == Startup::Started)
 		{
 			// 再接続のタイミングは update() に任せる。
-			return (isOutputInterrupted() ? MA_DEVICE_NOT_STARTED : MA_SUCCESS);
+			return (isWaitingForOutput() ? MA_DEVICE_NOT_STARTED : MA_SUCCESS);
 		}
-		return m_device.prepare();
+		const ma_result result = m_device.prepare();
+		if (result == MA_SUCCESS)
+		{
+			m_startup = Startup::Initial;
+			m_retryAt.reset();
+		}
+		return result;
 	}
 
 	bool AudioPlaybackSystem::prepareStream(const std::shared_ptr<AudioStream>& stream, const Optional<uint64> sourceFrame)
@@ -138,13 +145,15 @@ namespace s3d::detail
 	Optional<AudioPlaybackSystem::VoiceID> AudioPlaybackSystem::playOneShot(const std::shared_ptr<const Wave>& source, const AudioMixer::Controls controls)
 	{
 		// 停止中の効果音を復帰直後にまとめて鳴らさない。発音枠の予約前に判定する。
-		if ((m_playback && m_playback->hasPending()) || isOutputInterrupted())
+		if ((m_playback && m_playback->hasPending()) || isWaitingForOutput())
 		{
 			return none;
 		}
 		const auto id = queuePlay(source, { .controls = controls });
 		if (id && (submit() != MA_SUCCESS))
 		{
+			// 最初の失敗後はすぐに再試行できる。連打で機器を毎回開かないよう、以降は update() で間隔を空ける。
+			m_startup = ((m_startup == Startup::Initial) ? Startup::RetryOneShot : Startup::DeferOneShots);
 			discard();
 			return none;
 		}
@@ -374,15 +383,16 @@ namespace s3d::detail
 	ma_result AudioPlaybackSystem::startOutputIfNeeded()
 	{
 		// 再接続の待機中も順序を保ち、復帰後の最初のブロックに反映する。
-		return (m_hasStarted ? MA_SUCCESS : m_device.start());
+		return ((m_startup == Startup::Started) ? MA_SUCCESS : m_device.start());
 	}
 
 	void AudioPlaybackSystem::publishBatch() noexcept
 	{
 		m_playback->submit();
-		if (not m_hasStarted)
+		if (m_startup != Startup::Started)
 		{
-			m_hasStarted = true;
+			m_startup = Startup::Started;
+			m_retryAt.reset();
 			m_output.store(m_playback.get(), std::memory_order_release);
 		}
 	}
@@ -457,7 +467,7 @@ namespace s3d::detail
 			updatePlayers();
 		}
 
-		if (not isOutputInterrupted())
+		if (not isWaitingForOutput())
 		{
 			m_retryAt.reset();
 			return MA_SUCCESS;
@@ -472,6 +482,14 @@ namespace s3d::detail
 		}
 		else if (*m_retryAt <= current)
 		{
+			if (m_startup == Startup::DeferOneShots)
+			{
+				// 初回の出力は新しい発音要求でだけ開始する。待機中に断った音は持ち越さない。
+				m_startup = Startup::RetryOneShot;
+				m_retryAt.reset();
+				return MA_SUCCESS;
+			}
+
 			// 再オープン中の仮のコールバックに、保留した指示や PCM を消費させない。
 			// nullptr の公開だけでは実行中のコールバックは止まらない。旧機器の終了は uninit が待つ。
 			m_output.store(nullptr, std::memory_order_release);

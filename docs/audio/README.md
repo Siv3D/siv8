@@ -13,7 +13,7 @@ the [mixer](#mixing-and-playback-time) can occur at different times.
 | Question | Where to check |
 |---|---|
 | Did the right samples play? | Drive the [test output](../../Test/AudioTrackTest.hpp) in uneven blocks. Compare both channels and the cursor across the boundary. For [loops](#loop-boundaries), repeat the decoded source before resampling the reference. |
-| Can a rejected operation be retried? | Limit voice, command or worker capacity separately. For a [group or handoff](#public-fades-and-synchronized-arrangements), check every affected track, then free the resource and play the retained PCM. |
+| Can a rejected operation be retried? | Limit voice, command or worker capacity separately. Check each affected [track](#single-tracks-and-effects) in a [group or handoff](#public-fades-and-synchronized-arrangements), then free the resource and play the retained PCM. |
 | What happens during a delay or failure? | Use a [controlled reader](../../Test/AudioStreamTest.hpp) or [scripted device](../../Test/AudioDeviceBackend.hpp) to separate a pending request from a late failure. Exercise cancellation and reuse while work is outstanding. |
 | Does the engine reach the device? | Run the [default output check](#checking-the-default-output) separately. Use the [Release probe](#first-playback-stream-load-and-recovery) for timing, underruns and recovery. Its callback timestamps stop at synthesis. Measuring acoustic latency requires a separate recording. |
 
@@ -203,6 +203,14 @@ after a stop can wait for the previous voice to retire. Report the pending
 fade on the game thread and keep its volume changes separate from the
 retiring voice.
 
+For both single tracks and groups, reserve the requested position (zero
+for `restart()`) while retaining any prepared PCM. Redirect the prefetch
+only after output starts and before publishing the batch. On rejection,
+restore existing preloads and retire only newly acquired registrations.
+A caller can retry from the stopped seek position or still observe a
+previous natural end. If an accepted replay later fails in `update()`,
+report `Failed`. A decoder in `Error` requires a new stream.
+
 Normally the last handle requests a stop or cancels preparation without
 waiting for I/O. An accepted fade to stop survives the last handle. The
 playback slot retains the source and the latest request until the mixer
@@ -295,12 +303,6 @@ positions before moving any layer or changing who owns its start position.
 Unprepared layers and preloads already at the target need no extra slots.
 A retiring registration cannot service a new seek. A preparation waiting
 for that registration to be released can still take a new target.
-
-To play a stopped group, reserve the intended start of each layer (zero
-for `restart()`) without discarding existing prefetch. Only redirect displaced
-prefetch after the device has started and before publishing the batch.
-This preserves ready PCM on a failed start while allowing newly acquired
-streams to retire without waiting for I/O.
 
 Read the shared selection, playback and seek request once per block. Wait
 for every decoder before consuming the first frame after start or seek.
@@ -592,6 +594,14 @@ or the first nonempty submission. Opening early moves the synchronous
 device setup out of the first play call. Keep the clock stopped until the
 first submission so pending bus fades retain their full duration. An open
 failure leaves the first play free to try again.
+
+Before the first successful start, allow one immediate retry after a
+`playOneShot()` start failure. Repeated failures can otherwise put device
+setup on every effect trigger. After the second failure, allow one new
+attempt per second, timed by frame updates. Expiry alone never opens the
+device or replays a dropped sound. Explicit preparation and track starts
+can still try immediately. Clear the startup deadline on success so a
+later interruption gets its full recovery interval.
 
 The callback receives interleaved stereo floats at 48 kHz
 with a variable frame count. Leave clipping to miniaudio after summation.
@@ -1068,6 +1078,15 @@ includes the footer and excludes the optional header. Both whole-file
 and streaming decoders rely on this boundary to recognize the last audio
 packet. See the [codec tests](../../Test/Test_AudioCodecIO.cpp).
 
+Allow up to 8 KiB of zeros after a complete packet and before the recognized
+end tags. A packet's payload can itself end in zeros. Check the boundary
+by walking packet lengths. For whole-file decoding, dr_mp3 uses the next
+header to validate a packet unless it ends exactly at EOF. Exclude verified
+padding from the final refill, including bytes carried over from the
+previous buffer. A short file can reach this point during initialization.
+Keep the physical cursor at the tag boundary. Recheck the refill threshold
+and buffer layout on dr_mp3 upgrades.
+
 Keep reader exceptions inside the dr_mp3 callbacks so initialization can
 release its own buffers on failure. Record the error even on optional tag
 seeks. A successful initialization still requires cleanup if the reader
@@ -1077,7 +1096,8 @@ The [MP3 reader](../../Siv3D/src/Siv3D/AudioFormat/MP3/MP3Reader.hpp) uses
 the same tag parser. Without a count, it walks the compressed frames once
 at open. Use the bit rate and padding bit of each frame for VBR. The
 sample rate and channel count must stay constant. Frames must be contiguous
-between the tags recognized by dr_mp3. For tagged files,
+up to the optional zero padding. Check that padding after the last declared
+packet or at the end of the length scan. For tagged files,
 a short or long packet count can surface as an error during playback.
 
 Track positions count PCM after removing the delay and padding reported

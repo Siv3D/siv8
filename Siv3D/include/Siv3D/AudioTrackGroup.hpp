@@ -114,7 +114,7 @@ namespace s3d
 		/// @remark 同期再生の開始前に、あとから単独または別グループでシークした曲は、その開始位置と先読みを保ちます。
 		bool stop(Duration fadeOut = {}) const;
 
-		/// @brief 一時停止を解除し、全曲を先頭から再生します。
+		/// @brief 一時停止を解除し、直前に選択した曲を聞こえる状態で全曲を先頭から再生します。初回は先頭の曲を選びます。
 		/// @param fadeIn フェードインの時間
 		/// @remark 停止中に再スタートが受理されなかった場合は、シーク済みの位置から play() で再試行できます。
 		bool restart(Duration fadeIn = {}) const&;

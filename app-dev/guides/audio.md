@@ -1,6 +1,7 @@
 # 効果音と BGM の再生
 
 同じ音を重ねて鳴らすには [SoundEffect](../../Siv3D/include/Siv3D/SoundEffect.hpp) を一度作り、イベントごとに `playOneShot()` を呼ぶ。
+効果音やトラックはエンジンの初期化が済んだ `Main()` 以降で作る。
 後からその 1 音だけ止めたり、音量・パン・速度・出力先を変えたりする場合は、戻り値の `SoundEffect::Voice` を保存する。
 発音後に素材や `Voice` を破棄しても、その音は鳴り続ける。
 出力機器の停止を検知してから復帰するまでの `playOneShot()` は無効なハンドルを返す。復帰時に古い操作音がまとめて鳴るのを防ぐため、その間の要求は持ち越さない。
@@ -23,11 +24,14 @@ Ogg Opus の再生位置やループ範囲をフレーム数で指定すると�
 切り替えの時刻が決まっている場合は早めに準備を始め、`music.isReady()` で確認する。
 
 `music.play()` が `true` を返すと再生要求は受理済み。開始待ち、シーク待ち、先読みの補充待ちも `isPlaying()` に含まれる。
+出力機器を開けずに `false` が返ったときは、機器の接続後にもう一度 `play()` を呼べる。復号エラーで読み取りが続けられない場合は音源を開き直す。
 曲が自然に終わったら次へ進むには、`music.state()` が `AudioTrack::State::Ended` に変わったときに切り替える。
 一時停止や手動停止、受理後の失敗（`Failed`）と区別できる。
 
 曲に合わせて表示を動かすときは、原音上の位置には `position()`、ループをまたぐ経過時間には `elapsed()` を使う。
 [固定 FPS での入力再生](../README.md#キーとマウスの操作を再生する)でも音声は実時間で進む。画面上の同じコマで曲の位置が毎回一致するとは限らない。
+音声出力が途切れると、復帰まで曲の位置もフェードも進まない。シーンの切り替えを `isFading()` だけで待つと、機器が戻らない限り先に進めない。
+画面側のタイマーで進行を決めるか、[EchoDive](../samples/EchoDive/Main.cpp) のように操作でフェードを打ち切れるようにする。
 
 ## 複数の音を同時に鳴らす
 
@@ -59,6 +63,7 @@ python app-dev/run.py app-dev/guides/audio.md -- "/path/to/stage.ogg" "/path/to/
 ```
 
 スペースキーを押すたびに効果音が重なる。P キーで BGM だけを一時停止・再開し、R キーで先頭から再生する。
+最初に出力機器を開けなかった場合も画面を表示し、P キーで再試行できる。
 曲が先頭に戻ると `position()` も戻り、`elapsed()` はループをまたいで増え続ける。
 
 ```cpp
@@ -74,11 +79,12 @@ void Main()
 
 	const auto music = AudioTrack::Stream(args[1]);
 	const SoundEffect hit{ args[2] };
-	if ((not music) || (not hit) || (not music.setLoop(true)) || (not music.play()))
+	if ((not music) || (not hit) || (not music.setLoop(true)))
 	{
 		return;
 	}
 
+	bool retry = not music.play();
 	while (System::Update())
 	{
 		if (KeySpace.down())
@@ -88,16 +94,18 @@ void Main()
 
 		if (KeyP.down())
 		{
-			if (music.isPaused()) { music.play(); }
-			else { music.pause(); }
+			if (music.isPlaying()) { music.pause(); }
+			else { retry = not music.play(); }
 		}
 
 		if (KeyR.down())
 		{
-			music.restart();
+			retry = not music.restart();
 		}
 
 		ClearPrint();
+		if (music.state() == AudioTrack::State::Failed) { Print << U"BGM playback failed"; }
+		else if (retry) { Print << U"Press P to retry BGM"; }
 		Print << U"Position  " << music.position().count() << U" s";
 		Print << U"Elapsed   " << music.elapsed().count() << U" s";
 	}
@@ -140,6 +148,7 @@ AudioTrack LoadBGM(FilePathView path)
 [ECHO DIVE](../samples/EchoDive/Main.cpp) は素材不要で試せる。Enter で潜航し、B で 2 本の環境音を切り替える。
 画面の SOURCE は 4 秒で 1 秒に戻り、TOTAL は増え続ける。Space を押し続けて探信音を重ね、
 P で海鳴りを一時停止し、音が消える前にもう一度押すと途中から音量が戻る。M で探信音を消しても操作音は聞こえる。
+S でフェードアウトを開始し、途中でもう一度 S を押すとすぐに停止する。
 
 ## BGM と効果音の音量を分ける
 

@@ -601,6 +601,11 @@ after engine, dependency or toolchain changes.
   The runner uses the `Siv3D-Test` target's link order and Metal sources, rebuilds
   the shader library and links the AVFoundation writer only for MP4 recording.
   Keep `example/` beside the app bundle.
+  If a sample times out before `Main()` and the main thread is waiting in
+  AppKit's `promptToIgnorePersistentState`, append `-- -ApplePersistenceIgnoreState YES`
+  to skip window restoration for that launch. If the sample already takes
+  arguments after `--`, append the two extra arguments after them. They are
+  visible to the sample, so check its argument handling first.
 
 Use `--no-pch` to compile the sample independently. Compilation and link failures
 return `1` with a summary and the build log path. Invalid arguments return `2`.

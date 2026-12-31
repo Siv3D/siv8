@@ -227,6 +227,9 @@ namespace s3d::detail
 			bool canYield(uint32 startupFrames) const noexcept;
 		};
 
+		// 初回の出力開始までは効果音だけの再試行を制限する。開始後は切断中も Started のまま。
+		enum class Startup : uint8 { Initial, RetryOneShot, DeferOneShots, Started };
+
 		const Config m_config;
 		AudioMixer::BusControls m_buses;
 		std::unique_ptr<AudioPlayback> m_playback;
@@ -236,11 +239,11 @@ namespace s3d::detail
 		std::shared_ptr<AudioPlaybackContext> m_effects;
 		std::atomic<AudioPlayback*> m_output{ nullptr };
 		AudioDevice m_device;
-		bool m_hasStarted = false; // 初回の出力開始後は、再オープンに失敗しても維持する。
+		Startup m_startup = Startup::Initial;
 		Optional<Clock::time_point> m_retryAt;
 
 		[[nodiscard]]
-		bool isOutputInterrupted() const;
+		bool isWaitingForOutput() const;
 
 		[[nodiscard]]
 		AudioPlayback* ensurePlayback();

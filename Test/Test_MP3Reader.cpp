@@ -187,6 +187,104 @@ TEST_CASE("MP3Reader.trailing_apev2_preserves_audio")
 	}
 }
 
+TEST_CASE("MP3Reader.trailing_zero_padding")
+{
+	// 短い VBR は初期化中に末尾まで読む。最終パケット自体も 0 で終わる。
+	constexpr size_t Packets = 5;
+	for (const bool known : { false, true })
+	{
+		Blob bytes = MakeVBR(Packets, known, true);
+		if (known)
+		{
+			Test::SetStereoMP3Trim(bytes, true, 576, 756);
+		}
+		const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(expected.size() == (Packets * PacketFrames - (known ? (576 + 756) : 0)));
+		for (const size_t zeros : { 1, 4, 2'048, 8'192 })
+		{
+			CAPTURE(known, zeros);
+			Blob file = bytes;
+			file.resize(file.size() + zeros);
+			if (zeros == 2'048)
+			{
+				AppendAPEv2(file, true);
+				constexpr uint8 ID3v1[128] = { 'T', 'A', 'G' };
+				file.append(ID3v1, sizeof(ID3v1));
+			}
+
+			Test::ChunkedReader input{ file, file.ssize() };
+			const auto info = AudioDecoder::GetAudioInfo(input);
+			REQUIRE(info);
+			CHECK(input.getPos() == 0);
+			CHECK(info->frameCount == (known ? Optional<uint64>{ expected.size() } : none));
+			const Wave decoded = AudioDecoder::Decode(std::move(input));
+			CHECK(std::ranges::equal(decoded, expected));
+
+			auto reader = Reader::Open(std::make_unique<Test::ChunkedReader>(file, file.ssize()));
+			REQUIRE(reader);
+			REQUIRE(reader->info().frameCount == expected.size());
+			Wave output{ expected.size() };
+			const auto result = reader->readFrames(output);
+			CHECK(result.status == Status::End);
+			REQUIRE(result.frames == expected.size());
+			CHECK(std::ranges::equal(output, expected));
+			REQUIRE(reader->seekFrame(expected.size()));
+			REQUIRE(reader->seekFrame(expected.size() - 1));
+			const auto tail = reader->readFrames(output);
+			CHECK(tail.status == Status::End);
+			REQUIRE(tail.frames == 1);
+			CHECK(output.front() == expected.back());
+		}
+	}
+}
+
+TEST_CASE("MP3Reader.trailing_zero_padding_across_read_buffers")
+{
+	// 64 KiB 境界の前後にゼロ埋めを置き、最後の補充では 1 バイトだけ読む。
+	constexpr size_t Packets = 681;
+	Blob bytes = Test::MakeMP3Signal(Packets);
+	REQUIRE(bytes.size() == (65'536 - 64));
+	bytes.resize(65'537);
+	constexpr uint8 ID3v1[128] = { 'T', 'A', 'G' };
+	bytes.append(ID3v1, sizeof(ID3v1));
+	const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+	REQUIRE(decoded.size() == (Packets * PacketFrames));
+	auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+	REQUIRE(reader);
+	REQUIRE(reader->seekFrame(decoded.size() - 17));
+	Wave tail{ 17 };
+	REQUIRE(reader->readFrames(tail).status == Status::End);
+	CHECK(std::ranges::equal(tail, decoded.subspan(decoded.size() - 17)));
+}
+
+TEST_CASE("MP3Reader.reject_invalid_trailing_padding")
+{
+	for (const bool known : { false, true })
+	{
+		for (const size_t count : { 2'048, 8'193 })
+		{
+			CAPTURE(known, count);
+			Blob bytes = Test::MakeMP3Signal(23, known);
+			bytes.resize(bytes.size() + count);
+			if (count == 2'048)
+			{
+				bytes.data()[bytes.size() - 2] = Byte{ 1 };
+			}
+			auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+			if (known)
+			{
+				REQUIRE(reader);
+				CHECK_FALSE(reader->seekFrame(23 * PacketFrames));
+				CHECK(reader->readFrames({}).status == Status::Error);
+			}
+			else
+			{
+				CHECK_FALSE(reader);
+			}
+		}
+	}
+}
+
 TEST_CASE("MP3Reader.mono_mpeg_versions")
 {
 	// いずれも 96 バイトのパケット。MPEG-2 と 2.5 はパケットあたりの PCM が半分になる。

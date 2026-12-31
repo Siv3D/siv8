@@ -9,7 +9,7 @@
 //
 // Enter で潜航。B で通常と警戒を切り替えても、海鳴りとソナーの周期は変わらない。
 // Space 長押しで探信音を連射。P で海鳴りだけを一時停止・再開。M で探信音だけをミュート。
-// S でフェードアウトして浮上。停止後は Enter で再び潜航できる。外部素材は不要。
+// S でフェードアウトして浮上。もう一度 S で即時停止。停止後は Enter で再び潜航できる。外部素材は不要。
 //
 // 42、44 コマ目で P を押し直すと、操作案内が RESUME から PAUSE に戻る。音声の再生位置は実時間で進む。
 // python3 app-dev/run.py app-dev/samples/EchoDive/Main.cpp --seed 41 --fixed-fps 60 --input app-dev/samples/EchoDive/replay.json --capture 0,42,44,80,150,239,364,420,548,590
@@ -151,15 +151,15 @@ void Main()
 	{
 		return 0.16 * std::sin(Math::TwoPi * 1280 * t) * std::exp(-90 * t);
 	} } };
-	if (not sea.prepare())
+	if (not sea)
 	{
-		throw Error{ U"Could not prepare the two looped tracks" };
+		throw Error{ U"Could not load the two looped tracks" };
 	}
 	AudioMixer::Master.setVolume(0.35);
 
 	const Font font{ FontMethod::MSDF, 56, Typeface::Oxanium_ExtraBold };
 	const ColorF blue{ U"#5CF2DF" }, coral{ U"#FF7861" };
-	bool danger = false, stopping = false, retry = false;
+	bool danger = false, stopping = false, retry = not sea.prepare();
 	bool pauseRequested = false;
 	std::array<double, 4> pulses{ 1, 1, 1, 1 };
 
@@ -167,6 +167,8 @@ void Main()
 	{
 		for (auto& age : pulses) { age += Scene::DeltaTime(); }
 
+		// 出力機器が切断されてフェードが進まない場合も、S で停止を完了できる。
+		if (stopping && KeyS.down()) { sea.stop(); }
 		if ((not sea.isPlaying()) && (not sea.isPaused()))
 		{
 			stopping = false;
@@ -236,6 +238,6 @@ void Main()
 		key(470, U"SPACE", U"PING", 82);
 		key(684, U"P", pauseRequested ? U"RESUME" : U"PAUSE");
 		key(878, U"M", muted ? U"UNMUTE" : U"MUTE");
-		key(1084, U"S", U"STOP");
+		key(1084, U"S", stopping ? U"SKIP" : U"STOP");
 	}
 }

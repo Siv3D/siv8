@@ -15,6 +15,7 @@
 # include "../AudioReaderCursor.hpp"
 # include "../AudioSeekCheckpoints.hpp"
 # include "../MPEGHeader.hpp"
+# include <algorithm>
 # include <cstring>
 
 #define DR_MP3_NO_STDIO
@@ -26,6 +27,23 @@ namespace s3d
 	namespace
 	{
 		static constexpr size_t InspectionLimit = (128 * 1024);
+
+		// dr_mp3 は残り 16 KiB 未満で補充する。最終パケットとゼロ埋めが同じバッファに収まり、
+		// 逐次復号でも終端の検査に長時間かからない範囲だけを許容する。
+		static constexpr size_t MaxTrailingZeros = (8 * 1024);
+		static_assert((1'441 + MaxTrailingZeros) < DRMP3_MIN_DATA_CHUNK_SIZE);
+
+		[[nodiscard]]
+		static size_t PacketBytes(const uint8* const p) noexcept
+		{
+			return static_cast<size_t>(drmp3_hdr_frame_bytes(p, 0) + drmp3_hdr_padding(p));
+		}
+
+		[[nodiscard]]
+		static bool IsZeroPadding(const std::span<const uint8> bytes) noexcept
+		{
+			return std::ranges::all_of(bytes, [](const uint8 b) { return (b == 0); });
+		}
 
 		struct MP3Header
 		{
@@ -188,6 +206,47 @@ namespace s3d
 			bool m_open = false;
 			bool m_failed = false;
 
+			// dr_mp3 は最終パケットの後ろにデータが残ると次のヘッダを探し、正常な最終パケットも
+			// 破棄する。初期化時の短い音源も含め、最後の補充時に完全なパケットの境界を確かめる。
+			[[nodiscard]]
+			size_t finishRead(const size_t count) noexcept
+			{
+				if ((not m_mp3.pData) || (static_cast<uint64>(m_cursor.pos()) != m_mp3.streamLength))
+				{
+					return count;
+				}
+
+				// 補充前に dr_mp3 が未使用分を先頭へ移動している。パケット内の 0 は切り詰めない。
+				const size_t size = (m_mp3.dataSize + count);
+				const auto* const data = m_mp3.pData;
+				if ((not size) || data[size - 1])
+				{
+					return count;
+				}
+				size_t pos = 0;
+				while (((size - pos) >= 4) && detail::IsMP3Frame(data + pos))
+				{
+					const size_t bytes = PacketBytes(data + pos);
+					if ((size - pos) < bytes)
+					{
+						return count;
+					}
+					pos += bytes;
+				}
+				const size_t trailing = (size - pos);
+				if ((not pos) || (not trailing) || (MaxTrailingZeros < trailing) || (not IsZeroPadding({ data + pos, trailing })))
+				{
+					return count;
+				}
+
+				// 前回分にまたがるゼロ埋めも除く。dr_mp3 が戻り値だけ進める読み取り位置に、
+				// 読み飛ばしたバイト数を足して末尾タグの手前で止める。
+				const size_t skipped = Min(count, trailing);
+				m_mp3.dataSize -= (trailing - skipped);
+				m_mp3.streamCursor += skipped;
+				return (count - skipped);
+			}
+
 			[[nodiscard]]
 			static size_t OnRead(void* userData, void* dst, const size_t bytes) noexcept
 			{
@@ -201,7 +260,7 @@ namespace s3d
 					if ((not self.m_failed) && cursor.readFully(dst, static_cast<int64>(count)))
 					{
 						self.m_remaining -= count;
-						return count;
+						return self.finishRead(count);
 					}
 				}
 				catch (...)
@@ -338,7 +397,7 @@ namespace s3d
 			{
 				return{};
 			}
-			const size_t bytes = static_cast<size_t>(drmp3_hdr_frame_bytes(p, 0) + drmp3_hdr_padding(p));
+			const size_t bytes = PacketBytes(p);
 			if (not fill(bytes))
 			{
 				return{};
@@ -346,6 +405,24 @@ namespace s3d
 			const auto* const packet = (buffer + begin);
 			begin += bytes;
 			return{ packet, bytes };
+		}
+
+		// タグの手前までがすべてゼロのときだけ、最後の完全なパケットの終端を記憶する。
+		[[nodiscard]]
+		bool atAudioEnd()
+		{
+			const int64 pos = byteOffset();
+			const size_t left = static_cast<size_t>(header.end - pos);
+			if (not left)
+			{
+				return true;
+			}
+			if ((MaxTrailingZeros < left) || (not fill(left)) || (not IsZeroPadding({ buffer + begin, left })))
+			{
+				return false;
+			}
+			header.end = pos;
+			return true;
 		}
 
 		[[nodiscard]]
@@ -367,6 +444,10 @@ namespace s3d
 					const auto packet = readPacket();
 					if (packet.empty())
 					{
+						if (atAudioEnd())
+						{
+							break;
+						}
 						return false;
 					}
 					header.total += drmp3_hdr_frame_samples(packet.data());
@@ -497,7 +578,7 @@ namespace s3d
 						return{ 0, AudioReadStatus::Error };
 					}
 				}
-				if (byteOffset() != header.end)
+				if (not atAudioEnd())
 				{
 					return{ 0, AudioReadStatus::Error };
 				}

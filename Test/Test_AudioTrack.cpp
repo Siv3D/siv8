@@ -837,6 +837,31 @@ TEST_CASE("AudioTrack.volume_ramp_is_independent_of_transport")
 	CHECK_FALSE(track.isFading());
 }
 
+TEST_CASE("AudioTrack.replacing_options_applies_the_volume_target_immediately")
+{
+	Output audio;
+	const auto track = audio.constant(0.5f, 0.5f);
+	REQUIRE(track.play());
+	audio.frame(0.5f, 0.5f);
+	REQUIRE(track.setVolume(0.5, FrameTime(4)));
+	audio.frame(0.5f, 0.5f);
+	auto options = track.getOptions();
+	REQUIRE(options.volume == 0.5);
+	options.pan = -1;
+	SECTION("An individual change preserves the ramp")
+	{
+		REQUIRE(track.setPan(options.pan));
+		audio.frame(0.4375f, 0);
+		CHECK(track.isFading());
+	}
+	SECTION("Replacing all settings commits even an unchanged target")
+	{
+		REQUIRE(track.setOptions(options));
+		audio.frame(0.25f, 0);
+		CHECK_FALSE(track.isFading());
+	}
+}
+
 TEST_CASE("AudioTrack.volume_ramp_starts_at_the_immediate_value_in_the_same_block")
 {
 	Output audio;

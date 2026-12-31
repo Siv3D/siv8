@@ -220,6 +220,82 @@ TEST_CASE("AudioPlaybackSystem.first_play_can_reopen_an_unavailable_prepared_out
 	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
 }
 
+TEST_CASE("AudioPlaybackSystem.throttle_one_shots_after_repeated_initial_output_failures")
+{
+	Backend backend;
+	PlaybackSystem system{ { 1, 1 } };
+	Init(system, backend);
+	SoundEffect click{ Wave{ Array<StereoSampleFloat32>{ { 0.5f, 0 } } } };
+	system.bindSoundEffect(click);
+	const PlaybackSystem::Clock::time_point now{};
+	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	for (uint32 i = 0; i < 60; ++i)
+	{
+		REQUIRE_FALSE(click.playOneShot());
+	}
+	CHECK(backend.calls == "init open open");
+	CHECK(click.activeVoiceCount() == 0);
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	REQUIRE(system.update(now + 999ms) == MA_SUCCESS);
+	CHECK_FALSE(system.playOneShot(Sample(1)));
+
+	// 期限が来ただけでは開かない。次の 1 回が失敗したら、再び 1 秒待つ。
+	REQUIRE(system.update(now + 1s) == MA_SUCCESS);
+	CHECK(backend.calls == "init open open");
+	backend.failure = MA_FAILED_TO_START_BACKEND_DEVICE;
+	REQUIRE_FALSE(click.playOneShot());
+	CHECK_FALSE(click.playOneShot());
+	REQUIRE(system.update(now + 1s) == MA_SUCCESS);
+	backend.failure = MA_SUCCESS;
+	REQUIRE(system.update(now + 1999ms) == MA_SUCCESS);
+	CHECK_FALSE(click.playOneShot());
+	CHECK(backend.calls == "init open open open start close");
+	CHECK(system.positionFrames() == 0);
+
+	REQUIRE(system.update(now + 2s) == MA_SUCCESS);
+	REQUIRE(click.playOneShot(0.5));
+	CHECK(backend.calls == "init open open open start close open start");
+	CHECK(Render<2>(backend) == std::array<float, 4>{ 0.25f, 0, 0, 0 });
+	CHECK(system.rejectedCommands() == 0);
+}
+
+TEST_CASE("AudioPlaybackSystem.explicit_output_retry_during_one_shot_wait")
+{
+	Backend backend;
+	PlaybackSystem system;
+	Init(system, backend);
+	const PlaybackSystem::Clock::time_point now{};
+	backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	CHECK_FALSE(system.playOneShot(Sample(1)));
+	CHECK_FALSE(system.playOneShot(Sample(1)));
+	REQUIRE(system.update(now) == MA_SUCCESS);
+	CHECK(system.prepareOutput() == MA_FAILED_TO_OPEN_BACKEND_DEVICE);
+	backend.failure = MA_SUCCESS;
+	CHECK_FALSE(system.playOneShot(Sample(1)));
+	CHECK(backend.calls == "init open open open");
+
+	const auto music = system.makeTrack(Sample(0.25f));
+	SECTION("Successful preparation permits the next effect")
+	{
+		REQUIRE(system.prepareOutput() == MA_SUCCESS);
+		CHECK(system.state() == State::Prepared);
+		REQUIRE(system.playOneShot(Sample(0.25f)));
+	}
+	SECTION("Explicit playback can start immediately")
+	{
+		REQUIRE(music.play());
+	}
+	CHECK(Render<1>(backend) == std::array<float, 2>{ 0.25f, -0.25f });
+
+	// 開始直後に切断しても、初回の待機期限は再接続に使わない。
+	backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(system.update(now + 500ms) == MA_SUCCESS);
+	REQUIRE(system.update(now + 1s) == MA_SUCCESS);
+	CHECK(system.state() == State::Disconnected);
+	REQUIRE(system.update(now + 1500ms) == MA_SUCCESS);
+	CHECK(system.state() == State::Running);
+}
+
 TEST_CASE("AudioPlaybackSystem.prepare_output_preserves_the_first_play_and_the_retry_interval")
 {
 	Backend backend;

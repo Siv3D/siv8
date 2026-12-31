@@ -69,7 +69,7 @@ namespace s3d
 			Seeking, //!< 移動先の音声を準備中
 			Starved, //!< 再生中に先読みが不足し、補充を待っています。
 			Ended,   //!< 自然終了
-			Failed,  //!< 出力の開始や復号などに失敗しました。
+			Failed,  //!< 受理後の開始や復号などに失敗しました。復号を続けられない場合は音源を開き直してください。
 		};
 
 		/// @brief 原音のフレーム単位のループ設定です。
@@ -198,6 +198,7 @@ namespace s3d
 
 		/// @brief 再生を開始します。一時停止中は再開し、すでに再生中ならそのまま継続します。
 		/// @return 開始待ちを含め、再生要求を受理した場合は true。再生枠や先読み枠が足りない場合などは false
+		/// @remark 枠不足や出力の開始失敗で要求が拒否された場合は、停止中に指定した位置から再試行できます。
 		/// @remark crossfadeTo() の切り替え元では、次の曲の準備待ちやフェードアウト中に呼ぶと false を返し、切り替えを続けます。
 		/// @remark 自然終了後は先頭から再生します。受理後の復号失敗は state() で確認できます。
 		bool play() const&;
@@ -233,6 +234,7 @@ namespace s3d
 		bool stop(Duration fadeOut) const noexcept;
 
 		/// @brief 一時停止を解除し、経過時間を 0 に戻して先頭から再生します。
+		/// @remark 停止中に再スタートが受理されなかった場合は、シーク済みの位置から play() で再試行できます。
 		bool restart() const&;
 
 		bool restart() const&& = delete;
@@ -364,6 +366,7 @@ namespace s3d
 
 		/// @brief 音量、左右のバランス、再生速度を一括で置き換えます。停止後も設定を保持します。
 		/// @return 全項目を受理すると true。範囲外の値がある場合はすべての設定を維持して false
+		/// @remark 音量の変更中でも指定した音量に即時に切り替えます。変化を続けるには setPan() や setSpeed() を使ってください。
 		bool setOptions(const Options& options) const noexcept;
 
 		/// @brief 最後に受理された設定を返します。空の場合は音量 0、パン 0、速度 1 です。
@@ -398,6 +401,7 @@ namespace s3d
 		bool setSpeed(double speed) const noexcept;
 
 		/// @brief 最後に受理された再生速度の倍率を返します。
+		/// @remark 同期再生中も単独再生時の設定を返します。同期再生の速度は AudioTrackGroup::getSpeed() で取得できます。
 		[[nodiscard]]
 		double getSpeed() const noexcept;
 

@@ -30,6 +30,7 @@ namespace s3d
 	/// @remark AudioMixer の定数を使用します。コピーは同じバスを操作します。
 	/// 音量は各音の音量に乗算され、全バスの合成後に AudioMixer::Master の音量が適用されます。
 	/// 設定と取得はゲームスレッドで行います。再生前の設定だけでは出力機器を起動しません。
+	/// 出力機器が切断されている間は、マスターを含む音量フェードや曲の再生位置は進みません。
 	/// @code
 	/// const SoundEffect click{ U"click.wav" };
 	/// AudioMixer::Music.setVolume(0.5);

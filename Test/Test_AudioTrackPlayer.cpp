@@ -342,20 +342,118 @@ TEST_CASE("AudioTrackPlayer.restart_and_hold_at_start")
 
 TEST_CASE("AudioTrackPlayer.no_implicit_preload_after_rejected_play")
 {
-	Output audio{ { 1, 1, 1 } };
+	Output audio{ { 1, 2, 1 } }; // コマンド枠を残し、発音枠だけを使い切る。
 	const auto stream = Test::OpenAudioStream(Signal(), 8);
 	REQUIRE(stream);
 	const Player player{ audio.system, stream };
 	REQUIRE(audio.system.playOneShot(std::make_shared<const Wave>(Signal())));
 	CHECK_FALSE(player.play());
-	CHECK_FALSE(player.isPlaying());
+	CHECK(player.state() == State::Stopped);
 	CHECK(audio.system.readiness(*stream) == Readiness::Unregistered);
+	REQUIRE(player.setLoop(AudioLoop{ 1, 2 }));
+	REQUIRE(player.seekFrame(1));
+	CHECK_FALSE(player.restart());
+	CHECK(player.sourcePositionFrames() == 1);
 	audio.frame(0.25f);
 	audio.frame(0.5f);
 	audio.frame(0.75f);
 	REQUIRE(player.play());
 	audio.waitForReady(player);
+	audio.frame(0.5f);
+	audio.frame(0.5f);
+}
+
+TEST_CASE("AudioTrackPlayer.rejected_start_preserves_staged_pcm")
+{
+	Output audio{ { 2, 1, 1 } };
+	const auto stream = Test::OpenAudioStream(Signal(), 8);
+	REQUIRE(stream);
+	const Player player{ audio.system, stream };
+	REQUIRE(player.seekFrame(1));
+	REQUIRE(player.prepare());
+	audio.waitForReady(player);
+	REQUIRE(stream->bufferedFrames() == 2);
+	const auto reject = [&]
+	{
+		CHECK_FALSE(player.restart(1s));
+		CHECK_FALSE(player.play());
+		CHECK(player.state() == State::Stopped);
+		CHECK(player.sourcePositionFrames() == 1);
+		CHECK(player.isReady());
+		CHECK(stream->bufferedFrames() == 2);
+	};
+
+	SECTION("The device fails after the voice has been reserved")
+	{
+		audio.backend.failure = MA_FAILED_TO_START_BACKEND_DEVICE;
+		reject();
+		audio.backend.failure = MA_SUCCESS;
+	}
+	SECTION("Only the command queue is full")
+	{
+		REQUIRE(audio.system.queueBusMute(0, false));
+		REQUIRE(audio.system.submit() == MA_SUCCESS);
+		reject();
+		audio.frame(0);
+	}
+	SECTION("Another stream has taken the only worker slot")
+	{
+		const auto occupied = Test::OpenAudioStream(Signal(), 8);
+		REQUIRE(occupied);
+		const Player other{ audio.system, occupied };
+		REQUIRE(other.play());
+		audio.waitForReady(other);
+		audio.frame(0.25f);
+		REQUIRE(audio.system.readiness(*stream) == Readiness::Unregistered);
+		CHECK_FALSE(player.seekFrame(2));
+		reject();
+		audio.frame(0.5f);
+		audio.frame(0.75f);
+		audio.waitForRelease(*occupied);
+	}
+
+	REQUIRE(player.play());
+	REQUIRE(player.isReady());
+	audio.frame(0.5f);
+	audio.frame(0.75f);
+	CHECK(player.state() == State::Ended);
+	CHECK(player.elapsedFrames() == 2);
+}
+
+TEST_CASE("AudioTrackPlayer.rejected_restart_releases_new_preparation")
+{
+	Output audio{ { 1, 1, 1 } };
+	const auto stream = Test::OpenAudioStream(Signal(), 8);
+	REQUIRE(stream);
+	const Player player{ audio.system, stream };
+	REQUIRE(player.seekFrame(2));
+	audio.backend.failure = MA_FAILED_TO_OPEN_BACKEND_DEVICE;
+	REQUIRE_FALSE(player.restart());
+	CHECK(player.state() == State::Stopped);
+	CHECK(player.sourcePositionFrames() == 2);
+	CHECK_FALSE(player.isReady());
+	audio.waitForRelease(*stream);
+	audio.backend.failure = MA_SUCCESS;
+	REQUIRE(player.play());
+	audio.waitForReady(player);
+	audio.frame(0.75f);
+}
+
+TEST_CASE("AudioTrackPlayer.accepted_replay_reports_late_failure")
+{
+	Output audio{ { 1, 1 } };
+	const auto player = audio.makePlayer(Signal(), false);
+	REQUIRE(player.play());
 	audio.frame(0.25f);
+	REQUIRE(player.stop());
+	REQUIRE(player.play());
+	REQUIRE(player.state() == State::Starting);
+	audio.frame(0);
+	// 前の再生が終わってから、受理済みの再生を update() が処理するまでに唯一の枠を使う。
+	REQUIRE(audio.system.playOneShot(std::make_shared<const Wave>(Signal())));
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	CHECK(player.state() == State::Failed);
+	CHECK_FALSE(player.isPlaying());
 }
 
 TEST_CASE("AudioTrackPlayer.yield_registration_during_read")
@@ -494,7 +592,7 @@ TEST_CASE("AudioTrackPlayer.small_stream_rejects_whole_speed_change")
 
 TEST_CASE("AudioTrackPlayer.terminal_state_survives_slot_reuse")
 {
-	Output audio{ { 1, 1 } };
+	Output audio{ { 1, 2 } };
 	const Player player{ audio.system, std::make_shared<const Wave>(Signal()) };
 	REQUIRE(player.play());
 	audio.frame(0.25f);
@@ -503,6 +601,8 @@ TEST_CASE("AudioTrackPlayer.terminal_state_survives_slot_reuse")
 
 	// 終了を問い合わせる前に同じ枠が使われる。効果音は操作ハンドルも音源も残さずに鳴らす。
 	REQUIRE(audio.system.playOneShot(std::make_shared<const Wave>(Signal()), { .volume = 0.5f }));
+	CHECK_FALSE(player.play());
+	CHECK_FALSE(player.restart());
 	CHECK(player.state() == State::Ended);
 	CHECK_FALSE(player.isPlaying());
 	CHECK(player.sourcePositionFrames() == 3);
@@ -901,6 +1001,7 @@ TEST_CASE("AudioTrackPlayer.failed_initial_decode")
 		CHECK_FALSE(player.isPlaying());
 		audio.waitForRelease(*broken);
 		CHECK_FALSE(player.play());
+		CHECK(player.state() == State::Failed);
 	}
 	SECTION("Failed preparation leaves the only slot available")
 	{
