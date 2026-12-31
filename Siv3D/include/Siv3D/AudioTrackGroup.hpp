@@ -108,7 +108,7 @@ namespace s3d
 		/// @param fadeOut 一時停止までのフェードアウト時間
 		bool pause(Duration fadeOut = {}) const;
 
-		/// @brief 全曲を停止します。
+		/// @brief 全曲を停止し、グループの再生位置と経過時間を 0 に戻します。
 		/// @param fadeOut 停止までのフェードアウト時間
 		bool stop(Duration fadeOut = {}) const;
 
@@ -164,6 +164,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 原音上の再生位置を時間で返します。
+		/// @remark 再生前の先読み中は次回の開始位置を返します。
 		[[nodiscard]]
 		Duration position() const noexcept;
 
@@ -173,6 +174,8 @@ namespace s3d
 
 		/// @brief 全曲を原音上の同じ時刻に移動します。
 		/// @param time 全曲の範囲に収まる時刻
+		/// @remark 停止中に指定した時刻は同期再生の開始または stop() まで保持します。
+		/// 途中で一部の曲を単独再生して停止しても、prepare() または play() で全曲をこの時刻に揃えます。
 		bool seek(Duration time) const;
 
 		////////////////////////////////////////////////////////////////

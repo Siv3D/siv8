@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "AudioTrackTest.hpp"
+# include <algorithm>
 
 using namespace s3d::Test::AudioTrackTest;
 
@@ -392,6 +393,126 @@ TEST_CASE("AudioTrack.default_startup_does_not_wait_for_a_full_ring")
 		REQUIRE(Test::WaitForAudio([&] { return track.isReady(); }));
 		audio.frame(0.25f, 0);
 	}
+}
+
+TEST_CASE("AudioTrack.live_seek_waits_for_the_startup_buffer")
+{
+	constexpr uint32 Target = 48'000;
+	constexpr uint32 Tail = 8192;
+	constexpr uint32 Batch = 2048;
+	Output audio;
+	Wave wave{ Array<StereoSampleFloat32>(Target + Tail, StereoSampleFloat32{ 0, 0.5f }) };
+	std::fill_n(wave.begin(), Target, StereoSampleFloat32{ 0.25f, 0 });
+	wave.back().set(0, 0.75f);
+	BlockedStream input{ wave, Stream::DefaultCapacity };
+	// 移動先を 1 回だけ補充し、2 回目の読み込みで待機させる。
+	input.gate->blockFrom = (input.gate->size() - static_cast<int64>((Tail - Batch) * sizeof(StereoSampleFloat32)));
+	auto track = audio.system.makeTrack(input.stream);
+	REQUIRE(track.setSpeed(4));
+	REQUIRE(track.play());
+	audio.frame(0.25f, 0);
+	REQUIRE(track.seekFrame(Target));
+	audio.frame(0, 0);
+	input.wait();
+	CHECK(input.stream->bufferedFrames() == Batch);
+
+	SECTION("Hold the cursor and fades until ready")
+	{
+		bool pausing = false;
+		SECTION("Volume ramp")
+		{
+			REQUIRE(track.setVolume(0, FrameTime(4)));
+		}
+		SECTION("Pause fade shorter than the mix block")
+		{
+			pausing = true;
+			REQUIRE(track.pause(FrameTime(4)));
+		}
+		// 4 倍速では 1 回分は 512 出力フレームしか持たない。
+		for (int32 i = 0; i < 2; ++i)
+		{
+			CHECK(std::ranges::all_of(audio.render<480>(), [](const float value) { return (value == 0); }));
+			CHECK(track.state() == State::Seeking);
+			CHECK_FALSE(track.isReady());
+			CHECK(track.isFading());
+			CHECK(track.positionFrames() == Target);
+			CHECK(track.elapsed() == FrameTime(1));
+		}
+		input.gate->resume.set_value();
+		REQUIRE(Test::WaitForAudio([&] { return track.isReady(); }));
+		CHECK(audio.render<4>() == std::array<float, 8>{ 0, 0.5f, 0, 0.375f, 0, 0.25f, 0, 0.125f });
+		CHECK_FALSE(track.isFading());
+		CHECK(track.state() == (pausing ? State::Paused : State::Playing));
+		CHECK(track.positionFrames() == (Target + 16));
+		CHECK(track.elapsed() == FrameTime(5));
+	}
+
+	SECTION("Replace the seek while paused and play the short tail")
+	{
+		REQUIRE(track.pause());
+		audio.frame(0, 0);
+		CHECK(track.isPaused());
+		REQUIRE(track.seekFrame(wave.size() - 1));
+		audio.frame(0, 0);
+		CHECK_FALSE(track.isReady());
+		input.gate->resume.set_value();
+		REQUIRE(Test::WaitForAudio([&] { return track.isReady(); }));
+		audio.frame(0, 0);
+		CHECK(track.isPaused());
+		CHECK(track.positionFrames() == (wave.size() - 1));
+		CHECK(track.elapsed() == FrameTime(1));
+		REQUIRE(track.play());
+		audio.frame(0, 0.75f);
+		CHECK(track.state() == State::Ended);
+		CHECK(track.positionFrames() == wave.size());
+	}
+
+	SECTION("The last handle leaves a stop fade pending until the seek is ready")
+	{
+		REQUIRE(track.stop(FrameTime(4)));
+		track.release();
+		CHECK(std::ranges::all_of(audio.render<480>(), [](const float value) { return (value == 0); }));
+		input.gate->resume.set_value();
+		REQUIRE(Test::WaitForAudio([&] { return (audio.system.readiness(*input.stream) == PlaybackSystem::Readiness::Ready); }));
+		CHECK(audio.render<5>() == std::array<float, 10>{ 0, 0.5f, 0, 0.375f, 0, 0.25f, 0, 0.125f, 0, 0 });
+		REQUIRE(Test::WaitForAudio([&]
+		{
+			return ((audio.system.update() == MA_SUCCESS) && (audio.system.readiness(*input.stream) == PlaybackSystem::Readiness::Unregistered));
+		}));
+	}
+
+	SECTION("Stop without waiting for the second refill")
+	{
+		REQUIRE(track.stop());
+		audio.frame(0, 0);
+		CHECK(track.state() == State::Stopped);
+		CHECK(track.positionFrames() == 0);
+		CHECK(track.elapsed() == Duration{});
+		input.gate->resume.set_value();
+	}
+	CHECK(input.stream->underrunFrames() == 0);
+}
+
+TEST_CASE("AudioTrack.failed_live_seek_discards_partial_prefetch")
+{
+	const Wave wave{ Array<StereoSampleFloat32>(12'288, StereoSampleFloat32{ 0.5f, 0 }) };
+	const Blob bytes = wave.encodeWAV(WAVSaveFormat::Float32Stereo);
+	Output audio;
+	// シーク後の最初の 2,048 フレームは読めるが、次の補充で失敗する。
+	const auto stream = Stream::Open(std::make_unique<Test::ChunkedReader>(bytes, bytes.ssize() - 1), AudioFormat::WAV, 4096);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(4096) == 4096);
+	const auto track = audio.system.makeTrack(stream);
+	REQUIRE(track.play());
+	audio.frame(0.5f, 0);
+	REQUIRE(track.seekFrame(8192));
+	audio.frame(0, 0);
+	REQUIRE(Test::WaitForAudio([&] { return (stream->status() == s3d::detail::AudioReadStatus::Error); }));
+	CHECK(stream->bufferedFrames() == 2048);
+	audio.frame(0, 0);
+	CHECK(track.state() == State::Failed);
+	CHECK(track.elapsed() == FrameTime(1));
+	CHECK(stream->underrunFrames() == 0);
 }
 
 TEST_CASE("AudioTrack.default_prefetch_covers_a_blocked_read")

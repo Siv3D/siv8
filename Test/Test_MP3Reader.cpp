@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "CodecIOTest.hpp"
+# include "AudioStreamTest.hpp"
 # include <Siv3D/AudioFormat/MP3/MP3Reader.hpp>
 # include <cstring>
 
@@ -22,8 +22,26 @@ namespace
 	constexpr size_t PacketFrames = 1'152;
 	constexpr size_t StereoTag = (4 + 32);
 
+	Blob MakeMonoMP3(const size_t packets, const uint8 version, const uint8 bitrateAndRate)
+	{
+		Blob bytes = Test::MakeSilentMP3(packets, false);
+		for (size_t i = 0; i < bytes.size(); i += PacketBytes)
+		{
+			bytes.data()[i + 1] = Byte{ version };
+			bytes.data()[i + 2] = Byte{ bitrateAndRate };
+		}
+		return bytes;
+	}
+
+	void UseBitReservoir(Byte* const packet)
+	{
+		std::memcpy((packet - 4), (packet + StereoTag), 4);
+		std::memset((packet + StereoTag), 0, 4);
+		packet[4] = Byte{ 2 }; // main_data_begin = 4
+	}
+
 	// 32 kbps と 40 kbps を交互に使用する。音声データの後ろに空きを増やして PCM は保つ。
-	Blob MakeVBR(const size_t packets, const bool known)
+	Blob MakeVBR(const size_t packets, const bool known, const bool reservoir = false)
 	{
 		const Blob source = Test::MakeMP3Signal(packets, known);
 		Blob bytes;
@@ -45,6 +63,10 @@ namespace
 			{
 				bytes.data()[pos + 2] |= Byte{ 2 }; // 1 バイトのパディング
 				bytes.resize(bytes.size() + 1);
+			}
+			if (reservoir && i)
+			{
+				UseBitReservoir(bytes.data() + pos);
 			}
 		}
 		return bytes;
@@ -70,28 +92,15 @@ namespace
 		bytes.append(block, sizeof(block));
 	}
 
-	class ObservedReader final : public MemoryViewReader
+	void SetGaplessTrim(Blob& bytes, const bool known)
 	{
-	public:
-
-		using MemoryViewReader::MemoryViewReader;
-		using MemoryViewReader::read;
-
-		int64 read(void* dst, const int64 count) override
-		{
-			requested += count;
-			return (failReads ? 0 : MemoryViewReader::read(dst, count));
-		}
-
-		int64 setPos(const int64 pos) override
-		{
-			return ((pos < allowedFrom) ? -1 : MemoryViewReader::setPos(pos));
-		}
-
-		int64 requested = 0;
-		int64 allowedFrom = 0;
-		bool failReads = false;
-	};
+		// LAME の 12 ビットずつの delay と padding。復号遅延 529 を含め、両端でパケットをまたぐ。
+		bytes.data()[StereoTag + 7] = Byte{ static_cast<uint8>(known) };
+		Byte* const lame = (bytes.data() + StereoTag + (known ? 12 : 8));
+		std::memcpy(lame, "LAME3.100", 9);
+		constexpr uint8 trim[] = { 0x30, 0x07, 0x80 };
+		std::memcpy((lame + 21), trim, sizeof(trim));
+	}
 }
 
 TEST_CASE("MP3Reader.partitioned_vbr_and_rewind")
@@ -202,13 +211,7 @@ TEST_CASE("MP3Reader.mono_mpeg_versions")
 	for (const auto& format : formats)
 	{
 		CAPTURE(format.rate);
-		Blob bytes = Test::MakeSilentMP3(7, false);
-		for (size_t i = 0; i < bytes.size(); i += PacketBytes)
-		{
-			bytes.data()[i + 1] = Byte{ format.version };
-			bytes.data()[i + 2] = Byte{ format.bitrateAndRate };
-		}
-		auto reader = Reader::Open(std::make_unique<MemoryReader>(std::move(bytes)));
+		auto reader = Reader::Open(std::make_unique<MemoryReader>(MakeMonoMP3(7, format.version, format.bitrateAndRate)));
 		REQUIRE(reader);
 		CHECK(reader->info().channels == 1);
 		CHECK(reader->info().sampleRate == format.rate);
@@ -232,12 +235,7 @@ TEST_CASE("MP3Reader.gapless_seek_and_redirection")
 		const Wave raw = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 		REQUIRE(raw.size() == (23 * PacketFrames));
 
-		// LAME の 12 ビットずつの delay と padding。復号遅延 529 を含め、両端でパケットをまたぐ。
-		bytes.data()[StereoTag + 7] = Byte{ static_cast<uint8>(known) };
-		Byte* const lame = (bytes.data() + StereoTag + (known ? 12 : 8));
-		std::memcpy(lame, "LAME3.100", 9);
-		constexpr uint8 trim[] = { 0x30, 0x07, 0x80 };
-		std::memcpy((lame + 21), trim, sizeof(trim));
+		SetGaplessTrim(bytes, known);
 		const auto expected = raw.subspan((0x300 + 529), (raw.size() - 0x300 - 0x780));
 		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 		CHECK(std::ranges::equal(decoded, expected));
@@ -273,6 +271,28 @@ TEST_CASE("MP3Reader.gapless_seek_and_redirection")
 	}
 }
 
+TEST_CASE("MP3Reader.long_seek_checkpoint")
+{
+	Blob bytes = MakeVBR(512, true, true);
+	SetGaplessTrim(bytes, true);
+	AppendAPEv2(bytes, true);
+	Test::CheckLongSeekCheckpoint<Reader>(std::move(bytes));
+}
+
+TEST_CASE("MP3Reader.seek_checkpoint_uses_source_rate")
+{
+	// MPEG-2 の 24 kHz では、1 秒手前を含むパケットを原音の 576 フレーム単位で選ぶ。
+	constexpr uint64 Rate = 24'000, Target = (5 * Rate + 71);
+	auto reader = Reader::Open(std::make_unique<MemoryReader>(MakeMonoMP3(256, 0xF3, 0x44)));
+	REQUIRE(reader);
+	REQUIRE(reader->info().sampleRate == Rate);
+	REQUIRE(reader->seekFrame(Target));
+	REQUIRE(reader->seekTowards((Target - Rate), 0));
+	CHECK(reader->positionFrames() == ((Target - Rate) / 576 * 576));
+	REQUIRE(reader->seekTowards((Target - Rate), 576));
+	CHECK(reader->positionFrames() == (Target - Rate));
+}
+
 TEST_CASE("MP3Reader.bounded_open_and_loop_checkpoint")
 {
 	constexpr size_t Packets = 1'536;
@@ -281,14 +301,11 @@ TEST_CASE("MP3Reader.bounded_open_and_loop_checkpoint")
 	// 2 番目以降の音声パケットは直前のパケット末尾から 4 バイトを参照する。
 	for (size_t pos = (2 * PacketBytes); pos < bytes.size(); pos += PacketBytes)
 	{
-		Byte* const packet = (bytes.data() + pos);
-		std::memcpy((packet - 4), (packet + StereoTag), 4);
-		std::memset((packet + StereoTag), 0, 4);
-		packet[4] = Byte{ 2 }; // main_data_begin = 4
+		UseBitReservoir(bytes.data() + pos);
 	}
 	constexpr uint8 id3v1[128] = { 'T', 'A', 'G' };
 	bytes.append(id3v1, sizeof(id3v1));
-	auto input = std::make_unique<ObservedReader>(bytes.data(), bytes.size());
+	auto input = std::make_unique<Test::ObservedAudioReader>(bytes.data(), bytes.size());
 	auto* const source = input.get();
 	auto reader = Reader::Open(std::move(input));
 	REQUIRE(reader);

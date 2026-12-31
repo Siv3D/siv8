@@ -171,12 +171,14 @@ namespace s3d::detail
 		Array<AudioTrackPlayer> m_tracks;
 		mutable std::shared_ptr<Control::Group> m_group;
 		mutable bool m_staged = false;
+		mutable Optional<Duration> m_startTime; // 停止中にグループ全体へ明示した開始時刻
 		mutable double m_volume = 1;
 		mutable double m_speed = 1;
 
 		[[nodiscard]] size_t index(const AudioTrackPlayer& track) const noexcept;
 		[[nodiscard]] bool active() const noexcept;
 		[[nodiscard]] bool allLinked() const noexcept;
+		[[nodiscard]] uint64 startFrame(const AudioTrackPlayer& track) const noexcept;
 		[[nodiscard]] bool makeRoomForStreams(AudioPlaybackSystem& system, size_t streams) const;
 		bool start(size_t selected, uint64 frames) const;
 		bool changeMode(Control::Mode mode, uint64 frames) const noexcept;

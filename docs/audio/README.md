@@ -164,11 +164,14 @@ track can yield its worker slot under pressure and retain the buffered PCM.
 Seeking a prepared track replaces its old prefetch. At the exact end, a
 completed seek is ready even though there is no PCM left to play.
 
-`play()` accepts a start before PCM is ready. By default, 4,096 buffered
-frames suffice for startup, or fewer at EOF. The worker continues filling
-the ring after `isReady()` becomes true. The mixer checks the initial buffer
-at each block boundary so playback can begin between game updates.
-Waiting for the first block consumes no audio and counts no underruns.
+`play()` accepts a start before PCM is ready. On startup and after a live
+seek, a track waits for 4,096 buffered frames by default, or fewer at EOF.
+At 4× speed one 2,048-frame refill covers just over 10 ms. Starting on that
+refill can produce a short burst followed by silence. Check readiness at
+each block boundary and hold the cursor and fades for the entire wait,
+even when a fade is shorter than a block. Waiting consumes no audio and
+counts no underruns. The worker keeps filling the ring after `isReady()`
+becomes true.
 `isPlaying()` includes startup, seeking and starvation. Check `state()` for
 late failures or natural completion. Calling `play()` again resumes a paused
 track or reverses a pending pause or stop fade. Repeating a play request
@@ -209,6 +212,11 @@ settings. Keep these game-side values separate from the mixer's applied
 controls so all copies of a Voice observe the original double values and
 an accepted stop immediately. Physical slot reuse still waits for the
 mixer to finish. Check the generation before acting on a saved Voice.
+
+Send the latest volume, pan, speed and route together per voice. Repeated
+changes during output loss must leave command space for stops. A voice
+can end before its last change reaches the mixer, so discard unread
+changes before reusing the slot.
 
 Keep an outstanding explicit batch intact when handling immediate requests.
 Publish the stops for an entire effect together, and invalidate its handles
@@ -253,7 +261,11 @@ is shorter. See the [handoff tests](../../Test/Test_AudioTrack.cpp).
 all layers in one batch. Count existing worker registrations for the whole
 group before reclaiming slots. A track can have ready PCM without a
 registration. Reclaim only idle preloads outside the group, skipping any
-read in progress. Keep staged positions and prefetch for retry.
+read in progress. Keep staged positions and prefetch for retry. A stopped
+group's explicit seek belongs to the group until a successful start or an
+explicit stop. Keep the requested time across independent use of a layer,
+convert it at each source rate and refresh only displaced prefetch. Without
+a group seek, preserve the layers' individual start positions.
 
 Read the shared selection, playback and seek request once per block. Wait
 for every decoder before consuming the first frame after start or seek.
@@ -407,9 +419,11 @@ block, keep the same ID, gain, mute and scheduled start and stop, and
 restore the original repeat policy. Seeking into the outro skips the loop.
 Seeking exactly to EOF ends the voice, even with an implicit loop end.
 
-Directly mixed waves can play immediately from the new cursor. A stream stays
-silent in `Seeking` until the decoder resets its conversion history and
-publishes the first refill. Hold the fade during this wait. A newer target
+Directly mixed waves can play immediately from the new cursor. The low-level
+`queueSeek()` can resume a stream on the first refill after resetting the
+converter. [Public tracks](#single-tracks-and-effects) wait for the startup
+buffer and reject a failed prefetch even if it contains partial PCM.
+Hold fades during the wait. A newer target
 supersedes unfinished work. Use `snapshot()` for the voice and `readiness()`
 for preparation. Individual decoder counters can change during a reset.
 Positions beyond the source length are rejected before queuing, leaving
@@ -464,6 +478,19 @@ position before starting playback or servicing a replacement seek.
 Keep worker operations off the audio callback, including readiness checks
 and teardown.
 See the [worker tests](../../Test/Test_AudioStreamWorker.cpp).
+
+Opus and MP3 keep [separate decoder histories](../../Siv3D/src/Siv3D/AudioFormat/AudioSeekCheckpoints.hpp)
+for looping and revisiting a seek target. For a target at least four seconds
+into the track, save the state before the packet containing the point one
+source second earlier, if the seek crosses that packet. This covers small
+backward adjustments as well as an exact revisit. Use the final target
+across all batches. Ordinary reads never populate this extra slot, and
+later seeks reuse its storage.
+
+On a backward seek, restore the nearest saved packet at or before the target.
+Earlier targets can still require decoding from the beginning. Keep forward
+seeks sequential so a newly configured loop can capture its start and
+each worker batch respects its skip budget.
 
 Publish the write position and terminal status together. The mixer reads
 up to two spans from a snapshot and releases only the consumed prefix.
@@ -735,7 +762,9 @@ The probe keeps a separate 48 kHz WAV playing and requests bursts of 32
 effects about every 50 ms. It prepares the stopped track, plays it for
 about 400 ms and waits for detachment before reusing the same decoder.
 The first and repeat seeks land two seconds past five sixths of the file
-(152 s for a three-minute input). The `loop` phase adds a five-second loop
+(152 s for a three-minute input). Compare their `seek_batches` to isolate
+the work saved by reusing Opus or MP3 history from polling and I/O delays.
+The `loop` phase adds a five-second loop
 at that five-sixths point and starts 125 ms before its end. `loop_repeat`
 reapplies that loop and seeks to the same frame with the decoder's loop
 history available. Check the reported source position against the consumed
@@ -920,9 +949,9 @@ padding and no packet count, trim the tail after decoding. With a known
 count dr_mp3 already applies both trims.
 
 A frame can reference audio data in earlier frames through the MP3 bit
-reservoir. Decode through seeks to preserve both the reservoir and synthesis
-history. Keep one checkpoint at the packet containing the loop start, so
-long loops can restore the same samples without replaying the intro.
+reservoir. Save both the reservoir and synthesis history at packet boundaries.
+Compare playback positions with raw packet offsets only after accounting
+for the encoder and decoder delay.
 See the [MP3 reader tests](../../Test/Test_MP3Reader.cpp).
 
 ### AAC and MP3 export
@@ -1040,10 +1069,10 @@ and needs no tail probe.
 
 For sample-exact Opus seeks, decode intervening packets to preserve the
 prediction history. The first seek into a long track costs time proportional
-to the distance. Save one copy of the libopus decoder state, packet
-position and granule accounting immediately before the packet containing
-the loop start. Returning there only requires rereading the page and
-decoding from that packet. Keep this state local to the current decoder.
+to the distance. Each checkpoint needs the libopus decoder state, packet
+position and granule accounting immediately before decoding that packet.
+Returning there requires rereading the page and decoding from that packet.
+Keep this state local to the current decoder.
 See the [Opus reader tests](../../Test/Test_OpusReader.cpp) and
 [loop tests](../../Test/Test_AudioStream.cpp).
 

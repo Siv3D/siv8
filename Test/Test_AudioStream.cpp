@@ -710,6 +710,7 @@ TEST_CASE("AudioStream.synchronized_mixed_formats_after_seek_and_reuse")
 {
 	constexpr std::array Formats{ AudioFormat::WAV, AudioFormat::AIFF, AudioFormat::FLAC,
 		AudioFormat::OggVorbis, AudioFormat::Opus, AudioFormat::MP3 };
+	constexpr uint32 TrackCount = static_cast<uint32>(Formats.size());
 	constexpr size_t Frames = (6 * 1'152);
 	constexpr uint32 Capacity = 317, Block = 257;
 	constexpr float Gain = 0.125f;
@@ -733,7 +734,7 @@ TEST_CASE("AudioStream.synchronized_mixed_formats_after_seek_and_reuse")
 		REQUIRE(tracks[i].stream);
 	}
 
-	Playback playback{ Formats.size(), (Formats.size() + 1) };
+	Playback playback{ TrackCount, (TrackCount + 1) };
 	std::array<Playback::VoiceID, Formats.size()> ids{};
 	// 先読みを残して全員を停止し、同じ復号器と再生枠で前の位置に戻る。
 	for (const size_t first : { 4'079, 1'121 })
@@ -1424,6 +1425,33 @@ TEST_CASE("AudioStream.live_seek_to_end_of_implicit_loop")
 		CHECK(ended->sourceFrame == wave.size());
 		CHECK(ended->elapsedFrames == 1);
 	}
+}
+
+TEST_CASE("AudioStream.live_seek_drains_pcm_published_before_error")
+{
+	const Wave wave = Signal(7);
+	const Blob bytes = wave.encodeWAV(WAVSaveFormat::Float32Stereo);
+	const auto stream = Stream::Open(std::make_unique<Test::ChunkedReader>(bytes, bytes.ssize() - 1), AudioFormat::WAV, 4);
+	REQUIRE(stream);
+	REQUIRE(stream->prefetch(4) == 4);
+	Playback playback{ 1, 2 };
+	const auto id = playback.queueStream(stream);
+	REQUIRE(id);
+	REQUIRE(playback.queueSeek(*id, 3));
+	playback.submit();
+	CHECK(Render<1>(playback) == std::array<float, 2>{});
+
+	// 開始しきい値を持たない低レベルのストリームは、移動先で公開した分だけを合成する。
+	REQUIRE(stream->prefetch(2) == 2);
+	CHECK(stream->prefetch(2) == 0);
+	REQUIRE(stream->status() == Status::Error);
+	CHECK(Render<3>(playback) == std::array<float, 6>{ wave[3].left, wave[3].right, wave[4].left, wave[4].right, 0, 0 });
+	const auto failed = playback.snapshot(*id);
+	REQUIRE(failed);
+	CHECK(failed->state == Playback::VoiceState::Failed);
+	CHECK(failed->sourceFrame == 5);
+	CHECK(failed->elapsedFrames == 2);
+	CHECK(stream->underrunFrames() == 0);
 }
 
 TEST_CASE("AudioStream.failed_live_vorbis_rewind_discards_buffer")

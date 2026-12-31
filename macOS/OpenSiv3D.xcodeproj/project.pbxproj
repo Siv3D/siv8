@@ -1707,6 +1707,7 @@
 		775BFBD79AC143F5B83BD77E /* AACReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 7AF54F6E41A243E9AE99FCB2 /* AACReader.hpp */; };
 		44211B8289E94A12A1999D6C /* AACSampleRates.hpp in Headers */ = {isa = PBXBuildFile; fileRef = C65DB33B448B42928E1B359A /* AACSampleRates.hpp */; };
 		FBAADDB6FECA4010A2C3B9CC /* AudioReadResult.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 37C1E9DA6E834E718E257CEC /* AudioReadResult.hpp */; };
+		84BE57616B314313974C434B /* AudioSeekCheckpoints.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 8B0EC8DD4A714EB982B630F2 /* AudioSeekCheckpoints.hpp */; };
 		A765AC13C310491A925ED29A /* PCMReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 0CABD531A6814612AA40DFFE /* PCMReader.hpp */; };
 		E8BFFA8459154BC38CB39ECF /* OpusReader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 5B90E1C8F28541448A02A01C /* OpusReader.hpp */; };
 		DC40954FE0364A34B7F147B3 /* MP3Reader.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 1A6C489CE5274D5FAB4F2B12 /* MP3Reader.hpp */; };
@@ -5316,6 +5317,7 @@
 		7AF54F6E41A243E9AE99FCB2 /* AACReader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AACReader.hpp; sourceTree = "<group>"; };
 		C65DB33B448B42928E1B359A /* AACSampleRates.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AACSampleRates.hpp; sourceTree = "<group>"; };
 		37C1E9DA6E834E718E257CEC /* AudioReadResult.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioReadResult.hpp; sourceTree = "<group>"; };
+		8B0EC8DD4A714EB982B630F2 /* AudioSeekCheckpoints.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = AudioSeekCheckpoints.hpp; sourceTree = "<group>"; };
 		0CABD531A6814612AA40DFFE /* PCMReader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = PCMReader.hpp; sourceTree = "<group>"; };
 		5B90E1C8F28541448A02A01C /* OpusReader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = OpusReader.hpp; sourceTree = "<group>"; };
 		1A6C489CE5274D5FAB4F2B12 /* MP3Reader.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MP3Reader.hpp; sourceTree = "<group>"; };
@@ -12136,6 +12138,7 @@
 				4CB34E6F809C437DB9DFDEA0 /* AudioReaderCursor.hpp */,
 				411B4ED9199548399487AD2A /* MPEGHeader.hpp */,
 				37C1E9DA6E834E718E257CEC /* AudioReadResult.hpp */,
+				8B0EC8DD4A714EB982B630F2 /* AudioSeekCheckpoints.hpp */,
 				0CABD531A6814612AA40DFFE /* PCMReader.hpp */,
 				EBBBA510A6BC441DBCA99740 /* OggReader.hpp */,
 			);
@@ -17151,6 +17154,7 @@
 				775BFBD79AC143F5B83BD77E /* AACReader.hpp in Headers */,
 				44211B8289E94A12A1999D6C /* AACSampleRates.hpp in Headers */,
 				FBAADDB6FECA4010A2C3B9CC /* AudioReadResult.hpp in Headers */,
+				84BE57616B314313974C434B /* AudioSeekCheckpoints.hpp in Headers */,
 				A765AC13C310491A925ED29A /* PCMReader.hpp in Headers */,
 				E8BFFA8459154BC38CB39ECF /* OpusReader.hpp in Headers */,
 				DC40954FE0364A34B7F147B3 /* MP3Reader.hpp in Headers */,

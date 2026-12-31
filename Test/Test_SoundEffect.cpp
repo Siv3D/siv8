@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "AudioDeviceBackend.hpp"
+# include <barrier>
+# include <thread>
 # include <Siv3D/Audio/AudioPlaybackSystem.hpp>
 
 namespace
@@ -375,29 +377,145 @@ TEST_CASE("SoundEffect.queue_pressure_never_partially_stops_a_group")
 	REQUIRE(second);
 	// 発音枠は空いているが、開始コマンド 2 件でキューが満杯。
 	CHECK_FALSE(effect.playOneShot());
-	CHECK_FALSE(first.setVolume(0.5));
-	CHECK_FALSE(first.setPan(1.0));
-	CHECK_FALSE(first.setSpeed(2.0));
-	CHECK_FALSE(first.setBus(AudioMixer::Music));
+	REQUIRE(first.setVolume(0.5));
+	REQUIRE(first.setPan(1.0));
+	REQUIRE(first.setSpeed(2.0));
+	REQUIRE(first.setBus(AudioMixer::Music));
 	CHECK_FALSE(first.stop());
-	CHECK(first.getVolume() == 1.0);
-	CHECK(first.getPan() == 0.0);
-	CHECK(first.getSpeed() == 1.0);
-	CHECK(first.getBus() == AudioMixer::UI);
-	audio.frame(0.25f);
+	CHECK(first.getVolume() == 0.5);
+	CHECK(first.getPan() == 1.0);
+	CHECK(first.getSpeed() == 2.0);
+	CHECK(first.getBus() == AudioMixer::Music);
+	audio.frame(0.125f, -0.1875f);
 
 	// 停止コマンド 1 件だけなら入るが、2 件を同時には受理できない。
-	REQUIRE(first.setVolume(0.5));
+	REQUIRE(first.setSpeed(1.0));
+	REQUIRE(audio.system.queueBusMute(AudioMixer::UI.index(), true));
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
 	CHECK_FALSE(effect.stopAll());
 	CHECK(effect.activeVoiceCount() == 2);
 	CHECK(first);
 	CHECK(second);
-	audio.frame(0.375f);
+	audio.frame(0.25f, -0.4375f);
 	REQUIRE(effect.stopAll());
 	CHECK_FALSE(first);
 	CHECK_FALSE(second);
 	audio.frame(0.0f);
 	CHECK(audio.system.rejectedCommands() == 0);
+}
+
+TEST_CASE("SoundEffect.controls_during_output_loss_leave_room_for_stops")
+{
+	Output audio;
+	const auto effect = audio.bind(SoundEffect{ Signal() });
+	const auto other = audio.bind(SoundEffect{ Signal() });
+	std::array<Voice, 16> voices;
+	for (auto& voice : voices)
+	{
+		voice = effect.playOneShot(0);
+		REQUIRE(voice);
+	}
+	const auto survivor = other.playOneShot();
+	REQUIRE(survivor);
+	audio.frame(0.125f);
+
+	const PlaybackSystem::Clock::time_point now{};
+	audio.backend.notify(ma_device_notification_type_stopped);
+	REQUIRE(audio.system.update(now) == MA_SUCCESS);
+	CHECK_FALSE(effect.playOneShot());
+
+	// 16 音 × 2 項目 × 64 回は既定のコマンド容量の 2 倍。復帰まで合成側は読み取れない。
+	for (int32 i = 0; i < 64; ++i)
+	{
+		for (const auto& voice : voices)
+		{
+			REQUIRE(voice.setPan(-i / 64.0));
+			REQUIRE(voice.setVolume((i + 1) / 64.0));
+		}
+	}
+	REQUIRE(voices.front().stop());
+	CHECK(effect.activeVoiceCount() == 15);
+	REQUIRE(effect.stopAll());
+	CHECK_FALSE(voices.back());
+	REQUIRE(survivor.setSpeed(0.5));
+	REQUIRE(survivor.setVolume(0.25));
+	REQUIRE(survivor.setBus(AudioMixer::Music));
+	REQUIRE(survivor.setPan(1.0));
+	REQUIRE(survivor.setSpeed(2.0));
+	REQUIRE(survivor.setVolume(0.5));
+	REQUIRE(survivor.setBus(AudioMixer::UI));
+	REQUIRE(audio.system.setBusVolume(AudioMixer::UI.index(), 0.5));
+	REQUIRE(audio.system.update(now + std::chrono::seconds{ 1 }) == MA_SUCCESS);
+	REQUIRE(effect.playOneShot(0));
+	audio.frame(0.0f, -0.0625f);
+	audio.frame(0.0f, -0.125f);
+	CHECK_FALSE(survivor);
+	CHECK(audio.system.rejectedCommands() == 0);
+}
+
+TEST_CASE("SoundEffect.unapplied_controls_expire_with_the_voice")
+{
+	Output audio{ { 1, 2 } };
+	const auto effect = audio.bind(SoundEffect{ Signal() });
+	const auto first = effect.playOneShot();
+	REQUIRE(first);
+	REQUIRE(first.setPan(-1.0));
+	REQUIRE(first.setSpeed(4.0));
+	REQUIRE(first.stop());
+	audio.frame(0.0f);
+
+	const auto next = effect.playOneShot();
+	REQUIRE(next);
+	CheckInactive(first);
+	audio.frame(0.125f);
+	audio.frame(0.25f);
+	CHECK(next);
+}
+
+TEST_CASE("SoundEffect.concurrent_control_updates")
+{
+	constexpr int32 Rounds = 32, Frames = 64;
+	Output audio{ { 1, 1 } };
+	Wave wave{ Array<StereoSampleFloat32>((Rounds * Frames + 1), StereoSampleFloat32{ 0.5f, -0.5f }) };
+	const auto effect = audio.bind(SoundEffect{ std::move(wave) });
+	const auto voice = effect.playOneShot({ .pan = -1.0 });
+	REQUIRE(voice);
+	auto* const device = audio.backend.currentDevice;
+	REQUIRE(device);
+
+	// 途中の設定を飛ばしても片側だけが鳴り、最後に指定した設定を失わない。
+	std::barrier phase{ 2 };
+	bool valid = true;
+	std::jthread consumer{ [&]
+	{
+		std::array<float, 2> output{};
+		for (int32 round = 0; round < Rounds; ++round)
+		{
+			phase.arrive_and_wait();
+			for (int32 i = 0; i < Frames; ++i)
+			{
+				const auto result = ma_device_handle_backend_data_callback(device, output.data(), nullptr, 1);
+				valid &= ((result == MA_SUCCESS) && (((output[0] == 0.5f) && (output[1] == 0))
+					|| ((output[0] == 0) && (output[1] == -0.5f))));
+			}
+			phase.arrive_and_wait();
+		}
+	} };
+	bool accepted = true;
+	for (int32 round = 0; round < Rounds; ++round)
+	{
+		phase.arrive_and_wait();
+		for (int32 i = 0; i < Frames; ++i)
+		{
+			accepted &= voice.setPan((i % 2) ? 1.0 : -1.0);
+		}
+		phase.arrive_and_wait();
+	}
+	consumer.join();
+	CHECK(accepted);
+	CHECK(valid);
+	audio.frame(0, -0.5f);
+	CHECK_FALSE(voice);
 }
 
 TEST_CASE("SoundEffect.preserves_unsubmitted_batch_and_expires_on_shutdown")

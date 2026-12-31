@@ -122,6 +122,8 @@ namespace s3d::detail
 
 		struct Progress : Latest<Snapshot>
 		{
+			// 効果音の操作だけはゲーム側から合成側へ渡す。開始・停止は通常のキューで順序を保つ。
+			Latest<Controls> effectChanges;
 			std::atomic<bool> finished{ true };
 			// 合成側専用。再生枠を再利用しても、直前の曲の自然終了を切り替え先が確認できる。
 			VoiceID voice = VoiceID::Invalid;
@@ -529,7 +531,7 @@ namespace s3d::detail
 			VoiceState mix(float* output, uint64 begin, uint64 end) noexcept;
 
 			[[nodiscard]]
-			VoiceState render(float* output, uint64 begin, uint64 end) noexcept;
+			VoiceState render(float* output, uint64 begin, uint64 limit) noexcept;
 
 			void publish(VoiceState state, uint64 end) const noexcept;
 

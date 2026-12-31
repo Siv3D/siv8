@@ -13,6 +13,7 @@
 # include <Siv3D/Utility.hpp>
 # include "MP3Reader.hpp"
 # include "../AudioReaderCursor.hpp"
+# include "../AudioSeekCheckpoints.hpp"
 # include "../MPEGHeader.hpp"
 # include <cstring>
 
@@ -232,7 +233,13 @@ namespace s3d
 		{
 			int64 byteOffset;
 			uint64 rawFrame;
-			drmp3dec codec;
+			std::unique_ptr<drmp3dec> state;
+
+			[[nodiscard]]
+			uint64 frame() const noexcept
+			{
+				return rawFrame;
+			}
 		};
 
 		std::unique_ptr<IReader> reader;
@@ -240,8 +247,7 @@ namespace s3d
 		MP3Header header{};
 		uint64 length = 0;
 		uint64 position = 0;
-		uint64 loopStart = 0;
-		std::unique_ptr<Checkpoint> checkpoint;
+		AudioSeekCheckpoints<Checkpoint> checkpoints;
 		bool failed = false;
 
 		// 圧縮データの先読み位置と、次のパケットの先頭を分けて管理する。
@@ -353,7 +359,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		bool decodePacket()
+		bool decodePacket(const uint64 seekPoint = 0)
 		{
 			const int64 start = byteOffset();
 			const auto packet = readPacket();
@@ -364,11 +370,20 @@ namespace s3d
 
 			const uint32 frames = drmp3_hdr_frame_samples(packet.data());
 			// 直前のパケットに格納された音声データと合成フィルタの履歴を含めて保存する。
-			const uint64 rawLoopStart = (header.delay + loopStart);
-			if (loopStart && (not checkpoint) && (rawFrame <= rawLoopStart) && (rawLoopStart < (rawFrame + frames)))
+			checkpoints.capture(seekPoint, rawFrame, [&](const uint64 point)
 			{
-				checkpoint = std::make_unique<Checkpoint>(start, rawFrame, codec);
-			}
+				const uint64 raw = (header.delay + point);
+				return ((rawFrame <= raw) && (raw < (rawFrame + frames)));
+			}, [&](Checkpoint& saved)
+			{
+				if (not saved.state)
+				{
+					saved.state = std::make_unique_for_overwrite<drmp3dec>();
+				}
+				saved.byteOffset = start;
+				saved.rawFrame = rawFrame;
+				*saved.state = codec;
+			});
 
 			drmp3dec_frame_info info{};
 			const int count = drmp3dec_decode_frame(&codec, packet.data(), static_cast<int>(packet.size()), samples, &info);
@@ -387,16 +402,16 @@ namespace s3d
 		bool restore(const uint64 frame)
 		{
 			failed = true;
-			const bool useLoop = (checkpoint && (checkpoint->rawFrame <= (frame + header.delay)));
-			if (not cursor.setPos(useLoop ? checkpoint->byteOffset : header.start))
+			const auto* const checkpoint = checkpoints.before(frame + header.delay);
+			if (not cursor.setPos(checkpoint ? checkpoint->byteOffset : header.start))
 			{
 				return false;
 			}
 			begin = end = 0;
 			available = 0;
-			if (useLoop)
+			if (checkpoint)
 			{
-				codec = checkpoint->codec;
+				codec = *checkpoint->state;
 				rawFrame = checkpoint->rawFrame;
 			}
 			else
@@ -410,7 +425,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		AudioReadResult read(StereoSampleFloat32* const dst, const size_t limit)
+		AudioReadResult read(StereoSampleFloat32* const dst, const size_t limit, const uint64 seekPoint = 0)
 		{
 			if (failed)
 			{
@@ -422,7 +437,7 @@ namespace s3d
 			{
 				if (not available)
 				{
-					if (not decodePacket())
+					if (not decodePacket(seekPoint))
 					{
 						return{ 0, AudioReadStatus::Error };
 					}
@@ -514,13 +529,13 @@ namespace s3d
 			return false;
 		}
 		const auto count = static_cast<size_t>(Min(maxFrames, (frame - decoder.position)));
-		return (decoder.read(nullptr, count).status != AudioReadStatus::Error);
+		const uint64 point = decoder.checkpoints.SeekPoint(frame, decoder.header.info.sampleRate);
+		return (decoder.read(nullptr, count, point).status != AudioReadStatus::Error);
 	}
 
 	bool detail::MP3Reader::setLoopStart(const uint64 frame) noexcept
 	{
-		m_decoder->loopStart = frame;
-		m_decoder->checkpoint.reset();
+		m_decoder->checkpoints.setLoopStart(frame);
 		return ((frame == 0) || (m_decoder->rawFrame <= (m_decoder->header.delay + frame)));
 	}
 

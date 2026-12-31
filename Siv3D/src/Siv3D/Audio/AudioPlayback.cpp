@@ -27,6 +27,8 @@ namespace s3d::detail
 
 	void AudioPlayback::Slot::release() noexcept
 	{
+		// 合成側が終了した枠には、最後の合成後に届いた効果音の変更が残ることがある。
+		(void)progress.effectChanges.readUpdate();
 		if (control)
 		{
 			// 再生 ID が無効になった後も、トラックから終了時の位置と経過時間を取得できる。

@@ -9,7 +9,7 @@
 //
 //-----------------------------------------------
 
-# include "CodecIOTest.hpp"
+# include "AudioStreamTest.hpp"
 # include <Siv3D/AudioFormat/Opus/OpusReader.hpp>
 
 namespace
@@ -34,27 +34,13 @@ namespace
 		return wave.encodeOpus();
 	}
 
-	class ObservedReader final : public MemoryViewReader
+	constexpr size_t LongFrames = 576'017;
+
+	const Blob& LongOpus()
 	{
-	public:
-
-		using MemoryViewReader::MemoryViewReader;
-		using MemoryViewReader::read;
-
-		int64 read(void* dst, const int64 count) override
-		{
-			requested += count;
-			return MemoryViewReader::read(dst, count);
-		}
-
-		int64 setPos(const int64 pos) override
-		{
-			return ((pos < allowedFrom) ? -1 : MemoryViewReader::setPos(pos));
-		}
-
-		int64 requested = 0;
-		int64 allowedFrom = 0;
-	};
+		static const Blob bytes = MakeOpus(LongFrames);
+		return bytes;
+	}
 }
 
 TEST_CASE("OpusReader.partitioned_decode_and_rewind")
@@ -137,17 +123,22 @@ TEST_CASE("OpusReader.bounded_seek_and_redirection")
 	CHECK(std::ranges::equal(output.head_span(3), expected.subspan(expected.size() - 3)));
 }
 
+TEST_CASE("OpusReader.long_seek_checkpoint")
+{
+	Test::CheckLongSeekCheckpoint<Reader>(LongOpus());
+}
+
 TEST_CASE("OpusReader.bounded_open_and_loop_checkpoint")
 {
-	constexpr size_t Frames = 576'017;
+	constexpr size_t Frames = LongFrames;
 	constexpr size_t Start = 480'123;
-	static const Blob bytes = MakeOpus(Frames);
+	const Blob& bytes = LongOpus();
 	REQUIRE(bytes.size() > 128 * 1024);
 	SECTION("Only streaming requires the tail probe")
 	{
 		const auto forwardOnly = [&]
 		{
-			auto reader = std::make_unique<ObservedReader>(bytes.data(), bytes.size());
+			auto reader = std::make_unique<Test::ObservedAudioReader>(bytes.data(), bytes.size());
 			reader->allowedFrom = bytes.ssize();
 			return reader;
 		};
@@ -175,7 +166,7 @@ TEST_CASE("OpusReader.bounded_open_and_loop_checkpoint")
 	{
 		const Wave expected = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
 		REQUIRE(expected.size() == Frames);
-		auto input = std::make_unique<ObservedReader>(bytes.data(), bytes.size());
+		auto input = std::make_unique<Test::ObservedAudioReader>(bytes.data(), bytes.size());
 		auto* const source = input.get();
 		auto reader = Reader::Open(std::move(input));
 		REQUIRE(reader);

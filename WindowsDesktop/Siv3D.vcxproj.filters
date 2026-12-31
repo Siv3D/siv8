@@ -6954,6 +6954,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReadResult.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioSeekCheckpoints.hpp">
+      <Filter>src\Siv3D\AudioFormat</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\PCMReader.hpp">
       <Filter>src\Siv3D\AudioFormat</Filter>
     </ClInclude>

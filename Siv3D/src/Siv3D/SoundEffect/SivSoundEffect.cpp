@@ -59,52 +59,40 @@ namespace s3d
 			}
 
 			[[nodiscard]]
-			EffectSettings* submit(const VoiceID id, const auto queue, const auto value) const noexcept
-			{
-				auto& player = *system.m_playback;
-				auto* const settings = find(id);
-				if ((not settings) || player.hasPending() || (not (player.*queue)(id, value)))
-				{
-					return nullptr;
-				}
-
-				player.submit();
-				return settings;
-			}
-
-			[[nodiscard]]
 			bool stop(const VoiceID id) const noexcept
 			{
-				if (not submit(id, &AudioPlayback::queueStop, uint64{ 0 }))
+				if ((not find(id)) || system.m_playback->hasPending() || (not system.m_playback->queueStop(id)))
 				{
 					return false;
 				}
 
+				system.m_playback->submit();
 				system.m_playback->m_slots[id.slot].effect.reset();
 				return true;
 			}
 
 			[[nodiscard]]
-			bool set(const VoiceID id, const double value, double AudioPlaybackOptions::* member,
-				bool (AudioPlayback::*queue)(VoiceID, float) noexcept) const noexcept
+			bool change(const VoiceID id, const auto edit) const noexcept
 			{
-				if (auto* const settings = submit(id, queue, static_cast<float>(value)))
+				auto* const current = find(id);
+				if ((not current) || system.m_playback->hasPending())
 				{
-					settings->options.*member = value;
-					return true;
+					return false;
 				}
-				return false;
-			}
 
-			[[nodiscard]]
-			bool setBus(const VoiceID id, const AudioBus bus) const noexcept
-			{
-				if (auto* const settings = submit(id, &AudioPlayback::queueBus, bus.index()))
+				auto next = *current;
+				edit(next);
+				auto controls = AudioMixer::MakeControls(next.options);
+				if (not controls)
 				{
-					settings->bus = bus;
-					return true;
+					return false;
 				}
-				return false;
+
+				// 出力停止中も、同じ発音への変更で停止コマンドの空きを消費しない。
+				controls->bus = next.bus.index();
+				system.m_playback->m_slots[id.slot].progress.effectChanges.publish(*controls);
+				*current = next;
+				return true;
 			}
 
 			[[nodiscard]]
@@ -211,28 +199,25 @@ namespace s3d
 	bool SoundEffect::Voice::setVolume(const double volume) const noexcept
 	{
 		const auto context = m_context.lock();
-		return (context && detail::AudioMixer::ValidVolume(volume)
-			&& context->set({ m_slot, m_generation }, volume, &Options::volume, &detail::AudioPlayback::queueVolume));
+		return (context && context->change({ m_slot, m_generation }, [volume](auto& settings) { settings.options.volume = volume; }));
 	}
 
 	bool SoundEffect::Voice::setPan(const double pan) const noexcept
 	{
 		const auto context = m_context.lock();
-		return (context && detail::AudioMixer::ValidPan(pan)
-			&& context->set({ m_slot, m_generation }, pan, &Options::pan, &detail::AudioPlayback::queuePan));
+		return (context && context->change({ m_slot, m_generation }, [pan](auto& settings) { settings.options.pan = pan; }));
 	}
 
 	bool SoundEffect::Voice::setSpeed(const double speed) const noexcept
 	{
 		const auto context = m_context.lock();
-		return (context && detail::AudioMixer::ValidSpeed(speed)
-			&& context->set({ m_slot, m_generation }, speed, &Options::speed, &detail::AudioPlayback::queueSpeed));
+		return (context && context->change({ m_slot, m_generation }, [speed](auto& settings) { settings.options.speed = speed; }));
 	}
 
 	bool SoundEffect::Voice::setBus(const AudioBus bus) const noexcept
 	{
 		const auto context = m_context.lock();
-		return (context && context->setBus({ m_slot, m_generation }, bus));
+		return (context && context->change({ m_slot, m_generation }, [bus](auto& settings) { settings.bus = bus; }));
 	}
 
 	double SoundEffect::Voice::getVolume() const noexcept

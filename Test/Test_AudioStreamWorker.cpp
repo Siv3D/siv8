@@ -307,6 +307,50 @@ TEST_CASE("AudioStreamWorker.long_seek_yields_to_other_streams")
 	}
 }
 
+TEST_CASE("AudioStreamWorker.revisit_after_detach")
+{
+	constexpr size_t Frames = (250 * 1'152), Target = (5 * 48'000 + 73);
+	constexpr uint32 Block = 317;
+	for (const auto format : { AudioFormat::Opus, AudioFormat::MP3 })
+	{
+		CAPTURE(format);
+		const Blob bytes = ((format == AudioFormat::MP3) ? Test::MakeMP3Signal(250)
+			: Wave{ Array<StereoSampleFloat32>(Frames, StereoSampleFloat32{ 0.25f, -0.5f }) }.encodeOpus());
+		const Wave decoded = AudioDecoder::Decode(MemoryViewReader{ bytes.data(), bytes.size() });
+		REQUIRE(decoded.size() == Frames);
+		auto reader = std::make_unique<Test::ObservedAudioReader>(bytes.data(), bytes.size());
+		auto* const input = reader.get();
+		const auto stream = Stream::Open(std::move(reader), format, Block);
+		REQUIRE(stream);
+		Worker worker{ 1 };
+		for (const bool revisit : { false, true })
+		{
+			// 再登録時に先頭からやり直すと失敗する。最初の先読みを消費せず同じ位置を再指定する。
+			if (revisit)
+			{
+				input->allowedFrom = (bytes.ssize() / 4);
+			}
+			REQUIRE(worker.attach(stream, Target));
+			REQUIRE(Test::WaitForAudio([&] { return (worker.readiness(*stream, Block) != Readiness::Buffering); }));
+			REQUIRE(worker.ready(*stream, Block));
+			REQUIRE(worker.detach(*stream));
+			CHECK(stream->sourcePositionFrames() == Target);
+		}
+
+		s3d::detail::AudioPlayback playback{ 1, 1 };
+		REQUIRE(playback.queueStream(stream));
+		playback.submit();
+		std::array<float, 2 * Block> output{};
+		playback.render(output.data(), Block);
+		for (size_t i = 0; i < Block; ++i)
+		{
+			REQUIRE(output[i * 2] == decoded[Target + i].left);
+			REQUIRE(output[i * 2 + 1] == decoded[Target + i].right);
+		}
+		CHECK(stream->underrunFrames() == 0);
+	}
+}
+
 TEST_CASE("AudioStreamWorker.replace_long_vorbis_seek_during_read")
 {
 	using Playback = s3d::detail::AudioPlayback;

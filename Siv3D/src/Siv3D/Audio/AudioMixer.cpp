@@ -1005,7 +1005,7 @@ namespace s3d::detail
 		incoming.transport.fade(1, m_position, transition.frames, transition.curve);
 	}
 
-	AudioMixer::VoiceState AudioMixer::Voice::render(float* const output, const uint64 begin, const uint64 end) noexcept
+	AudioMixer::VoiceState AudioMixer::Voice::render(float* const output, const uint64 begin, const uint64 limit) noexcept
 	{
 		const auto mixRange = [&](const uint64 from, const uint64 to)
 		{
@@ -1025,53 +1025,37 @@ namespace s3d::detail
 		}
 		if (outgoing != VoiceID::Invalid)
 		{
-			holdFades(first, end);
+			holdFades(first, limit);
 			return ((mode == Mode::Pause) ? VoiceState::Paused : VoiceState::Pending);
 		}
 		if (resumeAt <= first)
 		{
 			clearPause();
 		}
-		if (seekTarget != Never)
+		const bool seeking = (seekTarget != Never);
+		if (seeking || (control && stream && (not elapsed)))
 		{
 			submitStreamSeek();
-			// 復号側が新しい位置の PCM を公開するまで、古いリングには触れない。
-			if (stream->seekPending())
+			// トラックはシーク後も初回と同じ量を待つ。短い末尾は残りの PCM だけで再開する。
+			const auto status = stream->startupStatus(control ? control->startupFrames : 0);
+			if (not status)
 			{
-				holdFades(first, end);
-				if (resumeAt <= end)
+				holdFades(first, limit);
+				if (resumeAt <= limit)
 				{
 					clearPause();
 				}
-				return VoiceState::Seeking;
+				return (seeking ? VoiceState::Seeking : VoiceState::Pending);
 			}
-			const auto status = stream->status();
-			if ((status != AudioReadStatus::Data) && (stream->bufferedFrames() == 0))
+			// 低レベルのストリーム再生はエラー前に公開した PCM を使い切る。
+			if ((*status == AudioReadStatus::Error) && (control || (stream->bufferedFrames() == 0)))
 			{
-				if (status == AudioReadStatus::Error)
-				{
-					return VoiceState::Failed;
-				}
-				seekTarget = Never;
-				return VoiceState::Ended;
+				return VoiceState::Failed;
 			}
 			seekTarget = Never;
-		}
-		if (control)
-		{
-			// 最初の補充を待つ間はアンダーランや再生時間を計上しない。
-			if (stream && (not elapsed))
+			if (*status == AudioReadStatus::End)
 			{
-				const auto status = stream->startupStatus(control->startupFrames);
-				if (not status)
-				{
-					holdFades(first, end);
-					return VoiceState::Pending;
-				}
-				if (*status != AudioReadStatus::Data)
-				{
-					return ((*status == AudioReadStatus::Error) ? VoiceState::Failed : VoiceState::Ended);
-				}
+				return VoiceState::Ended;
 			}
 		}
 		if ((not stream) && (cursor == source.size()) && (repeats == 0))
@@ -1080,9 +1064,11 @@ namespace s3d::detail
 		}
 		if ((mode == Mode::Pause) && (transport.end <= first))
 		{
-			holdFades(first, end);
+			holdFades(first, limit);
 			return VoiceState::Paused;
 		}
+		// 待機中はブロック全体でフェードを保留し、合成するときだけ停止・一時停止の終点で区切る。
+		const uint64 end = ((mode == Mode::Play) ? limit : Min(limit, transport.end));
 		if (end <= start)
 		{
 			return VoiceState::Scheduled;
@@ -1149,7 +1135,7 @@ namespace s3d::detail
 	{
 		using Mode = TrackControl::Mode;
 		const bool ending = ((mode != Mode::Play) && (begin < transport.end));
-		auto state = render(output, begin, Min((ending ? Min(limit, transport.end) : limit), stop));
+		auto state = render(output, begin, Min(limit, stop));
 		if ((state == VoiceState::Ended) || (groupEnds && (state != VoiceState::Failed)))
 		{
 			// 停止は末尾でも位置を戻す。一時停止では再開する音がなければ自然終了とする。
@@ -1400,12 +1386,23 @@ namespace s3d::detail
 		// 単曲の要求は各ブロックで一度だけ確定する。送出側を合成する前に切り替え先も確認する。
 		for (auto& voice : m_voices)
 		{
-			if (voice.control && (not voice.syncGroup))
+			if (voice.syncGroup)
+			{
+				continue;
+			}
+			if (voice.control)
 			{
 				voice.applyTrack(m_position);
 				if (voice.outgoing != VoiceID::Invalid)
 				{
 					beginTransition(voice);
+				}
+			}
+			else if (voice.progress)
+			{
+				if (const auto* const changes = voice.progress->effectChanges.readUpdate())
+				{
+					voice.controls = *changes;
 				}
 			}
 		}

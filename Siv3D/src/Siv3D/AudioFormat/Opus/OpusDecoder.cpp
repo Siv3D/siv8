@@ -11,6 +11,7 @@
 
 # include <Siv3D/AudioFormat/OpusDecoder.hpp>
 # include "OpusReader.hpp"
+# include "../AudioSeekCheckpoints.hpp"
 # include "../OggReader.hpp"
 # include <opus.h>
 # include <cstring>
@@ -287,6 +288,12 @@ namespace s3d
 			OggReader::PacketPosition packet;
 			PacketTiming time;
 			std::unique_ptr<uint8[]> state;
+
+			[[nodiscard]]
+			uint64 frame() const noexcept
+			{
+				return time.decoded;
+			}
 		};
 
 		std::unique_ptr<IReader> reader;
@@ -297,8 +304,7 @@ namespace s3d
 		OggReader::PacketPosition firstPacket{};
 		uint64 length = 0;
 		uint64 position = 0;
-		uint64 loopStart = 0;
-		Optional<Checkpoint> checkpoint;
+		AudioSeekCheckpoints<Checkpoint> checkpoints;
 		bool failed = false;
 
 		explicit Decoder(std::unique_ptr<IReader> source)
@@ -327,7 +333,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		bool readPacket()
+		bool readPacket(const uint64 seekPoint = 0)
 		{
 			// 入力途中の例外でも、進んだ読み取り位置を再利用しない。
 			failed = true;
@@ -338,20 +344,27 @@ namespace s3d
 				return false;
 			}
 
-			// Opus の復号には直前までの予測状態が必要。ループ開始を含むパケットの直前だけを保存する。
+			// 目的の位置を含み得るパケットだけ、復号前に pre-skip を除いた長さを調べる。
 			const auto& time = decoder.time;
-			if (loopStart && (not checkpoint) && (time.decoded <= loopStart)
-				&& ((loopStart - time.decoded) < MaxPacketFrames))
+			checkpoints.capture(seekPoint, time.decoded, [&](const uint64 point)
 			{
-				const int32 frames = opus_packet_get_nb_samples(packet.packet, static_cast<opus_int32>(packet.bytes), SampleRate);
-				if ((time.remainingSkip < frames) && (loopStart < (time.decoded + static_cast<uint64>(frames - time.remainingSkip))))
+				if ((point < time.decoded) || (MaxPacketFrames <= (point - time.decoded)))
 				{
-					const size_t size = static_cast<size_t>(opus_decoder_get_size(header.channels));
-					auto state = std::make_unique_for_overwrite<uint8[]>(size);
-					std::memcpy(state.get(), decoder.codec.get(), size);
-					checkpoint = Checkpoint{ start, time, std::move(state) };
+					return false;
 				}
-			}
+				const int32 frames = opus_packet_get_nb_samples(packet.packet, static_cast<opus_int32>(packet.bytes), SampleRate);
+				return ((time.remainingSkip < frames) && ((point - time.decoded) < static_cast<uint64>(frames - time.remainingSkip)));
+			}, [&](Checkpoint& saved)
+			{
+				const size_t size = static_cast<size_t>(opus_decoder_get_size(header.channels));
+				if (not saved.state)
+				{
+					saved.state = std::make_unique_for_overwrite<uint8[]>(size);
+				}
+				saved.packet = start;
+				saved.time = time;
+				std::memcpy(saved.state.get(), decoder.codec.get(), size);
+			});
 
 			if ((not decoder.decode(packet)) || (decoder.last && (time.decoded != length))
 				|| ((0 <= packet.granulepos) && (length < time.decoded)))
@@ -366,7 +379,7 @@ namespace s3d
 		bool restore(const uint64 target)
 		{
 			failed = true;
-			if (checkpoint && (checkpoint->time.decoded <= target))
+			if (const auto* const checkpoint = checkpoints.before(target))
 			{
 				if (not ogg.seekPacket(checkpoint->packet))
 				{
@@ -392,7 +405,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		AudioReadResult read(StereoSampleFloat32* const dst, const size_t limit)
+		AudioReadResult read(StereoSampleFloat32* const dst, const size_t limit, const uint64 seekPoint = 0)
 		{
 			if (failed)
 			{
@@ -403,7 +416,7 @@ namespace s3d
 			{
 				if (not decoder.available)
 				{
-					if (decoder.last || (not readPacket()))
+					if (decoder.last || (not readPacket(seekPoint)))
 					{
 						return{ 0, AudioReadStatus::Error };
 					}
@@ -489,13 +502,13 @@ namespace s3d
 			return false;
 		}
 		const auto count = static_cast<size_t>(Min(maxFrames, (frame - decoder.position)));
-		return (decoder.read(nullptr, count).status != AudioReadStatus::Error);
+		const uint64 point = decoder.checkpoints.SeekPoint(frame, SampleRate);
+		return (decoder.read(nullptr, count, point).status != AudioReadStatus::Error);
 	}
 
 	bool detail::OpusReader::setLoopStart(const uint64 frame) noexcept
 	{
-		m_decoder->loopStart = frame;
-		m_decoder->checkpoint.reset();
+		m_decoder->checkpoints.setLoopStart(frame);
 		return ((frame == 0) || (m_decoder->decoder.time.decoded <= frame));
 	}
 

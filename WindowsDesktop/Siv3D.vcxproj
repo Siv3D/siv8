@@ -1276,6 +1276,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReaderCursor.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\MPEGHeader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioReadResult.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\AudioSeekCheckpoints.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\PCMReader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\OggReader.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\AudioFormat\OggVorbis\OggVorbisReader.hpp" />
