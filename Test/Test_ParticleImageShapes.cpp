@@ -59,6 +59,7 @@ TEST_CASE("ParticleImage.shape_masks_and_views")
 	const DefaultRNG saved = GetDefaultRNG();
 	check([](auto dst) { return PI::Star(dst, { .roughness = 0.8, .seed = 8 }); });
 	check([](auto dst) { return PI::Petal(dst); });
+	check([](auto dst) { return PI::Leaf(dst); });
 	check([](auto dst) { return PI::Leaf(dst, { .roughness = 0.55 }); });
 	check([](auto dst) { return PI::Feather(dst); });
 	check([](auto dst) { return PI::Ink(dst); });
@@ -94,6 +95,7 @@ TEST_CASE("ParticleImage.petal_leaf_and_feather")
 {
 	const Image empty{ 48, Color{ 0, 0 } };
 	CHECK(PI::Petal(48, { .width = 0 }) == empty);
+	CHECK(PI::Leaf(48, { .width = 0 }) == empty);
 	CHECK(PI::Leaf(48, { .width = -1, .roughness = 1 }) == empty);
 	CHECK(PI::Feather(48, { .width = 0 }) == empty);
 	const Image petal = PI::Petal(128, { .bend = 0, .notch = 1 });
@@ -102,10 +104,49 @@ TEST_CASE("ParticleImage.petal_leaf_and_feather")
 	CHECK(PI::Petal(128, { .bend = 0, .notch = 0 })[22, 64].a == 255);
 	CHECK(PI::Leaf(128, { .bend = 1 })[20, 80].a == 255);
 	CHECK(PI::Leaf(128, { .bend = -1 })[20, 80].a == 0);
-	const Image smooth = PI::Feather(128, { .bend = 0, .splits = 0 });
-	CHECK(smooth[110, 64].a > 0);
-	CHECK(Coverage(PI::Feather(128, { .bend = 0, .splits = 12 })) < Coverage(smooth));
+	CHECK(PI::Feather(128, { .bend = 1 })[20, 80].a > 128);
+	CHECK(PI::Feather(128, { .bend = -1 })[20, 80].a < 128);
+	CHECK(PI::Petal(64) == PI::Petal(64, { .seed = 17 }));
+	CHECK(PI::Leaf(64) == PI::Leaf(64, { .seed = 17 }));
+	CHECK(PI::Petal(64, { .roughness = 0.5 }) != PI::Petal(64, { .roughness = 0.5, .seed = 17 }));
+	CHECK(PI::Leaf(64, { .roughness = 0.5 }) != PI::Leaf(64, { .roughness = 0.5, .seed = 17 }));
+}
+
+TEST_CASE("ParticleImage.feather_shaft_and_splits")
+{
+	const auto straight = [](const int32 splits) { return PI::Feather(128, { .bend = 0, .splits = splits }); };
+	const Image smooth = straight(0);
+	CHECK(smooth == PI::Feather(128, { .bend = 0, .splits = -1, .seed = 17 }));
+	CHECK(straight(24) == straight(25));
 	CHECK(PI::Feather(128, { .seed = 17 }) != PI::Feather(128, { .seed = 42 }));
+	CHECK(smooth[110, 64].a > 0);
+	// With two splits the shaft and the right vane flank a narrow opening.
+	CHECK(straight(2)[80, 72].a > 128);
+	for (const int32 splits : { 1, 2, 7, 24 })
+	{
+		CAPTURE(splits);
+		const Image feather = straight(splits);
+		CHECK(Coverage(feather) < Coverage(smooth));
+		CHECK(feather[80, 64].a > 128);
+		CHECK((feather[80, 66].a < 128) == (2 <= splits));
+	}
+}
+
+TEST_CASE("ParticleImage.thin_shape_coverage")
+{
+	// The entire silhouette fits between adjacent 4x4 sample columns at 16 px.
+	const auto check = [](const auto generate)
+	{
+		const Image small = generate(16);
+		const int64 reference = Coverage(generate(128));
+		REQUIRE(reference > 0);
+		CHECK(std::abs(Coverage(small) * 64 - reference) < (reference / 10));
+		CHECK(std::ranges::all_of(small, [](Color c) { return (c == Color{ c.a, c.a }); }));
+	};
+	check([](int32 size) { return PI::Petal(size, { .width = 0.012, .bend = 0 }); });
+	check([](int32 size) { return PI::Leaf(size, { .width = 0.012, .bend = 0 }); });
+	check([](int32 size) { return PI::Leaf(size, { .width = 0.012, .bend = 0, .roughness = 0.5 }); });
+	check([](int32 size) { return PI::Feather(size, { .width = 0.012, .bend = 0 }); });
 }
 
 TEST_CASE("ParticleImage.ink_spread")

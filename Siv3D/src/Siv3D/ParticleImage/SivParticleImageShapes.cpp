@@ -27,20 +27,25 @@ namespace s3d::ParticleImage
 	{
 		constexpr double ShapeRadius = 0.42;
 
+		// Keep the frequency of the hand-drawn details independent of the image size.
+		void JitterOutline(LineString& outline, const double roughness, const uint64 seed, const Vec2 scale)
+		{
+			constexpr double radius = 128;
+			outline.scaleFromOrigin(radius);
+			outline = Geometry2D::JitterClosed(outline, {
+				.seed = seed, .roughness = Min(roughness, 1.0), .segmentLength = 3,
+				.noiseFrequency = 0.023, .normalScale = 9, .tangentScale = 1.5
+			}, JitterEndpointSettings::Tapered(0.03));
+			outline.scaleFromOrigin(scale / radius);
+		}
+
 		// Work in a square of radius 1. Keep a margin for the outline and shadow.
 		bool Mask(const MutableImageView dst, LineString& outline, const double roughness = 0, const uint64 seed = 0)
 		{
 			const Vec2 scale = (dst.size() * ShapeRadius);
 			if (0 < roughness)
 			{
-				// Keep the frequency of the hand-drawn details independent of the image size.
-				constexpr double radius = 128;
-				outline.scaleFromOrigin(radius);
-				outline = Geometry2D::JitterClosed(outline, {
-					.seed = seed, .roughness = Min(roughness, 1.0), .segmentLength = 3,
-					.noiseFrequency = 0.023, .normalScale = 9, .tangentScale = 1.5
-				}, JitterEndpointSettings::Tapered(0.03));
-				outline.scaleFromOrigin(scale / radius);
+				JitterOutline(outline, roughness, seed, scale);
 			}
 			else
 			{
@@ -119,55 +124,133 @@ namespace s3d::ParticleImage
 			}
 		}
 
-		bool BotanicalMask(const MutableImageView dst, LineString& outline, const auto& options)
+		// Both widths have steep slopes at the ends. Sampling in sqrt(distance
+		// from the nearer end) resolves the tip and the root with a small table.
+		struct FeatherProfile
 		{
-			Bend(outline, options.width, options.bend);
-			// Reduce the normal displacement as the two sides approach each other.
-			const double roughness = (Clamp(options.roughness, 0.0, 1.0) * Min(1.0, 4 * options.width));
-			return Mask(dst, outline, roughness, options.seed);
-		}
+			static constexpr int32 Half = 128;
+			std::array<Vec2, (2 * Half + 1)> widths;
 
-		// Map each slit into the vane along a curved barb. Increasing depth brings the
-		// slit closer to the shaft without moving it across the neighbouring barbs.
-		void FeatherSide(LineString& side, const int32 count, const int32 detail, DefaultRNG& rng)
-		{
-			side.reserve(detail * (2 + count) + count + 3);
-			const auto point = [](const double u, const double depth)
+			FeatherProfile()
 			{
-				const double t = (u + 0.79 * depth * u * (1 - u));
-				const double vane = (t * (1 - t) * (1.9 + 4.0 * t));
-				return Vec2{ vane * (1 - depth) + 0.065 * t, (1.62 * t - 1) };
+				for (int32 i = 0; i <= (2 * Half); ++i)
+				{
+					const double u = (static_cast<double>(Min(i, 2 * Half - i)) / Half);
+					const double t = ((i < Half) ? (0.5 * u * u) : (1 - 0.5 * u * u));
+					widths[i] = { 2.55 * std::pow(t, 0.85) * std::pow(1 - t, 0.68),
+						2.18 * std::pow(t, 0.89) * std::pow(1 - t, 0.765) };
+				}
+			}
+
+			[[nodiscard]]
+			double width(const double t, const bool left) const
+			{
+				const double s = (((t < 0.5) ? std::sqrt(2 * t) : (2 - std::sqrt(2 * (1 - t)))) * Half);
+				const int32 i = Min(static_cast<int32>(s), 2 * Half - 1);
+				const Vec2 w = widths[i].lerp(widths[i + 1], (s - i));
+				return (left ? w.x : w.y);
+			}
+		};
+
+		// Each side tapers at both ends, but the two vanes reach the shaft at
+		// different heights. One split can follow the shaft up from the base.
+		void FeatherSide(LineString& outline, const bool left, const int32 splits, const int32 detail, const uint64 seed)
+		{
+			static const FeatherProfile profile;
+			// Keep the opposite side stable when a split is added on this side.
+			DefaultRNG rng{ left ? (seed ^ 0xF4316A5Bu) : seed };
+			const bool channel = ((not left) && (0 < splits));
+			const int32 count = (splits - static_cast<int32>(channel));
+			const double sign = (left ? -1.0 : 1.0);
+			const double base = (left ? 0.66 : 0.585);
+			const auto shaft = [](double y) { return (0.08 * (1 + y) / 1.62); };
+			const auto gap = [](double y) { return (0.126 * std::pow(Max(0.0, (y + 0.585) / 1.17), 1.13)); };
+			const auto point = [&](const double u, const double depth)
+			{
+				// Shift the log odds of u towards the root. For a given depth,
+				// t increases with u, so neighbouring barbs keep their order.
+				const double shift = ((left ? 1.38 : 1.21) * depth * (1.5 - 0.5 * depth));
+				const double t = (u / (u + (1 - u) * std::exp(-shift)));
+				const double y = ((1 + base) * t - 1);
+				const double vane = profile.width(t, left);
+				const double x = (shaft(y) + (1 - depth) * vane + (channel ? gap(y) : 0.0));
+				outline << Vec2{ sign * x, y };
 			};
-			double start = 0;
+
+			double start = 0, hook = 0;
 			const auto edge = [&](const double end)
 			{
-				const int32 n = static_cast<int32>(std::ceil((end - start) * detail * 2));
+				const int32 n = Max(4, static_cast<int32>(std::ceil((end - start) * detail * 2)));
 				for (int32 i = 0; i < n; ++i)
 				{
-					side << point(std::lerp(start, end, static_cast<double>(i) / n), 0);
+					double s = (static_cast<double>(i) / n);
+					if (end == 1)
+					{
+						s *= (2 - s);
+					}
+					if (start == 0)
+					{
+						s *= s;
+					}
+					point(std::lerp(start, end, s), -hook * std::pow(1 - s, 2.4));
 				}
 			};
+
+			// Give the deepest cuts extra room. Keep both lips in their own
+			// interval even when the secondary cuts get very close together.
+			const int32 major = ((count < 3) ? 0 : static_cast<int32>(((left ? 0.125 : 0.26) + 0.36 * rng.generateReal()) * count));
+			const int32 second = ((count < 3) ? -1 : static_cast<int32>((0.67 + 0.30 * rng.generateReal()) * count));
+			const auto locate = [](double t) { return (0.12 + t * (0.938 - 0.115 * t)); };
+			const double extra = (0.2 * count);
+			const double total = (count + extra + (((0 <= second) && (major != second)) ? extra : 0));
+			double offset = 0;
+			const int32 steps = (detail / 2);
 			for (int32 i = 0; i < count; ++i)
 			{
-				const double u = (0.12 + (i + Random(0.25, 0.75, rng)) * 0.8 / count);
-				const double gap = Random(0.07, 0.18, rng) / (count + 1);
-				const double depth = Random(0.34, 0.9, rng);
-				edge(u - gap);
-				const int32 n = (detail / 2);
-				for (int32 j = -n; j < n; ++j)
+				const bool deep = ((i == major) || (i == second));
+				const double w = ((deep ? (1 + extra) : 1) / total);
+				const double u = locate(offset + w * ((left ? 0.225 : 0.295) + 0.48 * rng.generateReal()));
+				const double depth = (deep ? (0.66 + 0.255 * rng.generateReal()) : (0.18 + 0.52 * rng.generateReal()));
+				const double half = ((deep ? (0.135 + 0.057 * rng.generateReal()) : (0.054 + 0.091 * rng.generateReal())) * w);
+				const double g = Min(Min(0.087, half), 0.94 * Min(u - locate(offset), locate(offset + w) - u));
+				offset += w;
+				edge(u - g);
+				hook = ((deep ? 0.141 : 0.06) * Min(1.0, 4.7 * w));
+				for (int32 j = -steps; j < steps; ++j)
 				{
-					const double t = (static_cast<double>(j) / n);
-					side << point((u + gap * t), (depth * (1 - std::abs(t))));
+					const double a = (static_cast<double>(std::abs(j)) / steps);
+					const double d = (depth * (1 - a) - ((j < 0) ? 0 : hook * a));
+					point(u + ((j < 0) ? -g : g) * std::pow(a, 1.05), d);
 				}
-				start = (u + gap);
+				start = (u + g);
 			}
 			edge(1);
-			side << point(1, 0) << Vec2{ 0.035, 1 };
+
+			if (channel)
+			{
+				for (int32 i = -detail; i < detail; ++i)
+				{
+					const double y = (1.17 * std::abs(i) / detail - base);
+					outline << Vec2{ shaft(y) + ((i < 0) ? gap(y) : 0.0), y };
+				}
+			}
+			for (int32 i = 0; i < steps; ++i)
+			{
+				const double s = (static_cast<double>(i) / steps);
+				outline << Vec2{ sign * std::lerp(shaft(base), 0.044, s), std::lerp(base, 0.985, s) };
+			}
+			for (int32 i = 0; i <= 4; ++i)
+			{
+				const double angle = (i * (Math::HalfPi / 4));
+				outline << Vec2{ sign * 0.044 * std::cos(angle), 0.985 + 0.015 * std::sin(angle) };
+			}
 		}
 
+		enum class FillRule { EvenOdd, NonZero };
+
 		// Register each edge at its first covered subrow. Only edges still crossing
-		// the scanline carry over to the next one. Winding keeps overlaps opaque.
-		struct InkMask
+		// the scanline carry over to the next one.
+		struct ScanlineMask
 		{
 			static constexpr int32 Samples = 16;
 
@@ -181,11 +264,11 @@ namespace s3d::ParticleImage
 			Array<int32> heads;
 			Array<Edge> edges;
 
-			explicit InkMask(const Size size, const int32 spikes)
+			explicit ScanlineMask(const Size size, const size_t edgeCapacity)
 				: scale{ double(size.x), double(size.y * Samples) }
 				, heads(size.y * Samples, -1)
 			{
-				edges.reserve(spikes * 128);
+				edges.reserve(edgeCapacity);
 			}
 
 			void add(const std::span<const Vec2> path)
@@ -208,6 +291,7 @@ namespace s3d::ParticleImage
 				}
 			}
 
+			template <FillRule Rule>
 			void write(const MutableImageView dst)
 			{
 				Array<double> delta(dst.width() + 2);
@@ -231,7 +315,7 @@ namespace s3d::ParticleImage
 							// Split each span boundary across two adjacent differences.
 							// Their prefix sum gives the exact horizontal coverage.
 							const bool entering = (winding == 0);
-							winding += edge->winding;
+							winding = ((Rule == FillRule::EvenOdd) ? (1 - winding) : (winding + edge->winding));
 							if (entering || (winding == 0))
 							{
 								const double x = Clamp(edge->x, 0.0, scale.x);
@@ -261,6 +345,29 @@ namespace s3d::ParticleImage
 				}
 			}
 		};
+
+		bool BentMask(const MutableImageView dst, LineString& outline, const double width, const double bend,
+			const double roughness = 0, const uint64 seed = 0)
+		{
+			if (outline.isEmpty())
+			{
+				dst.fill(Color{ 0, 0 });
+				return true;
+			}
+
+			Bend(outline, width, bend);
+			if (0 < roughness)
+			{
+				// Reduce the normal displacement as the two sides approach each other.
+				JitterOutline(outline, Min(roughness, 1.0) * Min(1.0, 4 * width), seed, Vec2{ 1, 1 });
+			}
+
+			// Preserve the even-odd fill of a single outline, including jittered folds.
+			ScanlineMask mask{ dst.size(), outline.size() };
+			mask.add(outline);
+			mask.write<FillRule::EvenOdd>(dst);
+			return true;
+		}
 
 		template <size_t Count>
 		[[nodiscard]]
@@ -324,7 +431,7 @@ namespace s3d::ParticleImage
 
 			// Launch droplets along the final part of the jet. Within one spray,
 			// the farther droplets get smaller and fan out over a wider angle.
-			void addDrops(InkMask& mask, const auto& map, const auto& warp, const double spread,
+			void addDrops(ScanlineMask& mask, const auto& map, const auto& warp, const double spread,
 				const double scale, DefaultRNG& rng) const
 			{
 				const Vec2 tip = map({ 0, length });
@@ -472,7 +579,7 @@ namespace s3d::ParticleImage
 			outline << Vec2{ 0, 1 };
 			ReflectSide(outline);
 		}
-		return BotanicalMask(dst, outline, options);
+		return BentMask(dst, outline, options.width, options.bend, options.roughness, options.seed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -504,7 +611,7 @@ namespace s3d::ParticleImage
 			outline << Vec2{ 0, 1 };
 			ReflectSide(outline);
 		}
-		return BotanicalMask(dst, outline, options);
+		return BentMask(dst, outline, options.width, options.bend, options.roughness, options.seed);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -530,20 +637,15 @@ namespace s3d::ParticleImage
 		LineString outline;
 		if (0 < options.width)
 		{
-			DefaultRNG rng{ options.seed };
 			const int32 splits = Clamp(options.splits, 0, 24);
-			const int32 detail = Detail(dst);
-			LineString other;
-			FeatherSide(outline, (splits / 2), detail, rng);
-			FeatherSide(other, ((splits + 1) / 2), detail, rng);
-			outline.reserve(outline.size() + other.size());
-			for (size_t j = (other.size() - 1); 0 < j; --j)
-			{
-				outline << Vec2{ -0.78 * other[j].x, other[j].y };
-			}
-			Bend(outline, options.width, options.bend);
+			const int32 detail = Max(12, static_cast<int32>(std::ceil(std::sqrt(8.0 * Max(dst.width(), dst.height())))));
+			outline.reserve((10 + 2 * splits) * detail);
+			FeatherSide(outline, false, (splits / 2), detail, options.seed);
+			const size_t middle = outline.size();
+			FeatherSide(outline, true, ((splits + 1) / 2), detail, options.seed);
+			std::reverse(outline.begin() + middle, outline.end());
 		}
-		return Mask(dst, outline);
+		return BentMask(dst, outline, options.width, options.bend);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -600,7 +702,7 @@ namespace s3d::ParticleImage
 				0.0043 * InkSin(25 * p.x - 19 * p.y + p3) + 0.0021 * InkSin(70 * p.x + 45 * p.y + p9) };
 		};
 		const double dropScale = (spread * Min(1.0, std::sqrt(16.0 / spikes)));
-		InkMask mask{ dst.size(), spikes };
+		ScanlineMask mask{ dst.size(), (size_t{ 128 } * spikes) };
 		LineString rim;
 		rim.reserve(100 * spikes);
 		for (int32 i = 0; i < spikes; ++i)
@@ -630,7 +732,7 @@ namespace s3d::ParticleImage
 			jet.addDrops(mask, map, warp, spread, dropScale, rng);
 		}
 		mask.add(rim);
-		mask.write(dst);
+		mask.write<FillRule::NonZero>(dst);
 		return true;
 	}
 

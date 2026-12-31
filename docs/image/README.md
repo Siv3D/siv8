@@ -218,6 +218,14 @@ SoftRing はぼかした外円から内円を引いて輪を作る。輪の太�
 
 #### 小さな粒の被覆率
 
+[Feather・Leaf・Petal](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageShapes.cpp) は、幅が狭いと輪郭全体が
+隣り合う標本列の間に収まる。縦に 16 分割した各走査線で横方向の区間長を積分すると、最小幅を設けずに
+細い葉や羽軸を残せる。輪郭の揺らぎで生じる交差は偶奇規則で塗り、飛沫の重なりも不透明に保つ Ink とは区別する。
+
+Feather の切れ込みは羽弁の外縁から羽軸へ向かうほど根元側に曲げる。同じ深さで外縁の順序を保つことで
+隣り合う羽枝の交差を防ぐ。縮小して細い裂け目が見えなくなっても羽根と読めるように、
+深い裂け目には広い間隔を割り当て、羽軸に沿う隙間を白マスクに残す。
+
 細い光跡や砂粒は画素の中心だけを検査すると、幅が 1 px を下回ったときに消えたり明るさが跳ねたりする。
 [Streak](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageLight.cpp) は横方向、
 [Dust](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageShapes.cpp) は縦横の画素幅にわたって濃度を積分する。
