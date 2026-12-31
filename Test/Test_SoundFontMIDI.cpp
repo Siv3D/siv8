@@ -225,6 +225,92 @@ TEST_CASE("SoundFont.MIDI_controller_gain_sostenuto_and_immediate_stop")
 	CHECK(Peak(reduced->wave, 12000, 18000) == 0);
 }
 
+TEST_CASE("SoundFont.MIDI_pan_coarse_and_fine")
+{
+	const auto font = SoundFont::Load(MakeFont());
+	REQUIRE(font);
+	const auto check = [&](const double pan, const std::initializer_list<std::pair<int32, int32>> controls)
+	{
+		for (const bool live : { false, true })
+		{
+			CAPTURE(pan, live);
+			MIDISequenceBuilder builder{ 24000 };
+			builder.addNote(0, { .startTick = (live ? 0u : 48u), .durationTicks = 128 });
+			uint64 tick = 36;
+			for (const auto& [cc, value] : controls)
+			{
+				builder.addControlChange(0, { tick++, cc, value });
+			}
+			const auto result = font->renderMIDI(Build(builder), { .tail = SoundFontTail::None() });
+			REQUIRE(result);
+			REQUIRE(result->wave.size() >= 128);
+			// The centre-panned fixture uses constant power. Check the first
+			// affected frame on a held note, and a peak after a fresh note-on.
+			const auto sample = result->wave[live ? (tick - 1) : 60];
+			const double left = (sample.left * sample.left);
+			const double right = (sample.right * sample.right);
+			REQUIRE(0.01 < (left + right));
+			CHECK((right / (left + right)) == Test::Approx(pan));
+			if (pan == 0.0) CHECK(sample.right == 0.0f);
+			if (pan == 0.5) CHECK(sample.left == sample.right);
+			if (pan == 1.0) CHECK(sample.left == 0.0f);
+		}
+	};
+	check(0.0, { { 10, 0 } });
+	check(0.5, { { 10, 64 } });
+	check(1.0, { { 10, 127 } });
+	check(0.5 * 32.5 / 64, { { 10, 32 }, { 42, 64 } });
+	check(0.5 + 0.5 * 0.5 / 63, { { 42, 64 } });
+	check(1.0, { { 10, 127 }, { 42, 127 } });
+	check(0.0, { { 42, 127 }, { 10, 0 } });
+}
+
+TEST_CASE("SoundFont.MIDI_unrelated_events_preserve_attack_vibrato_and_release")
+{
+	for (const int32 attack : { -12000, -11600 })
+	{
+		CAPTURE(attack);
+		const auto font = SoundFont::Load(MakeFont({ { "Probe", 0, 0, { { .attackTimecents = attack } } } }));
+		REQUIRE(font);
+		MIDISequenceBuilder builder{ 24000 }; // One tick per frame at 120 BPM.
+		builder.addControlChange(0, { 0, 1, 127 });
+		builder.addNote(0, { .durationTicks = 480, .velocity = 127 });
+		builder.setEndTick(0, 9600);
+		const auto original = font->renderMIDI(Build(builder));
+		REQUIRE(original);
+		REQUIRE(original->wave.size() == 9600);
+		if (attack == -11600)
+		{
+			// The 59-frame attack must rise within the first modulation block.
+			const auto level = std::abs(original->wave[36].left);
+			CHECK(0.15f < level);
+			CHECK(level < 0.25f);
+		}
+		builder.addControlChange(0, { 50, 64, 0 });
+		builder.addPitchBend(0, { 139, 0 });
+		builder.addControlChange(0, { 540, 64, 0 });
+		const auto repeated = font->renderMIDI(Build(builder));
+		REQUIRE(repeated);
+		CHECK(repeated->wave == original->wave);
+
+		// The other channel changes state and starts a silent voice at a
+		// different offset. Its event boundaries must not move the first LFO.
+		builder.addControlChange(0, { 14, 7, 0, 1 });
+		builder.addNote(0, { .startTick = 19, .durationTicks = 709, .channel = 1 });
+		builder.addPitchBend(0, { 257, 4096, 1 });
+		const auto split = font->renderMIDI(Build(builder));
+		REQUIRE(split);
+		CHECK(split->wave == original->wave);
+
+		builder.addPitchBend(0, { 267, 4096 });
+		const auto bent = font->renderMIDI(Build(builder));
+		REQUIRE(bent);
+		REQUIRE(bent->wave.size() == original->wave.size());
+		CHECK(std::equal(bent->wave.begin(), bent->wave.begin() + 268, original->wave.begin()));
+		CHECK(bent->wave[268] != original->wave[268]);
+	}
+}
+
 TEST_CASE("SoundFont.MIDI_RPN_and_vibrato")
 {
 	const auto font = SoundFont::Load(MakeFont());

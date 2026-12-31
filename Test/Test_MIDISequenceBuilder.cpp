@@ -193,6 +193,44 @@ TEST_CASE("MIDISequenceBuilder.replace_last_conductor_meta_and_preserve_extensio
 	CHECK(song->tempoChanges()[0].microsecondsPerQuarter == 600'000);
 }
 
+TEST_CASE("MIDISequenceBuilder.conductor_index_tracks_replacements_and_duplicate_slots")
+{
+	const uint8 tempo[]{ 0x07, 0xA1, 0x20 };
+	const uint8 signature[]{ 4, 2, 24, 8 };
+	const auto tempoBytes = std::as_bytes(std::span{ tempo });
+	MIDISequenceBuilder builder;
+	builder.setTempo(0, 90);
+	builder.addEvent(0, { 10, 0xFF, 0x51, 0, tempoBytes });
+	builder.addEvent(0, { 10, 0xFF, 0x51, 0, tempoBytes });
+	builder.setTempo(10, 150);
+	const auto source = builder.build();
+	REQUIRE(source);
+
+	auto edit = source->toBuilder();
+	edit.setTempo(10, 120);
+	edit.replaceEvent({ 0, 0 }, { 10, 0xFF, 0x51, 0, tempoBytes });
+	edit.setTempo(0, 60);
+	edit.setTempo(10, 100);
+	const auto changed = edit.build();
+	REQUIRE(changed);
+	REQUIRE(changed->tempoChanges().size() == 4);
+	CHECK(changed->tempoChanges()[0].microsecondsPerQuarter == 1'000'000);
+	CHECK(changed->tempoChanges()[1].microsecondsPerQuarter == 500'000);
+	CHECK(changed->tempoChanges()[2].microsecondsPerQuarter == 500'000);
+	CHECK(changed->tempoChanges()[3].microsecondsPerQuarter == 600'000);
+
+	edit.replaceEvent({ 0, 2 }, { 10, 0xFF, 0x58, 0, std::as_bytes(std::span{ signature }) });
+	edit.removeEvent({ 0, 1 });
+	edit.setTimeSignature(10, 3, 4);
+	edit.setTempo(10, 150);
+	const auto result = std::move(edit).build();
+	REQUIRE(result);
+	REQUIRE(result->tempoChanges().size() == 2);
+	CHECK(result->tempoChanges()[1].microsecondsPerQuarter == 400'000);
+	REQUIRE(result->timeSignatures().size() == 1);
+	CHECK(result->timeSignatures()[0].numerator == 3);
+}
+
 TEST_CASE("MIDISequenceBuilder.original_ids_reordering_and_end_ticks")
 {
 	MIDISequenceBuilder builder;
@@ -223,7 +261,8 @@ TEST_CASE("MIDISequenceBuilder.original_ids_reordering_and_end_ticks")
 	REQUIRE(extended->markers().size() == 1);
 	CHECK(extended->markers()[0].text == U"X");
 	edit.setEndTick(0, 95);
-	CheckError(edit, Code::InvalidEnd);
+	CHECK(CheckError(edit, Code::InvalidEnd).operation == 4);
+	CHECK_FALSE(edit.inputError());
 	edit.setEndTick(0, 96);
 	REQUIRE(edit.build());
 
@@ -237,11 +276,24 @@ TEST_CASE("MIDISequenceBuilder.original_ids_reordering_and_end_ticks")
 	auto removed = source->toBuilder();
 	removed.removeEvent({ 0, 0 });
 	removed.replaceEvent({ 0, 0 }, { 0, 0x90, 60, 1 });
-	CHECK(CheckError(removed, Code::InvalidEvent).event == 0);
+	const auto missing = CheckError(removed, Code::InvalidEvent);
+	CHECK_FALSE(missing.event);
+	CHECK(missing.originalEvent == (MIDIEventID{ 0, 0 }));
+	CHECK(missing.operation == 1);
+	removed.clearInputError();
+	removed.replaceEvent({ 0, 1 }, { 4, 0x90, 60, 256 });
+	const auto invalid = CheckError(removed, Code::InvalidData);
+	CHECK_FALSE(invalid.event);
+	CHECK(invalid.originalEvent == (MIDIEventID{ 0, 1 }));
+	CHECK(invalid.operation == 2);
+	removed.clearInputError();
+	const auto recovered = removed.build();
+	REQUIRE(recovered);
+	CHECK(recovered->markers().size() == 2);
 	auto appended = source->toBuilder();
 	appended.addMarker(0, 0, U"new");
 	appended.removeEvent({ 0, 3 });
-	CHECK(CheckError(appended, Code::InvalidEvent).event == 3);
+	CHECK(CheckError(appended, Code::InvalidEvent).originalEvent == (MIDIEventID{ 0, 3 }));
 }
 
 TEST_CASE("MIDISequenceBuilder.opaque_chunks_and_end_payload_survive_edits")
@@ -294,7 +346,8 @@ TEST_CASE("MIDISequenceBuilder.adjacent_notes_only_reorder_their_own_slots")
 	const auto error = CheckError(conflict, Code::OrderConflict);
 	CHECK(error.track == 0);
 	CHECK(error.tick == 12);
-	CHECK(error.event == 3);
+	CHECK_FALSE(error.event);
+	CHECK(error.operation == 2);
 
 	MIDISequenceBuilder explicitOrder;
 	explicitOrder.addNote(0, { 0, 12 });
@@ -306,6 +359,54 @@ TEST_CASE("MIDISequenceBuilder.adjacent_notes_only_reorder_their_own_slots")
 	REQUIRE(ordered->notes().size() == 2);
 	CHECK(ordered->notes()[0].holdEndTick == 12);
 	CHECK(ordered->notes()[1].holdEndTick == 36);
+}
+
+TEST_CASE("MIDISequenceBuilder.simultaneous_releases_follow_attack_order")
+{
+	const MIDINoteInput early{ 0, 480, 60, 100, 0, 70 };
+	const MIDINoteInput late{ 240, 240, 60, 100, 0, 90 };
+	for (const bool reverse : { false, true })
+	{
+		MIDISequenceBuilder builder;
+		builder.addNote(0, (reverse ? late : early));
+		builder.addNote(0, (reverse ? early : late));
+		const auto song = builder.build();
+		REQUIRE(song);
+		const auto bytes = song->encode();
+		REQUIRE(bytes);
+		const auto restored = MIDISequence::Load(bytes->subspan(0));
+		REQUIRE(restored);
+		REQUIRE(restored->notes().size() == 2);
+		CHECK(restored->notes()[0].startTick == 0);
+		CHECK(restored->notes()[0].offVelocity == 70);
+		CHECK(restored->notes()[1].startTick == 240);
+		CHECK(restored->notes()[1].offVelocity == 90);
+	}
+
+	MIDISequenceBuilder mixed;
+	mixed.addNote(0, late);
+	mixed.addNote(0, { 480, 1, 60 });
+	mixed.addNote(0, { 0, 480, 60, 100, 1, 40 });
+	mixed.addNote(0, early);
+	mixed.addNote(0, { 0, 480, 60, 80, 0, 80 });
+	const auto reordered = std::move(mixed).build();
+	REQUIRE(reordered);
+	REQUIRE(reordered->notes().size() == 5);
+	CHECK(reordered->notes()[0].offEvent == (MIDIEventID{ 0, 6 }));
+	CHECK(reordered->notes()[0].offVelocity == 40);
+	CHECK(reordered->notes()[1].offVelocity == 70);
+	CHECK(reordered->notes()[2].offVelocity == 80);
+	CHECK(reordered->notes()[3].offVelocity == 90);
+	CHECK(reordered->notes()[4].onEvent == (MIDIEventID{ 0, 8 }));
+
+	MIDISequenceBuilder blocked;
+	blocked.addNote(0, late);
+	blocked.addControlChange(0, { 480, 64, 127 });
+	blocked.addNote(0, early);
+	const auto error = CheckError(blocked, Code::OrderConflict);
+	CHECK(error.operation == 2);
+	CHECK(error.tick == 480);
+	CHECK_FALSE(error.event);
 }
 
 TEST_CASE("MIDISequenceBuilder.verify_real_note_off_pairing")
@@ -330,6 +431,7 @@ TEST_CASE("MIDISequenceBuilder.verify_real_note_off_pairing")
 		CHECK(error.tick == 0);
 		CHECK(error.track == 0);
 		CHECK(error.event == 0);
+		CHECK(error.operation == 1);
 	}
 
 	MIDISequenceBuilder stolen;
@@ -368,6 +470,49 @@ TEST_CASE("MIDISequenceBuilder.verify_real_note_off_pairing")
 	CHECK(unmodified->notes()[0].keyEnd == MIDIKeyEnd::ZeroVelocity);
 	CHECK(unmodified->notes()[0].keyUpTick == 0);
 	CHECK(unmodified->notes()[1].offVelocity == 7);
+}
+
+TEST_CASE("MIDISequenceBuilder.input_errors_pause_edits_until_cleared")
+{
+	MIDISequenceBuilder builder;
+	builder.addNote(0, { 0, 480 });
+	builder.addNote(0, { 480, 240, 60, 300 });
+	const auto first = builder.inputError();
+	REQUIRE(first);
+	CHECK(first->code == Code::InvalidNote);
+	CHECK(first->operation == 1);
+	CHECK_FALSE(first->event);
+	CHECK_FALSE(first->originalEvent);
+	builder.setEndTick(0, 1);
+	CHECK(builder.addTrack(U"ignored") == UINT32_MAX);
+	builder.setTempo(0, 0);
+	CHECK(CheckError(builder, Code::InvalidNote).operation == 1);
+	builder.clearInputError();
+	CHECK_FALSE(builder.inputError());
+	CHECK(builder.trackCount() == 1);
+	builder.addNote(0, { 480, 240 });
+	const auto recovered = builder.build();
+	REQUIRE(recovered);
+	CHECK(recovered->notes().size() == 2);
+	CHECK(recovered->endTick() == 720);
+
+	const auto track = builder.addTrack(U"Keys");
+	builder.addMarker(track, 5, U"Cue");
+	builder.addProgramChange(track, { .program = 12 });
+	builder.addControlChange(track, { .controller = 7, .value = 80 });
+	builder.addPitchBend(track, { .value = 20 });
+	builder.setTempo(0, 0);
+	CHECK(CheckError(builder, Code::InvalidTempo).operation == 11);
+	builder.clearInputError();
+	builder.setTempo(0, 120);
+	const auto song = builder.build();
+	REQUIRE(song);
+	REQUIRE(song->tempoChanges().size() == 1);
+	CHECK(song->tempoChanges()[0].microsecondsPerQuarter == 500'000);
+
+	MIDISequenceBuilder invalid{ 0 };
+	invalid.clearInputError();
+	CHECK_FALSE(CheckError(invalid, Code::InvalidDivision).operation);
 }
 
 TEST_CASE("MIDISequenceBuilder.reject_invalid_inputs_before_narrowing")
@@ -453,7 +598,17 @@ TEST_CASE("MIDISequenceBuilder.check_raw_event_shape_and_final_track_state")
 
 	MIDISequenceBuilder gap;
 	gap.setEndTick(0, 0x1000'0000);
-	CheckError(gap, Code::DeltaTooLong);
+	CHECK(CheckError(gap, Code::DeltaTooLong).operation == 0);
 	gap.addMarker(0, 0x0FFF'FFFF, U"late");
 	REQUIRE(gap.build());
+
+	MIDISequenceBuilder sorted;
+	sorted.addMarker(0, 0x1000'0001, U"late");
+	sorted.addNote(0, { 0, 1 });
+	const auto error = CheckError(sorted, Code::DeltaTooLong);
+	CHECK(error.event == 2);
+	CHECK_FALSE(error.originalEvent);
+	CHECK_FALSE(sorted.inputError());
+	sorted.addMarker(0, 0x0FFF'FFFF, U"bridge");
+	REQUIRE(std::move(sorted).build());
 }

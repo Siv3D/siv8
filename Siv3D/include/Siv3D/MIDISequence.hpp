@@ -98,6 +98,7 @@ namespace s3d
 
 	/// @brief 標準 MIDI ファイルやビルダーから確定した読み取り専用の譜面
 	/// @remark コピーはデータを共有します。span や列挙範囲の使用中は元の曲を保持してください。
+	/// @remark Load() や build() の戻り値を変数に保存し、成功を確認してから notes() などを呼び出してください。
 	class MIDISequence
 	{
 	public:

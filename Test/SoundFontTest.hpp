@@ -25,6 +25,9 @@ namespace SoundFontTest
 		int32 low = 0, high = 127;
 		int32 mode = 1;
 		int32 group = 0;
+		int32 attackTimecents = -12000;
+		int32 fixedKey = -1, fixedVelocity = -1;
+		int32 attenuation = 0, rootKey = -1;
 	};
 
 	struct Preset
@@ -75,7 +78,8 @@ namespace SoundFontTest
 		}
 	};
 
-	inline Bytes MakeFont(const std::vector<Preset>& presets = { Preset{} }, const bool modulator = false)
+	inline Bytes MakeFont(const std::vector<Preset>& presets = { Preset{} }, const bool modulator = false,
+		const int32 originalPitch = 60)
 	{
 		Buffer info, version, sdta, samples, pdta, phdr, pbag, pmod, pgen, inst, ibag, imod, igen, shdr;
 		info.text("INFO", 4);
@@ -95,7 +99,7 @@ namespace SoundFontTest
 		shdr.dword(96);
 		shdr.dword(1056);
 		shdr.dword(48000);
-		shdr.word(60);
+		shdr.word(originalPitch);
 		shdr.generator(0, 1);
 		shdr.text("EOS", 46);
 
@@ -115,9 +119,14 @@ namespace SoundFontTest
 				ibag.generator(static_cast<int32>(igen.data.size() / 4), (modulator && zone));
 				igen.generator(43, (region.firstKey + region.lastKey * 256));
 				igen.generator(44, (region.low + region.high * 256));
+				if (region.attackTimecents != -12000) { igen.generator(34, region.attackTimecents); }
 				igen.generator(38, -3600);
+				if (region.fixedKey >= 0) { igen.generator(46, region.fixedKey); }
+				if (region.fixedVelocity >= 0) { igen.generator(47, region.fixedVelocity); }
+				if (region.attenuation) { igen.generator(48, region.attenuation); }
 				igen.generator(54, region.mode);
 				igen.generator(57, region.group);
+				if (region.rootKey >= 0) { igen.generator(58, region.rootKey); }
 				igen.generator(53, 0);
 				++zone;
 			}

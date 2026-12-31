@@ -978,6 +978,12 @@ queries internal preset and region fields, so review it with each layout change.
   discards their records. Preserve RIFF padding, the original `phdr` index
   as a tie-breaker for duplicate bank/program pairs, and the final sample
   and loop bounds checks after applying address generators.
+  Use key 60 for an unpitched sample (255) or a reserved pitch (128–254)
+  unless the instrument supplies a root key. Report reserved pitches.
+  Convert initial attenuation from centibels to dB after the region merge.
+  The default EMU mode scales that value by 0.4 once before sharing the bank.
+  SF2 mode keeps the full 0–144 dB range. Resolve zones with the incoming key
+  and velocity before applying instrument generators 46 and 47 to synthesis.
 - **Voice lifetime.** Keep the source bank unplayed. Each render uses
   [a fresh copy](../../Siv3D/src/Siv3D/SoundFont/SivSoundFont.cpp) with its
   own output settings. Serialize `tsf_copy` and `tsf_close` on the same bank
@@ -990,7 +996,11 @@ queries internal preset and region fields, so review it with each layout change.
   skipped or expired voice cannot consume a later note's release. Preserve
   velocity-zone selection, CC7/11 gain, controller reset, and the interaction
   of sustain with the keys captured when CC66 goes down. CC1 adds up to
-  50 cents to the region's vibrato LFO depth.
+  50 cents to the region's vibrato LFO depth. Map CC10 values 0, 64 and 127
+  to hard left, center and hard right. CC10 clears the fine adjustment (CC42).
+  Keep amplitude progression sample-accurate and the modulation update position
+  local to each voice. An unrelated MIDI event can split a render call at any
+  sample and must leave the waveform unchanged.
 - **Interpolation.** Four-point cubic Hermite interpolation needs the
   attack-side neighbor before the first wrap and the loop-side neighbor
   afterwards. Check isolated sample endpoints and pitch steps that cross a

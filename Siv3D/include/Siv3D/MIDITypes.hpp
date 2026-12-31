@@ -75,8 +75,14 @@ namespace s3d
 		Optional<uint64> tick = none;
 		Optional<uint32> track = none;
 
-		/// @brief トラック内のイベント番号、またはビルダーで失敗した操作の位置
+		/// @brief ファイル内または build() で時刻順に並べた後のトラック内イベント番号
 		Optional<uint32> event = none;
+
+		/// @brief ビルダーの入力操作番号。addNote() の打鍵と離鍵は同じ番号です。
+		Optional<uint64> operation = none;
+
+		/// @brief replaceEvent() または removeEvent() の入力エラーで指定された編集元の ID
+		Optional<MIDIEventID> originalEvent = none;
 	};
 
 	/// @brief 読み込みや編集に成功した曲の補正や曖昧さを種類ごとに集計した情報
@@ -85,7 +91,17 @@ namespace s3d
 		enum class Kind : uint8
 		{
 			RecoveredEnd, TempoOutsideConductor, ConflictingTempo, UnpairedOff,
-			OverlappingKey, ForcedRelease, ClosedAtEnd, UnpairedAfterReset,
+			OverlappingKey,
+
+			/// @brief CC120 または CC123 で押鍵が終了した音符
+			ForcedRelease,
+
+			/// @brief 押鍵中またはペダルで保持中に曲末を迎えた音符
+			ClosedAtEnd,
+
+			/// @brief 強制解放後に離鍵が届いた音符、または離鍵の不足により再打鍵に離鍵を譲った音符
+			UnpairedAfterReset,
+
 			OpaqueChunkAfterEdit, TextDecoding,
 		};
 
@@ -157,7 +173,9 @@ namespace s3d
 	};
 
 	/// @brief 打鍵時の音色および押鍵・ペダル保持の区間。チャンネルと鍵は 0 始まりです。
-	/// @remark 同じポート・チャンネル・鍵の離鍵は打鍵順に対応付けます。波形の余韻は含みません。
+	/// @remark 同じポート・チャンネル・鍵の離鍵は打鍵順に対応付けます。
+	/// @remark CC120 または CC123 の後に同じ鍵を打ち直し、離鍵が不足する場合は押鍵中の音符を優先します。
+	/// @remark 波形の余韻は含みません。
 	struct MIDINote
 	{
 		uint64 startTick;

@@ -74,6 +74,70 @@ TEST_CASE("SoundFont.presets_regions_and_diagnostics")
 	CHECK(diagnostics[4].headerIndex == 5);
 }
 
+TEST_CASE("SoundFont.sample_pitch_and_instrument_overrides")
+{
+	const auto render = [](const Region& region, const int32 pitch, const int32 key = 60, const int32 velocity = 127)
+	{
+		const auto font = SoundFont::Load(MakeFont({ { "Probe", 0, 0, { region } } }, false, pitch));
+		REQUIRE(font);
+		if ((127 < pitch) && (pitch < 255))
+		{
+			REQUIRE(font->diagnostics().size() == 1);
+			CHECK(font->diagnostics().front().kind == SoundFontDiagnostic::Kind::InvalidOriginalPitch);
+		}
+		else
+		{
+			CHECK(font->diagnostics().empty());
+		}
+		auto note = font->renderNote(key, 20ms, { .velocity = velocity });
+		REQUIRE(note);
+		CHECK_FALSE(note->tailLimited);
+		return std::move(note->wave);
+	};
+
+	const auto reference = render({}, 60);
+	CHECK(render({}, 255) == reference);
+	CHECK(render({}, 128) == reference);
+	CHECK(render({}, 254) == reference);
+	CHECK(render({ .rootKey = 72 }, 255, 72) == reference);
+	CHECK(render({ .rootKey = 72 }, 60, 72) == reference);
+
+	const Region zone{ .firstKey = 60, .lastKey = 60, .low = 110, .fixedKey = 72, .fixedVelocity = 10 };
+	const auto fixed = render(zone, 60);
+	CHECK(fixed == render({}, 60, 72, 10));
+	CHECK_FALSE(fixed == reference);
+	CHECK(render({ .fixedKey = 0 }, 60) == render({}, 60, 0));
+	const auto silent = render({ .fixedVelocity = 0 }, 60);
+	CHECK(Peak(silent, 0, silent.size()) == 0.0f);
+}
+
+TEST_CASE("SoundFont.initial_attenuation_in_centibels")
+{
+	const auto peak = [](const std::vector<Region>& regions, const Optional<SoundFontAttenuation> mode = none)
+	{
+		const auto bytes = MakeFont({ { "Layers", 0, 0, regions } });
+		MemoryReader reader{ bytes.data(), bytes.size() };
+		const auto font = mode ? SoundFont::Load(reader, *mode) : SoundFont::Load(bytes);
+		REQUIRE(font);
+		const auto note = font->renderNote(60, 50ms, { .velocity = 127, .tail = SoundFontTail::None() });
+		REQUIRE(note);
+		return Peak(note->wave, 1000, 2000);
+	};
+	const float reference = peak({ {} });
+	REQUIRE(reference > 0);
+	for (const int32 cb : { 0, 60, 600, 1440 })
+	{
+		const Region layer{ .attenuation = cb };
+		const double hardware = std::pow(10.0, (-cb / 500.0));
+		const double specified = std::pow(10.0, (-cb / 200.0));
+		CHECK((peak({ layer }) / reference) == Test::Approx(hardware));
+		CHECK((peak({ layer }, SoundFontAttenuation::EMU) / reference) == Test::Approx(hardware));
+		CHECK((peak({ layer }, SoundFontAttenuation::SF2) / reference / specified) == Test::Approx(1.0));
+		CHECK((peak({ {}, layer }) / reference) == Test::Approx(1.0 + hardware));
+		CHECK((peak({ {}, layer }, SoundFontAttenuation::SF2) / reference) == Test::Approx(1.0 + specified));
+	}
+}
+
 TEST_CASE("SoundFont.input_checks")
 {
 	auto bytes = MakeFont();

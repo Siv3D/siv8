@@ -22,6 +22,9 @@ source-frame position drives both the scrolling notes and the keyboard.
   with brighter bars for higher velocities. Thin cyan extensions continue
   until the pedal releases. A key turns orange while pressed and cyan when
   only the pedal holds it.
+- A white mark shows each attack, even when a note lasts less than one
+  sample. The next pass is already visible before the score wraps. Pressing
+  Space removes the future repeats and lets the current pass finish.
 - Pausing freezes the frame counter, keys and bars together. At each wrap
   the frame counter returns to the beginning of the score. The 250 ms tail
   plays only on the final pass, then the window closes.
@@ -70,6 +73,14 @@ void DrawRoll(const MIDITimeline& timeline, const uint64 frame, const bool showK
 		if (n.isPedalHeld()) { held[n.key] = true; }
 	}
 
+	const uint64 rate = timeline.sampleRate();
+	const WaveRange visible{ frame - Min(frame, rate), frame + 4 * rate };
+	for (const auto hit : timeline.attacksIn(visible))
+	{
+		const double t = (static_cast<double>(hit.frame) - frame) / rate;
+		RectF{ x(Duration{ t }), 40.0 + (127 - hit.key) * 5, 2, 4 }.draw();
+	}
+
 	for (int32 key = 0; key < 128; ++key)
 	{
 		const bool black = ((0x54A >> (key % 12)) & 1);
@@ -111,6 +122,16 @@ void Main()
 		return;
 	}
 
+	// Share the timeline's index. Keep just enough passes for the visible window.
+	const WaveRange loop{ music->loopInfo->begin, music->loopInfo->end };
+	const uint64 length = (loop.end - loop.begin);
+	const uint64 rate = track.sampleRate();
+	const uint64 past = (rate + length - 1) / length;
+	const uint64 future = (4 * rate + length - 1) / length;
+	auto display = music->timeline.withLoop(loop, past + future);
+	if (not display) { Logger << display.error().message; return; }
+	uint64 previous = 0, pass = 0;
+
 	using State = AudioTrack::State;
 	bool retry = (not track.play());
 	while (System::Update())
@@ -120,14 +141,24 @@ void Main()
 			if (track.isPlaying()) { track.pause(); }
 			else { retry = (not track.play()); }
 		}
-		if (KeySpace.down() && (not track.exitLoop())) { Logger << U"Cannot exit the loop"; }
-
 		const auto state = track.state();
 		if (state == State::Failed) { Logger << U"Playback failed"; break; }
 		if (state == State::Ended) { break; }
 
 		const uint64 frame = track.positionFrames();
-		DrawRoll(music->timeline, frame, ((state == State::Playing) || (state == State::Paused)));
+		// This player never seeks. A backward jump means the source wrapped.
+		if (frame < previous) { pass = Min(pass + 1, past); }
+		previous = frame;
+		if (KeySpace.down())
+		{
+			if (track.exitLoop())
+			{
+				display = music->timeline.withLoop(loop, pass);
+				if (not display) { Logger << display.error().message; return; }
+			}
+			else { Logger << U"Cannot exit the loop"; }
+		}
+		DrawRoll(*display, frame + pass * length, ((state == State::Playing) || (state == State::Paused)));
 		ClearPrint();
 		if (retry) { Print << U"Press P to retry playback"; }
 		else { Print << U"Frame " << frame << U"    [P] Pause / Resume    [Space] Exit loop"; }

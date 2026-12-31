@@ -224,6 +224,79 @@ TEST_CASE("MIDISequence.forced_release_does_not_steal_later_key")
 	CHECK(DiagnosticCount(*song, Kind::ForcedRelease) == 2);
 }
 
+TEST_CASE("MIDISequence.missing_and_late_releases_after_reattack")
+{
+	for (const int32 controller : { 120, 123 })
+	{
+		for (const bool lateOff : { false, true })
+		{
+			CAPTURE(controller, lateOff);
+			MIDISequenceBuilder b;
+			b.addEvent(0, { 0, 0x90, 60, 80 });
+			b.addControlChange(0, { 96, controller, 0 });
+			b.addEvent(0, { 240, 0x90, 60, 60 });
+			if (lateOff)
+			{
+				b.addEvent(0, { 288, 0x80, 60, 77 });
+			}
+			b.addEvent(0, { 336, 0x90, 60, 0 });
+			b.addNote(0, { .startTick = 480, .durationTicks = 96, .key = 60, .offVelocity = 44 });
+			b.setEndTick(0, 960);
+			const auto song = b.build();
+			REQUIRE(song);
+			const auto bytes = song->encode();
+			REQUIRE(bytes);
+			const auto loaded = MIDISequence::Load(*bytes);
+			REQUIRE(loaded);
+			const auto notes = loaded->notes();
+			REQUIRE(notes.size() == 3);
+			CHECK(notes[0].keyUpTick == 96);
+			CHECK(notes[0].offEvent.has_value() == lateOff);
+			if (lateOff) { CHECK(notes[0].offVelocity == 77); }
+			CHECK(notes[1].keyUpTick == 336);
+			CHECK(notes[1].keyEnd == MIDIKeyEnd::ZeroVelocity);
+			CHECK(notes[2].keyUpTick == 576);
+			CHECK(notes[2].offVelocity == 44);
+			CHECK(DiagnosticCount(*loaded, Kind::UnpairedAfterReset) == 1);
+			CHECK(DiagnosticCount(*loaded, Kind::ClosedAtEnd) == 0);
+		}
+	}
+}
+
+TEST_CASE("MIDISequence.reattacks_respect_ports_and_each_forced_release")
+{
+	MIDISequenceBuilder b;
+	const auto other = b.addTrack();
+	b.addEvent(0, { 0, 0x90, 60, 80 });
+	b.addEvent(0, { 1, 0xB0, 120, 0 });
+	b.addEvent(0, { 2, 0x90, 60, 70 });
+	b.addEvent(other, { 3, 0x80, 60, 11 });
+	const std::array<Byte, 1> port{ Byte{ 1 } };
+	b.addEvent(other, { 4, 0xFF, 0x21, 0, port });
+	b.addEvent(other, { 5, 0x80, 60, 22 });
+	b.addEvent(0, { 6, 0x90, 60, 90 });
+	b.addEvent(0, { 7, 0xB0, 123, 0 });
+	b.addEvent(0, { 8, 0x90, 60, 80 });
+	b.addEvent(0, { 9, 0x80, 60, 33 });
+	b.addEvent(0, { 10, 0x80, 60, 44 });
+	b.addEvent(0, { 11, 0x90, 60, 80 });
+	b.setEndTick(0, 12);
+	const auto song = b.build();
+	REQUIRE(song);
+	const auto notes = song->notes();
+	REQUIRE(notes.size() == 5);
+	CHECK_FALSE(notes[0].offEvent);
+	CHECK(notes[1].offVelocity == 11);
+	CHECK(notes[1].offEvent == (MIDIEventID{ other, 0 }));
+	CHECK(notes[2].offVelocity == 33);
+	CHECK(notes[3].keyUpTick == 10);
+	CHECK(notes[3].offVelocity == 44);
+	CHECK(notes[4].keyEnd == MIDIKeyEnd::SongEnd);
+	CHECK(DiagnosticCount(*song, Kind::UnpairedOff) == 1);
+	CHECK(DiagnosticCount(*song, Kind::UnpairedAfterReset) == 2);
+	CHECK(DiagnosticCount(*song, Kind::ClosedAtEnd) == 1);
+}
+
 TEST_CASE("MIDISequence.tempo_authority_and_lossless_text")
 {
 	MIDISequenceBuilder b;

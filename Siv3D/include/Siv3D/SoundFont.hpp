@@ -260,10 +260,26 @@ namespace s3d
 		Optional<int32> port, channel, key;
 	};
 
-	/// @brief 音源の読み込み時に無視した内容です。headerIndex は元ファイル内の 0 始まりの音色番号です。
+	/// @brief SF2 の initialAttenuation による各発音領域の減衰量
+	enum class SoundFontAttenuation : uint8
+	{
+		/// @brief EMU 互換。指定の 40% を適用します（600 cB なら 24 dB）。
+		EMU,
+
+		/// @brief SF2 の指定をそのまま適用します（600 cB なら 60 dB）。
+		SF2,
+	};
+
+	/// @brief 音源の読み込み時に無視または補正した内容です。headerIndex は元ファイル内の 0 始まりの音色番号です。
 	struct SoundFontDiagnostic
 	{
-		enum class Kind : uint8 { ShadowedPreset, UnplayablePreset, UnsupportedModulator };
+		enum class Kind : uint8
+		{
+			ShadowedPreset, UnplayablePreset, UnsupportedModulator,
+
+			/// @brief サンプルの基準鍵が 128～254 です。無音程を示す 255 と同様に、上書きがなければ 60 を使います。
+			InvalidOriginalPitch,
+		};
 		Kind kind;
 		Optional<uint32> headerIndex;
 		Optional<SoundFontPreset> preset;
@@ -338,6 +354,7 @@ namespace s3d
 
 	/// @brief SF2 サウンドフォントを使って単音や MIDI の演奏をステレオ波形に合成します。
 	/// @remark コピーは音源を共有します。合成ごとに独立した状態で演奏し、自動的な正規化やクリップは行いません。
+	/// @remark presets() や diagnostics() を参照する間は、Load() の戻り値を変数に保存し、成功を確認してから使ってください。
 	class SoundFont
 	{
 	public:
@@ -350,21 +367,24 @@ namespace s3d
 
 		/// @brief 非圧縮 SF2 の 16 ビット PCM 層と音色を読み込みます。
 		/// @param path サウンドフォントのパス
+		/// @param attenuation 音色やレイヤーごとの初期減衰量の解釈
 		/// @return 音源。読み込めない場合や使用可能な音色が 1 つもない場合はエラー
 		[[nodiscard]]
-		static Result<SoundFont, SoundFontError> Load(FilePathView path);
+		static Result<SoundFont, SoundFontError> Load(FilePathView path, SoundFontAttenuation attenuation = SoundFontAttenuation::EMU);
 
 		/// @brief 現在位置から末尾までを SF2 として読み込みます。
 		/// @param reader 呼び出し側が所有する Reader
+		/// @param attenuation 音色やレイヤーごとの初期減衰量の解釈
 		/// @return 読み込んだ音源、またはエラー
 		[[nodiscard]]
-		static Result<SoundFont, SoundFontError> Load(IReader& reader);
+		static Result<SoundFont, SoundFontError> Load(IReader& reader, SoundFontAttenuation attenuation = SoundFontAttenuation::EMU);
 
 		/// @brief メモリ上の SF2 を読み込みます。入力への参照は保持しません。
 		/// @param bytes サウンドフォントのデータ
+		/// @param attenuation 音色やレイヤーごとの初期減衰量の解釈
 		/// @return 読み込んだ音源、またはエラー
 		[[nodiscard]]
-		static Result<SoundFont, SoundFontError> Load(std::span<const Byte> bytes);
+		static Result<SoundFont, SoundFontError> Load(std::span<const Byte> bytes, SoundFontAttenuation attenuation = SoundFontAttenuation::EMU);
 
 		////////////////////////////////////////////////////////////////
 		//

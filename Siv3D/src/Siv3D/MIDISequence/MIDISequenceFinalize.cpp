@@ -34,6 +34,8 @@ namespace s3d::detail
 		{
 			uint32 first = UINT32_MAX;
 			uint32 last = UINT32_MAX;
+			uint32 down = 0;
+			uint32 available = 0;
 		};
 
 		struct Channel
@@ -52,6 +54,7 @@ namespace s3d::detail
 			MIDISequenceData& data;
 			std::vector<Pending> pending;
 			std::unordered_map<uint16, Channel> channels;
+			size_t deferred = 0;
 
 			void report(const Kind kind, const uint64 tick, const MIDIEventID id, const uint64 count = 1)
 			{
@@ -95,7 +98,7 @@ namespace s3d::detail
 				return result;
 			}
 
-			void meta(const MIDIEventID id, const smf::Event& event, uint8& port)
+			void meta(const MIDIEventID id, const smf::Event& event)
 			{
 				const auto bytes = data.song.bytes(event.payload);
 				const uint64 tick = event.tick;
@@ -106,9 +109,6 @@ namespace s3d::detail
 					break;
 				case 0x06:
 					data.markers.push_back({ tick, text(id, tick, bytes), id });
-					break;
-				case 0x21:
-					port = bytes[0];
 					break;
 				case 0x51:
 					if (id.track != 0)
@@ -154,6 +154,10 @@ namespace s3d::detail
 				if (key.first != UINT32_MAX)
 				{
 					report(Kind::OverlappingKey, event.tick, id);
+					if ((not deferred) && (data.notes[key.first].keyEnd != MIDIKeyEnd::SongEnd))
+					{
+						deferred = data.order.size();
+					}
 					pending[key.last].next = i;
 				}
 				else
@@ -161,6 +165,7 @@ namespace s3d::detail
 					key.first = i;
 				}
 				key.last = i;
+				++key.down;
 				pending.push_back({ static_cast<uint32>(channel.down.size()) });
 				channel.down.push_back(i);
 			}
@@ -170,6 +175,7 @@ namespace s3d::detail
 				auto& note = data.notes[i];
 				note.keyEnd = reason;
 				note.keyUpTick = tick;
+				--channel.keys[note.key].down;
 
 				auto& down = channel.down;
 				const uint32 slot = pending[i].slot;
@@ -191,15 +197,57 @@ namespace s3d::detail
 				}
 			}
 
+			// After a forced release and a reattack, late note-offs and missing
+			// note-offs are indistinguishable in isolation. Walk the suffix once,
+			// reserving one release for each later attack where possible. Until
+			// noteOff() assigns the real index, use its slot for the available count.
+			void countReleases(const std::span<const MIDIEventID> suffix)
+			{
+				for (auto it = suffix.rbegin(); it != suffix.rend(); ++it)
+				{
+					const auto& event = data.song.tracks[it->track].events[it->index];
+					const uint8 type = (event.status & 0xF0);
+					if ((type != 0x80) && (type != 0x90))
+					{
+						continue;
+					}
+					auto& info = data.info[it->track][it->index];
+					auto& channel = channels[static_cast<uint16>((info.port << 4) | (event.status & 15))];
+					auto& available = channel.keys[event.a].available;
+					if ((type == 0x90) && event.b)
+					{
+						if (available)
+						{
+							--available;
+						}
+					}
+					else
+					{
+						info.noteIndex = ++available;
+					}
+				}
+			}
+
 			void noteOff(Channel& channel, const MIDIEventID id, const smf::Event& event, MIDISequenceData::EventInfo& info)
 			{
 				auto& key = channel.keys[event.a];
-				const uint32 i = key.first;
-				if (i == UINT32_MAX)
+				if (key.first == UINT32_MAX)
 				{
+					info.noteIndex = UINT32_MAX;
 					report(Kind::UnpairedOff, event.tick, id);
 					return;
 				}
+				// Keep FIFO unless every remaining release is needed by a key
+				// still down. Forced releases always precede those keys.
+				if (info.noteIndex <= key.down)
+				{
+					while (data.notes[key.first].keyEnd != MIDIKeyEnd::SongEnd)
+					{
+						report(Kind::UnpairedAfterReset, event.tick, id);
+						key.first = pending[key.first].next;
+					}
+				}
+				const uint32 i = key.first;
 				key.first = pending[i].next;
 				info.noteIndex = i;
 				auto& note = data.notes[i];
@@ -290,13 +338,12 @@ namespace s3d::detail
 				}
 			}
 
-			void process(const MIDIEventID id, const smf::Event& event, uint8& port)
+			void process(const MIDIEventID id, const smf::Event& event)
 			{
 				auto& info = data.info[id.track][id.index];
-				info.port = port;
 				if (event.status == 0xFF)
 				{
-					meta(id, event, port);
+					meta(id, event);
 					return;
 				}
 				const uint8 type = (event.status & 0xF0);
@@ -304,7 +351,7 @@ namespace s3d::detail
 				{
 					return;
 				}
-				auto& channel = channels[static_cast<uint16>((port << 4) | (event.status & 15))];
+				auto& channel = channels[static_cast<uint16>((info.port << 4) | (event.status & 15))];
 				if (type == 0xC0)
 				{
 					channel.bankMSB = channel.pendingMSB;
@@ -373,11 +420,30 @@ namespace s3d::detail
 					auto id = queue.top();
 					queue.pop();
 					const auto& events = tracks[id.track].events;
+					const auto& event = events[id.index];
 					data.order.push_back(id);
-					process(id, events[id.index], ports[id.track]);
+					auto& port = ports[id.track];
+					data.info[id.track][id.index].port = port;
+					if ((event.status == 0xFF) && (event.a == 0x21))
+					{
+						port = data.song.bytes(event.payload)[0];
+					}
+					if (not deferred)
+					{
+						process(id, event);
+					}
 					if (++id.index < events.size())
 					{
 						queue.push(id);
+					}
+				}
+				if (deferred)
+				{
+					const auto suffix = std::span{ data.order }.subspan(deferred);
+					countReleases(suffix);
+					for (const auto id : suffix)
+					{
+						process(id, tracks[id.track].events[id.index]);
 					}
 				}
 				uint32 firstOpen = UINT32_MAX;

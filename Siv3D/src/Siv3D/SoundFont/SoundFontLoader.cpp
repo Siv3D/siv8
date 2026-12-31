@@ -88,6 +88,7 @@ namespace s3d
 			Table phdr{ "phdr", 38 }, pbag{ "pbag", 4 }, pmod{ "pmod", 10 }, pgen{ "pgen", 4 };
 			Table inst{ "inst", 22 }, ibag{ "ibag", 4 }, imod{ "imod", 10 }, igen{ "igen", 4 }, shdr{ "shdr", 46 };
 			uint64 modulators = 0;
+			uint64 invalidOriginalPitches = 0;
 
 			template <class F>
 			void chunks(Bytes region, F&& visit) const
@@ -212,7 +213,7 @@ namespace s3d
 				validateGenerators(pgen, pbag, 41, inst);
 			}
 
-			void validateSamples() const
+			void validateSamples()
 			{
 				for (size_t i = 0; (i + 1) < shdr.size(); ++i)
 				{
@@ -224,6 +225,11 @@ namespace s3d
 						Fail(U"Unsupported SoundFont sample encoding.", pos, Code::UnsupportedFormat);
 					}
 					const uint32 start = Read<uint32>(row, 20);
+					const uint8 pitch = Read<uint8>(row, 40);
+					if ((127 < pitch) && (pitch < 255))
+					{
+						++invalidOriginalPitches;
+					}
 					const uint32 end = Read<uint32>(row, 24);
 					if ((end <= start) || ((samples.size() / 2) < end) || !Read<uint32>(row, 36)
 						|| ((type & 0xE) && (Read<uint16>(row, 42) >= (shdr.size() - 1))))
@@ -284,17 +290,17 @@ namespace s3d
 	SoundFont::SoundFont(std::shared_ptr<const Data> data)
 		: m_data{ std::move(data) } {}
 
-	Result<SoundFont, SoundFontError> SoundFont::Load(const FilePathView path)
+	Result<SoundFont, SoundFontError> SoundFont::Load(const FilePathView path, const SoundFontAttenuation attenuation)
 	{
 		BinaryFileReader reader{ path };
 		if (not reader)
 		{
 			return Err{ MakeError(Code::OpenFailed, U"Cannot open the SoundFont file.") };
 		}
-		return Load(reader);
+		return Load(reader, attenuation);
 	}
 
-	Result<SoundFont, SoundFontError> SoundFont::Load(IReader& reader)
+	Result<SoundFont, SoundFontError> SoundFont::Load(IReader& reader, const SoundFontAttenuation attenuation)
 	{
 		const auto pos = reader.getPos();
 		const auto size = reader.size();
@@ -314,7 +320,7 @@ namespace s3d
 			{
 				return Err{ MakeError(Code::ReadFailed, U"Incomplete SoundFont stream.") };
 			}
-			return Load(std::span<const Byte>{ data.get(), length });
+			return Load(std::span<const Byte>{ data.get(), length }, attenuation);
 		}
 		catch (const std::bad_alloc&)
 		{
@@ -322,7 +328,7 @@ namespace s3d
 		}
 	}
 
-	Result<SoundFont, SoundFontError> SoundFont::Load(const std::span<const Byte> bytes)
+	Result<SoundFont, SoundFontError> SoundFont::Load(const std::span<const Byte> bytes, const SoundFontAttenuation attenuation)
 	{
 		if (MaxInputBytes < bytes.size())
 		{
@@ -339,7 +345,15 @@ namespace s3d
 				return Err{ MakeError(Code::InvalidFont, U"Failed to decode the SoundFont regions.") };
 			}
 
+			if (attenuation == SoundFontAttenuation::EMU)
+			{
+				tsfb_apply_emu_attenuation(data->source.get());
+			}
 			using Kind = SoundFontDiagnostic::Kind;
+			if (file.invalidOriginalPitches)
+			{
+				data->diagnostics.push_back({ Kind::InvalidOriginalPitch, none, none, file.invalidOriginalPitches });
+			}
 			if (file.modulators)
 			{
 				data->diagnostics.push_back({ Kind::UnsupportedModulator, none, none, file.modulators });

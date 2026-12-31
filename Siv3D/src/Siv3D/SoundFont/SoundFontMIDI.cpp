@@ -530,7 +530,10 @@ namespace s3d
 			writing = true;
 			const bool natural = (options.tail.m_mode == SoundFontTail::Mode::Natural);
 			dst.wave.setSampleRate(options.sampleRate);
-			const auto capacity = (natural ? std::min(*end, scoreEnd + 5 * options.sampleRate) : *end);
+			// Avoid copying a long score for its release tail, but keep the
+			// speculative reservation within the size of a short score.
+			const auto reserveTail = (performance.scheduled ? std::min<size_t>(scoreEnd + extra, 5 * options.sampleRate) : 0);
+			const auto capacity = (natural ? std::min(*end, scoreEnd + reserveTail) : *end);
 			dst.wave.reserve(capacity + extra);
 			dst.wave.resize(natural ? scoreEnd : *end);
 

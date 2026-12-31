@@ -99,10 +99,8 @@ namespace s3d
 					const uint64 start = data->frameAt(n.startTick);
 					const uint64 up = data->frameAt(n.keyUpTick);
 					const uint64 held = (n.holdEndTick == n.keyUpTick) ? up : data->frameAt(n.holdEndTick);
-					if (start < held)
-					{
-						data->notes.push_back({ start, up, held, i, static_cast<uint8>(key) });
-					}
+					// An attack may survive even when both endpoints round to the same frame.
+					data->notes.push_back({ start, up, held, i, static_cast<uint8>(key) });
 				}
 				data->index.build(data->notes);
 				timeline.m_data = std::move(data);
@@ -181,6 +179,24 @@ namespace s3d
 		return frames;
 	}
 
+	Result<MIDITimeline, MIDIError> MIDITimeline::withLoop(const WaveRange loop, const uint64 repeats) const
+	{
+		MIDITimeline result = *this;
+		if (const auto status = detail::MIDISequenceAccess::Expand(result, loop, repeats); not status)
+		{
+			return Err{ status.error() };
+		}
+		return result;
+	}
+
+	MIDIAttackRange MIDITimeline::attacksIn(const WaveRange outputFrames) const&
+	{
+		// Unlike a held interval, a point event can be scheduled at the exact score end.
+		const size_t end = scoreEndFrame();
+		const size_t limit = (m_data && (end < SIZE_MAX)) ? (end + 1) : end;
+		return { m_data.get(), { { outputFrames.begin, std::min(outputFrames.end, limit) }, m_loop, m_repeats } };
+	}
+
 	MIDISegmentRange MIDITimeline::segments(const WaveRange outputFrames) const&
 	{
 		return { { outputFrames.begin, std::min<size_t>(outputFrames.end, scoreEndFrame()) }, m_loop, m_repeats };
@@ -248,6 +264,79 @@ namespace s3d
 		return *this;
 	}
 
+	void MIDISegmentRange::skipEmpty(const MIDITimelineSegment& current)
+	{
+		if (current.pass && (current.originalFrames == m_loop))
+		{
+			// A complete empty pass also rules out every following copy.
+			m_frames.begin = (m_loop.end + (m_loop.end - m_loop.begin) * m_repeats);
+		}
+		else
+		{
+			++(*this);
+		}
+	}
+
+	MIDIAttackRange::MIDIAttackRange(const detail::MIDITimelineData* data, MIDISegmentRange segments)
+		: m_data{ data }
+		, m_segments{ segments }
+	{
+		findSegment();
+	}
+
+	void MIDIAttackRange::findSegment()
+	{
+		while (m_segments != m_segments.end())
+		{
+			m_current = *m_segments;
+			const auto range = m_current.originalFrames;
+			m_index = m_data->index.lower(m_data->notes, range.begin);
+			m_end = m_data->index.lower(m_data->notes, range.end);
+			if (m_index != m_end)
+			{
+				break;
+			}
+			m_segments.skipEmpty(m_current);
+		}
+	}
+
+	MIDIAttackRange MIDIAttackRange::begin() const noexcept
+	{
+		return *this;
+	}
+
+	std::default_sentinel_t MIDIAttackRange::end() const noexcept
+	{
+		return {};
+	}
+
+	bool MIDIAttackRange::operator ==(std::default_sentinel_t) const noexcept
+	{
+		return (m_index == m_end);
+	}
+
+	MIDIAttack MIDIAttackRange::operator *() const
+	{
+		const auto& n = m_data->notes[m_index];
+		const uint64 shift = (m_current.outputBegin - m_current.originalFrames.begin);
+		return { m_data->score->notes[n.index], n.key, (n.start + shift), m_current.pass };
+	}
+
+	MIDIAttackRange& MIDIAttackRange::operator ++()
+	{
+		if (++m_index == m_end)
+		{
+			++m_segments;
+			findSegment();
+		}
+		return *this;
+	}
+
+	void MIDIAttackRange::operator ++(int)
+	{
+		++(*this);
+	}
+
 	MIDIRelativeNoteRange::MIDIRelativeNoteRange(const detail::MIDITimelineData* data, const uint64 frame, MIDISegmentRange segments)
 		: m_data{ data }
 		, m_frame{ frame }
@@ -267,15 +356,7 @@ namespace s3d
 			{
 				break;
 			}
-			if (m_current.pass && (range == m_segments.m_loop))
-			{
-				// A complete empty pass also rules out every following copy.
-				m_segments.m_frames.begin = (range.end + (range.end - range.begin) * m_segments.m_repeats);
-			}
-			else
-			{
-				++m_segments;
-			}
+			m_segments.skipEmpty(m_current);
 		}
 	}
 

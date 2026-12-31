@@ -102,12 +102,69 @@ namespace s3d
 
 		friend class MIDITimeline;
 		friend class MIDIRelativeNoteRange;
+		friend class MIDIAttackRange;
 
 		MIDISegmentRange(WaveRange frames, WaveRange loop, uint64 repeats) noexcept;
+		void skipEmpty(const MIDITimelineSegment& current);
 
 		WaveRange m_frames;
 		WaveRange m_loop;
 		uint64 m_repeats;
+	};
+
+	/// @brief 演奏時の打鍵。保持時間が 0 フレームのノートも含みます。
+	struct MIDIAttack
+	{
+		/// @brief 原譜のノート
+		const MIDINote& note;
+
+		/// @brief 演奏時の鍵番号（移調後）
+		uint8 key;
+
+		/// @brief 打鍵の出力フレーム位置
+		uint64 frame;
+
+		/// @brief 有限展開した反復区間内の周回番号（0 始まり）。区間外では none
+		Optional<uint64> pass;
+	};
+
+	/// @brief 出力フレーム順に打鍵を列挙する範囲
+	class MIDIAttackRange
+	{
+	public:
+
+		using value_type = MIDIAttack;
+		using difference_type = ptrdiff_t;
+		using iterator_concept = std::input_iterator_tag;
+
+		[[nodiscard]]
+		MIDIAttackRange begin() const noexcept;
+
+		[[nodiscard]]
+		std::default_sentinel_t end() const noexcept;
+
+		[[nodiscard]]
+		bool operator ==(std::default_sentinel_t) const noexcept;
+
+		[[nodiscard]]
+		MIDIAttack operator *() const;
+
+		MIDIAttackRange& operator ++();
+
+		void operator ++(int);
+
+	private:
+
+		friend class MIDITimeline;
+
+		MIDIAttackRange(const detail::MIDITimelineData* data, MIDISegmentRange segments);
+		void findSegment();
+
+		const detail::MIDITimelineData* m_data;
+		MIDISegmentRange m_segments;
+		MIDITimelineSegment m_current{};
+		size_t m_index = 0;
+		size_t m_end = 0;
 	};
 
 	/// @brief 再生位置周辺のノートを列挙する範囲
@@ -152,6 +209,7 @@ namespace s3d
 
 	/// @brief 譜面を演奏時のサンプルレートや速度で原音フレームに変換した時系列
 	/// @remark 列挙する範囲とノートはこのオブジェクトのデータを参照します。
+	/// @remark createTimeline() や renderMIDI() の戻り値を変数に保存し、成功を確認してから列挙してください。
 	class MIDITimeline
 	{
 	public:
@@ -177,6 +235,21 @@ namespace s3d
 		[[nodiscard]]
 		Result<WaveRange, MIDIError> frameRange(MIDITickRange ticks) const;
 
+		/// @brief 再生ループの先読み用に、譜面と索引を共有して反復区間を展開した時系列を作ります。
+		/// @param loop 余韻を除く原音の反復区間 [begin, end)
+		/// @param repeats 初回の後に繰り返す回数。0 なら元と同じ時系列です。
+		/// @return 展開した時系列。区間が空、曲外、展開済み、または長さが表現できない場合はエラー
+		/// @remark 音声は変更しません。周回中の表示位置には、原音位置に通過済みの反復回数 × 区間長を加えます。
+		[[nodiscard]]
+		Result<MIDITimeline, MIDIError> withLoop(WaveRange loop, uint64 repeats) const;
+
+		/// @brief 指定した出力フレーム範囲 [begin, end) での打鍵を列挙します。
+		/// @param outputFrames 打鍵を調べる半開区間
+		/// @return 保持時間が 0 フレームの打鍵も含む範囲。ループ先頭で継続中の音は打鍵に含めません。
+		/// @remark 曲末ちょうどの打鍵を含めるには end を scoreEndFrame() より大きく指定します。
+		[[nodiscard]]
+		MIDIAttackRange attacksIn(WaveRange outputFrames) const&;
+
 		/// @brief 再生位置の前後の半開区間に重なる演奏対象のノートを列挙します。
 		/// @param frame 原音フレームでの再生位置。AudioTrack::positionFrames() の値を使えます。
 		/// @param before 再生位置から遡る時間
@@ -190,6 +263,7 @@ namespace s3d
 		[[nodiscard]]
 		MIDISegmentRange segments(WaveRange outputFrames) const&;
 
+		auto attacksIn(WaveRange) const&& = delete;
 		auto notesAround(uint64, Duration, Duration) const&& = delete;
 		auto segments(WaveRange) const&& = delete;
 

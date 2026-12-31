@@ -128,3 +128,57 @@ TEST_CASE("MIDILoop.playback_and_expansion_keep_pcm_and_keys_in_sync")
 	CHECK(track.state() == AudioTrack::State::Ended);
 	audio.frame(0, 0);
 }
+
+TEST_CASE("MIDILoop.reattack_ends_before_the_loop_when_the_old_note_off_is_missing")
+{
+	const auto font = SoundFont::Load(SoundFontTest::MakeFont());
+	REQUIRE(font);
+	for (const int32 controller : { 120, 123 })
+	{
+		CAPTURE(controller);
+		MIDISequenceBuilder b;
+		b.addEvent(0, { 0, 0x90, 60, 100 });
+		b.addControlChange(0, { 96, controller, 0 });
+		b.addEvent(0, { 240, 0x90, 60, 100 });
+		b.addEvent(0, { 336, 0x80, 60, 10 });
+		b.setEndTick(0, 960);
+		const auto song = b.build();
+		REQUIRE(song);
+		const auto result = font->renderMIDI(*song, { .loop = MIDILoop::Expand({ 720, 840 }, 1) });
+		REQUIRE(result);
+		REQUIRE(result->wave.size() == 54'000);
+		CHECK(0.1f < SoundFontTest::Peak(result->wave, 14'000, 16'000));
+		CHECK(SoundFontTest::Peak(result->wave, 36'000, 48'000) == 0);
+		const auto visible = result->timeline.notesAround(36'000, 0s, 250ms);
+		CHECK(visible.begin() == visible.end());
+	}
+}
+
+TEST_CASE("MIDILoop.natural_tail_storage_for_short_and_silent_scores")
+{
+	const auto font = SoundFont::Load(SoundFontTest::MakeFont({ { .regions = { { .mode = 0 } } } }));
+	REQUIRE(font);
+	MIDISequenceBuilder builder;
+	const auto empty = builder.build();
+	REQUIRE(empty);
+	MIDIRenderResult dst;
+	REQUIRE(font->renderMIDI(*empty, dst));
+	CHECK(dst.wave.capacity() == 0);
+
+	builder.addNote(0, { .durationTicks = 96 });
+	const auto song = builder.build();
+	REQUIRE(song);
+	REQUIRE(font->renderMIDI(*song, dst, { .channels = { { .mute = true } } }));
+	CHECK(dst.wave.size() == 4'800);
+	CHECK(dst.wave.capacity() < (2 * dst.wave.size()));
+	REQUIRE(font->renderMIDI(*song, dst));
+	CHECK(dst.wave.size() == 4'800);
+	CHECK(dst.wave.capacity() <= (2 * dst.wave.size()));
+	REQUIRE(font->renderMIDI(*song, dst, { .loop = MIDILoop::Expand({ 0, 96 }, 2) }));
+	CHECK(dst.wave.size() == 14'400);
+	CHECK(dst.wave.capacity() <= (2 * dst.wave.size()));
+	const auto capacity = dst.wave.capacity();
+	REQUIRE(font->renderMIDI(*empty, dst));
+	CHECK(dst.wave.empty());
+	CHECK(dst.wave.capacity() == capacity);
+}

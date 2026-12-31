@@ -8,9 +8,21 @@ struct TSFB_Preset
 };
 
 TSFB_Preset tsfb_preset(const tsf* f, int index);
+void tsfb_apply_emu_attenuation(tsf* f);
 bool tsfb_matches(const tsf* f, int index, int key, int velocity);
 
 # ifdef TSFB_IMPLEMENTATION
+// Apply the hardware compatibility factor once, before the bank is shared.
+void tsfb_apply_emu_attenuation(tsf* f)
+{
+	for (int i = 0; i < f->presetNum; ++i)
+	{
+		auto& p = f->presets[i];
+		for (int j = 0; j < p.regionNum; ++j)
+			p.regions[j].attenuation *= 0.4f;
+	}
+}
+
 TSFB_Preset tsfb_preset(const tsf* f, int index)
 {
 	const auto& p = f->presets[index];
