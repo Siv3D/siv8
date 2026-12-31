@@ -319,6 +319,8 @@ namespace s3d
 				return ((time.remainingSkip < frames) && ((point - time.decoded) < static_cast<uint64>(frames - time.remainingSkip)));
 			}, [&](Checkpoint& saved)
 			{
+				// libopus は復号状態のバイトコピーを保証するが、サイズは版によって変わる (opus.h)。
+				// パケットを復号する直前の位置と pre-skip の残量も一緒に保存する。
 				const size_t size = static_cast<size_t>(opus_decoder_get_size(header.channels));
 				if (not saved.state)
 				{
@@ -567,6 +569,7 @@ namespace s3d
 			return none;
 		}
 
+		// ループ位置は pre-skip 適用後の 48 kHz 単位とし、OpusHead の入力レートでは換算しない。
 		return tags.loop();
 	}
 

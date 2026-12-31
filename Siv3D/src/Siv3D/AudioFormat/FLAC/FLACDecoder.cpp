@@ -224,6 +224,7 @@ namespace s3d
 
 		static void OnError(const FLAC__StreamDecoder*, FLAC__StreamDecoderErrorStatus, void* data) noexcept
 		{
+			// libFLAC が破損箇所を飛ばして再同期しても原音位置を保証できないため、エラーを記録しておく。
 			static_cast<FLACInput*>(data)->failed = true;
 		}
 	}
@@ -533,6 +534,7 @@ namespace s3d
 
 		FLACInput input{ cursor, header, *info, Wave{ Arg::sampleRate = info->sampleRate } };
 		auto* const decoder = input.decoder.get();
+		// MD5 の検証には全フレームを先頭から順に復号する必要があるため、一括復号でのみ有効にする。
 		if ((not decoder) || (not ::FLAC__stream_decoder_set_md5_checking(decoder, true))
 			|| (::FLAC__stream_decoder_init_stream(decoder, Read, nullptr, nullptr, nullptr, nullptr, Write, nullptr, OnError, &input)
 				!= FLAC__STREAM_DECODER_INIT_STATUS_OK))

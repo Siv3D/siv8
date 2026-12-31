@@ -207,6 +207,8 @@ namespace s3d::detail
 			if (next)
 			{
 				next->round = m_round;
+				// 担当スレッドを固定すると、1 曲の I/O 待ちでその担当の全曲が止まる。
+				// ロックを外している間も busy の曲だけは他方に渡さず、復号器の同時使用を防ぐ。
 				next->busy = true;
 				auto& stream = *next->stream;
 				// written を初期化した回だけシークを処理する。通常の補充中に届いた要求は次の巡回に回す。

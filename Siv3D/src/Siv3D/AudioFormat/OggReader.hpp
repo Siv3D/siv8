@@ -259,8 +259,10 @@ namespace s3d::detail
 				return false;
 			}
 
-			// 最後の区切り値が 255 のパケットは次のページに続く。EOS 後の連結ストリームも受け付けない。
+			// 前ページから続くパケットは通常の読み出しでは 1 件に数えるが、seekPacket() では libogg が読み飛ばす。
+			// 最初の ++m_page.skip で 0 に戻し、復帰時に次のパケットまで飛ばさないようにする。
 			m_page = { m_pageEnd, ogg_page_pageno(&page), (m_continued ? -1 : 0), m_continued };
+			// 最後の区切り値が 255 のパケットは次のページに続く。
 			m_continued = (page.header[page.header_len - 1] == 255);
 			m_pageEnd += (page.header_len + page.body_len);
 			const auto granule = ogg_page_granulepos(&page);
@@ -269,6 +271,7 @@ namespace s3d::detail
 				return false;
 			}
 
+			// EOS 後の連結ストリームも受け付けない。
 			if (ogg_page_eos(&page) && (m_continued || (granule < 0) || (m_pageEnd != m_cursor.size())))
 			{
 				return false;

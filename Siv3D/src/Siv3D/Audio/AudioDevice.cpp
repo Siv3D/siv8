@@ -88,7 +88,7 @@ namespace s3d::detail
 			return (m_context ? State::Idle : State::Unavailable);
 		}
 
-		// 停止通知だけが届く場合と、経路変更時に状態だけが変わる場合がある。
+		// Core Audio では経路変更に失敗しても停止通知が届かないことがあるため、機器の状態も確認する。
 		if (m_stopNotified.load(std::memory_order_relaxed) || (m_started && (not ma_device_is_started(m_device.get()))))
 		{
 			return State::Disconnected;
@@ -143,9 +143,13 @@ namespace s3d::detail
 		auto config = ma_device_config_init(ma_device_type_playback);
 		config.playback.format = ma_format_f32;
 		config.playback.channels = 2;
+		// 機器を切り替えても予約時刻と先読み済み PCM を使えるよう、合成側は 48 kHz に固定する。
+		// コールバックの長さは可変のまま受け取り、機器とのレート差は出力側で吸収する。
 		config.sampleRate = Wave::DefaultSampleRate;
 		config.noFixedSizedCallback = MA_TRUE;
 		config.pUserData = this;
+		// 開始確定前は出力に書き込まないため、miniaudio によるゼロ初期化を残す。クリップも合成後に任せる。
+		// m_mutex を保持したまま start / uninit するため、両コールバックではこのロックを取らない。
 		config.dataCallback = [](ma_device* device, void* output, const void*, ma_uint32 frames)
 		{
 			const auto& self = *static_cast<AudioDevice*>(device->pUserData);

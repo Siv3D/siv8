@@ -24,6 +24,8 @@ namespace s3d
 	struct AudioTrack::AudioTrackDetail
 	{
 		detail::AudioTrackPlayer player;
+		// 常駐 Wave でも 48 kHz 以外は原音でループしてから連続変換するため内部で AudioStream を使う。
+		// isStreaming() には構築時に選んだ読み込み方法を返す。
 		bool streaming;
 
 		[[nodiscard]]

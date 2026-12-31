@@ -110,6 +110,8 @@ namespace s3d
 					return none;
 				}
 
+				// streamLength は末尾の ID3v1 / APEv2 を除いた音声の終端。APEv2 のサイズはフッターを含み、任意のヘッダーを除く。
+				// この境界と Xing / Info のフレーム数の 64 ビット乗算は、同梱の dr_mp3 への修正に依存する。
 				return MP3Header{ *source, static_cast<int64>(m_mp3.streamStartOffset), static_cast<int64>(m_mp3.streamLength),
 					m_mp3.totalPCMFrameCount, m_mp3.delayInPCMFrames, m_mp3.paddingInPCMFrames };
 			}

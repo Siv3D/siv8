@@ -418,6 +418,7 @@ namespace s3d::detail
 		}
 
 		size_t read = m_read.load(std::memory_order_relaxed);
+		// 今回処理する終端は一度だけ読む。処理中の追加送信を追い続けず、最大でもリング 1 周分に抑える。
 		const size_t end = m_published.load(std::memory_order_acquire);
 		if (read != end)
 		{

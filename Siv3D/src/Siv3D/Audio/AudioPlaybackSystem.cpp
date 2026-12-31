@@ -472,6 +472,8 @@ namespace s3d::detail
 		}
 		else if (*m_retryAt <= current)
 		{
+			// 再オープン中の仮のコールバックに、保留した指示や PCM を消費させない。
+			// nullptr の公開だけでは実行中のコールバックは止まらない。旧機器の終了は uninit が待つ。
 			m_output.store(nullptr, std::memory_order_release);
 			if (const auto result = m_device.start(); result != MA_SUCCESS)
 			{

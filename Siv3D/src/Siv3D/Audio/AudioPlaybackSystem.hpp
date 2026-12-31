@@ -45,6 +45,8 @@ namespace s3d::detail
 			uint32 maxVoices = 128;
 			uint32 maxCommands = 1024;
 			uint32 maxStreams = 8;
+			// 4 倍速では 1 回の補充 (2,048 フレーム) が約 10.7 ms で尽きる。
+			// 開始・シーク復帰では 2 回分を目安にし、短い末尾は残りが揃えば再生する。
 			uint32 startupFrames = 4096;
 			AudioStreamWorker::Mode decodeMode = AudioStreamWorker::Mode::Parallel;
 		};

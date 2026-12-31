@@ -527,7 +527,8 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::Context::Handoff::active(const AudioPlaybackSystem& system) const noexcept
 	{
-		// 切り替え開始後は、短い次曲が終わっても元曲自身の停止を待つ。
+		// 曲交代による停止は合成側で始まる。短い次曲の終了時に元曲の最後の参照を放すと、
+		// ~Detail() が即時停止を送り、残りのフェードが途切れるため、元曲の停止まで保持する。
 		return (system.contains(from) && (fadeSerial == outgoing->desired.fadeSerial)
 			&& (system.contains(to) || outgoing->progress().stopping));
 	}
@@ -1225,7 +1226,8 @@ namespace s3d::detail
 			system.discard();
 			return false;
 		}
-		// ここからは失敗しない。合成側に公開する前に、位置が異なる曲だけを移動する。
+		// 出力開始に失敗したら以前の先読みを再利用できるよう、シークは成功後に限る。
+		// publishBatch() より後に要求すると、合成側が移動前の PCM を読み始める可能性がある。
 		for (const auto& track : m_tracks)
 		{
 			auto& item = *track.m_detail;

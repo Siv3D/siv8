@@ -1125,6 +1125,7 @@ namespace s3d::detail
 					progress->lastNaturalEnd = id;
 					progress->lastNaturalEndSerial = fadeSerial;
 				}
+				// この公開でゲーム側は再生枠を再利用できる。以後、この Voice から枠の音源や制御情報を参照しない。
 				progress->finished.store(true, std::memory_order_release);
 			}
 		}
@@ -1290,6 +1291,7 @@ namespace s3d::detail
 		const auto target = selected->groupFrames(requested, true);
 		// 各曲の不足数は同じ必要量に対して数える。選択曲の先読み不足では必要量を縮めない。
 		const uint32 needed = (target.ends ? target.count : requested);
+		// 再生中の先読み不足では、消音中の曲も含めて原音の進みを揃える。フェードや停止の時刻は進める。
 		uint32 available = target.count;
 		for (const auto& voice : voices)
 		{

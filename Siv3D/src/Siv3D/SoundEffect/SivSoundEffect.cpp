@@ -147,6 +147,7 @@ namespace s3d
 				}
 
 				player->submit();
+				// Voice の操作はここで無効にする。合成側が停止を処理するまで音源は slot.track.wave が保持する。
 				for (uint32 i = 0; i < player->m_maxVoices; ++i)
 				{
 					auto& slot = player->m_slots[i];
