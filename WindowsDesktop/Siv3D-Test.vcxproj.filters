@@ -955,6 +955,9 @@
     <ClCompile Include="..\Test\Test_AudioMixer.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioBus.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_AudioPlayback.cpp">
       <Filter>Test</Filter>
     </ClCompile>

@@ -72,6 +72,40 @@ void Main()
 メニューで曲を止める場合は、開いたときに `music.pause(300ms)`、閉じたときに `music.play(300ms)` を呼ぶ。
 フェードアウト中はまだ一時停止していないので、開閉の判定にはメニュー自身の状態を使う。
 
+## BGM と効果音の音量を分ける
+
+[AudioMixer](../../Siv3D/include/Siv3D/AudioMixer.hpp) のバスを使うと、曲を切り替えたり効果音を重ねたりしても用途ごとに音量を調整できる。
+`AudioTrack` は既定で `Music`、`SoundEffect` は `Effects` に出力する。起動時に保存済みの音量を反映するなら、最初の再生前に設定する。
+
+```cpp
+AudioMixer::Master.setVolume(0.8);
+AudioMixer::Music.setVolume(0.5);
+AudioMixer::Effects.setVolume(0.7);
+
+music.play();
+hit.playOneShot(0.6);
+```
+
+各音の音量にバスの音量、最後に `Master` の音量が掛かる。上の効果音は原音の 0.336 倍になる。
+曲の切り替え中に BGM 全体を小さくするには `AudioMixer::Music.setVolume(0.2, 500ms)` を一度呼ぶ。
+フェード中も `getVolume()` は変更先の値を返す。毎フレーム設定し直すと、そこから再び指定時間をかけて変化する。
+
+決定音を `UI` に分けておけば、効果音をミュートしてもボタンを押した音が聞こえる。
+次の例は `System::Update()` のループ内で、用意した効果音 `click` を使う。
+
+```cpp
+bool muted = AudioMixer::Effects.isMuted();
+if (SimpleGUI::CheckBox(muted, U"効果音をミュート", { 20, 20 }))
+{
+    AudioMixer::Effects.setMuted(muted);
+    click.playOneShot(AudioMixer::UI, { .volume = 0.5 });
+}
+```
+
+セリフのトラックは `line.setBus(AudioMixer::Dialogue)` で出力先を変えられる。環境音などには
+`constexpr auto Ambient = AudioMixer::User0;` のように `User0` ～ `User3` に名前を付けて使える。
+ミュート中も再生位置は進む。音量設定を変えずにすべての音を消す場合は `AudioMixer::Master.setMuted(true)` を使う。
+
 ## 曲を切り替える
 
 タイトルからステージに移るときは、再生中の曲から停止中の曲へ `title.crossfadeTo(stage, 2s)` で切り替える。

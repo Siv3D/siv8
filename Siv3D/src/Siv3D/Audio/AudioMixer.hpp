@@ -95,11 +95,20 @@ namespace s3d::detail
 			[[nodiscard]]
 			Value read() const noexcept
 			{
-				if (m_middle.load(std::memory_order_acquire) & Updated)
-				{
-					m_front = (m_middle.exchange(m_front, std::memory_order_acq_rel) & ~Updated);
-				}
+				(void)readUpdate();
 				return m_values[m_front];
+			}
+
+			// 変更があったときだけ読み取る。参照は次の読み取りまで有効。
+			[[nodiscard]]
+			const Value* readUpdate() const noexcept
+			{
+				if (not (m_middle.load(std::memory_order_acquire) & Updated))
+				{
+					return nullptr;
+				}
+				m_front = (m_middle.exchange(m_front, std::memory_order_acq_rel) & ~Updated);
+				return &m_values[m_front];
 			}
 
 		private:
@@ -115,6 +124,34 @@ namespace s3d::detail
 		{
 			std::atomic<bool> finished{ true };
 		};
+
+		// 出力の開始前から設定できる。通常の再生コマンドや未送信の予約とは独立。
+		struct BusControl
+		{
+			struct Request
+			{
+				uint64 volumeSerial = 0;
+				uint64 muteSerial = 0;
+				uint64 stepSerial = 0; // 同じ合成境界でフェードに先行する最後の即時変更
+				uint64 frames = 0;
+				float step = 1.0f;
+				float target = 1.0f;
+				bool muted = false;
+			};
+
+			struct Applied
+			{
+				uint64 volumeSerial = 0;
+				uint64 end = 0;
+			};
+
+			double volume = 1.0; // ゲーム側で受理した精度を保つ
+			Request desired;
+			Latest<Request> requests;
+			Latest<Applied> applied;
+		};
+
+		using BusControls = std::array<BusControl, MasterBus + 1>;
 
 		// キューの空きにかかわらず、単独トラックの位置と一時停止を同じ境界で適用する。
 		struct TrackControl
@@ -135,7 +172,7 @@ namespace s3d::detail
 				uint64 volumeFrames = 0;
 			};
 
-			// 全員の操作をブロックの先頭で一度だけ読む。各音の音量とパンは独立。
+			// 全員の操作をブロックの先頭で一度だけ読む。各音の音量、パン、出力先は独立。
 			struct GroupRequest
 			{
 				Request transport;
@@ -243,6 +280,9 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		bool muteBus(uint32 bus, bool muted) noexcept;
+
+		[[nodiscard]]
+		static Optional<uint64> FadeFrames(Duration duration) noexcept;
 
 		// 公開 API の double はミキサー用の float に丸める前に同じ範囲で検査する。
 		[[nodiscard]]
@@ -352,6 +392,8 @@ namespace s3d::detail
 		struct Bus
 		{
 			Gain gain{ 1, 1 };
+			uint64 volumeSerial = 0;
+			uint64 muteSerial = 0;
 			bool muted = false;
 			bool active = false;
 
@@ -487,6 +529,8 @@ namespace s3d::detail
 
 		[[nodiscard]]
 		float* busOutput(float* output, uint32 bus, uint32 frames) noexcept;
+
+		void applyBusControls(BusControls& controls) noexcept;
 
 		void renderBlock(float* output, uint32 frames) noexcept;
 

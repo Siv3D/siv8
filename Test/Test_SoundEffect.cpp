@@ -25,6 +25,8 @@ namespace
 
 	static_assert(std::same_as<SoundEffect::Options, AudioPlaybackOptions>);
 	static_assert(ShotArgument<AudioPlaybackOptions> && ShotArgument<double> && ShotArgument<int32>);
+	static_assert(ShotArgument<AudioBus> && (not ShotArgument<decltype(AudioMixer::Master)>));
+	static_assert(requires(const SoundEffect& effect) { effect.playOneShot({ 0.5 }); effect.playOneShot({ 1 }); });
 	static_assert(not ShotArgument<bool>);
 
 	Wave Signal()
@@ -73,9 +75,11 @@ namespace
 		CHECK_FALSE(voice.setVolume(0.5));
 		CHECK_FALSE(voice.setPan(1.0));
 		CHECK_FALSE(voice.setSpeed(2.0));
+		CHECK_FALSE(voice.setBus(AudioMixer::Music));
 		CHECK(voice.getVolume() == 0.0);
 		CHECK(voice.getPan() == 0.0);
 		CHECK(voice.getSpeed() == 1.0);
+		CHECK(voice.getBus() == AudioMixer::Effects);
 	}
 }
 
@@ -157,6 +161,7 @@ TEST_CASE("SoundEffect.overlapping_shots_and_ignored_handles")
 		CHECK(voice.getVolume() == 0.5);
 		CHECK(voice.getPan() == 0.0);
 		CHECK(voice.getSpeed() == 1.0);
+		CHECK(voice.getBus() == AudioMixer::Effects);
 		CHECK(effect.isPlaying());
 		CHECK(effect.activeVoiceCount() == 3);
 	}
@@ -184,6 +189,7 @@ TEST_CASE("SoundEffect.options_and_controls_shared_by_voice_copies")
 	CHECK(copy.getVolume() == 0.5);
 	CHECK(copy.getPan() == -1.0);
 	CHECK(copy.getSpeed() == 2.0);
+	CHECK(copy.getBus() == AudioMixer::Effects);
 	audio.frame(0.0625f, 0.0f);
 	REQUIRE(copy.setVolume(1.5));
 	REQUIRE(copy.setPan(1.0));
@@ -198,6 +204,41 @@ TEST_CASE("SoundEffect.options_and_controls_shared_by_voice_copies")
 	audio.frame(0.0f);
 }
 
+TEST_CASE("SoundEffect.routes_each_shot_from_the_first_frame")
+{
+	Output audio{ { 2, 2 } };
+	const auto effect = audio.bind(SoundEffect{ Signal() });
+	REQUIRE(audio.system.queueBusMute(AudioMixer::Effects.index(), true));
+	REQUIRE(audio.system.queueBusGain(AudioMixer::UI.index(), 0.5f));
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
+	audio.frame(0.0f);
+
+	// 発音 2 回分のキューだけで、既定の出力先と指定した出力先へ同時に送る。
+	const auto first = effect.playOneShot({});
+	const auto second = effect.playOneShot(AudioMixer::UI, { .volume = 0.5, .pan = 1.0 });
+	REQUIRE(first);
+	REQUIRE(second);
+	CHECK(first.getBus() == AudioMixer::Effects);
+	CHECK(second.getBus() == AudioMixer::UI);
+	audio.frame(0.0f, -0.03125f);
+
+	const auto copy = second;
+	REQUIRE(copy.setBus(AudioMixer::User3));
+	REQUIRE(copy.setPan(-1.0));
+	CHECK(second.getBus() == AudioMixer::User3);
+	CHECK(second.getVolume() == 0.5);
+	CHECK(first.getBus() == AudioMixer::Effects);
+	audio.frame(0.125f, 0.0f);
+
+	// ミュートされていた音も 3 フレーム目から聴こえる。
+	REQUIRE(first.setBus(AudioMixer::UI));
+	REQUIRE(second.setBus(AudioMixer::Effects));
+	audio.frame(0.1875f);
+	REQUIRE(effect.stopAll());
+	audio.frame(0.0f);
+	CHECK(audio.system.rejectedCommands() == 0);
+}
+
 TEST_CASE("SoundEffect.invalid_options_and_rejected_changes_preserve_values")
 {
 	Output audio;
@@ -206,6 +247,7 @@ TEST_CASE("SoundEffect.invalid_options_and_rejected_changes_preserve_values")
 	CHECK_FALSE(effect.playOneShot({ .pan = 1.1 }));
 	CHECK_FALSE(effect.playOneShot({ .speed = 0.24 }));
 	CHECK_FALSE(effect.playOneShot({ .speed = 4.1 }));
+	CHECK_FALSE(effect.playOneShot(AudioMixer::Dialogue, { .pan = -1.1 }));
 	// float への丸めで範囲内に見える値も、公開 API の精度で判定する。
 	CHECK_FALSE(effect.playOneShot({ .pan = 1.000000001 }));
 	CHECK_FALSE(effect.playOneShot({ .speed = 0.249999999 }));
@@ -271,7 +313,7 @@ TEST_CASE("SoundEffect.start_failure_and_voice_slot_reuse")
 	CHECK_FALSE(effect.playOneShot());
 	CHECK_FALSE(effect.isPlaying());
 	audio.backend.failure = MA_SUCCESS;
-	const auto first = effect.playOneShot({ .speed = 4.0 });
+	const auto first = effect.playOneShot(AudioMixer::Dialogue, { .speed = 4.0 });
 	REQUIRE(first);
 	CHECK_FALSE(effect.playOneShot());
 	CHECK(effect.activeVoiceCount() == 1);
@@ -279,9 +321,10 @@ TEST_CASE("SoundEffect.start_failure_and_voice_slot_reuse")
 	CHECK_FALSE(first);
 	CHECK(effect.activeVoiceCount() == 0);
 
-	const auto next = effect.playOneShot();
+	const auto next = effect.playOneShot(AudioMixer::UI);
 	REQUIRE(next);
 	CheckInactive(first);
+	CHECK(next.getBus() == AudioMixer::UI);
 	audio.frame(0.125f);
 	CHECK(next.isPlaying());
 }
@@ -326,7 +369,7 @@ TEST_CASE("SoundEffect.queue_pressure_never_partially_stops_a_group")
 {
 	Output audio{ { 3, 2 } };
 	const auto effect = audio.bind(SoundEffect{ Signal() });
-	const auto first = effect.playOneShot();
+	const auto first = effect.playOneShot(AudioMixer::UI);
 	const auto second = effect.playOneShot();
 	REQUIRE(first);
 	REQUIRE(second);
@@ -335,10 +378,12 @@ TEST_CASE("SoundEffect.queue_pressure_never_partially_stops_a_group")
 	CHECK_FALSE(first.setVolume(0.5));
 	CHECK_FALSE(first.setPan(1.0));
 	CHECK_FALSE(first.setSpeed(2.0));
+	CHECK_FALSE(first.setBus(AudioMixer::Music));
 	CHECK_FALSE(first.stop());
 	CHECK(first.getVolume() == 1.0);
 	CHECK(first.getPan() == 0.0);
 	CHECK(first.getSpeed() == 1.0);
+	CHECK(first.getBus() == AudioMixer::UI);
 	audio.frame(0.25f);
 
 	// 停止コマンド 1 件だけなら入るが、2 件を同時には受理できない。
@@ -364,12 +409,15 @@ TEST_CASE("SoundEffect.preserves_unsubmitted_batch_and_expires_on_shutdown")
 		effect = audio.bind(SoundEffect{ Signal() });
 		voice = effect.playOneShot();
 		REQUIRE(voice);
-		REQUIRE(audio.system.queueBusMute(0, true));
+		REQUIRE(audio.system.queueBusMute(AudioMixer::Effects.index(), true));
 		CHECK_FALSE(effect.playOneShot());
 		CHECK_FALSE(voice.setPan(1.0));
+		CHECK_FALSE(voice.setBus(AudioMixer::UI));
+		CHECK(voice.getBus() == AudioMixer::Effects);
 		CHECK_FALSE(voice.stop());
 		CHECK_FALSE(effect.stopAll());
 		CHECK(effect.activeVoiceCount() == 1);
+		audio.frame(0.125f);
 		REQUIRE(audio.system.submit() == MA_SUCCESS);
 		audio.frame(0.0f);
 		CHECK(voice);

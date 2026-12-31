@@ -60,6 +60,11 @@ namespace s3d::detail
 		[[nodiscard]]
 		AudioPlaybackOptions getOptions() const noexcept;
 
+		bool setBus(AudioBus bus) const noexcept;
+
+		[[nodiscard]]
+		AudioBus getBus() const noexcept;
+
 		// 位置・区間は変換前のステレオフレーム単位。停止中のシークは次回の開始位置を指定する。
 		[[nodiscard]]
 		uint32 sourceSampleRate() const noexcept;

@@ -163,6 +163,22 @@ namespace s3d::detail
 		[[nodiscard]]
 		bool queueBusMute(uint32 bus, bool muted);
 
+		// 公開 API のバス設定。ゲーム側で受理し、次の合成開始時に適用する。
+		[[nodiscard]]
+		bool setBusVolume(uint32 bus, double volume, Duration fadeTime = {}) noexcept;
+
+		[[nodiscard]]
+		double getBusVolume(uint32 bus) const noexcept;
+
+		[[nodiscard]]
+		bool setBusMuted(uint32 bus, bool muted) noexcept;
+
+		[[nodiscard]]
+		bool isBusMuted(uint32 bus) const noexcept;
+
+		[[nodiscard]]
+		bool isBusFading(uint32 bus) const noexcept;
+
 		// 初回の開始失敗時は未送信のまま残す。再試行または discard() できる。
 		[[nodiscard]]
 		ma_result submit();
@@ -206,6 +222,7 @@ namespace s3d::detail
 		};
 
 		const Config m_config;
+		AudioMixer::BusControls m_buses;
 		std::unique_ptr<AudioPlayback> m_playback;
 		std::unique_ptr<AudioStreamWorker> m_worker;
 		Array<Registration> m_streams;

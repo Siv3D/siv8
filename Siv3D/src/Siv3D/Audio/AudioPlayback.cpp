@@ -411,7 +411,7 @@ namespace s3d::detail
 		return false;
 	}
 
-	void AudioPlayback::render(float* const output, const uint32 frames) noexcept
+	void AudioPlayback::render(float* const output, const uint32 frames, AudioMixer::BusControls* const buses) noexcept
 	{
 		if (frames == 0)
 		{
@@ -438,6 +438,10 @@ namespace s3d::detail
 			m_read.store(read, std::memory_order_release);
 		}
 
+		if (buses)
+		{
+			m_mixer.applyBusControls(*buses);
+		}
 		m_mixer.render(output, frames);
 		m_position.store(m_mixer.positionFrames(), std::memory_order_release);
 	}

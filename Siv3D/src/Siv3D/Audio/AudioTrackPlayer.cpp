@@ -16,20 +16,6 @@
 
 namespace s3d::detail
 {
-	namespace
-	{
-		[[nodiscard]]
-		Optional<uint64> FadeFrames(const Duration duration) noexcept
-		{
-			const double frames = (duration.count() * AudioMixer::SampleRate);
-			if ((0 <= frames) && (frames < static_cast<double>(std::numeric_limits<int64>::max())))
-			{
-				return RoundWaveFrames(frames);
-			}
-			return none;
-		}
-	}
-
 	// ゲーム側だけで共有する。出力システムの終了後に残ったハンドルは無効になる。
 	struct AudioTrackPlayer::Context
 	{
@@ -161,6 +147,21 @@ namespace s3d::detail
 				owner.waiting.push_back(this);
 			}
 			wait = reason;
+		}
+
+		void publishControls(const Optional<uint64> volumeFrames) noexcept
+		{
+			if ((not voice) || (wait == Wait::Release) || (intent == State::Stopped))
+			{
+				return;
+			}
+			if (volumeFrames)
+			{
+				desired.volumeFrames = *volumeFrames;
+				++desired.volumeSerial;
+			}
+			desired.controls = track.controls;
+			control->requests.publish(desired);
 		}
 
 		void changeMode(const Mode mode, const uint64 frames) noexcept
@@ -570,7 +571,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::play(const Duration fade) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((not frames) || (not m_detail) || m_detail->linked())
 		{
 			return false;
@@ -587,7 +588,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::pause(const Duration fade) const noexcept
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((not frames) || (not m_detail) || m_detail->linked())
 		{
 			return false;
@@ -603,7 +604,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::stop(const Duration fade) const noexcept
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((not m_detail) || (not frames) || m_detail->linked())
 		{
 			return false;
@@ -621,7 +622,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::restart(const Duration fade) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((not frames) || (not m_detail) || m_detail->linked())
 		{
 			return false;
@@ -642,7 +643,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::crossfadeTo(const AudioTrackPlayer& next, const Duration fade, const AudioFadeCurve curve) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((not frames) || (not m_detail) || (not next.m_detail) || (m_detail == next.m_detail)
 			|| m_detail->linked() || (not isPlaying()) || (not m_detail->voice) || m_detail->pending()
 			|| (m_detail->desired.mode != Detail::Mode::Play))
@@ -697,7 +698,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::setVolume(const double volume, const Duration fade) const noexcept
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		auto options = getOptions();
 		options.volume = volume;
 		return (frames && changeOptions(options, frames));
@@ -740,22 +741,29 @@ namespace s3d::detail
 
 		m_detail->options = options;
 		m_detail->track.controls.applyOptions(*controls);
-		if (m_detail->voice && (m_detail->wait != Detail::Wait::Release) && (m_detail->intent != State::Stopped))
-		{
-			if (volumeFrames)
-			{
-				m_detail->desired.volumeFrames = *volumeFrames;
-				++m_detail->desired.volumeSerial;
-			}
-			m_detail->desired.controls = *controls;
-			m_detail->control->requests.publish(m_detail->desired);
-		}
+		m_detail->publishControls(volumeFrames);
 		return true;
 	}
 
 	AudioPlaybackOptions AudioTrackPlayer::getOptions() const noexcept
 	{
 		return (m_detail ? m_detail->options : AudioPlaybackOptions{ .volume = 0.0 });
+	}
+
+	bool AudioTrackPlayer::setBus(const AudioBus bus) const noexcept
+	{
+		if ((not m_detail) || m_detail->context.expired())
+		{
+			return false;
+		}
+		m_detail->track.controls.bus = bus.index();
+		m_detail->publishControls(none);
+		return true;
+	}
+
+	AudioBus AudioTrackPlayer::getBus() const noexcept
+	{
+		return (m_detail ? AudioBus{ m_detail->track.controls.bus } : s3d::AudioMixer::Music);
 	}
 
 	uint32 AudioTrackPlayer::sourceSampleRate() const noexcept
@@ -1106,7 +1114,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::Group::play(const Duration fade) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if (not frames)
 		{
 			return false;
@@ -1121,7 +1129,7 @@ namespace s3d::detail
 	bool AudioTrackPlayer::Group::play(const AudioTrackPlayer& initial, const Duration fade) const
 	{
 		const auto selected = index(initial);
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((selected == m_tracks.size()) || (not frames))
 		{
 			return false;
@@ -1135,13 +1143,13 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::Group::pause(const Duration fade) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		return (frames && (isPaused() || (isPlaying() && changeMode(Control::Mode::Pause, *frames))));
 	}
 
 	bool AudioTrackPlayer::Group::stop(const Duration fade) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if (not frames)
 		{
 			return false;
@@ -1166,7 +1174,7 @@ namespace s3d::detail
 
 	bool AudioTrackPlayer::Group::restart(const Duration fade) const
 	{
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if (not frames)
 		{
 			return false;
@@ -1188,7 +1196,7 @@ namespace s3d::detail
 	bool AudioTrackPlayer::Group::crossfadeTo(const AudioTrackPlayer& next, const Duration fade, const AudioFadeCurve curve) const
 	{
 		const auto selected = index(next);
-		const auto frames = FadeFrames(fade);
+		const auto frames = AudioMixer::FadeFrames(fade);
 		if ((not frames) || (selected == m_tracks.size()) || (not isPlaying()) || (not next.isPlaying())
 			|| (next.m_detail->control->group != m_group) || (m_group->desired.transport.mode != Control::Mode::Play))
 		{

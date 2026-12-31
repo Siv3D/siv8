@@ -290,6 +290,31 @@ TEST_CASE("AudioTrackGroup.shared_transport_and_individual_levels")
 	audio.frame(0, 0.5f);
 }
 
+TEST_CASE("AudioTrackGroup.individual_buses_during_crossfade")
+{
+	Output audio;
+	const auto a = audio.constant(0.5f, 0);
+	const auto b = audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0, 0.5f), 64));
+	REQUIRE(b.setBus(AudioMixer::User3));
+	REQUIRE(audio.system.queueBusGain(AudioMixer::User3.index(), 0.5f));
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.setVolume(0.5));
+	REQUIRE(group.play(a));
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	audio.frame(0.25f, 0);
+	REQUIRE(group.crossfadeTo(b, FrameTime(4)));
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0.25f, 0, 0.1875f, 0.03125f });
+
+	// 同期位置と各曲のフェードを保ち、音量が半分のバスへ送る曲を入れ替える。
+	REQUIRE(a.setBus(AudioMixer::User3));
+	REQUIRE(b.setBus(AudioMixer::Music));
+	CHECK(audio.render<3>() == std::array<float, 6>{ 0.0625f, 0.125f, 0.03125f, 0.1875f, 0, 0.25f });
+	CHECK_FALSE(group.isFading());
+	CHECK(a.positionFrames() == 6);
+	CHECK(b.positionFrames() == 6);
+}
+
 TEST_CASE("AudioTrackGroup.equal_power_reversal_across_mixer_blocks")
 {
 	Output audio;

@@ -13,6 +13,7 @@
 # include <memory>
 # include "Common.hpp"
 # include "AudioFormat.hpp"
+# include "AudioMixer.hpp"
 # include "AudioPlaybackOptions.hpp"
 # include "IReader.hpp"
 # include "WaveView.hpp"
@@ -92,6 +93,10 @@ namespace s3d
 			/// @param speed 速度の倍率（0.25 ～ 4）
 			bool setSpeed(double speed) const noexcept;
 
+			/// @brief この音だけの出力先を変更します。再生位置や音量などの設定は維持します。
+			/// @param bus 変更先のミキサーバス
+			bool setBus(AudioBus bus) const noexcept;
+
 			/// @brief 最後に受理された音量の倍率を返します。無効な場合は 0 です。
 			[[nodiscard]]
 			double getVolume() const noexcept;
@@ -103,6 +108,10 @@ namespace s3d
 			/// @brief 最後に受理された再生速度の倍率を返します。無効な場合は 1 です。
 			[[nodiscard]]
 			double getSpeed() const noexcept;
+
+			/// @brief 最後に受理された出力先を返します。無効な場合は AudioMixer::Effects です。
+			[[nodiscard]]
+			AudioBus getBus() const noexcept;
 
 		private:
 
@@ -181,6 +190,7 @@ namespace s3d
 
 		/// @brief 既定の設定で 1 回鳴らします。呼び出すたびに別の音として重ねて再生できます。
 		/// @return この音を操作するハンドル。再生要求に失敗した場合は無効なハンドル
+		/// @remark 出力先を省略すると AudioMixer::Effects に出力します。
 		/// @remark 戻り値は無視できます。素材が空のときや、出力開始に失敗したとき、発音枠が足りないときなどは発音できません。
 		/// 短い音は戻り値を確認するまでに再生が終了していることがあります。
 		Voice playOneShot() const;
@@ -194,6 +204,16 @@ namespace s3d
 		/// @param options 音量、左右のバランス、再生速度
 		/// @see playOneShot()
 		Voice playOneShot(const Options& options) const;
+
+		/// @brief 指定したミキサーバスに最初のフレームから出力します。
+		/// @param bus この音の出力先
+		/// @param options 音量、左右のバランス、再生速度
+		/// @see playOneShot()
+		/// @code
+		/// const SoundEffect click{ U"click.wav" };
+		/// click.playOneShot(AudioMixer::UI, { .volume = 0.5 });
+		/// @endcode
+		Voice playOneShot(AudioBus bus, const Options& options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -337,6 +337,45 @@ namespace s3d::detail
 		return true;
 	}
 
+	Optional<uint64> AudioMixer::FadeFrames(const Duration duration) noexcept
+	{
+		const double frames = (duration.count() * SampleRate);
+		if ((0 <= frames) && (frames < static_cast<double>(std::numeric_limits<int64>::max())))
+		{
+			return RoundWaveFrames(frames);
+		}
+		return none;
+	}
+
+	void AudioMixer::applyBusControls(BusControls& controls) noexcept
+	{
+		for (size_t i = 0; i < controls.size(); ++i)
+		{
+			auto& control = controls[i];
+			if (const auto* request = control.requests.readUpdate())
+			{
+				auto& bus = m_buses[i];
+				// 明示的なコマンドで設定したもう一方の値やフェードを上書きしない。
+				if (bus.muteSerial != request->muteSerial)
+				{
+					bus.muted = request->muted;
+					bus.muteSerial = request->muteSerial;
+				}
+				if (bus.volumeSerial != request->volumeSerial)
+				{
+					// 即時変更の後に同じブロックでフェードが届いた場合だけ開始音量を置き換える。
+					if ((bus.volumeSerial < request->stepSerial) && request->frames)
+					{
+						bus.gain = { request->step, request->step };
+					}
+					bus.gain.fade(request->target, m_position, request->frames);
+					bus.volumeSerial = request->volumeSerial;
+					control.applied.publish({ bus.volumeSerial, bus.gain.end });
+				}
+			}
+		}
+	}
+
 	bool AudioMixer::seek(const VoiceID id, const uint64 sourceFrame, const bool restart) noexcept
 	{
 		const auto it = std::ranges::find(m_voices, id, &Voice::id);
@@ -848,7 +887,7 @@ namespace s3d::detail
 			control->exited = true;
 		}
 
-		controls.applyOptions(local.controls);
+		controls = local.controls;
 		if (volumeSerial != local.volumeSerial)
 		{
 			volume.fade(controls.volume, now, local.volumeFrames);

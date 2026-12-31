@@ -21,6 +21,9 @@ namespace
 	template <class T>
 	concept LoopArgument = requires(const AudioTrack& track, T arg) { track.setLoop(arg); };
 
+	template <class T>
+	concept BusArgument = requires(const AudioTrack& track, T arg) { track.setBus(arg); };
+
 	static_assert(CanPlay<const AudioTrack&> && CanPrepare<const AudioTrack&> && CanRestart<const AudioTrack&>);
 	static_assert(not (CanPlay<AudioTrack> || CanPrepare<AudioTrack> || CanRestart<AudioTrack>));
 	static_assert(not (CanPlay<const AudioTrack> || CanPrepare<const AudioTrack> || CanRestart<const AudioTrack>));
@@ -28,6 +31,7 @@ namespace
 	static_assert(not CanCrossfade<AudioTrack, const AudioTrack&>);
 	static_assert(not CanCrossfade<const AudioTrack&, AudioTrack>);
 	static_assert(LoopArgument<bool> && LoopArgument<Duration> && (not LoopArgument<int32>));
+	static_assert(BusArgument<AudioBus> && (not BusArgument<uint32>) && (not BusArgument<decltype(AudioMixer::Master)>));
 	static_assert(std::same_as<AudioTrack::Options, AudioPlaybackOptions>);
 	static_assert(not std::constructible_from<AudioTrack, MemoryReader&>);
 
@@ -67,6 +71,8 @@ TEST_CASE("AudioTrack.empty_and_failed_loads")
 	CHECK(empty.getVolume() == 0);
 	CHECK(empty.getPan() == 0);
 	CHECK(empty.getSpeed() == 1);
+	CHECK_FALSE(empty.setBus(AudioMixer::Dialogue));
+	CHECK(empty.getBus() == AudioMixer::Music);
 
 	const auto missing = Test::OutputPath(U"missing-track.wav");
 	CHECK_FALSE(AudioTrack{ missing });
@@ -242,6 +248,46 @@ TEST_CASE("AudioTrack.options_are_shared_replaced_and_retained")
 	audio.frame(0, 0);
 	REQUIRE(track.play());
 	audio.frame(0.03125f, -0.0625f);
+}
+
+TEST_CASE("AudioTrack.bus_survives_options_fade_and_replay")
+{
+	Output audio{ { 1, 1 } };
+	const auto track = audio.constant(0.5f, 0.5f);
+	const auto copy = track;
+	CHECK(track.getBus() == AudioMixer::Music);
+	REQUIRE(copy.setBus(AudioMixer::Dialogue));
+	CHECK(track.getBus() == AudioMixer::Dialogue);
+	CHECK(audio.backend.calls == "init");
+
+	REQUIRE(audio.system.queueBusGain(AudioMixer::Dialogue.index(), 0.5f));
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
+	audio.frame(0, 0);
+	REQUIRE(track.play());
+	REQUIRE(copy.setOptions({ .pan = -1 }));
+	audio.frame(0.25f, 0);
+	REQUIRE(track.setVolume(0, FrameTime(4)));
+	audio.frame(0.25f, 0);
+
+	// 唯一のコマンド枠に別の操作を保留したまま、フェード中の出力先だけを変更する。
+	REQUIRE(audio.system.queueBusMute(AudioMixer::Music.index(), true));
+	REQUIRE(copy.setBus(AudioMixer::Music));
+	CHECK(track.isFading());
+	audio.frame(0.375f, 0);
+	REQUIRE(audio.system.submit() == MA_SUCCESS);
+	audio.frame(0, 0);
+	REQUIRE(track.setBus(AudioMixer::Dialogue));
+	audio.frame(0.0625f, 0);
+	CHECK_FALSE(copy.isFading());
+	CHECK(track.positionFrames() == 5);
+
+	REQUIRE(copy.setOptions({}));
+	audio.frame(0.25f, 0.25f);
+	REQUIRE(track.stop());
+	audio.frame(0, 0);
+	CHECK(copy.getBus() == AudioMixer::Dialogue);
+	REQUIRE(copy.play());
+	audio.frame(0.25f, 0.25f);
 }
 
 TEST_CASE("AudioTrack.prepare_stream_without_starting_output")

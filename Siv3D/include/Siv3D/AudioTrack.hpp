@@ -14,6 +14,7 @@
 # include "Common.hpp"
 # include "AudioFadeCurve.hpp"
 # include "AudioFormat.hpp"
+# include "AudioMixer.hpp"
 # include "AudioPlaybackOptions.hpp"
 # include "IReader.hpp"
 # include "Optional.hpp"
@@ -388,6 +389,21 @@ namespace s3d
 		/// @brief 最後に受理された再生速度の倍率を返します。
 		[[nodiscard]]
 		double getSpeed() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	setBus, getBus
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief このトラックの出力先を変更します。既定は AudioMixer::Music です。
+		/// @param bus 出力先のミキサーバス
+		/// @remark 再生中は再生位置やフェードを保ったまま切り替えます。停止や setOptions() でも出力先を保持します。
+		bool setBus(AudioBus bus) const noexcept;
+
+		/// @brief 最後に受理された出力先を返します。空の場合は AudioMixer::Music です。
+		[[nodiscard]]
+		AudioBus getBus() const noexcept;
 
 	private:
 

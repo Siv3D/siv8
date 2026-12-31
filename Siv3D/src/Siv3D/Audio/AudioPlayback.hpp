@@ -13,6 +13,7 @@
 # include "AudioMixer.hpp"
 # include <memory>
 # include <span>
+# include <Siv3D/AudioMixer.hpp>
 # include <Siv3D/AudioPlaybackOptions.hpp>
 # include <Siv3D/Optional.hpp>
 
@@ -168,12 +169,18 @@ namespace s3d::detail
 		}
 
 		// 合成側専用。ブロック先頭で公開済みの指示だけを取り込む。
-		void render(float* output, uint32 frames) noexcept;
+		void render(float* output, uint32 frames, AudioMixer::BusControls* buses = nullptr) noexcept;
 
 	private:
 
 		friend class AudioTrackPlayer;
 		friend struct AudioPlaybackContext;
+
+		struct EffectSettings
+		{
+			AudioPlaybackOptions options;
+			AudioBus bus;
+		};
 
 		struct Slot
 		{
@@ -184,7 +191,7 @@ namespace s3d::detail
 			// ゲーム側だけが所有権と世代を操作し、合成側だけがミキサーの ID を操作する。
 			Track track;
 			// 効果音の受理済み設定。ゲーム側専用で、停止受理時に空にする。
-			Optional<AudioPlaybackOptions> effect;
+			Optional<EffectSettings> effect;
 			std::shared_ptr<AudioMixer::TrackControl> control;
 			uint64 syncGroup = 0;
 			uint64 generation = 0;

@@ -90,7 +90,8 @@ seek, restart and device reconnect. A snapshot reports the applied values.
   gain. It can change during a crossfade without replacing either ramp.
   Stereo pan is a balance control. Zero preserves both channels, +1 silences
   the left and −1 silences the right, with linear attenuation in between.
-- Route each voice to one of eight stereo buses (0 by default). Bus gain
+- Route each voice to one of eight stereo buses (0 for low-level playback
+  unless specified). Bus gain
   and mute act on the sum of the routed voices. The master acts on the
   sum of all buses. Mute preserves playback and automation. Use
   `queueBusGain(bus, target, begin, end)` for a sample-timed fade, or omit
@@ -118,8 +119,25 @@ inside the fade. Set the speed first when checking a transition's duration.
 [AudioPlaybackSystem](../../Siv3D/src/Siv3D/Audio/AudioPlaybackSystem.hpp).
 Use `SIV3D_ENGINE(Audio)->playback()` from the game thread. The system
 creates the mixer and command storage on the first play reservation or
-bus command and starts a decoder worker only for streaming. Submitting
-bus commands alone also starts the output clock.
+explicitly queued bus command and starts a decoder worker only for streaming.
+Submitting a batch of bus commands alone also starts the output clock.
+
+### Public mixer settings
+
+Keep [AudioMixer](../../Siv3D/include/Siv3D/AudioMixer.hpp) settings with
+the playback system so loading user preferences leaves the device idle.
+The first callback after a successful start must honor those settings even
+if all command slots are occupied by play requests. Publish each bus
+independently of the command ring. Leave unrelated unsubmitted batches intact.
+
+Start a fade at the actual mix boundary that accepts the request. Computing
+an absolute end on the game thread would shorten the fade by the delivery
+delay. When coalescing changes, retain the last immediate level as the
+starting point for a subsequent ramp, including before the first play.
+Changing mute alone must leave a running ramp intact. Report the accepted
+target on the game thread and use the acknowledged end on the mix clock to
+distinguish a pending fade from one that has finished. The clock holds
+during device loss. See the [bus tests](../../Test/Test_AudioBus.cpp).
 
 ### Single tracks and effects
 
@@ -165,9 +183,10 @@ the voice or worker registration is retiring.
 
 Validate the entire set of [playback options](../../Siv3D/include/Siv3D/AudioPlaybackOptions.hpp)
 before narrowing any values to floats. Keep the accepted doubles on the game
-thread across stops and replays. Deliver all three mixer values with the
-latest seek and pause request so consecutive changes cannot overwrite one
-another or reroute the voice to a different bus.
+thread across stops and replays. Keep the route separate from these options
+and include it in the same request as the current controls and transport.
+Each synchronized layer retains its own route. For effects, put the initial
+bus in the play request so even a one-frame sound reaches the intended bus.
 
 For [tracks](../../Test/Test_AudioTrackPlayer.cpp), `seekFrame()` and
 `sourcePositionFrames()` use the original sample rate. A stopped seek sets

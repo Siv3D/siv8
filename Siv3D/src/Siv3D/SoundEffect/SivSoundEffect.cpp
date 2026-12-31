@@ -22,30 +22,32 @@ namespace s3d
 		// ゲーム側だけが参照する。システムの終了とともに全ハンドルからの参照が切れる。
 		struct AudioPlaybackContext
 		{
+			using EffectSettings = AudioPlayback::EffectSettings;
 			using VoiceID = AudioPlayback::VoiceID;
 
 			AudioPlaybackSystem& system;
 
 			[[nodiscard]]
-			Optional<VoiceID> play(const std::shared_ptr<const Wave>& wave, const AudioPlaybackOptions& options) const
+			Optional<VoiceID> play(const std::shared_ptr<const Wave>& wave, const AudioBus bus, const AudioPlaybackOptions& options) const
 			{
-				const auto controls = AudioMixer::MakeControls(options);
+				auto controls = AudioMixer::MakeControls(options);
 				if (not controls)
 				{
 					return none;
 				}
 
+				controls->bus = bus.index();
 				const auto id = system.playOneShot(wave, *controls);
 				if (id)
 				{
-					system.m_playback->m_slots[id->slot].effect = options;
+					system.m_playback->m_slots[id->slot].effect = EffectSettings{ options, bus };
 				}
 
 				return id;
 			}
 
 			[[nodiscard]]
-			AudioPlaybackOptions* find(const VoiceID id) const noexcept
+			EffectSettings* find(const VoiceID id) const noexcept
 			{
 				if (not system.contains(id))
 				{
@@ -57,16 +59,28 @@ namespace s3d
 			}
 
 			[[nodiscard]]
-			bool stop(const VoiceID id) const noexcept
+			EffectSettings* submit(const VoiceID id, const auto queue, const auto value) const noexcept
 			{
 				auto& player = *system.m_playback;
-				if ((not find(id)) || player.hasPending() || (not player.queueStop(id)))
+				auto* const settings = find(id);
+				if ((not settings) || player.hasPending() || (not (player.*queue)(id, value)))
+				{
+					return nullptr;
+				}
+
+				player.submit();
+				return settings;
+			}
+
+			[[nodiscard]]
+			bool stop(const VoiceID id) const noexcept
+			{
+				if (not submit(id, &AudioPlayback::queueStop, uint64{ 0 }))
 				{
 					return false;
 				}
 
-				player.submit();
-				player.m_slots[id.slot].effect.reset();
+				system.m_playback->m_slots[id.slot].effect.reset();
 				return true;
 			}
 
@@ -74,16 +88,23 @@ namespace s3d
 			bool set(const VoiceID id, const double value, double AudioPlaybackOptions::* member,
 				bool (AudioPlayback::*queue)(VoiceID, float) noexcept) const noexcept
 			{
-				auto& player = *system.m_playback;
-				auto* const options = find(id);
-				if ((not options) || player.hasPending() || (not (player.*queue)(id, static_cast<float>(value))))
+				if (auto* const settings = submit(id, queue, static_cast<float>(value)))
 				{
-					return false;
+					settings->options.*member = value;
+					return true;
 				}
+				return false;
+			}
 
-				player.submit();
-				options->*member = value;
-				return true;
+			[[nodiscard]]
+			bool setBus(const VoiceID id, const AudioBus bus) const noexcept
+			{
+				if (auto* const settings = submit(id, &AudioPlayback::queueBus, bus.index()))
+				{
+					settings->bus = bus;
+					return true;
+				}
+				return false;
 			}
 
 			[[nodiscard]]
@@ -208,6 +229,12 @@ namespace s3d
 			&& context->set({ m_slot, m_generation }, speed, &Options::speed, &detail::AudioPlayback::queueSpeed));
 	}
 
+	bool SoundEffect::Voice::setBus(const AudioBus bus) const noexcept
+	{
+		const auto context = m_context.lock();
+		return (context && context->setBus({ m_slot, m_generation }, bus));
+	}
+
 	double SoundEffect::Voice::getVolume() const noexcept
 	{
 		return options().volume;
@@ -223,13 +250,26 @@ namespace s3d
 		return options().speed;
 	}
 
+	AudioBus SoundEffect::Voice::getBus() const noexcept
+	{
+		if (const auto context = m_context.lock())
+		{
+			if (const auto* const settings = context->find({ m_slot, m_generation }))
+			{
+				return settings->bus;
+			}
+		}
+
+		return AudioMixer::Effects;
+	}
+
 	SoundEffect::Options SoundEffect::Voice::options() const noexcept
 	{
 		if (const auto context = m_context.lock())
 		{
 			if (const auto* const settings = context->find({ m_slot, m_generation }))
 			{
-				return *settings;
+				return settings->options;
 			}
 		}
 
@@ -308,15 +348,20 @@ namespace s3d
 
 	SoundEffect::Voice SoundEffect::playOneShot() const
 	{
-		return playOneShot(Options{});
+		return playOneShot(AudioMixer::Effects);
 	}
 
 	SoundEffect::Voice SoundEffect::playOneShot(const Options& options) const
 	{
+		return playOneShot(AudioMixer::Effects, options);
+	}
+
+	SoundEffect::Voice SoundEffect::playOneShot(const AudioBus bus, const Options& options) const
+	{
 		Voice voice;
 		if (const auto context = m_context.lock())
 		{
-			if (const auto id = context->play(m_wave, options))
+			if (const auto id = context->play(m_wave, bus, options))
 			{
 				voice.m_context = context;
 				voice.m_slot = id->slot;

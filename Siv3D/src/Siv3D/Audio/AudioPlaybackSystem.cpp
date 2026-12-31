@@ -28,7 +28,7 @@ namespace s3d::detail
 			auto& system = *static_cast<AudioPlaybackSystem*>(userData);
 			if (auto* const playback = system.m_output.load(std::memory_order_acquire))
 			{
-				playback->render(output, frames);
+				playback->render(output, frames, &system.m_buses);
 			}
 		}, this } {}
 
@@ -281,6 +281,63 @@ namespace s3d::detail
 	{
 		auto* const player = ensurePlayback();
 		return (player && player->queueBusMute(bus, muted));
+	}
+
+	bool AudioPlaybackSystem::setBusVolume(const uint32 bus, const double volume, const Duration fadeTime) noexcept
+	{
+		const auto frames = AudioMixer::FadeFrames(fadeTime);
+		if ((AudioMixer::MasterBus < bus) || (not AudioMixer::ValidVolume(volume)) || (not frames))
+		{
+			return false;
+		}
+
+		auto& control = m_buses[bus];
+		auto& request = control.desired;
+		control.volume = volume;
+		++request.volumeSerial;
+		request.target = static_cast<float>(volume);
+		request.frames = *frames;
+		if (not *frames)
+		{
+			request.stepSerial = request.volumeSerial;
+			request.step = request.target;
+		}
+		control.requests.publish(request);
+		return true;
+	}
+
+	double AudioPlaybackSystem::getBusVolume(const uint32 bus) const noexcept
+	{
+		return ((bus <= AudioMixer::MasterBus) ? m_buses[bus].volume : 0.0);
+	}
+
+	bool AudioPlaybackSystem::setBusMuted(const uint32 bus, const bool muted) noexcept
+	{
+		if (AudioMixer::MasterBus < bus)
+		{
+			return false;
+		}
+		auto& control = m_buses[bus];
+		++control.desired.muteSerial;
+		control.desired.muted = muted;
+		control.requests.publish(control.desired);
+		return true;
+	}
+
+	bool AudioPlaybackSystem::isBusMuted(const uint32 bus) const noexcept
+	{
+		return ((bus <= AudioMixer::MasterBus) && m_buses[bus].desired.muted);
+	}
+
+	bool AudioPlaybackSystem::isBusFading(const uint32 bus) const noexcept
+	{
+		if ((AudioMixer::MasterBus < bus) || (not m_buses[bus].desired.frames))
+		{
+			return false;
+		}
+		const auto& control = m_buses[bus];
+		const auto applied = control.applied.read();
+		return ((applied.volumeSerial != control.desired.volumeSerial) || (positionFrames() < applied.end));
 	}
 
 	ma_result AudioPlaybackSystem::submit()
