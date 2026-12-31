@@ -1163,6 +1163,12 @@ namespace s3d::detail
 		{
 			detach();
 		}
+	# if defined(SIV3D_AUDIO_MIX_PROBE)
+		if (stream && control)
+		{
+			SIV3D_AUDIO_MIX_PROBE(*stream, control->appliedSeek, state, begin, end, elapsed);
+		}
+	# endif
 		publish(state, end);
 		return (stop <= end);
 	}

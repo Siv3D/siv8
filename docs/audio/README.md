@@ -754,6 +754,51 @@ output frames per stream, whereas `consumed` counts frames taken from its
 With delay injection, a run can pass with missing frames. Check how many
 streams were affected and whether each progressed in the final second.
 
+**Startup, live seeks and underruns.** Use the [wait probe](../../tools/benchmarks/audio-playback/Wait.hpp)
+to separate initial buffering from gaps after consumption starts. Each run
+plays eight independent 48 kHz stereo WAV streams and then seeks each one
+to 12 seconds during playback. A resident effect keeps the output running.
+The [driver](../../tools/benchmarks/audio-playback/wait.py) saves 30 logs
+and a per-stream `streams.csv` in a new directory. Keep the output fixed.
+
+```sh
+python3 -B tools/benchmarks/audio-playback/wait.py "$work/audio-playback" "$work/wait"
+"$work/audio-playback" --wait 4 4095 2 250
+"$work/audio-playback" --wait 4 4096 2 250
+```
+
+Arguments are speed (1 or 4), initial prefill (0, 2048, 4095, 4096 or
+32768 frames), delayed readers (0–2) and delay in ms (0 without a delay,
+1–2000 otherwise). The driver uses 250 ms by default. Pass `--stall-ms 30`
+to the driver for a shorter interruption. Each selected reader holds the
+read containing the specified zero-based frame once from the start and
+once relative to the seek target. The initial prefill is exact. Seeking
+discards the old ring and refills in batches of up to 2048 frames. Thus
+4095 holds the second batch after a seek, with 2048 frames published.
+At 32768, consumption can already have reduced the available frames.
+Check `depth` at each injected stall and `overlap_ms` for two readers.
+
+| Per-stream measurement | Interpretation |
+|---|---|
+| `prefill_ms` | Synchronous prefill before play, excluded from the times below. Zero for a live seek. |
+| `batch_ms`, `ready_ms` | Time from the play or seek request to the first worker batch start and to completion of the batch reaching the startup threshold. Already prepared streams report zero for readiness. A full ring needs no refill until playback consumes frames. |
+| `first_ms` | Time from that request to the end of the first callback that mixed frames from the requested position, including silent PCM and callback scheduling. Device latency is excluded. |
+| `wait_frames` | Output frames held by the mixer in Pending or Seeking before that phase starts. |
+| `mixed`, `missing` | Output frames mixed and lost to refill shortages in that phase. A block may contribute to both. |
+| `max_gap_frames`, `partial_blocks`, `tail_frames` | Longest consecutive shortage, number of partially supplied mixer blocks and uninterrupted output frames since the last shortage. |
+
+The mixer probe follows the applied seek number and the change in mixed
+frames. It checks consumption and underruns before a seek can reset the
+stream counters. The two WAV segments start with 1024 silent frames and have distinct
+left-channel levels. The probe checks their combined sample sum and the
+continuous right-channel effect. It also checks that both stalls actually
+overlap when requested and every stream advances after release. Compare
+`other_starved` with `starved_streams` to see how many streams lost output
+without a delay in their own reader. `recovered` counts only streams that
+lost frames and resumed.
+Only undelayed runs require zero missing frames. Keep the observed times
+and the number of affected streams as measurements.
+
 **Long seeks under load.** Pass the absolute path to a local, seekable input
 at least 30 seconds long. The engine can change the working directory at
 startup. Use the same file across runs. Choose `wav`, `aiff`, `flac`, `vorbis`,

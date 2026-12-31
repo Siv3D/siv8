@@ -133,14 +133,23 @@ namespace
 	std::array<const Stream*, 8> measuredStreams{};
 	std::array<DecodeTimes, measuredStreams.size()> decodeTimes{};
 
-	void RecordBatch(const Stream& stream, bool seeking, Clock::time_point start, Clock::time_point end) noexcept
+	bool measureWait = false;
+	void RecordWaitBatch(size_t index, bool seeking, uint32 written, Clock::time_point start, Clock::time_point end) noexcept;
+	void FinishWaitBlock(Clock::time_point start, Clock::time_point end, const float* pcm, uint32 count) noexcept;
+
+	void RecordBatch(const Stream& stream, bool seeking, uint32 written, Clock::time_point start, Clock::time_point end) noexcept
 	{
 		const auto it = std::ranges::find(measuredStreams, &stream);
 		if (it == measuredStreams.end())
 		{
 			return;
 		}
-		auto& times = decodeTimes[it - measuredStreams.begin()];
+		const size_t index = (it - measuredStreams.begin());
+		if (measureWait)
+		{
+			RecordWaitBatch(index, seeking, written, start, end);
+		}
+		auto& times = decodeTimes[index];
 		if (times.lastEnd != Clock::time_point{})
 		{
 			times.longestGap = std::max(times.longestGap, start - times.lastEnd);
@@ -263,6 +272,10 @@ namespace
 			stats.record(start, Seconds(end - start), pcm, count);
 			if (silent && count)
 			{
+				if (measureWait)
+				{
+					FinishWaitBlock(start, end, pcm, count);
+				}
 				if (const auto* stream = pendingStream.load(std::memory_order_acquire); stream && stream->positionFrames())
 				{
 					firstConsumption = end;
@@ -610,6 +623,10 @@ namespace
 }
 
 # include "Load.hpp"
+# include "Wait.hpp"
+# define SIV3D_AUDIO_MIX_PROBE RecordMix
+# include <Siv3D/Audio/AudioMixer.cpp>
+# undef SIV3D_AUDIO_MIX_PROBE
 
 namespace
 {
@@ -646,6 +663,17 @@ namespace
 			Require((speed == 1) || (speed == 4), "Expected speed 1 or 4");
 			silent = true;
 			RunSeek(argv[2], argv[3], speed);
+			return;
+		}
+		if (mode == "--wait")
+		{
+			Require(argc == 6, "Expected speed, prefill, delayed readers and stall duration");
+			const auto speed = Parse(argv[2]), prefill = Parse(argv[3]), blocked = Parse(argv[4]), stall = Parse(argv[5]);
+			Require(((speed == 1) || (speed == 4))
+				&& (!prefill || (prefill == 2048) || (prefill == 4095) || (prefill == 4096) || (prefill == Stream::DefaultCapacity))
+				&& (blocked <= 2) && (stall <= 2000) && ((blocked == 0) == (stall == 0)), "Argument out of range");
+			silent = measureWait = true;
+			RunWait(speed, prefill, blocked, stall);
 			return;
 		}
 		if (mode == "--load")
@@ -691,6 +719,7 @@ int main(int argc, char** argv)
 		std::puts("       audio-playback --startup se|track idle|prepared|running [DELAY_US(0..100000)]");
 		std::puts("       audio-playback --load SECONDS(5..86400) STREAMS(2..8) SPEED(1|4) STALL_MS(0..2000) [RING_FRAMES(4096..262144)] [--serial]");
 		std::puts("       audio-playback --seek opus|mp3|wav|vorbis|flac|aiff ABSOLUTE_PATH(>=30s) [SPEED(1|4)]");
+		std::puts("       audio-playback --wait SPEED(1|4) PREFILL(0|2048|4095|4096|32768) DELAYED(0..2) STALL_MS(0..2000)");
 		std::puts("       audio-playback --recover [SHOTS(0..256)]");
 		return (argc == 2) ? 0 : 2;
 	}

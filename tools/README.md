@@ -33,6 +33,7 @@ The linked guides cover prerequisites, commands, and output locations.
 |---|---|
 | [Sustained audio playback and output changes](../docs/audio/README.md#measuring-real-output) | [audio-playback](benchmarks/audio-playback/Main.cpp) · [macOS](benchmarks/audio-playback/build.py) · [Windows](benchmarks/audio-playback/build.ps1) |
 | [First playback, stream load, long seeks and recovery](../docs/audio/README.md#first-playback-stream-load-and-recovery) | [startup.py](benchmarks/audio-playback/startup.py) · [load and seek](benchmarks/audio-playback/Load.hpp) · [recovery](benchmarks/audio-playback/Main.cpp) |
+| [Stream startup, live seeks and underruns](../docs/audio/README.md#first-playback-stream-load-and-recovery) | [wait.py](benchmarks/audio-playback/wait.py) · [wait probe](benchmarks/audio-playback/Wait.hpp) |
 | [Bézier tessellation study](../Test/Manual/BezierTessellationStudy.md#run-on-macos) | [bezier_tessellation_report.py](benchmarks/bezier_tessellation_report.py) |
 | [Windows file readers](../docs/development/binary-file-reader-benchmark.md) | [build.ps1](benchmarks/binary-file-reader-benchmark/build.ps1) · [run.py](benchmarks/binary-file-reader-benchmark/run.py) |
 | [Image strokes and frames](../docs/geometry2d/image-writing.md#validation-and-measurement) | [image-stroke-profile](benchmarks/image-stroke-profile/run.sh) |
