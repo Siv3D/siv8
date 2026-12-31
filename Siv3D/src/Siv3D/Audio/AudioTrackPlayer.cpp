@@ -40,6 +40,9 @@ namespace s3d::detail
 			AudioPlayback::VoiceID from;
 			AudioPlayback::VoiceID to;
 			uint64 fadeSerial;
+
+			[[nodiscard]]
+			bool active(const AudioPlaybackSystem& system) const noexcept;
 		};
 
 		AudioPlaybackSystem& system;
@@ -477,12 +480,18 @@ namespace s3d::detail
 		}
 	};
 
+	bool AudioTrackPlayer::Context::Handoff::active(const AudioPlaybackSystem& system) const noexcept
+	{
+		// 切り替え開始後は、短い次曲が終わっても元曲自身の停止を待つ。
+		return (system.contains(from) && (fadeSerial == outgoing->desired.fadeSerial)
+			&& (system.contains(to) || outgoing->progress().stopping));
+	}
+
 	void AudioPlaybackSystem::updatePlayers()
 	{
 		m_players->handoffs.erase_all_if([this](const auto& handoff)
 		{
-			return ((not contains(handoff.from)) || (not contains(handoff.to))
-				|| (handoff.fadeSerial != handoff.outgoing->desired.fadeSerial));
+			return (not handoff.active(*this));
 		});
 		if (m_players->waiting.isEmpty() || (m_playback && m_playback->hasPending()))
 		{
@@ -651,7 +660,7 @@ namespace s3d::detail
 		auto& system = owner->system;
 		for (const auto& handoff : owner->handoffs)
 		{
-			if ((handoff.from == *m_detail->voice) && system.contains(handoff.to))
+			if ((handoff.from == *m_detail->voice) && handoff.active(system))
 			{
 				return false;
 			}
@@ -1046,20 +1055,37 @@ namespace s3d::detail
 		request.transport.controls.speed = static_cast<float>(m_speed);
 		group->requests.publish(request);
 
-		for (size_t i = 0; i < m_tracks.size(); ++i)
+		size_t reserved = 0;
+		for (; reserved < m_tracks.size(); ++reserved)
 		{
-			auto& item = *m_tracks[i].m_detail;
+			auto& item = *m_tracks[reserved].m_detail;
 			item.intent = State::Starting;
 			item.startFade = 0;
-			if (not item.start(system, group, i))
+			if (not item.start(system, group, reserved))
 			{
 				item.intent = State::Stopped;
-				system.discard();
-				return false;
+				break;
 			}
 		}
-		if (system.submit() != MA_SUCCESS)
+		if ((reserved != m_tracks.size()) || (system.submit() != MA_SUCCESS))
 		{
+			// 未送信の予約だけを取り消す。登録解除を始める前に先読みと開始位置を元に戻す。
+			for (const auto& track : std::span{ m_tracks }.first(reserved))
+			{
+				auto& item = *track.m_detail;
+				if (item.track.stream)
+				{
+					auto& entry = *std::ranges::find(system.m_streams, item.voice, &AudioPlaybackSystem::Registration::voice);
+					entry.voice.reset();
+					entry.preload = item.prepared = true;
+					item.rewind = false;
+				}
+				item.voice.reset();
+				item.control->group.reset();
+				item.intent = State::Stopped;
+				item.startFrame = item.desired.frame;
+				item.exitOnStart = item.desired.exitLoop;
+			}
 			system.discard();
 			return false;
 		}

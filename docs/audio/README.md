@@ -198,20 +198,26 @@ of a synchronized layer independent. A replacement starts at the current
 gain on the first available mix frame. Bind the end action to that envelope
 so a reversal cannot leave a stop scheduled at the old endpoint. Round
 the duration once at 48 kHz. Prebuffering, seek waits and pauses hold
-the ramps. A speed change affects the source cursor only.
+the ramps. A speed change affects the source cursor only. Resolve EOF at
+the actual frame, including a tie with the fade endpoint. A stop resets
+the cursor even if the source runs out first. A pause needs a frame to resume.
 
 For a change of song, reserve the destination with the outgoing voice ID.
-Wait for initial PCM before starting either ramp. Both durations start
-at that block boundary, even if prefetch took longer than the fade. A
-game-side reference keeps the outgoing track alive across scene changes
-until the switch finishes, fails or is superseded. Recheck voice identity
-when applying the switch because the old slot may have been reused.
+Wait for PCM at the latest requested position before starting either ramp.
+Both durations start at that block boundary, even if prefetch took longer
+than the fade. Recheck voice identity because the old slot may have been
+reused. Before the switch, a failed destination cancels the handoff. Once
+the mixer starts the outgoing stop, retain that track across scene changes
+until its own fade or playback ends, even if the destination is shorter.
 
 [AudioTrackGroup](../../Siv3D/include/Siv3D/AudioTrackGroup.hpp) reserves
-all layers in one batch. Read the shared selection, playback and seek
+all layers in one batch. Keep staged positions and prefetch available for
+retry if submission fails. Read the shared selection, playback and seek
 request once per block. Wait for every decoder before consuming the first
 frame after start or seek. Preserve the common output clock even when the
-original sample rates differ. Retarget every layer from its current gain
+original sample rates differ. Bound the common mix interval by the selected
+layer's end before summing any layer. A shortage in another stream can
+still postpone that end. Retarget every layer from its current gain
 when the player selects a third arrangement mid-transition. For equal
 power, interpolate squared gains with the squared sine of the quarter-cycle
 phase. This also preserves total power when reversing a partial switch

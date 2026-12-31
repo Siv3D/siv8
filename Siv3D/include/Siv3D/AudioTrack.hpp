@@ -212,6 +212,7 @@ namespace s3d
 		/// @brief フェードアウトが完了した位置で一時停止します。
 		/// @param fadeOut 一時停止までの時間
 		/// @remark フェードアウト中は isPlaying() が true で、完了すると isPaused() が true になります。
+		/// 完了までに音源の末尾に達した場合は自然終了します。
 		bool pause(Duration fadeOut) const noexcept;
 
 		/// @brief 再生と先読みを取り消し、再生位置と経過時間を 0 に戻します。設定は保持します。
@@ -220,6 +221,7 @@ namespace s3d
 		/// @brief フェードアウトしてから停止します。一時停止中はすぐに停止します。
 		/// @param fadeOut 停止までの時間
 		/// @remark 最後のハンドルを破棄しても、フェードアウトまたは音源の終了まで再生を続けます。
+		/// 音源が先に終わった場合も停止し、再生位置と経過時間を 0 に戻します。
 		/// @see stop()
 		bool stop(Duration fadeOut) const noexcept;
 
@@ -246,7 +248,9 @@ namespace s3d
 		/// @param curve 音量変化の曲線
 		/// @return 要求を受理すると true。同じトラックのコピー同士や再生枠が不足する場合などは false
 		/// @remark 切り替え先の先読みが必要な間は現在の曲を継続し、準備が整うと両方のフェードを同時に開始します。
+		/// 開始前に next をシークすると、移動先の準備を待ちます。末尾を指定した場合は next だけが自然終了します。
 		/// 受理後は切り替え元を破棄できます。切り替え先は再生する間保持してください。
+		/// 切り替え開始後に next が先に終わっても元の曲のフェードアウトは続きます。
 		/// 切り替え前に復号に失敗した場合は next.state() が State::Failed になり、保持している元の曲は継続します。
 		/// 先に next.prepare() を呼んでおくと待ち時間を短縮できます。両方を同期再生し続けるには AudioTrackGroup を使います。
 		bool crossfadeTo(const AudioTrack& next, Duration duration, AudioFadeCurve curve = AudioFadeCurve::Linear) const&;
@@ -287,7 +291,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 次に再生する原音のフレーム位置を返します。自然終了時は frameCount() です。
+		/// @brief 次に再生する原音のフレーム位置を返します。原音の末尾で自然終了した場合は frameCount() です。
 		/// @remark 合成済みの位置と実際に聞こえる位置には、出力の遅延分の差があります。
 		[[nodiscard]]
 		uint64 positionFrames() const noexcept;

@@ -54,6 +54,139 @@ TEST_CASE("AudioTrackGroup.ended_layer_cannot_rejoin_via_independent_playback")
 	CHECK(group.isPlaying());
 }
 
+TEST_CASE("AudioTrackGroup.selected_end_during_crossfade_is_block_independent")
+{
+	const Wave source{ Array<StereoSampleFloat32>(3, StereoSampleFloat32{ 0, 0.5f }) };
+	const auto check = [&](const bool streaming, const bool split, const double speed)
+	{
+		CAPTURE(streaming, split, speed);
+		Output audio;
+		const auto a = audio.constant(0.5f, 0);
+		const auto b = (streaming ? audio.system.makeTrack(Test::OpenAudioStream(source, 64))
+			: audio.system.makeTrack(std::make_shared<const Wave>(source)));
+		const AudioTrackGroup group{ a, b };
+		if (speed == 1.5)
+		{
+			// 中央の 1 フレームを 1 回追加し、計 4 フレームを 1.5 倍速で 3 フレームに収める。
+			REQUIRE(b.setLoopFrames(1, 2, 1));
+		}
+		REQUIRE(group.setSpeed(speed));
+		REQUIRE(group.play(a));
+		REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+		audio.frame(0.5f, 0);
+		REQUIRE(group.crossfadeTo(b, FrameTime(4)));
+		if (split)
+		{
+			CHECK(audio.render<2>() == std::array<float, 4>{ 0.5f, 0, 0.375f, 0.125f });
+			CHECK(a.state() == State::Ended);
+			CHECK(audio.render<2>() == std::array<float, 4>{});
+		}
+		else
+		{
+			CHECK(audio.render<4>() == std::array<float, 8>{ 0.5f, 0, 0.375f, 0.125f, 0, 0, 0, 0 });
+		}
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		CHECK(group.state() == State::Ended);
+		CHECK(group.position() == FrameTime(3));
+		CHECK(group.elapsed() == FrameTime(3));
+		CHECK(a.state() == State::Ended);
+		CHECK(b.state() == State::Ended);
+		CHECK(a.positionFrames() == ((speed == 1.5) ? 4u : 3u));
+		CHECK(b.positionFrames() == 3);
+		CHECK(a.elapsed() == FrameTime(3));
+		CHECK(b.elapsed() == FrameTime(3));
+	};
+	for (const bool streaming : { false, true })
+	{
+		for (const bool split : { false, true })
+		{
+			check(streaming, split, 1.0);
+			check(streaming, split, 1.5);
+		}
+	}
+}
+
+TEST_CASE("AudioTrackGroup.selected_end_after_rate_conversion")
+{
+	Output audio;
+	// 44.1 kHz の 471 フレームは 48 kHz で 513 フレーム。内部ブロックの 1 フレーム後に終わる。
+	const auto a = audio.constant(0.5f, 0);
+	REQUIRE(a.setLoop(true));
+	const auto b = audio.system.makeTrack(std::make_shared<const Wave>(471, Arg::sampleRate = 44'100));
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.play(a));
+	REQUIRE(group.crossfadeTo(b, FrameTime(1'024)));
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	const auto output = audio.render<520>();
+	CHECK(output[2 * 512] == 0.25f);
+	CHECK(output[2 * 513] == 0.0f);
+	CHECK(a.state() == State::Ended);
+	CHECK(a.elapsed() == FrameTime(513));
+	CHECK(b.positionFrames() == 471);
+	CHECK(group.elapsed() == FrameTime(513));
+}
+
+TEST_CASE("AudioTrackGroup.stream_shortage_before_the_selected_end")
+{
+	Output audio{ { 2, 4, 2, 2 } };
+	BlockedStream input{ 2 };
+	const auto silent = audio.system.makeTrack(input.stream);
+	SECTION("The silent layer delays the selected end")
+	{
+		const auto selected = audio.system.makeTrack(std::make_shared<const Wave>(Array<StereoSampleFloat32>(3, StereoSampleFloat32{ 0.5f, 0 })));
+		const AudioTrackGroup group{ selected, silent };
+		REQUIRE(group.play());
+		CHECK(audio.render<4>() == std::array<float, 8>{ 0.5f, 0, 0.5f, 0, 0, 0, 0, 0 });
+		CHECK(group.state() == State::Starved);
+		CHECK(input.stream->underrunFrames() == 1); // 選択曲の末尾までの不足分だけ
+		input.gate->resume.set_value();
+		REQUIRE(Test::WaitForAudio([&] { return (input.stream->bufferedFrames() != 0); }));
+		CHECK(audio.render<2>() == std::array<float, 4>{ 0.5f, 0, 0, 0 });
+		CHECK(group.state() == State::Ended);
+		CHECK(silent.positionFrames() == 3);
+	}
+	SECTION("Both layers run short")
+	{
+		BlockedStream other{ 3 };
+		const auto selected = audio.system.makeTrack(other.stream);
+		const AudioTrackGroup group{ selected, silent };
+		REQUIRE(group.play());
+		CHECK(audio.render<4>() == std::array<float, 8>{ 0, 0.5f, 0, 0.5f, 0, 0, 0, 0 });
+		CHECK(group.state() == State::Starved);
+		CHECK(other.stream->underrunFrames() == 1);
+		CHECK(input.stream->underrunFrames() == 2);
+		input.gate->resume.set_value();
+		other.gate->resume.set_value();
+	}
+}
+
+TEST_CASE("AudioTrackGroup.seek_to_a_layer_end")
+{
+	Output audio;
+	const auto a = audio.constant(0.5f, 0);
+	const auto b = audio.system.makeTrack(std::make_shared<const Wave>(Array<StereoSampleFloat32>(3, StereoSampleFloat32{ 0, 0.5f })));
+	const AudioTrackGroup group{ a, b };
+	SECTION("Only the silent layer ends")
+	{
+		REQUIRE(group.play(a));
+		REQUIRE(group.seek(FrameTime(3)));
+		audio.frame(0.5f, 0);
+		CHECK(b.state() == State::Ended);
+		CHECK(group.isPlaying());
+		CHECK(a.positionFrames() == 4);
+	}
+	SECTION("Stop while seeking to the selected end")
+	{
+		REQUIRE(group.play(b));
+		REQUIRE(group.seek(FrameTime(3)));
+		REQUIRE(group.stop(FrameTime(4)));
+		audio.frame(0, 0);
+		CHECK(group.state() == State::Stopped);
+		CHECK(a.positionFrames() == 0);
+		CHECK(b.positionFrames() == 0);
+	}
+}
+
 TEST_CASE("AudioTrackGroup.stop_resets_staged_seek_and_preparation")
 {
 	Output audio;
@@ -275,4 +408,32 @@ TEST_CASE("AudioTrackGroup.pause_and_stream_seek_keep_layers_synchronized")
 	CHECK(a.positionFrames() == (target + 1));
 	CHECK(b.positionFrames() == (target + 1));
 	CHECK(group.elapsed() == FrameTime(target ? 7 : 1));
+}
+
+TEST_CASE("AudioTrackGroup.retry_device_start_preserves_staged_seek")
+{
+	Output audio{ { 2, 2, 1 } };
+	const auto a = audio.constant(0.5f, 0);
+	auto wave = ConstantWave(0, 0);
+	wave[5] = { 0, 0.25f };
+	const auto b = audio.system.makeTrack(Test::OpenAudioStream(wave, 64));
+	const AudioTrackGroup group{ a, b };
+	REQUIRE(group.seek(FrameTime(5)));
+	REQUIRE(group.prepare());
+	REQUIRE(Test::WaitForAudio([&] { return group.isReady(); }));
+	audio.backend.failure = MA_FAILED_TO_START_BACKEND_DEVICE;
+	REQUIRE_FALSE(group.play(b));
+	CHECK(group.state() == State::Stopped);
+	CHECK(group.isReady());
+	CHECK(group.position() == FrameTime(5));
+	CHECK(a.positionFrames() == 5);
+	CHECK(b.positionFrames() == 5);
+
+	// 2 音分の再生枠とコマンド、1 つの先読み枠だけで、指定済みの位置から再試行できる。
+	audio.backend.failure = MA_SUCCESS;
+	REQUIRE(group.play(b));
+	audio.frame(0, 0.25f);
+	CHECK(a.positionFrames() == 6);
+	CHECK(b.positionFrames() == 6);
+	CHECK(group.elapsed() == FrameTime(1));
 }

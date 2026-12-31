@@ -77,6 +77,7 @@ namespace s3d::detail
 			uint64 volumeSerial = 0;
 			uint64 layerSerial = 0;
 			bool fading = false;
+			bool stopping = false; // 合成側で曲交代による停止が始まった場合も含む
 		};
 
 		// 書き手、読み手、受け渡し用の 3 面。双方向とも相手を待たず最後の値を受け取る。
@@ -441,8 +442,14 @@ namespace s3d::detail
 			[[nodiscard]]
 			uint32 outputFrames(size_t ready, uint32 requested, bool terminal) const noexcept;
 
+			struct GroupFrames
+			{
+				uint32 count;
+				bool ends = false; // 選択曲の末尾まで合成できる
+			};
+
 			[[nodiscard]]
-			uint32 limitSynchronizedFrames(uint32 requested) const noexcept;
+			GroupFrames groupFrames(uint32 requested, bool selected) const noexcept;
 
 			[[nodiscard]]
 			Optional<Gain> planGain(float target, uint64 now, uint64 begin, uint64 end) const noexcept;
@@ -463,7 +470,7 @@ namespace s3d::detail
 
 			// 合成区間の終端と、先読みが揃う位置のうち早い方まで消費する。
 			[[nodiscard]]
-			bool renderUntil(float* output, uint64 begin, uint64 end, uint64 limit) noexcept;
+			bool renderUntil(float* output, uint64 begin, uint64 end, uint64 limit, bool groupEnds = false) noexcept;
 		};
 
 		Array<Voice> m_voices;

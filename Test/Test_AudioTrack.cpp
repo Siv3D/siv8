@@ -352,6 +352,49 @@ TEST_CASE("AudioTrack.fade_boundaries_and_resume")
 	CHECK(track.elapsed() == Duration{});
 }
 
+TEST_CASE("AudioTrack.natural_end_during_pause_or_stop_fade")
+{
+	const auto check = [](const bool stream, const bool stop, const uint32 fade, const bool split)
+	{
+		CAPTURE(stream, stop, fade, split);
+		Output audio;
+		const auto track = (stream ? audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0.5f, 0), 64))
+			: audio.constant(0.5f, 0));
+		REQUIRE(track.prepare());
+		REQUIRE(Test::WaitForAudio([&] { return track.isReady(); }));
+		REQUIRE(track.play());
+		audio.render<30>();
+		REQUIRE((stop ? track.stop(FrameTime(fade)) : track.pause(FrameTime(fade))));
+		const float second = ((fade == 2) ? 0.25f : 0.375f);
+		if (split)
+		{
+			CHECK(audio.render<2>() == std::array<float, 4>{ 0.5f, 0, second, 0 });
+			CHECK(audio.render<2>() == std::array<float, 4>{});
+		}
+		else
+		{
+			CHECK(audio.render<4>() == std::array<float, 8>{ 0.5f, 0, second, 0, 0, 0, 0, 0 });
+		}
+		REQUIRE(audio.system.update() == MA_SUCCESS);
+		CHECK(track.state() == (stop ? State::Stopped : State::Ended));
+		CHECK(track.positionFrames() == (stop ? 0u : 32u));
+		CHECK(track.elapsed() == FrameTime(stop ? 0 : 32));
+		CHECK_FALSE(track.isFading());
+	};
+
+	for (const bool stream : { false, true })
+	{
+		for (const bool stop : { false, true })
+		{
+			for (const uint32 fade : { 2u, 4u })
+			{
+				check(stream, stop, fade, false);
+				check(stream, stop, fade, true);
+			}
+		}
+	}
+}
+
 TEST_CASE("AudioTrack.reversing_a_fade_cancels_its_end_action")
 {
 	Output audio;
@@ -625,4 +668,136 @@ TEST_CASE("AudioTrack.failed_crossfade_prefetch_keeps_the_original_playback")
 	CHECK(first.isPlaying());
 	CHECK_FALSE(first.isFading());
 	CHECK(next.state() == State::Failed);
+}
+
+TEST_CASE("AudioTrack.crossfade_outlives_a_short_destination")
+{
+	Output audio{ { 2, 4 } };
+	const auto next = audio.constant(0, 0.5f);
+	REQUIRE(next.seekFrame(30)); // 切り替え先は残り 2 フレーム
+	std::weak_ptr<const Wave> source;
+	AudioTrack retained;
+	{
+		auto wave = std::make_shared<const Wave>(ConstantWave(0.5f, 0));
+		source = wave;
+		const auto first = audio.system.makeTrack(std::move(wave));
+		REQUIRE(first.setLoop(true));
+		REQUIRE(first.play());
+		audio.frame(0.5f, 0);
+		REQUIRE(first.crossfadeTo(next, FrameTime(4)));
+		SECTION("Keep the outgoing track") { retained = first; }
+		SECTION("Release the outgoing track") {}
+	}
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0.5f, 0, 0.375f, 0.125f });
+	CHECK(next.state() == State::Ended);
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	CHECK_FALSE(source.expired());
+	if (retained)
+	{
+		CHECK_FALSE(retained.crossfadeTo(next, FrameTime(2)));
+		retained.release();
+	}
+	CHECK(audio.render<2>() == std::array<float, 4>{ 0.25f, 0, 0.125f, 0 });
+	REQUIRE(audio.system.update() == MA_SUCCESS);
+	CHECK(source.expired());
+	const auto other = audio.constant(0.25f, 0);
+	REQUIRE(other.play());
+	REQUIRE(next.play());
+	audio.frame(0.25f, 0.5f);
+}
+
+TEST_CASE("AudioTrack.crossfade_waits_for_the_latest_destination_seek")
+{
+	Output audio;
+	const auto first = audio.constant(0.5f, 0);
+	AudioTrack next;
+	Test::GatedAudioReader* gate = nullptr;
+	SECTION("Resident")
+	{
+		next = audio.system.makeTrack(std::make_shared<const Wave>(Signal()));
+	}
+	SECTION("Stream")
+	{
+		auto reader = std::make_unique<Test::GatedAudioReader>(Signal().encodeWAV(WAVSaveFormat::Float32Stereo));
+		gate = reader.get();
+		const auto stream = Stream::Open(std::move(reader), AudioFormat::WAV, 8);
+		REQUIRE(stream);
+		REQUIRE(stream->prefetch(4) == 4);
+		gate->armed = true;
+		next = audio.system.makeTrack(stream);
+	}
+	REQUIRE(next.prepare());
+	REQUIRE(next.isReady());
+	REQUIRE(first.play());
+	audio.frame(0.5f, 0);
+	REQUIRE(first.crossfadeTo(next, FrameTime(2)));
+	REQUIRE(next.seekFrame(2));
+	if (gate)
+	{
+		audio.frame(0.5f, 0);
+		REQUIRE(next.isPlaying());
+		REQUIRE(gate->started.get_future().wait_for(std::chrono::seconds{ 5 }) == std::future_status::ready);
+	}
+	REQUIRE(next.seekFrame(1));
+	if (gate)
+	{
+		// 最初のシークの復号中に要求を差し替える。旧位置の先読みは使わない。
+		audio.frame(0.5f, 0);
+		CHECK_FALSE(first.isFading());
+		CHECK_FALSE(next.isReady());
+		CHECK(next.elapsed() == Duration{});
+		gate->resume.set_value();
+		REQUIRE(Test::WaitForAudio([&] { return next.isReady(); }));
+	}
+	CHECK(audio.render<3>() == std::array<float, 6>{ 0.5f, 0, 0.4375f, -0.1875f, 0.5f, -0.5f });
+	CHECK(first.state() == State::Stopped);
+	CHECK(next.state() == State::Ended);
+	CHECK(next.positionFrames() == 4);
+	CHECK(next.elapsed() == FrameTime(3));
+}
+
+TEST_CASE("AudioTrack.crossfade_can_prepare_a_seek_while_paused")
+{
+	Output audio;
+	const auto first = audio.constant(0.5f, 0);
+	BlockedStream input{ 32 };
+	const auto next = audio.system.makeTrack(input.stream);
+	REQUIRE(first.play());
+	audio.frame(0.5f, 0);
+	REQUIRE(first.crossfadeTo(next, FrameTime(2)));
+	REQUIRE(next.seekFrame(5));
+	REQUIRE(next.pause());
+	audio.frame(0.5f, 0);
+	input.wait();
+	CHECK(next.isPaused());
+	CHECK_FALSE(next.isReady());
+	input.gate->resume.set_value();
+	REQUIRE(Test::WaitForAudio([&] { return next.isReady(); }));
+	audio.frame(0.5f, 0);
+	CHECK(next.positionFrames() == 5);
+	REQUIRE(next.play());
+	CHECK(audio.render<3>() == std::array<float, 6>{ 0.5f, 0, 0.25f, 0.25f, 0, 0.5f });
+	CHECK(next.positionFrames() == 8);
+}
+
+TEST_CASE("AudioTrack.crossfade_seek_to_end_keeps_the_original_playback")
+{
+	for (const bool stream : { false, true })
+	{
+		Output audio;
+		const auto first = audio.constant(0.5f, 0);
+		const auto next = (stream ? audio.system.makeTrack(Test::OpenAudioStream(ConstantWave(0, 0.5f), 64))
+			: audio.constant(0, 0.5f));
+		REQUIRE(first.play());
+		audio.frame(0.5f, 0);
+		REQUIRE(first.crossfadeTo(next, FrameTime(2)));
+		REQUIRE(next.seekFrame(next.frameCount()));
+		audio.frame(0.5f, 0);
+		REQUIRE(Test::WaitForAudio([&] { return (next.isReady() || (next.state() == State::Ended)); }));
+		audio.frame(0.5f, 0);
+		CHECK(next.state() == State::Ended);
+		CHECK(next.elapsed() == Duration{});
+		CHECK_FALSE(first.isFading());
+		CHECK(first.isPlaying());
+	}
 }

@@ -629,19 +629,50 @@ namespace s3d::detail
 		return static_cast<uint32>(Min<uint64>(requested, Min(samples, advances)));
 	}
 
-	uint32 AudioMixer::Voice::limitSynchronizedFrames(const uint32 requested) const noexcept
+	AudioMixer::Voice::GroupFrames AudioMixer::Voice::groupFrames(const uint32 requested, const bool selected) const noexcept
 	{
-		const auto buffer = stream->readBuffer();
-		if (buffer.status != AudioReadStatus::Data)
+		size_t remaining;
+		if (stream)
 		{
-			return requested;
+			const auto buffer = stream->readBuffer();
+			if (buffer.status == AudioReadStatus::Data)
+			{
+				const uint32 count = outputFrames(buffer.size(), requested, false);
+				if (count < requested)
+				{
+					stream->countUnderrun(requested - count);
+				}
+				return{ count };
+			}
+			if (not selected)
+			{
+				return{ requested };
+			}
+			remaining = buffer.size();
 		}
-		const uint32 count = outputFrames(buffer.size(), requested, false);
-		if (count < requested)
+		else
 		{
-			stream->countUnderrun(requested - count);
+			if ((not selected) || (not repeats))
+			{
+				return{ requested };
+			}
+			remaining = (source.size() - cursor);
+			if (*repeats)
+			{
+				// このブロックで消費し切れる反復だけを足す。大きな回数との積は取らない。
+				const size_t length = (boundary - loop.begin);
+				const size_t maxInput = (requested * MinSpeedBuffer);
+				if ((maxInput < remaining) || (((maxInput - remaining) / length) < *repeats))
+				{
+					return{ requested };
+				}
+				remaining += (length * *repeats);
+			}
 		}
-		return count;
+
+		// ちょうどブロックの末尾で終わる場合と、次のフレームもある場合を区別する。
+		const uint32 count = outputFrames(remaining, (requested + 1), true);
+		return{ Min(count, requested), (count <= requested) };
 	}
 
 	AudioMixer::VoiceState AudioMixer::Voice::mix(float* output, uint64 begin, const uint64 end) noexcept
@@ -865,7 +896,12 @@ namespace s3d::detail
 	void AudioMixer::beginTransition(Voice& incoming) noexcept
 	{
 		using Mode = TrackControl::Mode;
-		if ((incoming.mode == Mode::Stop) || (incoming.mode == Mode::Pause))
+		// 切り替え待ちの間は通常の合成に入らない。一時停止中も移動先の先読みは進める。
+		if (incoming.mode != Mode::Stop)
+		{
+			incoming.submitStreamSeek();
+		}
+		if (incoming.mode != Mode::Play)
 		{
 			// 未開始の音にはフェードアウトする PCM がない。停止は先読みを待たない。
 			incoming.transport = { 0, 0 };
@@ -878,11 +914,21 @@ namespace s3d::detail
 			{
 				return;
 			}
-			incoming.transitionFailed = (*ready != AudioReadStatus::Data);
+			if (*ready == AudioReadStatus::End)
+			{
+				incoming.outgoing = VoiceID::Invalid;
+				return;
+			}
+			incoming.transitionFailed = (*ready == AudioReadStatus::Error);
+		}
+		else if (incoming.cursor == incoming.source.size())
+		{
+			// 終端へのシークは次曲だけを自然終了させる。
+			incoming.outgoing = VoiceID::Invalid;
+			return;
 		}
 		const auto it = std::ranges::find(m_voices, incoming.outgoing, &Voice::id);
-		if (incoming.transitionFailed || (it == m_voices.end()) || (it->mode != Mode::Play)
-			|| (incoming.seekTarget != Voice::Never) || ((not incoming.stream) && (incoming.cursor == incoming.source.size())))
+		if (incoming.transitionFailed || (it == m_voices.end()) || (it->mode != Mode::Play))
 		{
 			incoming.transitionFailed = true;
 			return;
@@ -1019,7 +1065,7 @@ namespace s3d::detail
 			const uint64 position = (stream ? ((seekTarget == Never) ? stream->sourcePositionFrames(phase) : seekTarget)
 				: (((cursor == boundary) && (repeats != 0)) ? loop.begin : cursor));
 			progress->publish({ state, muted, (stream ? stream->sourceSampleRate() : SampleRate), elapsed, position, controls,
-				fadeSerial, volumeSerial, layerSerial, fading });
+				fadeSerial, volumeSerial, layerSerial, fading, (mode == TrackControl::Mode::Stop) });
 			// 確認後にゲーム側が巻き戻し前の位置や経過時間を読み戻さないようにする。
 			if (control && control->confirmSeek)
 			{
@@ -1033,12 +1079,18 @@ namespace s3d::detail
 		}
 	}
 
-	bool AudioMixer::Voice::renderUntil(float* const output, const uint64 begin, const uint64 end, const uint64 limit) noexcept
+	bool AudioMixer::Voice::renderUntil(float* const output, const uint64 begin, const uint64 end, const uint64 limit,
+		const bool groupEnds) noexcept
 	{
 		using Mode = TrackControl::Mode;
 		const bool ending = ((mode != Mode::Play) && (begin < transport.end));
 		auto state = render(output, begin, Min((ending ? Min(limit, transport.end) : limit), stop));
-		if (ending && (transport.end <= end) && (state != VoiceState::Failed))
+		if ((state == VoiceState::Ended) || (groupEnds && (state != VoiceState::Failed)))
+		{
+			// 停止は末尾でも位置を戻す。一時停止では再開する音がなければ自然終了とする。
+			state = ((mode == Mode::Stop) ? VoiceState::Stopped : VoiceState::Ended);
+		}
+		else if (ending && (transport.end <= end) && (state != VoiceState::Failed))
 		{
 			state = ((mode == Mode::Stop) ? VoiceState::Stopped : VoiceState::Paused);
 			holdFades(transport.end, end);
@@ -1119,11 +1171,15 @@ namespace s3d::detail
 		bool failed = false;
 		bool seeking = false;
 		bool ended = false;
-		bool selected = false;
+		const Voice* selected = nullptr;
 		for (auto& voice : voices)
 		{
 			voice.applyTrack(m_position, &request);
-			selected |= (voice.control->layer == request.selected);
+			const bool isSelected = (voice.control->layer == request.selected);
+			if (isSelected)
+			{
+				selected = &voice;
+			}
 			if (voice.stream)
 			{
 				voice.submitStreamSeek();
@@ -1133,19 +1189,20 @@ namespace s3d::detail
 					const auto ready = voice.stream->startupStatus(voice.control->startupFrames);
 					waiting |= (not ready);
 					failed |= (ready == AudioReadStatus::Error);
-					ended |= (ready == AudioReadStatus::End);
+					ended |= (isSelected && (ready == AudioReadStatus::End));
 				}
 			}
-			else
+			else if (isSelected)
 			{
-				ended |= ((voice.cursor == voice.source.size()) && (voice.repeats == 0));
+				ended = ((voice.cursor == voice.source.size()) && (voice.repeats == 0));
 			}
 		}
 
 		// 先読み・移動中は常駐音も含めて位置とフェードを保持する。即時停止は復号を待たない。
 		using Mode = TrackControl::Mode;
 		const auto& first = voices.front();
-		const bool stopped = ((first.mode == Mode::Stop) && ((first.transport.end <= m_position) || (waiting && (not first.elapsed))));
+		const bool stopped = ((first.mode == Mode::Stop)
+			&& ((first.transport.end <= m_position) || (waiting && (not first.elapsed)) || (ended && (not failed))));
 		if (stopped || failed || ended || waiting || (not selected))
 		{
 			const auto state = (stopped ? VoiceState::Stopped : failed ? VoiceState::Failed :
@@ -1171,7 +1228,29 @@ namespace s3d::detail
 			}
 			return false;
 		}
-		return renderGroup(voices, output, end);
+		// 選択曲の末尾で全員を終了する。ほかの曲の先読みが足りなければ、末尾への到達も待つ。
+		const uint64 until = ((first.mode == Mode::Play) ? end : Min(end, first.transport.end));
+		const uint32 requested = static_cast<uint32>(until - m_position);
+		const auto target = selected->groupFrames(requested, true);
+		// 各曲の不足数は同じ必要量に対して数える。選択曲の先読み不足では必要量を縮めない。
+		const uint32 needed = (target.ends ? target.count : requested);
+		uint32 available = target.count;
+		for (const auto& voice : voices)
+		{
+			if (voice.stream && (&voice != selected))
+			{
+				available = Min(available, voice.groupFrames(needed, false).count);
+			}
+		}
+
+		bool finished = false;
+		const bool groupEnds = (target.ends && (available == target.count));
+		for (auto& voice : voices)
+		{
+			float* const bus = busOutput(output, voice.controls.bus, static_cast<uint32>(end - m_position));
+			finished |= voice.renderUntil(bus, m_position, end, (m_position + available), groupEnds);
+		}
+		return finished;
 	}
 
 	bool AudioMixer::renderGroup(const std::span<Voice> voices, float* const output, const uint64 end) noexcept
@@ -1220,7 +1299,7 @@ namespace s3d::detail
 				{
 					if ((begin < voice.stop) && voice.stream && (not voice.detached))
 					{
-						limit = Min(limit, (start + voice.limitSynchronizedFrames(requested)));
+						limit = Min(limit, (start + voice.groupFrames(requested, false).count));
 					}
 				}
 			}
