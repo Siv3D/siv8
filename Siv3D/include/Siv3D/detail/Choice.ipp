@@ -22,25 +22,25 @@ namespace s3d
 	template <std::ranges::random_access_range Range>
 	auto& Choice(Range& range)
 	{
-		return Choice(std::ranges::begin(range), std::ranges::end(range), DefaultRNG());
+		return Choice(std::ranges::begin(range), std::ranges::end(range), GetDefaultRNG());
 	}
 
 	template <std::ranges::random_access_range Range>
 	const auto& Choice(const Range& range)
 	{
-		return Choice(std::ranges::begin(range), std::ranges::end(range), DefaultRNG());
+		return Choice(std::ranges::begin(range), std::ranges::end(range), GetDefaultRNG());
 	}
 
 	template <std::ranges::random_access_range Range>
 	auto Choice(Range&& range)
 	{
-		return Choice(std::ranges::begin(range), std::ranges::end(range), DefaultRNG());
+		return Choice(std::ranges::begin(range), std::ranges::end(range), GetDefaultRNG());
 	}
 
 	template <class Type>
 	Type Choice(std::initializer_list<Type> list)
 	{
-		return Choice(list.begin(), list.end(), DefaultRNG());
+		return Choice(list.begin(), list.end(), GetDefaultRNG());
 	}
 
 	template <std::ranges::random_access_range Range>
@@ -70,13 +70,7 @@ namespace s3d
 	template <std::random_access_iterator RandomIt, std::sentinel_for<RandomIt> Sentinel>
 	auto& Choice(RandomIt first, Sentinel last)
 	{
-		return Choice(first, last, DefaultRNG());
-	}
-
-	template <std::random_access_iterator RandomIt, std::sentinel_for<RandomIt> Sentinel>
-	const auto& Choice(RandomIt first, Sentinel last)
-	{
-		return Choice(first, last, DefaultRNG());
+		return Choice(first, last, GetDefaultRNG());
 	}
 
 	template <std::random_access_iterator RandomIt, std::sentinel_for<RandomIt> Sentinel>

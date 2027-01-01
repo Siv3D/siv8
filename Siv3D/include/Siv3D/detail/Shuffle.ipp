@@ -23,7 +23,7 @@ namespace s3d
 		requires std::permutable<std::ranges::iterator_t<Range>>
 	void Shuffle(Range&& range)
 	{
-		Shuffle(std::ranges::begin(range), std::ranges::end(range), DefaultRNG());
+		Shuffle(std::ranges::begin(range), std::ranges::end(range), GetDefaultRNG());
 	}
 
 	template <class Range>
@@ -37,7 +37,7 @@ namespace s3d
 		requires std::permutable<RandomIt>
 	void Shuffle(RandomIt first, RandomIt last)
 	{
-		Shuffle(first, last, DefaultRNG());
+		Shuffle(first, last, GetDefaultRNG());
 	}
 
 	template <class RandomIt>

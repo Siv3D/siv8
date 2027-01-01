@@ -15,6 +15,7 @@
 # include <random>
 # include <ranges>
 # include <sstream>
+# include "../Siv3D/src/ThirdParty/stduuid/uuid.h"
 
 namespace
 {
@@ -64,6 +65,72 @@ TEST_CASE("Random.numeric bounds")
 	CHECK(value < 1.0);
 	CHECK_FALSE(RandomBool(0.0, rng));
 	CHECK(RandomBool(1.0, rng));
+}
+
+TEST_CASE("Choice.default_engine")
+{
+	const DefaultRNG savedDefault = GetDefaultRNG();
+	const ScopeExit restore = [&]() { GetDefaultRNG() = savedDefault; };
+	Reseed(uint64{ 12345 });
+	DefaultRNG rng{ uint64{ 12345 } };
+
+	Array<int32> values{ 10, 20, 30, 40 };
+	const auto& readOnly = values;
+	static_assert(std::same_as<decltype(Choice(values.begin(), values.end())), int32&>);
+	static_assert(std::same_as<decltype(Choice(readOnly.begin(), readOnly.end())), const int32&>);
+	static_assert(std::same_as<decltype(Choice(Array<int32>{ values })), int32>);
+
+	CHECK(&Choice(values) == &Choice(values, rng));
+	CHECK(&Choice(readOnly) == &Choice(readOnly, rng));
+	CHECK(Choice(Array<int32>{ values }) == Choice(Array<int32>{ values }, rng));
+	CHECK(Choice({ 1, 2, 3 }) == Choice({ 1, 2, 3 }, rng));
+	CHECK(&Choice(values.begin(), values.end()) == &Choice(values.begin(), values.end(), rng));
+	CHECK(GetDefaultRNG() == rng);
+}
+
+TEST_CASE("Shuffle.default_engine")
+{
+	const DefaultRNG savedDefault = GetDefaultRNG();
+	const ScopeExit restore = [&]() { GetDefaultRNG() = savedDefault; };
+	Reseed(uint64{ 12345 });
+	DefaultRNG rng{ uint64{ 12345 } };
+
+	Array<int32> actual{ 1, 2, 3, 4, 5, 6 };
+	auto expected = actual;
+	Shuffle(actual.begin(), actual.begin());
+	Shuffle(actual.begin(), actual.begin() + 1);
+	CHECK(actual == expected);
+	CHECK(GetDefaultRNG() == rng);
+
+	Shuffle(actual);
+	Shuffle(expected, rng);
+	CHECK(actual == expected);
+	Shuffle(actual.begin() + 1, actual.end());
+	Shuffle(expected.begin() + 1, expected.end(), rng);
+	CHECK(actual == expected);
+	CHECK(GetDefaultRNG() == rng);
+}
+
+TEST_CASE("UUIDValue.GenerateFromRNG")
+{
+	const DefaultRNG savedDefault = GetDefaultRNG();
+	const ScopeExit restore = [&]() { GetDefaultRNG() = savedDefault; };
+	constexpr uint64 seed = 12345;
+	DefaultRNG rng{ seed };
+	DefaultRNG reference{ seed };
+	uuids::basic_uuid_random_generator legacy{ reference };
+
+	Reseed(seed);
+	for (int32 i = 0; i < 16; ++i)
+	{
+		const UUIDValue id = UUIDValue::GenerateFromRNG(rng);
+		CHECK(uuids::uuid{ id.bytes() } == legacy());
+		CHECK(rng == reference);
+		CHECK(id.version() == UUIDValue::Version::Random);
+		CHECK(id.variant() == UUIDValue::Variant::RFC);
+		CHECK(UUIDValue::GenerateFromRNG() == id);
+		CHECK(GetDefaultRNG() == rng);
+	}
 }
 
 TEST_CASE("DiscreteSample.single_pass_iterator")

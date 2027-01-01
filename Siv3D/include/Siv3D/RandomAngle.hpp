@@ -23,14 +23,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 	
-	/// @brief 現在のスレッドの乱数エンジンを用いて、0 以上 2π 未満の範囲の角度を生成して返します。
-	/// @return 生成されたランダムな角度
+	/// @brief 角度を 1 周の範囲から一様に選びます。
+	/// @return 0 以上 2π 未満の角度（ラジアン）
+	/// @remark 現在のスレッドの既定の乱数エンジンを使います。
 	[[nodiscard]]
 	double RandomAngle() noexcept;
 
-	/// @brief 0 以上 2π 未満の範囲の角度を生成して返します。
-	/// @param urbg 乱数エンジン
-	/// @return 生成されたランダムな角度
+	/// @brief 角度を 1 周の範囲から一様に選びます。
+	/// @param urbg 使用する乱数エンジン
+	/// @return 0 以上 2π 未満の角度（ラジアン）
 	[[nodiscard]]
 	double RandomAngle(Concept::UniformRandomBitGenerator auto&& urbg) noexcept;
 }

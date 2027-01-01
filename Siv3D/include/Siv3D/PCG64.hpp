@@ -30,6 +30,7 @@ namespace s3d
 		/// @brief 64 ビットの符号なし整数を生成する疑似乱数エンジンです。
 		/// @remark 同じシードで初期化し、同じ順序で乱数を生成すると、同じ乱数列が得られます。
 		/// 例えば `DefaultRNG rng{ 12345 };` をループの前に作り、`Random(1, 6, rng)` のように繰り返し使います。
+		/// エンジンをコピーすると、コピーした時点から同じ乱数列を独立に生成できます。
 		class PCG64
 		{
 		public:
@@ -47,6 +48,7 @@ namespace s3d
 			////////////////////////////////////////////////////////////////
 
 			/// @brief `HardwareRNG` から取得した乱数で初期化します。
+			/// @remark `HardwareRNG` の初期化や乱数の取得時に例外が発生すると `std::terminate()` が呼ばれます。
 			[[nodiscard]]
 			PCG64() noexcept;
 
@@ -56,6 +58,7 @@ namespace s3d
 			explicit PCG64(uint64 seed) noexcept;
 
 			/// @brief シード列が生成する値で初期化します。
+			/// @tparam SeedSequence シード列の型
 			/// @param seedSequence `std::seed_seq` など、`generate()` で初期化用の値を生成できるシード列
 			template <class SeedSequence>
 				requires (not std::same_as<std::remove_cvref_t<SeedSequence>, PCG64>
@@ -79,6 +82,7 @@ namespace s3d
 			void seed(uint64 seed) noexcept;
 
 			/// @brief シード列が生成する値で再初期化します。
+			/// @tparam SeedSequence シード列の型
 			/// @param seedSequence `std::seed_seq` などのシード列
 			template <class SeedSequence>
 			void seed(SeedSequence&& seedSequence) noexcept;
@@ -89,8 +93,8 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief 乱数を生成します。
-			/// @return 生成された乱数
+			/// @brief 乱数列を 1 つ進め、整数の乱数を返します。
+			/// @return `[min(), max()]` の範囲の 64 ビット符号なし整数
 			result_type operator ()() noexcept;
 
 			////////////////////////////////////////////////////////////////
@@ -99,8 +103,8 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief [0, 1) の範囲の乱数を生成します。
-			/// @return 生成された乱数
+			/// @brief 乱数列を 1 つ進め、浮動小数点数の乱数を返します。
+			/// @return `[0.0, 1.0)` の範囲の一様乱数
 			[[nodiscard]]
 			double generateReal() noexcept;
 
@@ -111,12 +115,12 @@ namespace s3d
 			////////////////////////////////////////////////////////////////
 
 			/// @brief 生成する乱数の最小値を返します。
-			/// @return 生成する乱数の最小値
+			/// @return 0
 			[[nodiscard]]
 			static constexpr result_type min() noexcept;
 
 			/// @brief 生成する乱数の最大値を返します。
-			/// @return 生成する乱数の最大値
+			/// @return `uint64` で表せる最大値
 			[[nodiscard]]
 			static constexpr result_type max() noexcept;
 

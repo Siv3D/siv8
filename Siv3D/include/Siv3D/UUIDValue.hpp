@@ -218,9 +218,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ランダムな UUID を生成します。
-		/// @param rng 乱数生成器
-		/// @return 生成した UUID
+		/// @brief 指定した乱数エンジンでバージョン 4 の UUID を生成します。
+		/// @param rng 使用する乱数エンジン。省略時は現在のスレッドの GetDefaultRNG() を使います。
+		/// @return 生成した UUID（バリアントは `Variant::RFC`）
 		[[nodiscard]]
 		static UUIDValue GenerateFromRNG(DefaultRNG& rng = GetDefaultRNG());
 

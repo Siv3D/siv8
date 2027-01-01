@@ -9,6 +9,8 @@
 //
 //-----------------------------------------------
 
+# include <bit>
+# include <random>
 # include <Siv3D/UUIDValue.hpp>
 # include <Siv3D/Unicode.hpp>
 
@@ -147,7 +149,19 @@ namespace s3d
 
 	UUIDValue UUIDValue::GenerateFromRNG(DefaultRNG& rng)
 	{
-		return ToUUIDValue(uuids::basic_uuid_random_generator{ rng }());
+		// Preserve stduuid's draws and native byte order without allocating its shared_ptr control block.
+		std::uniform_int_distribution<uint32> distribution;
+		std::array<uint32, 4> words;
+
+		for (auto& word : words)
+		{
+			word = distribution(rng);
+		}
+
+		auto bytes = std::bit_cast<std::array<uint8, 16>>(words);
+		bytes[6] = ((bytes[6] & 0x0F) | 0x40); // Version 4
+		bytes[8] = ((bytes[8] & 0x3F) | 0x80); // RFC variant
+		return UUIDValue{ bytes };
 	}
 
 	////////////////////////////////////////////////////////////////

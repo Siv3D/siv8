@@ -77,6 +77,7 @@ namespace s3d
 	/// @return 各成分をそれぞれの範囲から独立に、一様に選んだベクトル。
 	/// 最小値を含み、上限値は含みません。両者が等しい成分は、その値に固定されます。
 	/// @par 使用例
+	/// Y 座標を 5 に固定し、水平面上の長方形から位置を選びます。
 	/// @code
 	/// const Vec3 p = RandomVec3({ -1.0, 1.0 }, { 5.0, 5.0 }, { 0.0, 10.0 });
 	/// // -1 <= p.x < 1、p.y == 5、0 <= p.z < 10
@@ -194,9 +195,9 @@ namespace s3d
 	/// @return 球殻の内部に均等に分布する位置。
 	/// 両半径が等しい場合はその球面上に均等に分布する位置、両方 0 の場合は原点を返します。
 	/// @par 使用例
+	/// 原点からの距離が 2 ～ 5 の球殻内から位置を選びます。
 	/// @code
 	/// const Vec3 p = RandomVec3InsideSphericalShell(2.0, 5.0);
-	/// // 原点から 2 ～ 5 離れた球殻内の位置
 	/// @endcode
 	[[nodiscard]]
 	Vec3 RandomVec3InsideSphericalShell(double innerRadius, double outerRadius);
