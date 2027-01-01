@@ -131,6 +131,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 ## `Siv3D/include/Siv3D/Image.hpp`
 
 - [CPU 画像処理](docs/image/README.md#画像の生成と加工)の性能を調べるときは、非整列の view、連続した画像、出力先・作業領域の再利用を分けて測る。SIMD 専用経路は自動ベクトル化と比較し、既存の aligned 前提を view に持ち込まない。
+- **[`BoxBlur()`](Siv3D/include/Siv3D/ImageFilter.hpp) の省メモリ化**。入力と同じ大きさの中間画像（16 バイト/画素）を確保する[現行実装](Siv3D/src/Siv3D/ImageProcessing/SivImageFilter.cpp)と、縦方向の計算に必要な行だけを保持する方式を比較する。入出力の重複の有無、`ImageBorder` の各設定、両方のアルファ表現で出力画素の一致を確認し、画像サイズと半径を変えてピークメモリと処理時間を測る。
 - 広い半径の Gaussian の高速近似は誤差を比較し、採用する場合は明示的に選べる形にする。
 
 ### v0.6 から未移植の画像処理

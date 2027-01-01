@@ -26,6 +26,7 @@ namespace s3d::ImageProcessing
 	/// @brief ぼかしと鮮鋭化の中間画像・係数を再利用する作業領域
 	/// @remark 同じサイズのコマを繰り返し処理するときに使うと、毎回の作業領域の確保を省けます。
 	/// 最大画素数 × 16 バイトの中間画像と行・係数用の領域を保持します。複数の操作で同時には使えません。
+	/// @see @ref box_blur_bands "大きな画像を帯に分けて中間画像を小さくする例"
 	class BlurWorkspace
 	{
 	public:
@@ -106,11 +107,41 @@ namespace s3d::ImageProcessing
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 横・縦それぞれ `半径 × 2 + 1` ピクセルの矩形内を均等に平均してぼかします。
+	/// @remark 上下に縦の半径分の余白を取って帯ごとにぼかすと、余白の処理が重複する代わりに
+	/// BlurWorkspace の中間画像を帯の大きさに抑えられます。
+	/// @see @ref box_blur_bands "帯に分ける例"
 	/// @see @ref image_filter
 	bool BoxBlur(ImageView src, MutableImageView dst, Size radius, ImageBorder border = ImageBorder::Transparent,
 		IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes, BlurWorkspace* workspace = nullptr);
 
 	/// @brief 横・縦を同じ半径で平均してぼかします。
+	/// @anchor box_blur_bands
+	/// @par 大きな画像を帯に分けてぼかす例
+	/// アルファ乗算済みの画像を 256 行ずつ処理します。次の帯でも元の画素を使うため、余白を除く行を別の画像に書き込みます。
+	/// 上下端では帯を内側にずらし、画像の端を延長します。ImageBorder::Repeat には反対側の行が必要です。
+	/// 8000 × 6000 画素、半径 16 なら中間画像は 768 MB から約 37 MB に減ります。帯の出力には別途約 9 MB を使います。
+	/// @code
+	/// Image BoxBlurInBands(const Image& src)
+	/// {
+	/// 	constexpr int32 rows = 256;
+	/// 	constexpr int32 radius = 16;
+	/// 	const int32 w = src.width(), h = src.height();
+	/// 	const int32 bandHeight = Min(h, rows + 2 * radius);
+	/// 	Image dst{ src.size() };
+	/// 	Image band{ w, bandHeight };
+	/// 	ImageProcessing::BlurWorkspace workspace;
+	///
+	/// 	for (int32 y = 0; y < h; y += rows)
+	/// 	{
+	/// 		const int32 top = Clamp(y - radius, 0, h - bandHeight);
+	/// 		const int32 count = Min(rows, h - y);
+	/// 		ImageProcessing::BoxBlur(src(0, top, w, bandHeight), band, radius,
+	/// 			ImageBorder::Clamp, IsAlphaPremultiplied::Yes, &workspace);
+	/// 		band(0, y - top, w, count).overwrite(dst, Point{ 0, y });
+	/// 	}
+	/// 	return dst;
+	/// }
+	/// @endcode
 	/// @see @ref image_filter
 	bool BoxBlur(ImageView src, MutableImageView dst, int32 radius, ImageBorder border = ImageBorder::Transparent,
 		IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes, BlurWorkspace* workspace = nullptr);
