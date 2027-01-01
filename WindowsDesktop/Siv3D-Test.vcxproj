@@ -198,10 +198,82 @@
     <ClCompile Include="..\Test\Test_M4AEncoder.cpp" />
     <ClCompile Include="..\Test\Test_AIFFDecoder.cpp" />
     <ClCompile Include="..\Test\Test_AIFFEncoder.cpp" />
-    <ClCompile Include="..\Test\Test_AudioCodecIO.cpp" />
+    <ClCompile Include="..\Test\Test_AudioCodecIO.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_PCMReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_OpusReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MP3Reader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_FLACReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_OggVorbisReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libogg;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libvorbis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Wave.cpp" />
+    <ClCompile Include="..\Test\Test_MIDIFile.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDISequence.cpp" />
+    <ClCompile Include="..\Test\Test_MIDISequenceBuilder.cpp" />
+    <ClCompile Include="..\Test\Test_MIDITimeline.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SoundFont.cpp" />
+    <ClCompile Include="..\Test\Test_SoundFontMIDI.cpp" />
+    <ClCompile Include="..\Test\Test_MIDILoop.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_WaveProcessing.cpp" />
     <ClCompile Include="..\Test\Test_WaveResample.cpp" />
+    <ClCompile Include="..\Test\Test_AudioResampler.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioDevice.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioMixer.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioBus.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioLoopInfo.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioLoopTags.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libogg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioPlayback.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioPlaybackSystem.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioStream.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioStreamWorker.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrackPlayer.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrack.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrackGroup.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SoundEffect.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_StereoSample.cpp" />
     <ClCompile Include="..\Test\Test_WaveView.cpp" />
     <ClCompile Include="..\Test\Test_LineString.cpp" />
@@ -528,6 +600,10 @@
     <ClInclude Include="..\Test\HTTPServer.hpp" />
     <ClInclude Include="..\Test\WebSocketServer.hpp" />
     <ClInclude Include="..\Test\CodecIOTest.hpp" />
+    <ClInclude Include="..\Test\AudioDeviceBackend.hpp" />
+    <ClInclude Include="..\Test\AudioStreamTest.hpp" />
+    <ClInclude Include="..\Test\SoundFontTest.hpp" />
+    <ClInclude Include="..\Test\AudioTrackTest.hpp" />
     <ClInclude Include="..\Test\WriterFaultInjection.hpp" />
     <ClInclude Include="..\Test\Siv3DTestFramework.hpp" />
     <ClInclude Include="..\Test\ThirdParty\Catch2\catch_amalgamated.hpp" />

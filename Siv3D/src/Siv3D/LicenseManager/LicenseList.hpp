@@ -668,6 +668,12 @@ ZLIB_LICENSE
 },
 
 {
+R"-(GMGSx.sf2)-",
+R"-(Kenneth Rundt)-",
+R"-(Public domain)-"
+},
+
+{
 R"-(HarfBuzz)-",
 R"-()-",
 R"-(HarfBuzz is licensed under the so-called "Old MIT" license.  Details follow.
@@ -1582,6 +1588,13 @@ APACHE_2_LICENSE
 {
 R"-(tinycolormap)-",
 R"-(Copyright (c) 2018 Yuki Koyama)-",
+MIT_LICENSE
+},
+
+{
+R"-(TinySoundFont)-",
+R"-(Copyright (C) 2017-2025 Bernhard Schelling
+Based on SFZero, Copyright (C) 2012 Steve Folta (https://github.com/stevefolta/SFZero))-",
 MIT_LICENSE
 },
 

@@ -7,6 +7,7 @@
 
 # include "Siv3DTest.hpp"
 # include "BezierTessellationStudy.hpp"
+# include "ImageDrawingTestHelper.hpp"
 
 namespace
 {
@@ -268,7 +269,9 @@ TEST_CASE("BezierDraw.gradient_overloads_and_boundaries")
 			const auto actual = Capture([&] { CHECK(&curve.draw(start, end, -12, Arg::start = first, Arg::end = last, 0.5, 1) == &curve); });
 			const Tessellation::Curve source{ curve };
 			const auto expected = Capture([&] { LineString{ source.p[0], source.p[source.degree] }.draw(start, end, 12, first, last); });
-			CHECK(actual == expected);
+			CAPTURE(source.degree, source.p[0], source.p[source.degree], start, end);
+			// Repeated 4x MSAA draws of the same gradient can differ by one RGB step in one pixel.
+			CHECK_THAT(actual, ImageDrawingTest::ImageEquals(expected, 1, 1));
 		}
 		for (int32 overload = 0; overload < 3; ++overload)
 		{

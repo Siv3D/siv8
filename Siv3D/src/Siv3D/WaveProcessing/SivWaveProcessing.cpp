@@ -12,34 +12,13 @@
 # include <algorithm>
 # include <cmath>
 # include <functional>
-# include <memory>
-# include <stdexcept>
 # include <Siv3D/WaveProcessing.hpp>
 # include <Siv3D/Error.hpp>
 # include <Siv3D/Utility.hpp>
-# include <ThirdParty/r8brain-free-src/CDSPResampler.h>
+# include "AudioResampler.hpp"
 
 namespace s3d::WaveProcessing
 {
-	namespace
-	{
-		[[nodiscard]]
-		size_t ResampledSize(const WaveView src, const uint32 newSampleRate, const size_t maxFrames)
-		{
-			// 秒数と余りに分けて、長い波形でも整数の積があふれないようにする。
-			const uint32 rate = src.sampleRate();
-			const size_t seconds = (src.size() / rate);
-			const uint64 numerator = (static_cast<uint64>(src.size() % rate) * newSampleRate);
-			const size_t fraction = static_cast<size_t>((numerator + rate / 2) / rate);
-			if (seconds > ((maxFrames - fraction) / newSampleRate))
-			{
-				throw std::length_error{ "WaveProcessing::Resample(): output is too large." };
-			}
-
-			return Max(size_t{ 1 }, ((seconds * newSampleRate) + fraction));
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	MeasureLevels, NormalizePeak
@@ -311,48 +290,6 @@ namespace s3d::WaveProcessing
 			return;
 		}
 
-		const size_t frames = ResampledSize(src, newSampleRate, dst.asArray().max_size());
-		// アップサンプリングのときは出力側の作業バッファも小さく保つ。
-		constexpr size_t MaxBlock = 8192;
-		const size_t block = Min(MaxBlock, ((MaxBlock * src.sampleRate()) / newSampleRate));
-		const int32 blockSize = static_cast<int32>(block);
-		r8b::CDSPResampler24 left(src.sampleRate(), newSampleRate, blockSize);
-		r8b::CDSPResampler24 right(src.sampleRate(), newSampleRate, blockSize);
-		const auto input = std::make_unique_for_overwrite<double[]>(block * 2);
-		double* leftIn = input.get();
-		double* rightIn = (leftIn + block);
-
-		dst.resize(frames);
-		dst.setSampleRate(newSampleRate);
-		size_t read = 0;
-		size_t written = 0;
-		while (written < frames)
-		{
-			const size_t count = Min(block, (src.size() - read));
-			for (size_t i = 0; i < count; ++i)
-			{
-				leftIn[i] = src[read + i].left;
-				rightIn[i] = src[read + i].right;
-			}
-			read += count;
-
-			// 入力の末尾以降も必要な出力が得られるまで無音を送り、フィルタの遅延分を回収する。
-			std::fill(leftIn + count, leftIn + block, 0.0);
-			std::fill(rightIn + count, rightIn + block, 0.0);
-			double* leftOut = nullptr;
-			double* rightOut = nullptr;
-			const int32 produced = left.process(leftIn, blockSize, leftOut);
-			if (right.process(rightIn, blockSize, rightOut) != produced)
-			{
-				throw Error{ U"WaveProcessing::Resample(): channel output length mismatch." };
-			}
-
-			const size_t n = Min(static_cast<size_t>(produced), (frames - written));
-			for (size_t i = 0; i < n; ++i)
-			{
-				dst[written + i].set(static_cast<float>(leftOut[i]), static_cast<float>(rightOut[i]));
-			}
-			written += n;
-		}
+		detail::ResampleWave(src, dst, newSampleRate);
 	}
 }

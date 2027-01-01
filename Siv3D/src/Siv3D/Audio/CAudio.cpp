@@ -11,8 +11,6 @@
 
 # include "CAudio.hpp"
 # include <Siv3D/EngineLog.hpp>
-# include <Siv3D/Error/InternalEngineError.hpp>
-# include <ThirdParty/miniaudio/miniaudio.h>
 
 namespace s3d
 {
@@ -33,8 +31,6 @@ namespace s3d
 	CAudio::~CAudio()
 	{
 		LOG_SCOPED_DEBUG("CAudio::~CAudio()");
-
-		::ma_context_uninit(m_context.get());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -47,28 +43,33 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CAudio::init()");
 
-		m_context = std::make_unique<ma_context>();
-
-		if (::ma_result result = ::ma_context_init(nullptr, 0, nullptr, m_context.get());
-			result != MA_SUCCESS)
+		if (const ma_result result = m_playback.init(); result != MA_SUCCESS)
 		{
-			throw InternalEngineError(fmt::format("ma_context_init() failed with code: {}", FromEnum(result)));
+			LOG_WARN(fmt::format("Audio devices unavailable ({}).", ma_result_description(result)));
 		}
-
-		LOG_INFO(fmt::format("ℹ️ Audio backend: {} ({})", ma_get_backend_name(m_context->backend), FromEnum(m_context->backend)));
 	}
 
-
-
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getContext
-	//
-	////////////////////////////////////////////////////////////////
-
-	ma_context* CAudio::getContext() const noexcept
+	void CAudio::update()
 	{
-		return m_context.get();
+		if (const ma_result result = m_playback.update(); result != MA_SUCCESS)
+		{
+			LOG_WARN(fmt::format("Audio output reconnect failed ({}).", ma_result_description(result)));
+		}
+	}
+
+	detail::AudioPlaybackSystem& CAudio::playback() noexcept
+	{
+		return m_playback;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	enumerateMicrophones
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<MicrophoneInfo> CAudio::enumerateMicrophones() const
+	{
+		return m_playback.enumerateMicrophones();
 	}
 }

@@ -12,6 +12,9 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/ThirdParty/miniaudio/miniaudio.h"
 # include <array>
+# include <atomic>
+# include <chrono>
+# include <thread>
 
 TEST_CASE("Miniaudio.data_converter_channel_maps")
 {
@@ -107,6 +110,55 @@ TEST_CASE("Miniaudio.null_backend_enumeration")
 		CHECK(captureDevices[0].isDefault == MA_TRUE);
 		CHECK(playbackDevices[0].name[0] != '\0');
 		CHECK(captureDevices[0].name[0] != '\0');
+	}
+}
+
+TEST_CASE("Miniaudio.null_playback_restart")
+{
+	using namespace std::chrono_literals;
+
+	const ma_backend backend = ma_backend_null;
+	ma_context context{};
+	REQUIRE(ma_context_init(&backend, 1, nullptr, &context) == MA_SUCCESS);
+	const ScopeExit cleanupContext{ [&] { ma_context_uninit(&context); } };
+	REQUIRE(context.backend == ma_backend_null);
+
+	std::atomic<bool> receivedOutput = false;
+	auto config = ma_device_config_init(ma_device_type_playback);
+	config.playback.format = ma_format_f32;
+	config.playback.channels = 2;
+	config.sampleRate = Wave::DefaultSampleRate;
+	config.pUserData = &receivedOutput;
+	config.dataCallback = [](ma_device* device, void* output, const void* input, ma_uint32 frameCount)
+	{
+		if (output && (not input) && frameCount)
+		{
+			ma_silence_pcm_frames(output, frameCount, ma_format_f32, 2);
+			static_cast<std::atomic<bool>*>(device->pUserData)->store(true);
+		}
+	};
+
+	ma_device device{};
+	REQUIRE(ma_device_init(&context, &config, &device) == MA_SUCCESS);
+	const ScopeExit cleanupDevice{ [&] { ma_device_uninit(&device); } };
+	CHECK(ma_device_get_state(&device) == ma_device_state_stopped);
+
+	for (int32 iteration = 0; iteration < 2; ++iteration)
+	{
+		CAPTURE(iteration);
+		receivedOutput = false;
+		REQUIRE(ma_device_start(&device) == MA_SUCCESS);
+		CHECK(ma_device_get_state(&device) == ma_device_state_started);
+
+		// The worker signals start before requesting its first playback buffer.
+		const auto deadline = (std::chrono::steady_clock::now() + 5s);
+		while ((not receivedOutput.load()) && (std::chrono::steady_clock::now() < deadline))
+		{
+			std::this_thread::sleep_for(1ms);
+		}
+		CHECK(receivedOutput.load());
+		REQUIRE(ma_device_stop(&device) == MA_SUCCESS);
+		CHECK(ma_device_get_state(&device) == ma_device_state_stopped);
 	}
 }
 

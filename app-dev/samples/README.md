@@ -8,6 +8,8 @@
 |---|---|---|---|
 | [SORA AIR](SoraAir/Main.cpp) | 空港間をドラッグして航路を引き、7 日間で全 12 島を結ぶ | `Spline2DMeasure` で曲線に沿って飛行、`Layer2D` で島を再利用、`FixedStepClock` で運航を更新 | [クリアまで](SoraAir/replay.json) |
 | [星の窓](StarWindow/Main.cpp) | 招待コードで 2 人が対戦し、星と月で一列か正方形を作る | `SimpleHTTP` で入室、`WebSocket` で盤面の同期と再接続、Durable Objects で勝敗を判定 | [1 台で試す](StarWindow/README.md#1-台で対戦する)・[Cloudflare で対戦する](StarWindow/README.md#インターネットで対戦する) |
+| [ECHO DIVE](EchoDive/Main.cpp) | 潜水艇の探信音を重ね、海鳴りの周期を保ったまま警戒モードへ移る | WAV のループ情報を読み、`AudioTrackGroup` で 2 本の環境音を同期。`AudioMixer` で探信音だけをミュート | [潜航から再入場まで](EchoDive/replay.json)・[音声の使い分け](../guides/audio.md#素材のループ情報を使う) |
+| [Cadence](MIDIPlayer/Main.cpp) | ピアノロールを見ながら MIDI のテンポ・調・音色を変え、好きな区間を繰り返す | `MIDISequenceBuilder` でデモ曲を作成。`SoundFont` で合成し、`AudioTrack` の再生位置と `MIDITimeline` で音符と鍵盤を同期 | Space で一時停止・再開、A → B で区間反復・[MIDI の演奏と表示](../guides/audio.md#midi-の演奏と表示) |
 
 ## 作例を追加する
 

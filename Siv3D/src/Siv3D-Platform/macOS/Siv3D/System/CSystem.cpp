@@ -180,6 +180,7 @@ namespace s3d
 			SIV3D_ENGINE(Pentablet)->update();
 			SIV3D_ENGINE(LicenseManager)->update();
 			SIV3D_ENGINE(DragDrop)->update();
+			SIV3D_ENGINE(Audio)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineBegin_End);
 		}
