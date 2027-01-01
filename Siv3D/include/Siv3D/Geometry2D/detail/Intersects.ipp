@@ -592,7 +592,7 @@ namespace s3d
 		{
 			if ((a.size.x < 0) || (a.size.y < 0) || (b.size.x < 0) || (b.size.y < 0))
 			{
-				assert((0 <= a.size.x) && (0 <= a.size.y) && (0 <= b.size.x) && (0 <= b.size.y));
+				SIV3D_ASSERT((0 <= a.size.x) && (0 <= a.size.y) && (0 <= b.size.x) && (0 <= b.size.y));
 				return false;
 			}
 

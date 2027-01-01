@@ -6,9 +6,9 @@
 
 # pragma once
 # include <array>
-# include <algorithm>
 # include <cmath>
 # include <Siv3D/LineStyle.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::detail::DashPattern
 {
@@ -59,7 +59,7 @@ namespace s3d::detail::DashPattern
 			closed = isClosed;
 			if ((length <= 0.0) || (width <= 0.0)) return true;
 			extension = ((not closed && style.cap != LineCap::Flat) ? (width * 0.5) : 0.0);
-			if constexpr (Fitted) extension = std::min(extension, std::max(0.0, (perimeter - length) * 0.5));
+			if constexpr (Fitted) extension = Min(extension, Max(0.0, (perimeter - length) * 0.5));
 			domainStart = -extension; domainEnd = (length + extension);
 			round = (style.type == LinePattern::RoundDot);
 			unit = width;
@@ -78,7 +78,7 @@ namespace s3d::detail::DashPattern
 			const double phase = std::fmod(style.dotOffset, period);
 			if constexpr (Fitted)
 			{
-				cycles = std::max(1.0, std::round(perimeter / (period * width)));
+				cycles = Max(1.0, std::round(perimeter / (period * width)));
 				unit = (perimeter / (cycles * period));
 			}
 			pitch = (period * unit);
@@ -87,7 +87,7 @@ namespace s3d::detail::DashPattern
 			if constexpr (Fitted)
 			{
 				// Bound a dot's clipping interval even on a very small circumference.
-				if (round) unit = std::min(width, pitch);
+				if (round) unit = Min(width, pitch);
 			}
 			else if (round && extension)
 			{
@@ -115,12 +115,12 @@ namespace s3d::detail::DashPattern
 				{
 					// Keep whole dots with centers in [0, length), avoiding a split dot at the seam.
 					s.first += std::ceil(-(s.first + unit * 0.5) / pitch) * pitch;
-					n = std::max(0.0, std::ceil((length - s.first - unit * 0.5) / pitch));
+					n = Max(0.0, std::ceil((length - s.first - unit * 0.5) / pitch));
 				}
 				else
 				{
 					s.first += (std::floor((domainStart - s.first - s.size) / pitch) + 1) * pitch;
-					n = std::max(0.0, std::ceil((domainEnd - s.first) / pitch));
+					n = Max(0.0, std::ceil((domainEnd - s.first) / pitch));
 				}
 				const size_t seamFragment = ((Fitted && round && n > cycles) ? 1 : 0);
 				if ((MaxRuns + seamFragment - count) < n) return false;
@@ -140,8 +140,8 @@ namespace s3d::detail::DashPattern
 			auto& s = series[next];
 			// Multiplication avoids cumulative phase drift and bounds the loop.
 			const double start = (s.first + s.index++ * pitch);
-			const double a = ((round && closed) ? start : std::max(domainStart, start));
-			const double b = ((round && closed) ? (start + s.size) : std::min(domainEnd, (start + s.size)));
+			const double a = ((round && closed) ? start : Max(domainStart, start));
+			const double b = ((round && closed) ? (start + s.size) : Min(domainEnd, (start + s.size)));
 			return { a, b, start };
 		}
 	};

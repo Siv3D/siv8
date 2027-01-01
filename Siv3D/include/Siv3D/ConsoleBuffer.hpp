@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <memory>
 # include "FormatData.hpp"
 # include "Formatter.hpp"
 
@@ -20,15 +19,13 @@ namespace s3d
 	{
 		struct ConsoleBuffer
 		{
-			std::unique_ptr<FormatData> formatData;
-
 			////////////////////////////////////////////////////////////////
 			//
 			//	(constructor)
 			//
 			////////////////////////////////////////////////////////////////
 
-			ConsoleBuffer();
+			ConsoleBuffer() = default;
 
 			ConsoleBuffer(ConsoleBuffer&& other) noexcept;
 
@@ -77,6 +74,12 @@ namespace s3d
 			/// @brief Format できない値を Console に渡すとコンパイルエラーになります。
 			template <class Type>
 			ConsoleBuffer& operator <<(const Type& value) = delete;
+
+		private:
+
+			FormatData m_formatData;
+
+			bool m_active = true;
 		};
 	}
 }

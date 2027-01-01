@@ -16,6 +16,7 @@
 
 namespace s3d
 {
+	struct AutomationInput;
 	struct Mat3x2;
 
 	class SIV3D_NOVTABLE ISiv3DCursor
@@ -29,7 +30,7 @@ namespace s3d
 
 		virtual void init() = 0;
 
-		virtual void update() = 0;
+		virtual void update(const AutomationInput* input = nullptr) = 0;
 
 		virtual void updateBaseWindowTransform() = 0;
 

@@ -14,7 +14,7 @@
 #include "include/core/SkRect.h"
 #include "include/core/SkScalar.h"
 #include "include/core/SkTypes.h"
-#include "src/base/SkVx.h"
+#include "src/core/SkVx.h"
 
 #include <cstdint>
 #include <cstring>
@@ -27,6 +27,11 @@ public:
         kMaxFlattenSize = 9 * sizeof(SkScalar) + sizeof(uint32_t),
     };
 
+    // Max translation magnitude where half-integer texel centers (k + 0.5f) are
+    // represented without rounding error in IEEE-754 float32 (ULP <= 0.25 up to 2^22,
+    // and sums/differences up to 2^23 have ULP <= 0.5).
+    static constexpr float kMaxHalfIntPrecisionFloat = 1 << 22;
+
     static size_t WriteToMemory(const SkMatrix& matrix, void* buffer) {
         return matrix.writeToMemory(buffer);
     }
@@ -35,16 +40,11 @@ public:
         return matrix->readFromMemory(buffer, length);
     }
 
-    typedef SkMatrix::MapXYProc MapXYProc;
     typedef SkMatrix::MapPtsProc MapPtsProc;
 
 
     static MapPtsProc GetMapPtsProc(const SkMatrix& matrix) {
         return SkMatrix::GetMapPtsProc(matrix.getType());
-    }
-
-    static MapXYProc GetMapXYProc(const SkMatrix& matrix) {
-        return SkMatrix::GetMapXYProc(matrix.getType());
     }
 
     /**
@@ -83,9 +83,8 @@ public:
         }
 
         // general case
-        SkMatrix inverse;
-        if (mx.invert(&inverse)) {
-            inverse.mapRect(dst, src);
+        if (auto inverse = mx.invert()) {
+            inverse->mapRect(dst, src);
             return true;
         }
         return false;
@@ -131,10 +130,16 @@ public:
         // Insert other special-cases here (e.g. scale+translate)
 
         // general case
-        SkMatrix::MapXYProc proc = mx.getMapXYProc();
-        for (int i = 0; i < count; ++i) {
-            proc(mx, pts->fX, pts->fY, pts);
-            pts = (SkPoint*)((intptr_t)pts + stride);
+        if (mx.hasPerspective()) {
+            for (int i = 0; i < count; ++i) {
+                *pts = mx.mapPointPerspective(*pts);
+                pts = (SkPoint*)((intptr_t)pts + stride);
+            }
+        } else {
+            for (int i = 0; i < count; ++i) {
+                *pts = mx.mapPointAffine(*pts);
+                pts = (SkPoint*)((intptr_t)pts + stride);
+            }
         }
     }
 
@@ -165,7 +170,7 @@ public:
         SkASSERT(0 == srcStride % sizeof(SkScalar));
         SkASSERT(0 == dstStride % sizeof(SkScalar));
         for (int i = 0; i < count; ++i) {
-            mx.mapPoints(dst, src, 1);
+            *dst = mx.mapPoint(*src);
             src = (SkPoint*)((intptr_t)src + srcStride);
             dst = (SkPoint*)((intptr_t)dst + dstStride);
         }
@@ -216,6 +221,24 @@ public:
                              SkScalar tolerance = SK_ScalarNearlyZero);
 
     static SkScalar ComputeResScaleForStroking(const SkMatrix& matrix);
+
+    // Checks that m's X and Y translation magnitudes do not exceed 2^22, leaving headroom
+    // so sums/differences up to 2^23 keep float32 ULP <= 0.5.
+    static bool TranslationHasHalfIntPrecision(const SkMatrix& m) {
+        return SkScalarAbs(m.getTranslateX()) <= kMaxHalfIntPrecisionFloat &&
+               SkScalarAbs(m.getTranslateY()) <= kMaxHalfIntPrecisionFloat;
+    }
+
+    static bool TranslationHasHalfIntPrecision(const SkM44& m) {
+        return SkScalarAbs(m.rc(0, 3)) <= kMaxHalfIntPrecisionFloat &&
+               SkScalarAbs(m.rc(1, 3)) <= kMaxHalfIntPrecisionFloat;
+    }
+
+    // Checks if m is a pixel-aligned 2D translation with half-integer precision.
+    static bool IsPrecisePixelAlignedTranslation(const SkMatrix& m) {
+        return m.isTranslate() && TranslationHasHalfIntPrecision(m) &&
+               SkScalarIsInt(m.getTranslateX()) && SkScalarIsInt(m.getTranslateY());
+    }
 };
 
 #endif

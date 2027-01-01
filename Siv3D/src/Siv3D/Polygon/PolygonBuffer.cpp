@@ -11,6 +11,7 @@
 
 # include "PolygonBuffer.hpp"
 # include "GeometryCommon.hpp"
+# include "BoostGeometryBuffer.hpp"
 
 namespace s3d
 {

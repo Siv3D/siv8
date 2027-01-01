@@ -389,7 +389,7 @@ TEST_CASE("BigFloat.long double conversion")
 
 	if constexpr (Limits::max_exponent > std::numeric_limits<double>::max_exponent)
 	{
-		for (const int exponent : { -12000, 12000 })
+		for (const int32 exponent : { -12000, 12000 })
 		{
 			const long double value = std::ldexp(1.0L, exponent);
 			CHECK(BigFloat{ value }.asLongDouble() == value);
@@ -422,7 +422,7 @@ TEST_CASE("BigFloat.format precision and round trip")
 
 TEST_CASE("BigFloat.zero division and recovery")
 {
-	for (const int number : { -7, 0, 7 })
+	for (const int32 number : { -7, 0, 7 })
 	{
 		auto check = [&](const auto& zero)
 		{

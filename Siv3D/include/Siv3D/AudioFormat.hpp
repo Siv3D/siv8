@@ -40,7 +40,7 @@ namespace s3d
 		/// @brief Ogg Vorbis
 		OggVorbis,
 
-		/// @brief Opus
+		/// @brief Ogg Opus
 		Opus,
 
 		/// @brief WMA
@@ -51,6 +51,9 @@ namespace s3d
 
 		/// @brief MIDI
 		MIDI,
+
+		/// @brief AIFF または AIFF-C
+		AIFF,
 
 		/// @brief 指定しない（データと拡張子から判断）
 		Unspecified = Unknown,

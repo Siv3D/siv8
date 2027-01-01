@@ -16,11 +16,22 @@
 # include "ClosedLineString.hpp"
 # include "EarcutIndices.hpp"
 # include "GeometryCommon.hpp"
+# include "BoostGeometryBuffer.hpp"
 # include <boost/geometry/geometries/register/ring.hpp>
 # include "../Geometry2D/PolygonGeometry.hpp"
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/core/ignore_unused.hpp>
+# include <boost/geometry/algorithms/difference.hpp>
+# include <boost/geometry/algorithms/intersection.hpp>
+# include <boost/geometry/algorithms/union.hpp>
+# include <boost/geometry/policies/compare.hpp>
+# include <boost/geometry/strategy/cartesian/side_robust.hpp>
+# include <boost/geometry/util/math.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 // Local types opt only this GPU fallback into exact orientation predicates.
 // Epsilon-collinearity is not transitive and can invalidate Boost's angular sort
@@ -279,6 +290,16 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		CwOpenMultiPolygon BufferStroke(std::span<Vec2> stroke, const JoinStyle joinStyle,
+			const double distance, const float scale)
+		{
+			return detail::BufferJoinedStroke(stroke, distance, [&](const std::span<Vec2> path)
+			{
+				return BufferGeometry(detail::ClosedStrokeView{ path.data(), path.size() }, joinStyle, distance, scale);
+			});
+		}
+
+		[[nodiscard]]
 		CwOpenMultiPolygon MakeBuffer(const std::span<const Vec2> input, const JoinStyle joinStyle, const double thickness, const float scale = 1.0f)
 		{
 			if ((input.size() != 3) && (input.size() != 4)) return {};
@@ -289,9 +310,7 @@ namespace s3d
 			}
 			Vec2 points[6];
 			std::copy(input.begin(), input.end(), points);
-			points[input.size()] = input[0];
-			points[input.size() + 1] = input[1];
-			auto polygon = BufferGeometry(detail::ClosedStrokeView{points, input.size() + 2}, joinStyle, half, scale);
+			auto polygon = BufferStroke({ points, (input.size() + 2) }, joinStyle, half, scale);
 			// Preserve the centered line path's single component for degenerate and crossed inputs.
 			if (1 < polygon.size()) polygon.resize(1);
 			return polygon;
@@ -318,18 +337,17 @@ namespace s3d
 			if (count == 0) return {};
 			const auto interior = detail::CorrectPolygonRings(std::span<const Vec2>{points, count});
 			if (interior.empty()) return {};
-			points[count] = points[0]; points[count + 1] = points[1];
-			const detail::ClosedStrokeView stroke{points, count + 2};
-			if (innerThickness == outerThickness) return BufferGeometry(stroke, joinStyle, innerThickness, scale);
+			const std::span<Vec2> stroke{ points, (count + 2) };
+			if (innerThickness == outerThickness) return BufferStroke(stroke, joinStyle, innerThickness, scale);
 			CwOpenMultiPolygon inside, outside, result;
 			if (0.0 < innerThickness)
 			{
-				const auto band = BufferGeometry(stroke, joinStyle, innerThickness, scale);
+				const auto band = BufferStroke(stroke, joinStyle, innerThickness, scale);
 				boost::geometry::intersection(band, interior, inside);
 			}
 			if (0.0 < outerThickness)
 			{
-				const auto band = BufferGeometry(stroke, joinStyle, outerThickness, scale);
+				const auto band = BufferStroke(stroke, joinStyle, outerThickness, scale);
 				boost::geometry::difference(band, interior, outside);
 			}
 			if (inside.empty()) result = std::move(outside);
@@ -400,9 +418,9 @@ namespace s3d
 	}
 
 	void DrawSmallPolygonFrameFallback(const std::span<const Vec2> points, const JoinStyle joinStyle,
-		const double innerThickness, const double outerThickness, const PatternParameters& pattern)
+		const double innerThickness, const double outerThickness, const Brush2D& brush)
 	{
-		DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, pattern);
+		DrawPolygonFallback(points, joinStyle, innerThickness, outerThickness, brush);
 	}
 
 	void DrawSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
@@ -412,9 +430,9 @@ namespace s3d
 	}
 
 	void DrawSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle,
-		const double innerThickness, const double outerThickness, const PatternParameters& pattern)
+		const double innerThickness, const double outerThickness, const Brush2D& brush)
 	{
-		DrawPolygon(points, joinStyle, innerThickness, outerThickness, pattern);
+		DrawPolygon(points, joinStyle, innerThickness, outerThickness, brush);
 	}
 
 	namespace
@@ -442,9 +460,9 @@ namespace s3d
 		DrawFallback(points, joinStyle, thickness, color.toFloat4());
 	}
 
-	void DrawClosedLineStringFallback(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const PatternParameters& pattern)
+	void DrawClosedLineStringFallback(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const Brush2D& brush)
 	{
-		DrawFallback(points, joinStyle, thickness, pattern);
+		DrawFallback(points, joinStyle, thickness, brush);
 	}
 
 	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const ColorF& color)
@@ -452,8 +470,8 @@ namespace s3d
 		DrawClosed(points, joinStyle, thickness, color.toFloat4());
 	}
 
-	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const PatternParameters& pattern)
+	void DrawClosedLineString(const std::span<const Vec2> points, const JoinStyle joinStyle, const double thickness, const Brush2D& brush)
 	{
-		DrawClosed(points, joinStyle, thickness, pattern);
+		DrawClosed(points, joinStyle, thickness, brush);
 	}
 }

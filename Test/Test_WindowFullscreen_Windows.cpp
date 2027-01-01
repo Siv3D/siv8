@@ -15,6 +15,7 @@
 namespace s3d
 {
 	using namespace Test::Fullscreen;
+	using Test::WindowSizeUnit;
 
 	TEST_CASE("WindowFullscreen.api_and_shortcut_preserve_presentation", "[.fullscreen][.window-ui]")
 	{
@@ -146,6 +147,12 @@ namespace s3d
 		Window::SetToggleFullscreenEnabled(true);
 		Test::UpdateWithPause();
 		CHECK(Window::GetState().fullscreen);
+
+		// The first toggle was consumed by the previous frame. Holding Enter must
+		// not queue another toggle, even if several repeats arrive together.
+		::SendMessageW(MainWindow(), WM_SYSKEYDOWN, VK_RETURN, MAKELPARAM(3, KF_ALTDOWN | KF_REPEAT));
+		Test::UpdateWithPause();
+		CHECK(Window::GetState().fullscreen);
 		Test::SetFullscreenWithPause(false);
 	}
 
@@ -168,12 +175,11 @@ namespace s3d
 			{
 				for (const bool enabled : { false, true })
 				{
-					// Resize delegates to ResizeVirtual: alternate those aliases instead of
-					// repeating their entire matrix. Exercise actual sizes for every policy.
-					for (const int32 api : { (enabled ? 1 : 0), 2 })
+					for (const WindowSizeUnit unit : { WindowSizeUnit::Virtual, WindowSizeUnit::FrameBuffer })
 					{
-						CAPTURE(source, target, mode, enabled, ResizeNames[api]);
-						Catch::cout() << "route=" << source << "->" << target << " api=" << ResizeNames[api] << '\n';
+						const bool inPixels = (unit == WindowSizeUnit::FrameBuffer);
+						CAPTURE(source, target, mode, enabled, ResizeName(unit));
+						Catch::cout() << "route=" << source << "->" << target << " api=" << ResizeName(unit) << '\n';
 						REQUIRE(Window::Resize(600, 400, CenterWindow::No));
 						const auto windowed = Window::GetState();
 						RECT nativeWindowed{};
@@ -204,10 +210,11 @@ namespace s3d
 						CHECK(System::GetCurrentMonitorIndex() == target);
 						CHECK(full.frameBufferSize == monitors[target].displayRect.size);
 						CheckPresentation(mode, enabled, TextureFilter::Nearest);
-						for (int32 sameAPI = 0; sameAPI < 3; ++sameAPI)
+						for (const WindowSizeUnit sameUnit : { WindowSizeUnit::Virtual, WindowSizeUnit::FrameBuffer })
 						{
-							CAPTURE(ResizeNames[sameAPI]);
-							CHECK(ResizeFunctions[sameAPI]((sameAPI == 2) ? full.frameBufferSize : full.virtualSize, CenterWindow::No));
+							CAPTURE(ResizeName(sameUnit));
+							const Size sameSize = (sameUnit == WindowSizeUnit::FrameBuffer) ? full.frameBufferSize : full.virtualSize;
+							CHECK(Test::ResizeWindow(sameSize, sameUnit));
 							CHECK(Window::GetState().fullscreen);
 							CHECK(Window::GetState().bounds == full.bounds);
 							CHECK(Window::GetState().frameBufferSize == full.frameBufferSize);
@@ -215,7 +222,7 @@ namespace s3d
 						}
 						for (const Size invalid : { Size{ 0, 600 }, Size{ 800, -1 }, Size{ 8193, 600 }, Size{ 800, 8193 } })
 						{
-							CHECK_THROWS_AS(ResizeFunctions[api](invalid, CenterWindow::No), Error);
+							CHECK_THROWS_AS(Test::ResizeWindow(invalid, unit), Error);
 						}
 						Test::UpdateWithPause();
 						CHECK(Window::GetState().fullscreen);
@@ -225,7 +232,7 @@ namespace s3d
 						CheckPresentation(mode, enabled, TextureFilter::Nearest);
 
 						const Size requested{ 800, 600 };
-						const bool resized = ResizeFunctions[api](requested, CenterWindow::No);
+						const bool resized = Test::ResizeWindow(requested, unit);
 						const auto check = [&](const char* phase)
 						{
 							INFO(phase);
@@ -241,8 +248,8 @@ namespace s3d
 							REQUIRE(::GetClientRect(MainWindow(), &client));
 							CHECK(bounds.left == nativeWindowed.left);
 							CHECK(bounds.top == nativeWindowed.top);
-							const Size pixels = (api == 2) ? requested : Math::Round(requested * windowed.scaling).asPoint();
-							const Size points = (api == 2) ? Math::Round(requested / windowed.scaling).asPoint() : requested;
+							const Size pixels = inPixels ? requested : Math::Round(requested * windowed.scaling).asPoint();
+							const Size points = inPixels ? Math::Round(requested / windowed.scaling).asPoint() : requested;
 							CHECK(window.virtualSize == points);
 							CHECK(window.frameBufferSize == pixels);
 							CHECK(Size{ client.right, client.bottom } == pixels);
@@ -276,10 +283,14 @@ namespace s3d
 			REQUIRE(Window::CenterToScreen(source));
 			Test::UpdateWithPause();
 			REQUIRE(System::GetCurrentMonitorIndex() == source);
-			for (int32 api = 0; api < 3; ++api)
+			for (const auto& [unit, resolution] : {
+				std::pair{ WindowSizeUnit::Virtual, SceneResolutionMode::SceneSize },
+				std::pair{ WindowSizeUnit::Virtual, SceneResolutionMode::Display },
+				std::pair{ WindowSizeUnit::FrameBuffer, SceneResolutionMode::Display } })
 			{
-				CAPTURE(source, target, ResizeNames[api]);
-				Catch::cout() << "KeepSize route=" << source << "->" << target << " api=" << ResizeNames[api] << '\n';
+				const bool inPixels = (unit == WindowSizeUnit::FrameBuffer);
+				CAPTURE(source, target, resolution, ResizeName(unit));
+				Catch::cout() << "KeepSize route=" << source << "->" << target << " api=" << ResizeName(unit) << '\n';
 				REQUIRE(Window::Resize(600, 400, CenterWindow::No));
 				Scene::Configure(SceneConfig{});
 				const auto windowed = Window::GetState();
@@ -293,14 +304,14 @@ namespace s3d
 				CheckSelectedConfig(SceneConfig{}, windowed.virtualSize);
 				auto config = Scene::GetConfig();
 				Size heldSize = Scene::Size();
-				if (api != 0)
+				if (resolution == SceneResolutionMode::Display)
 				{
-					config.resolutionMode = SceneResolutionMode::Display;
+					config.resolutionMode = resolution;
 					config.scalingFilter = TextureFilter::Nearest;
 					Scene::Configure(config);
 					CheckSelectedConfig(config, heldSize);
 				}
-				if (api == 2)
+				if (inPixels)
 				{
 					config.fullscreen = FullscreenSceneMode::FollowWindow;
 					Scene::Configure(config);
@@ -313,8 +324,8 @@ namespace s3d
 				Scene::Configure(Scene::GetConfig());
 				CheckSelectedConfig(config, heldSize);
 				const auto full = Window::GetState();
-				CHECK(ResizeFunctions[api]((api == 2) ? full.frameBufferSize : full.virtualSize, CenterWindow::No));
-				CHECK_THROWS_AS(ResizeFunctions[api]({ 0, 600 }, CenterWindow::No), Error);
+				CHECK(Test::ResizeWindow((inPixels ? full.frameBufferSize : full.virtualSize), unit));
+				CHECK_THROWS_AS(Test::ResizeWindow({ 0, 600 }, unit), Error);
 				CHECK(Window::GetState().fullscreen);
 				CHECK(Window::GetState().bounds == full.bounds);
 				CheckSelectedConfig(config, heldSize);
@@ -324,7 +335,7 @@ namespace s3d
 				ReportWindow("KeepSize fullscreen");
 
 				const Size requested{ 800, 600 };
-				const bool resized = ResizeFunctions[api](requested, CenterWindow::No);
+				const bool resized = Test::ResizeWindow(requested, unit);
 				const auto check = [&](const char* phase)
 				{
 					INFO(phase);
@@ -340,8 +351,8 @@ namespace s3d
 					REQUIRE(::GetClientRect(MainWindow(), &client));
 					CHECK(bounds.left == nativeWindowed.left);
 					CHECK(bounds.top == nativeWindowed.top);
-					const Size pixels = (api == 2) ? requested : Math::Round(requested * windowed.scaling).asPoint();
-					const Size points = (api == 2) ? Math::Round(requested / windowed.scaling).asPoint() : requested;
+					const Size pixels = inPixels ? requested : Math::Round(requested * windowed.scaling).asPoint();
+					const Size points = inPixels ? Math::Round(requested / windowed.scaling).asPoint() : requested;
 					CHECK(window.virtualSize == points);
 					CHECK(window.frameBufferSize == pixels);
 					CHECK(Size{ client.right, client.bottom } == pixels);
@@ -373,16 +384,19 @@ namespace s3d
 			Scene::Configure(config);
 		}
 		const auto windowed = Window::GetState();
-		for (int32 api = 0; api < 3; ++api)
+		for (const auto& [unit, policy] : {
+			std::pair{ WindowSizeUnit::Virtual, FullscreenSceneMode::FollowWindow },
+			std::pair{ WindowSizeUnit::Virtual, FullscreenSceneMode::KeepSize },
+			std::pair{ WindowSizeUnit::FrameBuffer, FullscreenSceneMode::KeepSize } })
 		{
-			CAPTURE(ResizeNames[api]);
+			CAPTURE(ResizeName(unit), policy);
 			auto config = Scene::GetConfig();
-			config.fullscreen = (api == 0) ? FullscreenSceneMode::FollowWindow : FullscreenSceneMode::KeepSize;
+			config.fullscreen = policy;
 			Scene::Configure(config);
 			Test::SetFullscreenWithPause(true);
 			REQUIRE(Window::GetState().fullscreen);
 			// In-range requests below the minimum return false after restoring the window.
-			CHECK_FALSE(ResizeFunctions[api]({ 1, 1 }, CenterWindow::No));
+			CHECK_FALSE(Test::ResizeWindow({ 1, 1 }, unit));
 			const auto check = [&]
 			{
 				CHECK_FALSE(Window::GetState().fullscreen);

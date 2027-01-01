@@ -627,7 +627,7 @@ namespace s3d
 	template <class Tag, Concept::Arithmetic T>
 		requires (std::same_as<Tag, Arg::top_tag> || std::same_as<Tag, Arg::right_tag>
 			|| std::same_as<Tag, Arg::bottom_tag> || std::same_as<Tag, Arg::left_tag>)
-	constexpr auto Rect::stretched(const NamedParameter<Tag, std::tuple<T>> side) const noexcept
+	constexpr auto Rect::stretched(const NamedParameter<Tag, detail::NamedArgs<T>> side) const noexcept
 	{
 		return stretched(NamedParameter<Tag, T>{ side });
 	}

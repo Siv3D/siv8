@@ -189,6 +189,12 @@ namespace s3d
 		}
 	}
 
+	constexpr Color::Color(const StringView code, const value_type _a) noexcept
+		: Color{ Color{ code }, _a } {}
+
+	constexpr Color::Color(const StringView code, const Concept::Integral auto _a) noexcept
+		: Color{ Color{ code }, _a } {}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	operator =

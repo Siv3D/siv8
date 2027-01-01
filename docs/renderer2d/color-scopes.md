@@ -10,7 +10,7 @@ component-wise in RGB only).
   inner `ScopedColorAdd2D`; standard shaders compute `color * Mul + Add`,
   converting straight input colors to PMA and weighting `Add.rgb` by fragment
   alpha while leaving fragment alpha unchanged). Alpha multiplication is
-  per-draw, not flattened group opacity.
+  per-draw. Use [Layer2D](render-texture.md#layer2d) to fade a group after compositing.
 - **Isolation (`Target::Set`)**: `Target::Set` temporarily replaces only its own
   channel (`ScopedColorMul2D{ Palette::White, Target::Set }` +
   `ScopedColorAdd2D{ 0.0, Target::Set }` isolates a draw; without `Set`, white

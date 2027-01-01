@@ -60,6 +60,16 @@ TEMPLATE_TEST_CASE("JSONSerialization.multiprecision_numbers", "", BigInt, BigFl
 	}
 }
 
+TEST_CASE("JSONSerialization.BigFloat_round_trip")
+{
+	for (const auto& value : { BigFloat{ "1e-101" }, BigFloat{ "-1e10000" }, BigFloat{ 1 } / 7 })
+	{
+		const JSON json = value;
+		REQUIRE(json.isString());
+		CHECK(JSON::Parse(json.formatUTF8Minified()).get<BigFloat>() == value);
+	}
+}
+
 TEST_CASE("JSONSerialization.BigFloat_missing_significand")
 {
 	const JSON values = JSON::Parse(R"([".5",".","e1",".e2"])");

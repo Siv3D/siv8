@@ -35864,6 +35864,7 @@ static ma_result ma_device_uninit__coreaudio(ma_device* pDevice)
         ma_free(pDevice->coreaudio.pAudioBufferList, &pDevice->pContext->allocationCallbacks);
     }
 
+    ma_event_uninit(&pDevice->coreaudio.stopEvent);
     return MA_SUCCESS;
 }
 
@@ -36408,6 +36409,12 @@ static ma_result ma_device_init__coreaudio(ma_device* pDevice, const ma_device_c
         return MA_SHARE_MODE_NOT_SUPPORTED;
     }
 
+    /* The property listener can signal this event as soon as an audio unit is registered. */
+    result = ma_event_init(&pDevice->coreaudio.stopEvent);
+    if (result != MA_SUCCESS) {
+        return result;
+    }
+
     /* Capture needs to be initialized first. */
     if (pConfig->deviceType == ma_device_type_capture || pConfig->deviceType == ma_device_type_duplex) {
         ma_device_init_internal_data__coreaudio data;
@@ -36430,6 +36437,7 @@ static ma_result ma_device_init__coreaudio(ma_device* pDevice, const ma_device_c
 
         result = ma_device_init_internal__coreaudio(pDevice->pContext, ma_device_type_capture, pDescriptorCapture->pDeviceID, &data, (void*)pDevice);
         if (result != MA_SUCCESS) {
+            ma_event_uninit(&pDevice->coreaudio.stopEvent);
             return result;
         }
 
@@ -36496,6 +36504,7 @@ static ma_result ma_device_init__coreaudio(ma_device* pDevice, const ma_device_c
                     ma_free(pDevice->coreaudio.pAudioBufferList, &pDevice->pContext->allocationCallbacks);
                 }
             }
+            ma_event_uninit(&pDevice->coreaudio.stopEvent);
             return result;
         }
 
@@ -36528,14 +36537,6 @@ static ma_result ma_device_init__coreaudio(ma_device* pDevice, const ma_device_c
         }
     #endif
     }
-
-
-
-    /*
-    When stopping the device, a callback is called on another thread. We need to wait for this callback
-    before returning from ma_device_stop(). This event is used for this.
-    */
-    ma_event_init(&pDevice->coreaudio.stopEvent);
 
     /*
     We need to detect when a route has changed so we can update the data conversion pipeline accordingly. This is done
@@ -43120,6 +43121,7 @@ static ma_result ma_context_init_backend_apis__win32(ma_context* pContext)
             /* Advapi32.dll */
             pContext->win32.hAdvapi32DLL = ma_dlopen(ma_context_get_log(pContext), "advapi32.dll");
             if (pContext->win32.hAdvapi32DLL == NULL) {
+                ma_dlclose(ma_context_get_log(pContext), pContext->win32.hUser32DLL);
                 return MA_FAILED_TO_INIT_BACKEND;
             }
 
@@ -43132,6 +43134,10 @@ static ma_result ma_context_init_backend_apis__win32(ma_context* pContext)
         /* Ole32.dll */
         pContext->win32.hOle32DLL = ma_dlopen(ma_context_get_log(pContext), "ole32.dll");
         if (pContext->win32.hOle32DLL == NULL) {
+        #if defined(MA_WIN32_DESKTOP)
+            ma_dlclose(ma_context_get_log(pContext), pContext->win32.hAdvapi32DLL);
+            ma_dlclose(ma_context_get_log(pContext), pContext->win32.hUser32DLL);
+        #endif
             return MA_FAILED_TO_INIT_BACKEND;
         }
 
@@ -43402,7 +43408,17 @@ MA_API ma_result ma_context_init(const ma_backend backends[], ma_uint32 backendC
     /* Backend APIs need to be initialized first. This is where external libraries will be loaded and linked. */
     result = ma_context_init_backend_apis(pContext);
     if (result != MA_SUCCESS) {
-        return result;
+        goto failed_log;
+    }
+
+    /* Acquire the locks before starting a backend so a lock failure cannot leave a live backend. */
+    result = ma_mutex_init(&pContext->deviceEnumLock);
+    if (result != MA_SUCCESS) {
+        goto failed_backend_apis;
+    }
+    result = ma_mutex_init(&pContext->deviceInfoLock);
+    if (result != MA_SUCCESS) {
+        goto failed_enum_lock;
     }
 
     for (iBackend = 0; iBackend <= ma_backend_null; ++iBackend) {
@@ -43543,16 +43559,6 @@ MA_API ma_result ma_context_init(const ma_backend backends[], ma_uint32 backendC
 
         /* If this iteration was successful, return. */
         if (result == MA_SUCCESS) {
-            result = ma_mutex_init(&pContext->deviceEnumLock);
-            if (result != MA_SUCCESS) {
-                ma_log_postf(ma_context_get_log(pContext), MA_LOG_LEVEL_WARNING, "Failed to initialize mutex for device enumeration. ma_context_get_devices() is not thread safe.\n");
-            }
-
-            result = ma_mutex_init(&pContext->deviceInfoLock);
-            if (result != MA_SUCCESS) {
-                ma_log_postf(ma_context_get_log(pContext), MA_LOG_LEVEL_WARNING, "Failed to initialize mutex for device info retrieval. ma_context_get_device_info() is not thread safe.\n");
-            }
-
             ma_log_postf(ma_context_get_log(pContext), MA_LOG_LEVEL_DEBUG, "System Architecture:\n");
             ma_log_postf(ma_context_get_log(pContext), MA_LOG_LEVEL_DEBUG, "  Endian: %s\n", ma_is_little_endian() ? "LE"  : "BE");
             ma_log_postf(ma_context_get_log(pContext), MA_LOG_LEVEL_DEBUG, "  SSE2:   %s\n", ma_has_sse2()         ? "YES" : "NO");
@@ -43570,9 +43576,18 @@ MA_API ma_result ma_context_init(const ma_backend backends[], ma_uint32 backendC
         }
     }
 
-    /* If we get here it means an error occurred. */
+    result = MA_NO_BACKEND;
+    ma_mutex_uninit(&pContext->deviceInfoLock);
+failed_enum_lock:
+    ma_mutex_uninit(&pContext->deviceEnumLock);
+failed_backend_apis:
+    ma_context_uninit_backend_apis(pContext);
+failed_log:
+    if (pContext->pLog == &pContext->log) {
+        ma_log_uninit(&pContext->log);
+    }
     MA_ZERO_OBJECT(pContext);  /* Safety. */
-    return MA_NO_BACKEND;
+    return result;
 }
 
 MA_API ma_result ma_context_uninit(ma_context* pContext)
@@ -43789,6 +43804,9 @@ MA_API ma_device_config ma_device_config_init(ma_device_type deviceType)
     return config;
 }
 
+/* After onDeviceInit succeeds, setup can fail before the worker exists or the device has entered the stopped state. */
+static void ma_device__release_resources(ma_device* pDevice);
+
 MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pConfig, ma_device* pDevice)
 {
     ma_result result;
@@ -43953,6 +43971,7 @@ MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pC
 
     result = pContext->callbacks.onDeviceInit(pDevice, pConfig, &descriptorPlayback, &descriptorCapture);
     if (result != MA_SUCCESS) {
+        ma_event_uninit(&pDevice->stopEvent);
         ma_event_uninit(&pDevice->startEvent);
         ma_event_uninit(&pDevice->wakeupEvent);
         ma_mutex_uninit(&pDevice->startStopLock);
@@ -44043,7 +44062,7 @@ MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pC
 
     result = ma_device_post_init(pDevice, pConfig->deviceType, &descriptorPlayback, &descriptorCapture);
     if (result != MA_SUCCESS) {
-        ma_device_uninit(pDevice);
+        ma_device__release_resources(pDevice);
         return result;
     }
 
@@ -44072,7 +44091,7 @@ MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pC
 
             pDevice->capture.pIntermediaryBuffer = ma_malloc((size_t)intermediaryBufferSizeInBytes, &pContext->allocationCallbacks);
             if (pDevice->capture.pIntermediaryBuffer == NULL) {
-                ma_device_uninit(pDevice);
+                ma_device__release_resources(pDevice);
                 return MA_OUT_OF_MEMORY;
             }
 
@@ -44098,7 +44117,7 @@ MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pC
 
             pDevice->playback.pIntermediaryBuffer = ma_malloc((size_t)intermediaryBufferSizeInBytes, &pContext->allocationCallbacks);
             if (pDevice->playback.pIntermediaryBuffer == NULL) {
-                ma_device_uninit(pDevice);
+                ma_device__release_resources(pDevice);
                 return MA_OUT_OF_MEMORY;
             }
 
@@ -44116,7 +44135,7 @@ MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pC
         /* The worker thread. */
         result = ma_thread_create(&pDevice->thread, pContext->threadPriority, pContext->threadStackSize, ma_worker_thread, pDevice, &pContext->allocationCallbacks);
         if (result != MA_SUCCESS) {
-            ma_device_uninit(pDevice);
+            ma_device__release_resources(pDevice);
             return result;
         }
 
@@ -44132,7 +44151,7 @@ MA_API ma_result ma_device_init(ma_context* pContext, const ma_device_config* pC
             if (pConfig->deviceType == ma_device_type_duplex) {
                 result = ma_duplex_rb_init(pDevice->capture.format, pDevice->capture.channels, pDevice->sampleRate, pDevice->capture.internalSampleRate, pDevice->capture.internalPeriodSizeInFrames, &pDevice->pContext->allocationCallbacks, &pDevice->duplexRB);
                 if (result != MA_SUCCESS) {
-                    ma_device_uninit(pDevice);
+                    ma_device__release_resources(pDevice);
                     return result;
                 }
             }
@@ -44320,6 +44339,11 @@ MA_API void ma_device_uninit(ma_device* pDevice)
         ma_thread_wait(&pDevice->thread);
     }
 
+    ma_device__release_resources(pDevice);
+}
+
+static void ma_device__release_resources(ma_device* pDevice)
+{
     if (pDevice->pContext->callbacks.onDeviceUninit != NULL) {
         pDevice->pContext->callbacks.onDeviceUninit(pDevice);
     }

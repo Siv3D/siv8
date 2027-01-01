@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include "Common.hpp"
+# include "Array.hpp"
 # include "String.hpp"
 # include "PointsAndVectors.hpp"
 # include "GlyphIndex.hpp"
@@ -100,8 +102,23 @@ namespace s3d
 		/// @param emoji 絵文字を表す文字列
 		/// @param size 生成する画像の一辺の大きさ（ピクセル）
 		/// @return 生成された絵文字画像。生成に失敗した場合は空の Image
+		/// @see CreateImages()
 		[[nodiscard]]
 		static Image CreateImage(StringView emoji, int32 size = DefaultSize);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	CreateImages
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 複数の絵文字から同じ大きさのカラー画像をまとめて生成します。
+		/// @param emojis 1 要素につき 1 つの絵文字を表す文字列の配列
+		/// @param size 各画像の一辺の大きさ（ピクセル）
+		/// @return 入力と同じ順序・要素数の画像配列。生成に失敗した要素は空の Image
+		/// @remark 異なる絵文字をまとめて並列に描画できます。すべての画像を同時に保持するメモリが必要です。
+		[[nodiscard]]
+		static Array<Image> CreateImages(std::span<const StringView> emojis, int32 size = DefaultSize);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -126,8 +143,23 @@ namespace s3d
 		/// @param emoji 絵文字を表す文字列
 		/// @param size 生成する画像の一辺の大きさ（ピクセル）
 		/// @return 生成された絵文字のシルエット画像。生成に失敗した場合は空の Image
+		/// @see CreateSilhouetteImages()
 		[[nodiscard]]
 		static Image CreateSilhouetteImage(StringView emoji, int32 size = DefaultSize);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	CreateSilhouetteImages
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 複数の絵文字から同じ大きさのシルエット画像をまとめて生成します。
+		/// @param emojis 1 要素につき 1 つの絵文字を表す文字列の配列
+		/// @param size 各画像の一辺の大きさ（ピクセル）
+		/// @return 入力と同じ順序・要素数の画像配列。生成に失敗した要素は空の Image
+		/// @see CreateImages()
+		[[nodiscard]]
+		static Array<Image> CreateSilhouetteImages(std::span<const StringView> emojis, int32 size = DefaultSize);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -153,12 +185,13 @@ namespace s3d
 			//
 			////////////////////////////////////////////////////////////////
 
-			/// @brief 絵文字を表す文字列リテラルから Emoji オブジェクトを作成します。
+			/// @brief UTF-32 文字列リテラルから Emoji を作成します。
 			/// @param s 絵文字を表す UTF-32 文字列
-			/// @param length 文字列の長さ
-			/// @return 作成された Emoji オブジェクト
+			/// @param length 終端のヌル文字を除くコードポイント数
+			/// @return 元のコードポイント列を保持する Emoji
+			/// @see Emoji::HasGlyph()
 			[[nodiscard]]
-			Emoji operator ""_emoji(const char32 * s, size_t length);
+			Emoji operator ""_emoji(const char32* s, size_t length);
 		}
 	}
 }

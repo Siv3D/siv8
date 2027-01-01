@@ -15,6 +15,7 @@
 # include "Anchor.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PointsPerCircle.hpp"
 # include "CurveQuality.hpp"
 # include "CircularDashStyle.hpp"
@@ -25,7 +26,6 @@ namespace s3d
 	struct LineStyle;
 
 	enum class LineCap : uint8;
-	struct PatternParameters;
 	struct TexturedCircle;
 
 	////////////////////////////////////////////////////////////////
@@ -35,6 +35,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 円
+	/// @pre 描画時は座標・半径・角度・線幅・dotOffset などに有限の値を使い、計算結果が double の範囲に収まること。
+	/// draw 系の関数では変換も有限で、描画座標と線幅が float の範囲に収まること。
 	struct Circle
 	{
 		/// @brief 円の中心座標を表現する型
@@ -1041,7 +1043,7 @@ namespace s3d
 		/// @param trim 各側辺を垂直方向へ移す距離。0 以下なら切り詰めません。
 		/// @param color 弧の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		/// @remark 形状と入力条件は drawTrimmedArc() と共通です。
+		/// @remark 形状の扱いは drawTrimmedArc() と共通です。
 		/// @return *this
 		/// @see ImagePixel::SourceOverWithCoverage()
 		const Circle& paintTrimmedArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, double trim, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
@@ -1208,7 +1210,6 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 始端は LineCap::Flat です。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const Circle& paintArcArrow(Image& dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 矢印を画像に描き込みます。
@@ -1222,7 +1223,6 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArcArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const Circle& paintArcArrow(Image& dst, LineCap startCap, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
@@ -1272,7 +1272,6 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArcDoubleHeadedArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const Circle& paintArcDoubleHeadedArrow(Image& dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
@@ -1324,9 +1323,9 @@ namespace s3d
 		const Circle& draw(Arg::left_<ColorF> leftColor, Arg::right_<ColorF> rightColor) const;
 		
 		/// @brief 円を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& draw(const PatternParameters& pattern) const;
+		const Circle& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1364,16 +1363,16 @@ namespace s3d
 
 		/// @brief 円の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Circle& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 円の枠を描きます。
 		/// @param innerThickness 基準の円から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の円から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1437,9 +1436,9 @@ namespace s3d
 		/// @brief 扇形を描きます。
 		/// @param startAngle 扇形の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 扇形の角度（ラジアン）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawPie(double startAngle, double angle, const PatternParameters& pattern) const;
+		const Circle& drawPie(double startAngle, double angle, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1465,7 +1464,6 @@ namespace s3d
 		/// @param thickness 円周を中心線とする軸の全幅。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と、矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @pre 引数と円の成分は有限で、幾何・変換の中間計算は表現可能であること。
 		/// @see @ref bezier2_draw_arrow "矢じりの配置・縮小・省略と半透明描画"
 		/// @remark 半径は絶対値を使います。半径または角度が 0 なら描画しません。
 		/// @remark 一周では先端と始点が一致し、Flat 始端の切り口中央に先端が重なります。
@@ -1484,7 +1482,6 @@ namespace s3d
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 両端に共通の、軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @pre 幾何・変換の入力条件は drawArcArrow() と共通です。
 		/// @see @ref curve_draw_double_headed_arrow "両端矢印の配置・縮小・省略"
 		/// @remark 半径は絶対値を使い、半径または角度が 0 なら描画しません。一周では両先端が一致します。
 		/// @return *this
@@ -1572,10 +1569,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン）
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
 		/// @see @ref circle_draw_arc_caps "線幅と全周の扱い"
-		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawArc(double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 円の弧を描きます。
 		/// @param lineCap 線端のスタイル
@@ -1583,10 +1580,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン）
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
 		/// @see @ref circle_draw_arc_caps
-		const Circle& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawArc(LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @anchor circle_draw_arc_independent_caps
 		/// @brief 円の弧を描きます。
@@ -1635,10 +1632,10 @@ namespace s3d
 		/// @param angle 弧の角度（ラジアン）
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
 		/// @see @ref circle_draw_arc_independent_caps
-		const Circle& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const Circle& drawArc(LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 指定した線のスタイルで弧を描きます。
 		/// @param style 線のスタイル
@@ -1648,7 +1645,6 @@ namespace s3d
 		/// @param outerThickness 基準の図形から外側への太さ
 		/// @param color 色
 		/// @anchor styled_arc_drawing
-		/// @pre 座標・寸法・太さ・角度・dotOffset・変換が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark Solid は通常の drawArc() と同じ線端です。非実線は内外の輪郭の中央に配置し、全ての角度で全周長に整数個の周期が収まるよう調整します。位相は調整後の単位で、開始方向が原点です。丸点の直径は太さの合計を保ちます。
 		/// @remark 非実線の Flat は端で切り、他の線端は太さの半分だけ延長します。未描画の長さが太さ未満なら、その半分まで延長を縮めます。角度の絶対値が全周以上なら一周を描きます。太い線や近接する丸点は重なる場合があります。
 		/// @remark 長さまたは太さの合計が 0 以下、または描画するパターン片が 4,096 個を超える場合は描画しません。継ぎ目で分割される同じ丸点は 1 個と数えます。
@@ -1668,7 +1664,6 @@ namespace s3d
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param trim 各側辺を垂直方向へ移す距離。0 以下なら切り詰めません。
 		/// @param color 弧の色
-		/// @pre 入力は有限で、幾何・変換の計算結果は表現可能であること。
 		/// @remark 半径は絶対値を使い、内半径は 0 以上に制限します。元の内外の円で囲まれた範囲から切り詰めます。
 		/// @remark 同じ trim で隣接する区画を描くと、側辺間の隙間は 2 * trim になります。
 		/// @remark 内周に届かない側辺どうしは、180° 以下の区画では交点、180° を超える区画では半径 trim の円弧でつなぎます。
@@ -1687,7 +1682,6 @@ namespace s3d
 		/// @param openingAngle 開く方向（ラジアン）。12 時方向が 0、時計回りが正です。
 		/// @param width 円中心を通る開口方向の線で測った厚み。0 以下なら描画せず、直径以上なら円を描きます。
 		/// @param color 色
-		/// @pre 入力が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 半径は絶対値を使い、0 なら描画しません。差し引く円の中心を openingAngle 方向へ width だけ移動します。
 		/// @return *this
 		const Circle& drawCrescent(double openingAngle, double width, const ColorF& color = Palette::White) const;
@@ -1702,7 +1696,6 @@ namespace s3d
 		/// @brief 円と先端の凸包である、しずくの外形を塗りつぶします。
 		/// @param tip 先端の座標。円の内部・境界なら円を描きます。
 		/// @param color 色
-		/// @pre 入力が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 半径は絶対値を使い、0 なら描画しません。円の外部の先端とは二本の接線で接続します。
 		/// @return *this
 		const Circle& drawTeardrop(const Vec2& tip, const ColorF& color = Palette::White) const;
@@ -1723,9 +1716,9 @@ namespace s3d
 		/// @brief 弓形を描きます。
 		/// @param arcMidpointAngle 弓形の弧の中心を円の中心から見た角度（ラジアン, 0 時の方向から時計回り）
 		/// @param height 弓形の高さ
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawSegment(double arcMidpointAngle, double height, const PatternParameters& pattern) const;
+		const Circle& drawSegment(double arcMidpointAngle, double height, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1743,9 +1736,9 @@ namespace s3d
 		/// @brief 弓形を描きます。
 		/// @param startAngle 弓形の弧の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 弓形の弧の角度（ラジアン）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Circle& drawSegmentFromAngles(double startAngle, double angle, const PatternParameters& pattern) const;
+		const Circle& drawSegmentFromAngles(double startAngle, double angle, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1753,14 +1746,30 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 円の影を描きます。
-		/// @param offset 影の位置のオフセット
-		/// @param blur ぼかしの大きさ（ピクセル）
-		/// @param spread 影の膨張（ピクセル）
+		/// @brief 円の影だけを描きます。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 半径の絶対値に加える量（ピクセル）。加算後の半径が 0 以下なら描きません。
 		/// @param color 影の色
-		/// @param fill 影の内部を塗りつぶすか。ぼかしの内側が不透明な円で隠れる場合は false でその部分の描画を省けます。
+		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
+		/// @see @ref shadow_skip_fill "RectF::drawShadow() の共通仕様と使用例"
 		const Circle& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawGlow
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 円の光彩だけを加算描画します。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param color 光の色
+		/// @param intensity 光の強度。0 以下なら描きません。
+		/// @param spread 半径の絶対値に加える量（ピクセル）。加算後の半径が 0 以下なら描きません。
+		/// @return `*this`
+		/// @see @ref shape_glow "RectF::drawGlow() の共通仕様と使用例"
+		const Circle& drawGlow(double blur, const ColorF& color, double intensity = 1.0, double spread = 0.0) const;
 
 		////////////////////////////////////////////////////////////////
 		//

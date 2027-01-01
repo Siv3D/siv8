@@ -10,8 +10,10 @@
 //-----------------------------------------------
 
 # include <Siv3D/AudioFormat/WAVDecoder.hpp>
-# include <Siv3D/IReader.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Utility.hpp>
+# include "../AudioReaderCursor.hpp"
+# include "../PCMReader.hpp"
 # include "WAVFormat.hpp"
 
 namespace s3d
@@ -24,112 +26,172 @@ namespace s3d
 			return (static_cast<int64>(chunkSize) + (chunkSize & 1u));
 		}
 
-		[[nodiscard]]
-		static bool SkipBytes(IReader& reader, const int64 bytes)
+		struct WAVHeader
 		{
-			if (bytes == 0)
+			FormatHeader format;
+			uint32 dataSize;
+
+			[[nodiscard]]
+			uint32 frameCount() const noexcept
 			{
-				return true;
+				return (dataSize / format.blockAlign);
 			}
 
-			const int64 start = reader.getPos();
-			return ((reader.skip(bytes) - start) == bytes);
-		}
+			[[nodiscard]]
+			AudioInfo info() const noexcept
+			{
+				return{ AudioFormat::WAV, format.channels, format.sampleRate, frameCount() };
+			}
+		};
 
 		[[nodiscard]]
-		static bool FindChunk(IReader& reader, const uint8(&id)[4], ChunkHeader& header)
+		static bool ReadFormat(detail::AudioReaderCursor& reader, const uint32 size, FormatHeader& format)
 		{
-			while (reader.readFully(&header, sizeof(header)))
+			if ((size < sizeof(format)) || (not reader.readFully(&format, sizeof(format))))
 			{
-				if (MemEqual(header.chunkID, id))
-				{
-					return true;
-				}
+				return false;
+			}
 
-				if (not SkipBytes(reader, GetPaddedChunkSize(header.chunkSize)))
+			if (format.formatID == 0xFFFE) // WAVE_FORMAT_EXTENSIBLE
+			{
+				uint8 extension[24];
+				if ((size < (sizeof(format) + sizeof(extension)))
+					|| (not reader.readFully(extension, sizeof(extension))))
 				{
 					return false;
 				}
+
+				uint16 cbSize;
+				std::memcpy(&cbSize, extension, sizeof(cbSize));
+				constexpr uint8 SubFormatTail[] = { 0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xAA, 0, 0x38, 0x9B, 0x71 };
+				if ((cbSize < 22) || (size < (sizeof(format) + sizeof(cbSize) + cbSize))
+					|| (std::memcmp((extension + 10), SubFormatTail, sizeof(SubFormatTail)) != 0))
+				{
+					return false;
+				}
+
+				std::memcpy(&format.formatID, (extension + 8), sizeof(format.formatID));
 			}
 
-			return false;
-		}
-
-		[[nodiscard]]
-		static constexpr float PCMUint8ToFloat32(const uint8 value) noexcept
-		{
-			return ((static_cast<float>(value) - 128.0f) / 128.0f);
-		}
-
-		[[nodiscard]]
-		static constexpr float PCMInt16ToFloat32(const int16 value) noexcept
-		{
-			return ((value < 0) ? (static_cast<float>(value) / 32768.0f) : (static_cast<float>(value) / 32767.0f));
-		}
-
-		[[nodiscard]]
-		static constexpr int32 PCMInt24ToInt32(const PCMInt24& value) noexcept
-		{
-			const uint32 u = (static_cast<uint32>(value.b[0]))
-				| (static_cast<uint32>(value.b[1]) << 8)
-				| (static_cast<uint32>(value.b[2]) << 16);
-
-			return ((u & 0x00800000u)
-				? static_cast<int32>(u | 0xFF000000u)
-				: static_cast<int32>(u));
-		}
-
-		[[nodiscard]]
-		static constexpr float PCMInt24ToFloat32(const PCMInt24& value) noexcept
-		{
-			const int32 s = PCMInt24ToInt32(value);
-			return ((s < 0) ? (static_cast<float>(s) / 8388608.0f) : (static_cast<float>(s) / 8388607.0f));
-		}
-
-		[[nodiscard]]
-		static constexpr float PCMInt32ToFloat32(const int32 value) noexcept
-		{
-			return ((value < 0) ? (static_cast<float>(value) / 2147483648.0f) : (static_cast<float>(value) / 2147483647.0f));
-		}
-
-		template <class Sample, auto Convert>
-		[[nodiscard]]
-		static Wave ReadFrames(IReader& reader, const FormatHeader& format, const size_t numFrames)
-		{
-			constexpr size_t BufferFrameCount = 4096;
-			const size_t channels = format.channels;
-			Wave wave{ numFrames, Arg::sampleRate = format.sampleRate };
-			auto buffer = std::make_unique_for_overwrite<Sample[]>(Min(numFrames, BufferFrameCount) * channels);
-
-			for (size_t offset = 0; offset < numFrames;)
+			const uint16 bits = format.bitsPerSample;
+			const bool pcm = ((format.formatID == WAVE_FORMAT_PCM) && ((bits == 8) || (bits == 16) || (bits == 24) || (bits == 32)));
+			const bool floating = ((format.formatID == WAVE_FORMAT_IEEE_FLOAT) && ((bits == 32) || (bits == 64)));
+			if ((not (pcm || floating)) || ((format.channels != 1) && (format.channels != 2))
+				|| (not InRange(format.sampleRate, Wave::MinSampleRate, Wave::MaxSampleRate))
+				|| (format.blockAlign != (format.channels * (bits / 8)))
+				|| (format.bytePerSec != (format.sampleRate * format.blockAlign)))
 			{
-				const size_t frames = Min((numFrames - offset), BufferFrameCount);
-				if (not reader.readFully(buffer.get(), (frames * channels * sizeof(Sample))))
-				{
-					LOG_FAIL("WAVDecoder: Incomplete sample data");
-					return{};
-				}
-
-				StereoSampleFloat32* const dst = (wave.data() + offset);
-				if (channels == 1)
-				{
-					for (size_t i = 0; i < frames; ++i)
-					{
-						dst[i].set(Convert(buffer[i]));
-					}
-				}
-				else
-				{
-					for (size_t i = 0; i < frames; ++i)
-					{
-						dst[i].set(Convert(buffer[i * 2]), Convert(buffer[i * 2 + 1]));
-					}
-				}
-
-				offset += frames;
+				return false;
 			}
 
-			return wave;
+			return true;
+		}
+
+		[[nodiscard]]
+		static Optional<AudioLoopInfo> ReadSamplerLoop(detail::AudioReaderCursor& reader, const uint32 size)
+		{
+			// smpl のヘッダ (36 バイト) と 1 件のループ (24 バイト)。
+			struct Sampler
+			{
+				uint32 tuning[7];
+				uint32 loopCount;
+				uint32 samplerDataSize;
+				uint32 cuePoint;
+				uint32 type;
+				uint32 first;
+				uint32 last;
+				uint32 fraction;
+				uint32 playCount;
+			} sampler{};
+			static_assert(sizeof(Sampler) == 60);
+
+			if ((size < sizeof(sampler)) || (not reader.readFully(&sampler, sizeof(sampler)))
+				|| (sampler.loopCount != 1) || (sampler.samplerDataSize != (size - sizeof(sampler)))
+				|| sampler.type || sampler.fraction || (sampler.last < sampler.first))
+			{
+				return none;
+			}
+
+			// WAV の終端フレームは区間に含まれる。反復回数は再生時に指定する。
+			return AudioLoopInfo{ sampler.first, (uint64{ sampler.last } + 1) };
+		}
+
+		[[nodiscard]]
+		static Optional<WAVHeader> ReadHeader(detail::AudioReaderCursor& reader, Optional<AudioLoopInfo>* const loop = nullptr)
+		{
+			RIFFHeader riff{};
+			if ((not reader.readFully(&riff, sizeof(riff)))
+				|| (not MemEqual(riff.riff, RIFFHeader::RIFFSignature))
+				|| (not MemEqual(riff.type, RIFFHeader::WAVEFormat)))
+			{
+				return none;
+			}
+
+			const int64 end = (8 + static_cast<int64>(riff.fileSize));
+			if (reader.size() < end)
+			{
+				return none;
+			}
+
+			WAVHeader header{};
+			bool hasData = false;
+			constexpr uint8 SamplerID[] = { 's', 'm', 'p', 'l' };
+			while (reader.pos() < end)
+			{
+				ChunkHeader chunk{};
+				if (((end - reader.pos()) < static_cast<int64>(sizeof(chunk)))
+					|| (not reader.readFully(&chunk, sizeof(chunk))) || ((end - reader.pos()) < chunk.chunkSize))
+				{
+					return none;
+				}
+
+				const int64 next = (reader.pos() + GetPaddedChunkSize(chunk.chunkSize));
+				if ((not header.format.channels) && MemEqual(chunk.chunkID, ChunkHeader::fmtChunkID))
+				{
+					if (not ReadFormat(reader, chunk.chunkSize, header.format))
+					{
+						return none;
+					}
+				}
+				else if (header.format.channels && MemEqual(chunk.chunkID, ChunkHeader::dataChunkID))
+				{
+					if (hasData || ((chunk.chunkSize % header.format.blockAlign) != 0))
+					{
+						return none;
+					}
+					header.dataSize = chunk.chunkSize;
+					// 通常の情報取得と復号は PCM の先頭で止める。smpl は data の後にも置ける。
+					if (not loop)
+					{
+						return header;
+					}
+					hasData = true;
+				}
+				else if (loop && MemEqual(chunk.chunkID, SamplerID))
+				{
+					if (*loop)
+					{
+						return none;
+					}
+					*loop = ReadSamplerLoop(reader, chunk.chunkSize);
+					if (not *loop)
+					{
+						return none;
+					}
+				}
+
+				if ((end < next) || (not reader.setPos(next)))
+				{
+					return none;
+				}
+			}
+
+			if (hasData)
+			{
+				return header;
+			}
+
+			return none;
 		}
 	}
 
@@ -182,6 +244,82 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	getAudioInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioInfo> WAVDecoder::getAudioInfo(const IReader& reader, FilePathView) const
+	{
+		if (not reader)
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ reader };
+		if (const auto header = ReadHeader(cursor))
+		{
+			return header->info();
+		}
+
+		return none;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getLoopInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<AudioLoopInfo> WAVDecoder::getLoopInfo(const IReader& reader, FilePathView) const
+	{
+		if ((not reader) || (not reader.supportsLookahead()))
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ reader };
+		Optional<AudioLoopInfo> loop;
+		const auto header = ReadHeader(cursor, &loop);
+		if (header && loop && (loop->end <= header->frameCount()))
+		{
+			return loop;
+		}
+
+		return none;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	PCMReader::OpenWAV
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<detail::PCMReader> detail::PCMReader::OpenWAV(std::unique_ptr<IReader> reader)
+	{
+		if ((not reader) || (not reader->isOpen()))
+		{
+			return none;
+		}
+
+		detail::AudioReaderCursor cursor{ *reader };
+		const auto header = ReadHeader(cursor);
+		if (not header)
+		{
+			LOG_FAIL("WAVDecoder: Invalid or unsupported WAV header");
+			return none;
+		}
+
+		const auto& format = header->format;
+		const uint16 bits = format.bitsPerSample;
+		const auto read = ((format.formatID == WAVE_FORMAT_IEEE_FLOAT)
+			? Float<std::endian::little>(bits, format.channels)
+			: ((bits == 8) ? Unsigned8() : Signed<std::endian::little>(bits)));
+
+		return PCMReader{ std::move(reader), header->info(), bits, read };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	decode
 	//
 	////////////////////////////////////////////////////////////////
@@ -191,117 +329,9 @@ namespace s3d
 		return IAudioDecoder::decode(path);
 	}
 
-	Wave WAVDecoder::decode(std::unique_ptr<IReader> reader, [[maybe_unused]] const FilePathView pathHint) const
+	Wave WAVDecoder::decode(std::unique_ptr<IReader> reader, FilePathView) const
 	{
-		if ((not reader) || (not reader->isOpen()))
-		{
-			return{};
-		}
-
-		RIFFHeader riffHeader{};
-		if ((not reader->readFully(&riffHeader, sizeof(riffHeader)))
-			|| (not MemEqual(riffHeader.riff, RIFFHeader::RIFFSignature))
-			|| (not MemEqual(riffHeader.type, RIFFHeader::WAVEFormat)))
-		{
-			return{};
-		}
-
-		ChunkHeader chunk{};
-		if ((not FindChunk(*reader, ChunkHeader::fmtChunkID, chunk)) || (chunk.chunkSize < sizeof(FormatHeader)))
-		{
-			LOG_FAIL("Invalid WAV: missing or incomplete fmt chunk");
-			return{};
-		}
-
-		FormatHeader format{};
-		if (not reader->readFully(&format, sizeof(format)))
-		{
-			return{};
-		}
-
-		int64 remaining = (GetPaddedChunkSize(chunk.chunkSize) - static_cast<int64>(sizeof(format)));
-		if (format.formatID == 0xFFFE) // WAVE_FORMAT_EXTENSIBLE
-		{
-			uint8 extension[24];
-			if ((chunk.chunkSize < (sizeof(format) + sizeof(extension)))
-				|| (not reader->readFully(extension, sizeof(extension))))
-			{
-				return{};
-			}
-
-			uint16 cbSize;
-			std::memcpy(&cbSize, extension, sizeof(cbSize));
-			if (cbSize < 22)
-			{
-				return{};
-			}
-
-			// SubFormat GUID の先頭 2 バイトが実際の formatID
-			std::memcpy(&format.formatID, (extension + 8), sizeof(format.formatID));
-			remaining -= sizeof(extension);
-		}
-
-		if ((not SkipBytes(*reader, remaining)) || (not FindChunk(*reader, ChunkHeader::dataChunkID, chunk)))
-		{
-			return{};
-		}
-
-		if (((format.channels != 1) && (format.channels != 2))
-			|| (format.bitsPerSample == 0) || ((format.bitsPerSample % 8) != 0))
-		{
-			LOG_FAIL("Invalid WAV: unsupported channel count or sample size");
-			return{};
-		}
-
-		const uint32 frameSize = (format.channels * (format.bitsPerSample / 8));
-		if (((chunk.chunkSize % frameSize) != 0) || ((reader->size() - reader->getPos()) < chunk.chunkSize))
-		{
-			LOG_FAIL("Invalid WAV: incomplete frame or data chunk");
-			return{};
-		}
-
-		const size_t numFrames = (chunk.chunkSize / frameSize);
-		if (format.formatID == WAVE_FORMAT_PCM)
-		{
-			switch (format.bitsPerSample)
-			{
-			case 8:
-				return ReadFrames<uint8, PCMUint8ToFloat32>(*reader, format, numFrames);
-			case 16:
-				return ReadFrames<int16, PCMInt16ToFloat32>(*reader, format, numFrames);
-			case 24:
-				return ReadFrames<PCMInt24, PCMInt24ToFloat32>(*reader, format, numFrames);
-			case 32:
-				return ReadFrames<int32, PCMInt32ToFloat32>(*reader, format, numFrames);
-			}
-		}
-		else if (format.formatID == WAVE_FORMAT_IEEE_FLOAT)
-		{
-			constexpr auto ToFloat = [](const auto x) { return static_cast<float>(x); };
-			if (format.bitsPerSample == 32)
-			{
-				if (format.channels == 2)
-				{
-					Wave wave{ numFrames, Arg::sampleRate = format.sampleRate };
-					if (not reader->readFully(wave.data(), chunk.chunkSize))
-					{
-						LOG_FAIL("WAVDecoder: Incomplete sample data");
-						return{};
-					}
-
-					return wave;
-				}
-
-				return ReadFrames<float, ToFloat>(*reader, format, numFrames);
-			}
-			else if (format.bitsPerSample == 64)
-			{
-				return ReadFrames<double, ToFloat>(*reader, format, numFrames);
-			}
-		}
-
-		LOG_FAIL(fmt::format("Unsupported WAV format: formatID = {0}, channels = {1}, bitsPerSample = {2}",
-			format.formatID, format.channels, format.bitsPerSample));
-		return{};
+		auto pcm = detail::PCMReader::OpenWAV(std::move(reader));
+		return (pcm ? pcm->readRemaining() : Wave{});
 	}
 }

@@ -43,6 +43,13 @@ namespace s3d::Test
 		FrameBuffer,
 	};
 
+	inline bool ResizeWindow(const Size size, const WindowSizeUnit unit, const CenterWindow centerWindow = CenterWindow::No)
+	{
+		return ((unit == WindowSizeUnit::Virtual)
+			? Window::Resize(size, centerWindow)
+			: Window::ResizePixels(size, centerWindow));
+	}
+
 	enum class PlacementOrder
 	{
 		PositionThenSize,
@@ -51,26 +58,16 @@ namespace s3d::Test
 
 	inline void RestorePlacement(const WindowState& window, const WindowSizeUnit unit, const PlacementOrder order)
 	{
-		const auto resize = [&]
-		{
-			if (unit == WindowSizeUnit::Virtual)
-			{
-				Window::Resize(window.virtualSize, CenterWindow::No);
-			}
-			else
-			{
-				Window::ResizeActual(window.frameBufferSize, CenterWindow::No);
-			}
-		};
+		const Size size = ((unit == WindowSizeUnit::Virtual) ? window.virtualSize : window.frameBufferSize);
 
 		if (order == PlacementOrder::PositionThenSize)
 		{
 			Window::SetPos(window.bounds.pos);
-			resize();
+			ResizeWindow(size, unit);
 		}
 		else
 		{
-			resize();
+			ResizeWindow(size, unit);
 			Window::SetPos(window.bounds.pos);
 		}
 	}

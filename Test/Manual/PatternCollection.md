@@ -7,8 +7,9 @@ combine two layers, or see how the same paint works behind game artwork.
 
 1. Use the complete program below as `Main.cpp` in a separate Siv3D application
    with the standard engine assets. Keep the repository's test entry points intact.
-2. Run on Metal or D3D11. Select a collection in the sidebar or use Left/Right.
-   Wave has a second page of variations. Use its arrows or PageUp/PageDown.
+2. Run on Metal or D3D11. Scroll the sidebar using the wheel or its bottom
+   arrows and click a collection. Left/Right also selects a collection.
+   Showcase and Wave each have a second page. Use the page arrows or PageUp/PageDown.
 3. On Showcase, use the Artwork button or A to reveal just the backgrounds.
    Click any swatch to copy the C++ for its original background, including
    both layers when present. This replaces the clipboard. The snippet draws
@@ -26,23 +27,32 @@ combine two layers, or see how the same paint works behind game artwork.
 
 ## Expected results
 
-- The sidebar shows a cropped sample of each collection. Names, layer types
-  and palette chips are outside each swatch. In Showcase the gem stays over
-  the center of the rotating rays, and the sky radiates from below the banner.
+- Left/Right keeps the selected collection visible, including when wrapping
+  from the last entry to Showcase. Scrolling alone leaves the swatches unchanged.
+  On Showcase page 1 the gem stays over the center of the rotating rays.
+  Page 2 keeps the same artwork so you can compare different backgrounds.
+  The spiral turns behind the sun and the polar grid rotates about the radar.
 - The two paths in Switchback and Neon tube stay registered. Waypoints keeps
   its bright crosses on the finer dashed grid. A change of collection preserves
   the animation phase. Reset reproduces the original patterns.
-- Ripple expands and Burst rotates around fixed centers. The other patterns
-  move together, with the Halftone radius field fixed in drawing coordinates.
-  Very fine overlapping patterns can show moiré.
+- In Gradients, the short transition in Sunset ends in solid colors. The
+  light on Lagoon fades out to reveal the diagonal gradient underneath.
+- Ripple expands and Burst, Spiral and PolarGrid rotate around fixed centers.
+  PixelTile moves in whole pixels. The other patterns scroll smoothly, with
+  the Halftone radius field fixed in drawing coordinates. Very fine overlapping
+  patterns can show moiré.
+- The two layers of Neon track follow the same sharp bends. The shaded bricks
+  of Kiln keep their colors as they move. On PixelTile, One pixel keeps its
+  individual dots visible at 1:1 scale.
 
-For diagnostic controls see [Halftone](Halftone.md) and
-[Pattern transforms](PatternTransforms.md).
+For diagnostic controls see [Halftone](Halftone.md),
+[Pattern transforms](PatternTransforms.md) and [Gradient mapping](GradientMapping.md).
 
 ## Complete Main.cpp
 
 ```cpp
 # include <Siv3D.hpp>
+# include <algorithm>
 # include <cmath>
 # include <span>
 
@@ -56,12 +66,19 @@ namespace
 		StringView type = code.substr(0, code.find(U'{')).substr(StringView{ U"Pattern::" }.size());
 	};
 
+	struct ArtworkFonts
+	{
+		Font title{ FontMethod::MSDF, 48, Typeface::Heavy };
+		Font hud{ FontMethod::MSDF, 48, Typeface::Oxanium_ExtraBold };
+		Font display{ FontMethod::MSDF, 48, Typeface::ChangaOne_Italic };
+	};
+
 	struct Preset
 	{
 		StringView name;
 		Paint base;
 		Optional<Paint> overlay = none;
-		void (*artwork)(const Font&) = nullptr;
+		void (*artwork)(const ArtworkFonts&) = nullptr;
 	};
 
 	// Capture the expression for copying without reverse-engineering packed parameters.
@@ -408,13 +425,168 @@ namespace
 			PAINT(Pattern::Halftone{ ColorF{ U"#FF9BAA" }, ColorF{ 0, 0 }, 10, 0, 4, 45_deg, {}, { 180, 52 }, { 430, 52 } }) },
 	};
 
+	const Preset ZigzagPresets[] =
+	{
+		{ U"Boost pad",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#FFDF48" }, ColorF{ U"#F27017" }, 46, 17, 27, 108, 90_deg, { 0, 52 } }) },
+		{ U"Neon track",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#A84098" }, ColorF{ U"#251638" }, 29, 10, 11, 64, -8_deg }),
+			PAINT(Pattern::Zigzag{ ColorF{ U"#FFB3E1" }, ColorF{ 0, 0 }, 29, 3, 11, 64, -8_deg }) },
+		{ U"Alpine knit",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#FFF3DE" }, ColorF{ U"#AF233C" }, 26, 8, 7, 32 }),
+			PAINT(Pattern::Zigzag{ ColorF{ U"#F88170" }, ColorF{ 0, 0 }, 26, 2, 7, 32, 0_deg, { 0, 13 } }) },
+		{ U"Herringbone",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#E7F4ED" }, ColorF{ U"#749E9B" }, 12, 2.3, 24, 52, 30_deg }) },
+		{ U"Roadblock",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#FFD237" }, ColorF{ U"#22202A" }, 100, 34, 26, 110, 0_deg, { 45, 52 } }) },
+		{ U"Mountain range",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#1C5E73" }, ColorF{ U"#9DE5D8" }, 60, 19, 30, 144 }),
+			PAINT(Pattern::Zigzag{ ColorF{ U"#2569899A" }, ColorF{ 0, 0 }, 60, 15, 27, 100, 0_deg, { 12, 28 } }) },
+		{ U"Folded paper",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#FBA270" }, ColorF{ U"#FFE5BC" }, 48, 15, 12, 48, 45_deg }),
+			PAINT(Pattern::Zigzag{ ColorF{ U"#C8526488" }, ColorF{ 0, 0 }, 48, 15, 12, 48, -45_deg }) },
+		{ U"Oscilloscope",
+			PAINT(Pattern::Grid{ ColorF{ U"#265649" }, ColorF{ U"#102B2B" }, 16, 0.12 }),
+			PAINT(Pattern::Zigzag{ ColorF{ U"#83FFD8" }, ColorF{ 0, 0 }, 144, 2, 32, 48, 0_deg, { 24, 52 } }) },
+	};
+
+	const Preset BrickPresets[] =
+	{
+		{ U"Kiln",
+			PAINT(Pattern::Brick{ ColorF{ U"#F9D7B8" }, ColorF{ U"#A33A26" }, { 52, 22 }, 3, 0.5, 0.21, 0_deg, { 0, 8 }, 42 }) },
+		{ U"Castle wall",
+			PAINT(Pattern::Brick{ ColorF{ U"#2D3046" }, ColorF{ U"#A2AEC5" }, { 76, 34 }, 4, 0.5, 0.46 }) },
+		{ U"Maple boards",
+			PAINT(Pattern::Brick{ ColorF{ U"#67351E" }, ColorF{ U"#F2B975" }, { 166, 20 }, 1.5, 0.34, 0.32, -9_deg }) },
+		{ U"Equalizer",
+			PAINT(Pattern::Brick{ ColorF{ U"#102533" }, ColorF{ U"#51FFCF" }, { 15, 26 }, 4, 0, 0.84 }) },
+		{ U"Metro tiles",
+			PAINT(Pattern::Brick{ ColorF{ U"#5CA496" }, ColorF{ U"#DCFFF1" }, { 38, 16 }, 1.5, 0.5, 0.1, 90_deg }) },
+		{ U"Glass mosaic",
+			PAINT(Pattern::Brick{ ColorF{ U"#1F2359" }, ColorF{ U"#8DB9FA" }, { 14, 14 }, 0, 0, 1, 45_deg, {}, 17 }) },
+		{ U"Panel lights",
+			PAINT(Pattern::Brick{ ColorF{ U"#89154A" }, ColorF{ U"#FF925E" }, { 60, 24 }, 6, 0.25, 0.35 }),
+			PAINT(Pattern::Brick{ ColorF{ U"#321331" }, ColorF{ 0, 0 }, { 60, 24 }, 3, 0.25 }) },
+		{ U"Stone path",
+			PAINT(Pattern::Brick{ ColorF{ U"#858373" }, ColorF{ U"#FFECCA" }, { 32, 24 }, 2, 0.5, 0.38, 35_deg }) },
+	};
+
+	const Preset PixelTilePresets[] =
+	{
+		{ U"Extra life",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#E3406A" }, ColorF{ U"#FFDBD4" }, { 0x00, 0x24, 0x7E, 0x7E, 0x7E, 0x3C, 0x18, 0x00 }, 4 }) },
+		{ U"Night sky",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#FFE487" }, ColorF{ U"#282356" }, { 0x00, 0x08, 0x1C, 0x3E, 0x1C, 0x08, 0x00, 0x80 }, 6 }) },
+		{ U"Paw prints",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#633723" }, ColorF{ U"#FFD59A" }, { 0x00, 0x24, 0x24, 0x81, 0x99, 0x3C, 0x7E, 0x66 }, 5, -17_deg }) },
+		{ U"One pixel",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#98C687" }, ColorF{ U"#143B38" }, { 0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22 }, 1 }) },
+		{ U"Arrow keys",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#CBFF67" }, ColorF{ U"#27274B" }, { 0x00, 0x10, 0x18, 0x7C, 0x7E, 0x7C, 0x18, 0x10 }, 4 }) },
+		{ U"Chain mail",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#A2DDEB" }, ColorF{ U"#24455F" }, { 0x18, 0x24, 0x42, 0x99, 0x99, 0x42, 0x24, 0x18 }, 3 }) },
+		{ U"Cross stitch",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#FDF5D6" }, ColorF{ U"#3A7563" }, { 0x81, 0x42, 0x24, 0x18, 0x18, 0x24, 0x42, 0x81 }, 4 }),
+			PAINT(Pattern::PixelTile{ ColorF{ U"#F4AD59" }, ColorF{ 0, 0 }, { 0x18, 0x18, 0x00, 0xC3, 0xC3, 0x00, 0x18, 0x18 }, 4 }) },
+		{ U"Deep water",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#63BEEB" }, ColorF{ U"#1D557F" }, { 0x00, 0x30, 0x48, 0x87, 0x00, 0x03, 0x84, 0x78 }, 3 }) },
+	};
+
+	const Preset MotifPresets[] =
+	{
+		{ U"Reward",
+			PAINT(Pattern::Motif{ ColorF{ U"#FFDF67" }, ColorF{ U"#6652BA" }, Pattern::Motif::Shape::Star, 46, 31, 0_deg, 0.5, -12_deg }) },
+		{ U"Valentine",
+			PAINT(Pattern::Motif{ ColorF{ U"#FD799A" }, ColorF{ U"#FFF0DF" }, Pattern::Motif::Shape::Heart, 36, 21, 0_deg, 0.5, 0_deg, { 12, 16 } }) },
+		{ U"First aid",
+			PAINT(Pattern::Motif{ ColorF{ U"#CBFFEA" }, ColorF{ U"#138971" }, Pattern::Motif::Shape::Plus, 34, 20, 0_deg, 0 }) },
+		{ U"Daisies",
+			PAINT(Pattern::Motif{ ColorF{ U"#FFF9EB" }, ColorF{ U"#FA806F" }, Pattern::Motif::Shape::Flower, 38, 28 }),
+			PAINT(Pattern::Motif{ ColorF{ U"#FFBE44" }, ColorF{ 0, 0 }, Pattern::Motif::Shape::Diamond, 38, 10 }) },
+		{ U"Starlit",
+			PAINT(Pattern::Motif{ ColorF{ U"#ABCFFF" }, ColorF{ U"#132452" }, Pattern::Motif::Shape::Sparkle, 56, 40, 12_deg, 0.25, -12_deg }),
+			PAINT(Pattern::Motif{ ColorF{ U"#FFF6CA" }, ColorF{ 0, 0 }, Pattern::Motif::Shape::Star, 56, 13, 0_deg, 0.25, -12_deg, { 28, 17 } }) },
+		{ U"Harlequin",
+			PAINT(Pattern::Motif{ ColorF{ U"#8F3554" }, ColorF{ U"#FFECD7" }, Pattern::Motif::Shape::Diamond, 28, 28, 0_deg, 0 }) },
+		{ U"Petal stamps",
+			PAINT(Pattern::Motif{ ColorF{ U"#843C86" }, ColorF{ U"#FCD8F9" }, Pattern::Motif::Shape::Flower, 48, 43, 15_deg, 0.33, 22_deg }),
+			PAINT(Pattern::Motif{ ColorF{ U"#FCD8F9" }, ColorF{ 0, 0 }, Pattern::Motif::Shape::Flower, 48, 32, 15_deg, 0.33, 22_deg }) },
+		{ U"Treasure map",
+			PAINT(Pattern::Motif{ ColorF{ U"#B07034" }, ColorF{ U"#FADE9C" }, Pattern::Motif::Shape::Plus, 22, 10, 45_deg, 0.5 }) },
+	};
+
+	const Preset SpiralPresets[] =
+	{
+		{ U"Peppermint",
+			PAINT(Pattern::Spiral{ ColorF{ U"#FF5954" }, ColorF{ U"#FFF1D9" }, 62, 0.5, 10, true, { 210, 52 } }) },
+		{ U"Vortex",
+			PAINT(Pattern::Spiral{ ColorF{ U"#41DFDA" }, ColorF{ U"#082F47" }, 18, 0.18, 5, false, { 312, 50 } }),
+			PAINT(Pattern::Spiral{ ColorF{ U"#FC9979" }, ColorF{ 0, 0 }, 18, 0.08, 5, false, { 312, 50 }, 20_deg }) },
+		{ U"Coil",
+			PAINT(Pattern::Spiral{ ColorF{ U"#237255" }, ColorF{ U"#E8E9C3" }, 21, 0.64, 1, true, { 86, 52 } }) },
+		{ U"Solar flare",
+			PAINT(Pattern::Spiral{ ColorF{ U"#FFAB38" }, ColorF{ U"#A92755" }, 77, 0.6, 7, false, { 254, 139 } }) },
+		{ U"Pinwheel",
+			PAINT(Pattern::Spiral{ ColorF{ U"#F8CBFF" }, ColorF{ U"#982BE8" }, 82, 0.42, 4, true, { 300, 52 } }) },
+		{ U"Fossil",
+			PAINT(Pattern::Spiral{ ColorF{ U"#C3916F" }, ColorF{ U"#F9E8C9" }, 14, 0.16, 1, false, { 198, 7 } }) },
+		{ U"Singularity",
+			PAINT(Pattern::Spiral{ ColorF{ U"#7984EC" }, ColorF{ U"#271D4A" }, 25, 0.27, 8, true, { 168, 52 } }),
+			PAINT(Pattern::Spiral{ ColorF{ U"#FF7BCDA3" }, ColorF{ 0, 0 }, 25, 0.27, 8, false, { 168, 52 } }) },
+		{ U"Turntable",
+			PAINT(Pattern::Spiral{ ColorF{ U"#45444B" }, ColorF{ U"#1D1D26" }, 5, 0.3, 1, true, { 359, 50 } }) },
+	};
+
+	const Preset ScalesPresets[] =
+	{
+		{ U"Seigaiha",
+			PAINT(Pattern::Scales{ ColorF{ U"#FFFAE9" }, ColorF{ U"#1A5086" }, 30, 4, 0.42 }) },
+		{ U"Mermaid",
+			PAINT(Pattern::Scales{ ColorF{ U"#0B514F" }, ColorF{ U"#54C7AB" }, 23, 1, 0.15, 180_deg }) },
+		{ U"Gold leaf",
+			PAINT(Pattern::Scales{ ColorF{ U"#EEC576" }, ColorF{ U"#182031" }, 51, 5, 0.18 }) },
+		{ U"Slate roof",
+			PAINT(Pattern::Scales{ ColorF{ U"#2C354D" }, ColorF{ U"#72829D" }, 19, 2, 0.36, 180_deg }) },
+		{ U"Feathers",
+			PAINT(Pattern::Scales{ ColorF{ U"#DB5292" }, ColorF{ U"#FFE9B8" }, 44, 3, 0.52, 45_deg }) },
+		{ U"Dragon hide",
+			PAINT(Pattern::Scales{ ColorF{ U"#651E42" }, ColorF{ U"#EF6744" }, 33, 1, 0.18, -90_deg }),
+			PAINT(Pattern::Scales{ ColorF{ U"#FDC166" }, ColorF{ 0, 0 }, 33, 1, 0.05, -90_deg }) },
+		{ U"Fine silk",
+			PAINT(Pattern::Scales{ ColorF{ U"#7E8B67" }, ColorF{ U"#E8EACE" }, 9, 2, 0.26 }) },
+		{ U"Shell pink",
+			PAINT(Pattern::Scales{ ColorF{ U"#FFEBE6" }, ColorF{ U"#D95771" }, 63, 7, 0.48, -15_deg, { 0, 52 } }) },
+	};
+
+	const Preset PolarGridPresets[] =
+	{
+		{ U"Radar sweep",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#33BE91" }, ColorF{ U"#083437" }, 20, 1.5, 12, { 287, 52 } }) },
+		{ U"Astrolabe",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#BD8C58" }, ColorF{ U"#272238" }, 17, 1, 24, { 210, 51 } }),
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#FFE198" }, ColorF{ 0, 0 }, 51, 2, 6, { 210, 51 } }) },
+		{ U"Wire tunnel",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#71DAFF" }, ColorF{ U"#232B71" }, 32, 2, 36, { 81, 69 }, 5_deg }) },
+		{ U"Compass",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#A96648" }, ColorF{ U"#FEEFCB" }, 38, 2, 8, { 341, 37 }, 22.5_deg }) },
+		{ U"Amphitheater",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#872D5C" }, ColorF{ U"#FF9A8D" }, 27, 4, 32, { 210, 196 } }) },
+		{ U"Laser sight",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#F25559" }, ColorF{ U"#201C2A" }, 46, 1, 4, { 210, 52 } }) },
+		{ U"Fan",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#EEEED5" }, ColorF{ U"#266B82" }, 66, 5, 18, { 210, 102 } }) },
+		{ U"Pulse",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#6B55AD" }, ColorF{ U"#20123B" }, 22, 1.5, 16, { 147, 52 } }),
+			PAINT(Pattern::Ripple{ ColorF{ U"#FF9BF5BA" }, ColorF{ 0, 0 }, 66, 5, { 147, 52 } }) },
+	};
+
 	// Foregrounds are independent of the patterns. All coordinates are local to the swatch.
 	constexpr ColorF C(StringView hex) { return ColorF{ hex }; }
 
-	void Gem(const Font& font)
+	void Gem(const ArtworkFonts& fonts)
 	{
-		font(U"Rare crystal").draw(29, 26, 14);
-		for (int i = 0; i < 3; ++i)
+		fonts.hud(U"Rare crystal").draw(31, 26, 20);
+		for (int32 i = 0; i < 3; ++i)
 			Shape2D::Star(10, { 38.0 + 25 * i, 73 }).draw(C(U"#FFDE6C"));
 		for (auto p : { Vec2{ 267, 24 }, Vec2{ 375, 66 }, Vec2{ 367, 15 } })
 			Shape2D::NStar(4, 8, 2, p).draw(C(U"#FFF3B5"));
@@ -429,7 +601,7 @@ namespace
 		Triangle{ { 345, 40 }, d, c }.draw(C(U"#83EDFF"));
 	}
 
-	void Sunset(const Font& font)
+	void Sunset(const ArtworkFonts& fonts)
 	{
 		Circle{ 305, 53, 30 }.draw(C(U"#FFE59C"));
 		Triangle{ { 90, 89 }, { 204, 37 }, { 340, 89 } }.draw(C(U"#BC5360"));
@@ -438,35 +610,34 @@ namespace
 		Quad{ { 0, 67 }, { 66, 54 }, { 239, 91 }, { 0, 91 } }.draw(C(U"#66304E"));
 		RectF{ 0, 79, 420, 25 }.rounded(12).draw(C(U"#3D2B47"));
 		RectF{ 0, 79, 420, 13 }.draw(C(U"#3D2B47"));
-		font(U"STAGE   03").draw(18, 22, 15, C(U"#632943"));
-		font(U"SUNSET   PASS").drawAt(13, 210, 91, C(U"#FFE5D0"));
+		fonts.hud(U"STAGE   03").draw(18, 22, 15, C(U"#632943"));
+		fonts.title(U"SUNSET   PASS").drawAt(13, 210, 91, C(U"#FFE5D0"));
 	}
 
-	void TimeTrial(const Font& font)
+	void TimeTrial(const ArtworkFonts& fonts)
 	{
 		Quad{ { 29, 12 }, { 305, 12 }, { 259, 92 }, { 12, 92 } }.draw(C(U"#FDD949"));
-		for (int x : { 316, 341 })
+		for (int32 x : { 316, 341 })
 			Quad{ { x, 12 }, { x + 14, 12 }, { x - 32, 92 }, { x - 46, 92 } }.draw(C(U"#FC514B"));
-		const Transformer2D tilt{ Mat3x2::ShearX(0.2f) };
-		font(U"TIME TRIAL").drawAt(33, 166, 50, C(U"#141930"));
+		fonts.display(U"TIME TRIAL").drawAt(33, 151, 52, C(U"#141930"));
 	}
 
-	void Radar(const Font& font)
+	void Radar(const ArtworkFonts& fonts)
 	{
 		const Vec2 center{ 302, 52 };
 		Circle{ center, 48 }.drawPie(24_deg, 53_deg, C(U"#58E3B05E"));
 		Line{ center, center.movedBy(46, -11) }.draw(2, C(U"#70F6C3"));
 		for (auto p : { Vec2{ 333, 32 }, Vec2{ 277, 65 }, Vec2{ 296, 18 } })
 			Circle{ p, 3.5 }.draw(C(U"#D7FF8E"));
-		font(U"03").draw(40, 23, 9, C(U"#AAFFDE"));
-		font(U"SIGNALS").draw(13, 26, 65, C(U"#AAFFDE"));
+		fonts.hud(U"03").draw(40, 23, 9, C(U"#AAFFDE"));
+		fonts.title(U"SIGNALS").draw(13, 26, 65, C(U"#AAFFDE"));
 	}
 
-	void Honey(const Font& font)
+	void Honey(const ArtworkFonts& fonts)
 	{
 		const auto dark = C(U"#502736");
-		font(U"Honey Rush").drawAt(30, 125, 52, dark);
-		for (int x : { 307, 335 })
+		fonts.display(U"Honey Rush").drawAt(36, 125, 52, dark);
+		for (int32 x : { 307, 335 })
 			Circle{ x, 32, 15 }.draw(C(U"#FFF9D8")).drawFrame(3, dark);
 		Ellipse{ 323, 59, 37, 24 }.draw(C(U"#FFB723")).drawFrame(4, dark);
 		Line{ 304, 39, 304, 79 }.draw(8, dark);
@@ -474,29 +645,30 @@ namespace
 		Circle{ 343, 55, 4 }.draw(dark);
 	}
 
-	void Record(const Font& font)
+	void Record(const ArtworkFonts& fonts)
 	{
 		Circle{ 334, 52, 30 }.draw(C(U"#F6726B"));
 		Circle{ 334, 52, 24 }.drawFrame(1, C(U"#FFCFA9"));
 		Circle{ 334, 52, 5 }.draw(C(U"#19192E"));
-		font(U"NOW PLAYING").draw(12, 26, 20, C(U"#FFA099"));
-		font(U"Night Drive").draw(29, 24, 37);
+		fonts.title(U"NOW PLAYING").draw(12, 26, 20, C(U"#FFA099"));
+		fonts.hud(U"Night Drive").draw(31, 24, 43);
 	}
 
-	void Combo(const Font& font)
+	void Combo(const ArtworkFonts& fonts)
 	{
 		const Transformer2D tilt{ Mat3x2::Rotate(-5_deg, { 210, 52 }) };
-		font(U"PERFECT!").drawAt(48, 213, 55, C(U"#FA5488"));
-		font(U"PERFECT!").drawAt(48, 210, 51, C(U"#1B1948"));
+		const auto text = fonts.display(U"PERFECT!");
+		text.drawAt(48, 213, 55, C(U"#FA5488"));
+		text.drawAt(48, 210, 51, C(U"#1B1948"));
 	}
 
-	void Regatta(const Font& font)
+	void Regatta(const ArtworkFonts& fonts)
 	{
 		Circle{ 340, 39, 26 }.draw(C(U"#FFCA62"));
 		Triangle{ { 318, 11 }, { 318, 65 }, { 277, 65 } }.draw();
 		Triangle{ { 323, 28 }, { 351, 65 }, { 323, 65 } }.draw(C(U"#FC6E5E"));
 		Quad{ { 272, 70 }, { 358, 70 }, { 342, 83 }, { 288, 83 } }.draw(C(U"#19364C"));
-		font(U"Island Hop").draw(30, 24, 29, C(U"#153453"));
+		fonts.display(U"Island Hop").draw(36, 24, 27, C(U"#153453"));
 	}
 
 	const Preset ShowcasePresets[] =
@@ -515,6 +687,48 @@ namespace
 			PAINT(Pattern::Halftone{ ColorF{ U"#FB784C" }, ColorF{ 0, 0 }, 13, 0, 6.5, 45_deg, {}, { 260, 50 }, { 408, 104 } }), Combo },
 		{ U"World map",
 			PAINT(Pattern::Wave{ ColorF{ U"#87DBE2" }, ColorF{ U"#C3F6EE" }, 25, 6, 5, 68 }), none, Regatta },
+
+		{ U"Item reward",
+			PAINT(Pattern::Motif{ ColorF{ U"#905ED5" }, ColorF{ U"#5327A2" }, Pattern::Motif::Shape::Sparkle,
+				42, 28, 0_deg, 0.5, -12_deg }), none, Gem },
+		{ U"Stage select",
+			PAINT(Pattern::Spiral{ ColorF{ U"#FF815E" }, ColorF{ U"#FFAD64" }, 82, 0.48, 10, true, { 305, 53 } }), none, Sunset },
+		{ U"Race mode",
+			PAINT(Pattern::Zigzag{ ColorF{ U"#3764B8" }, ColorF{ U"#1A347B" }, 40, 13, 26, 104, 90_deg, { 0, 52 } }), none, TimeTrial },
+		{ U"Radar",
+			PAINT(Pattern::PolarGrid{ ColorF{ U"#22605F" }, ColorF{ U"#0B262F" }, 20, 1.4, 12, { 302, 52 } }), none, Radar },
+		{ U"Title screen",
+			PAINT(Pattern::HexGrid{ ColorF{ U"#CF8410" }, ColorF{ U"#FFDB68" }, 32, 0.1, 30_deg }), none, Honey },
+		{ U"Music player",
+			PAINT(Pattern::Brick{ ColorF{ U"#211930" }, ColorF{ U"#733156" }, { 16, 24 }, 4, 0, 0.9 }), none, Record },
+		{ U"Combo bonus",
+			PAINT(Pattern::PixelTile{ ColorF{ U"#FF9CA8" }, ColorF{ U"#FFE6B3" } }), none, Combo },
+		{ U"World map",
+			PAINT(Pattern::Scales{ ColorF{ U"#7FD3DF" }, ColorF{ U"#CEF6EE" }, 27, 3, 0.31 }), none, Regatta },
+	};
+
+	const Preset GradientPresets[] =
+	{
+		{ U"Sunset",
+			PAINT(Pattern::LinearGradient{ { 110, 104 }, { 306, 0 }, ColorF{ U"#733B9E" }, ColorF{ U"#FF9264" } }) },
+		{ U"Ember",
+			PAINT(Pattern::RadialGradient{ { 140, 64 }, 190, ColorF{ U"#FFE187" }, ColorF{ U"#BB255A" } }) },
+		{ U"Sea glass",
+			PAINT(Pattern::LinearGradient{ { 0, 0 }, { 0, 104 }, ColorF{ U"#C2FCDA" }, ColorF{ U"#138993" } }) },
+		{ U"Nightfall",
+			PAINT(Pattern::RadialGradient{ { 275, 172 }, 260, ColorF{ U"#9F8DFF" }, ColorF{ U"#130F3D" } }) },
+		{ U"Sun stripes",
+			PAINT(Pattern::Stripe{ ColorF{ U"#FFC856" }, ColorF{ U"#FA7343" }, 24, 1, 30_deg }),
+			PAINT(Pattern::LinearGradient{ { 80, 0 }, { 360, 0 }, ColorF{ 0, 0 }, ColorF{ U"#A21951" } }) },
+		{ U"Spotlight",
+			PAINT(Pattern::PolkaDot{ ColorF{ U"#AB76ED" }, ColorF{ U"#433680" }, 16, 0.8 }),
+			PAINT(Pattern::RadialGradient{ { 186, 52 }, 147, ColorF{ 0, 0 }, ColorF{ U"#161434" } }) },
+		{ U"Ribbon",
+			PAINT(Pattern::LinearGradient{ { 160, 0 }, { 270, 90 }, ColorF{ U"#EC5486" }, ColorF{ U"#FFBA70" } }),
+			PAINT(Pattern::LinearGradient{ { 345, 0 }, { 210, 104 }, ColorF{ U"#813BBC" }, ColorF{ 0, 0 } }) },
+		{ U"Lagoon",
+			PAINT(Pattern::LinearGradient{ { 0, 100 }, { 380, 0 }, ColorF{ U"#202880" }, ColorF{ U"#19D6BC" } }),
+			PAINT(Pattern::RadialGradient{ { 300, 8 }, 143, ColorF{ U"#FFFA9F" }, ColorF{ 0, 0 } }) },
 	};
 
 # undef PAINT
@@ -527,6 +741,7 @@ namespace
 		Vec2 cropOrigin{ 0, 0 };
 	};
 
+	// Append new collections to keep existing capture filenames stable.
 	const Collection Collections[]{
 		{ U"Halftone", HalftonePresets },
 		{ U"PolkaDot", PolkaDotPresets },
@@ -543,16 +758,26 @@ namespace
 		{ U"Layers", LayersPresets, 0, { 255, 0 } },
 		{ U"Burst", BurstPresets, 2, { 164, 19 } },
 		{ U"Showcase", ShowcasePresets, 0, { 280, 17 } },
+		{ U"Zigzag", ZigzagPresets, 0, { 0, 19 } },
+		{ U"Brick", BrickPresets },
+		{ U"PixelTile", PixelTilePresets },
+		{ U"Motif", MotifPresets, 1 },
+		{ U"Spiral", SpiralPresets, 0, { 164, 19 } },
+		{ U"Scales", ScalesPresets },
+		{ U"PolarGrid", PolarGridPresets, 0, { 241, 19 } },
+		{ U"Gradients", GradientPresets, 7, { 204, 14 } },
 	};
 	constexpr size_t Count = std::size(Collections);
 	constexpr size_t CardsPerPage = 8;
+	constexpr size_t SidebarRows = 14;
+	const size_t ShowcaseIndex = static_cast<size_t>(std::ranges::find(Collections, StringView{ U"Showcase" }, &Collection::name) - Collections);
 
-	PatternParameters Animate(PatternParameters p, const double time, const Float2 scroll)
+	PatternParameters Animate(PatternParameters p, const double time, Float2 scroll)
 	{
-		if (p.type == PatternType::Burst)
+		if (p.type == PatternType::Burst || p.type == PatternType::PolarGrid || p.type == PatternType::Spiral)
 		{
 			// In pattern space the center is (0, 0), even if it's outside the swatch.
-			p.uvTransform = p.uvTransform.rotated(-time * 8_deg);
+			p.uvTransform = p.uvTransform.rotated(-time * (p.type == PatternType::Spiral ? 30_deg : 8_deg));
 		}
 		else if (p.type == PatternType::Ripple)
 		{
@@ -560,6 +785,10 @@ namespace
 		}
 		else
 		{
+			if (p.type == PatternType::PixelTile)
+			{
+				scroll = Float2{ std::round(scroll.x), std::round(scroll.y) };
+			}
 			auto& m = p.uvTransform;
 			const Float2 shift{ m._11 * scroll.x + m._21 * scroll.y, m._12 * scroll.x + m._22 * scroll.y };
 			m._31 -= shift.x;
@@ -600,15 +829,29 @@ namespace
 		return (hovered && MouseL.down());
 	}
 
-	void Sidebar(const Font& ui, const Font& title, size_t& index, size_t& page, bool capture)
+	// Start with Showcase, then continue in capture order, wrapping at the end.
+	double CenteredTopRow(size_t index)
 	{
-		Rect{ 0, 0, 190, 700 }.draw(C(U"#1A1E29"));
-		for (int i = 0; i < 3; ++i)
+		const size_t row = ((index + Count - ShowcaseIndex) % Count);
+		return (static_cast<double>(row) - SidebarRows / 2);
+	}
+
+	void Sidebar(const Font& ui, const Font& title, size_t& index, size_t& page, double& topRow, bool capture)
+	{
+		const Rect sidebar{ 0, 0, 190, 700 };
+		sidebar.draw(C(U"#1A1E29"));
+		for (int32 i = 0; i < 3; ++i)
 			Line{ 24 + 8 * i, 43, 32 + 8 * i, 25 }.draw(5, i == 1 ? Light : Mint);
 		title(U"Patterns").draw(23, 61, 16, Light);
-		for (size_t row = 0; row < Count; ++row)
+		if (!capture && sidebar.mouseOver()) { topRow += Mouse::Wheel(); }
+		if (Button(ui, U"\u2191", { 10, 651, 36, 34 }, false, capture)) { topRow -= SidebarRows; }
+		if (Button(ui, U"\u2193", { 144, 651, 36, 34 }, false, capture)) { topRow += SidebarRows; }
+		topRow = Clamp(topRow, 0.0, static_cast<double>(Count - SidebarRows));
+		const size_t first = static_cast<size_t>(std::round(topRow));
+		ui(first + 1, U"-", first + SidebarRows, U" / ", Count).drawAt(14, 95, 668, Muted);
+		for (size_t row = 0; row < SidebarRows; ++row)
 		{
-			const size_t i = ((row + Count - 1) % Count); // Showcase first. Keep capture indices stable.
+			const size_t i = ((ShowcaseIndex + first + row) % Count);
 			const RectF rect{ 10, 69 + row * 41, 170, 37 };
 			const bool hovered = (!capture && rect.mouseOver());
 			if (hovered)
@@ -638,14 +881,14 @@ void Main()
 	Window::SetTitle(U"Pattern collection");
 	Scene::Configure(SceneConfig::Fixed({ 1112, 700 }));
 	Scene::SetBackground(C(U"#11141D"));
-	const Font title{ FontMethod::MSDF, 48, Typeface::Heavy };
+	const ArtworkFonts fonts;
 	const Font ui{ FontMethod::MSDF, 28, Typeface::Medium };
 	const auto& args = System::GetCommandLineArgs();
 	const bool captureAll = args.contains(U"--capture-all");
 	const bool capture = (captureAll || args.contains(U"--capture"));
 	bool animate = args.contains(U"--animate"), artwork = !args.contains(U"--plain");
 	double time = 0, noticeUntil = 0;
-	size_t index = Count - 1, page = 0;
+	size_t index = ShowcaseIndex, page = 0;
 	int32 frames = 0;
 	for (const auto& arg : args)
 	{
@@ -660,6 +903,7 @@ void Main()
 	}
 	page = Min(page, (Collections[index].presets.size() - 1) / CardsPerPage);
 	if (captureAll) { index = page = 0; }
+	double topRow = CenteredTopRow(index);
 
 	while (System::Update())
 	{
@@ -678,19 +922,20 @@ void Main()
 
 		if (!capture && KeyLeft.down()) { index = (index + Count - 1) % Count; page = 0; }
 		if (!capture && KeyRight.down()) { index = (index + 1) % Count; page = 0; }
-		Sidebar(ui, title, index, page, capture);
+		if (capture || KeyLeft.down() || KeyRight.down()) { topRow = CenteredTopRow(index); }
+		Sidebar(ui, fonts.title, index, page, topRow, capture);
 		const auto& collection = Collections[index];
-		title(collection.name).draw(27, 218, 15, Light);
+		fonts.title(collection.name).draw(27, 218, 15, Light);
 		const size_t pages = (collection.presets.size() + CardsPerPage - 1) / CardsPerPage;
 		if (pages > 1)
 		{
-			const bool prev = Button(ui, U"<", { 330, 20, 32, 32 }, false, capture);
-			const bool next = Button(ui, U">", { 426, 20, 32, 32 }, false, capture);
+			const bool prev = Button(ui, U"<", { 390, 20, 32, 32 }, false, capture);
+			const bool next = Button(ui, U">", { 486, 20, 32, 32 }, false, capture);
 			if (prev || (!capture && KeyPageUp.down())) { page = (page + pages - 1) % pages; }
 			if (next || (!capture && KeyPageDown.down())) { page = (page + 1) % pages; }
-			ui(page + 1, U" / ", pages).drawAt(15, 394, 36, Muted);
+			ui(page + 1, U" / ", pages).drawAt(15, 454, 36, Muted);
 		}
-		if (collection.name == U"Showcase")
+		if (index == ShowcaseIndex)
 		{
 			if (Button(ui, U"Artwork", { 816, 20, 94, 32 }, artwork, capture) || (!capture && KeyA.down()))
 				artwork = !artwork;
@@ -712,7 +957,7 @@ void Main()
 			const RoundRect panel{ 0, 0, 420, 104, 12 };
 			panel.draw(Animate(preset.base.pattern, time, scroll));
 			if (preset.overlay) { panel.draw(Animate(preset.overlay->pattern, time, scroll)); }
-			if (artwork && preset.artwork) { preset.artwork(title); }
+			if (artwork && preset.artwork) { preset.artwork(fonts); }
 			if (!capture && panel.mouseOver())
 			{
 				Cursor::RequestStyle(CursorStyle::Hand);

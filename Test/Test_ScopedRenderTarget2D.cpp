@@ -123,9 +123,9 @@ TEST_CASE("ScopedRenderTarget2D.draw_all_color_formats")
 		const Color expected = (TextureFormat{ format }.isSRGB() ? color.linearToSRGB() : color).toColor();
 		for (const Color pixel : Read(texture))
 		{
-			CHECK(std::abs(int(pixel.r) - expected.r) <= 1);
-			CHECK(std::abs(int(pixel.g) - expected.g) <= 1);
-			CHECK(std::abs(int(pixel.b) - expected.b) <= 1);
+			CHECK(std::abs(int32(pixel.r) - expected.r) <= 1);
+			CHECK(std::abs(int32(pixel.g) - expected.g) <= 1);
+			CHECK(std::abs(int32(pixel.b) - expected.b) <= 1);
 		}
 	}
 	const RenderTexture hdr{ Size{ 5, 3 }, TextureFormat::R32G32B32A32_Float };
@@ -226,7 +226,7 @@ TEST_CASE("ScopedRenderTarget2D.viewport_scissor_transform_and_blend")
 		const ScopedRenderStates2D blend{ BlendState::Default2D };
 		Rect{ 0, 0, 4, 4 }.draw(ColorF{ 0, 1, 0, 0.5 });
 	}
-	CHECK(std::abs(int(ReadPixel(texture, 1, 1).g) - 128) <= 1);
+	CHECK(std::abs(int32(ReadPixel(texture, 1, 1).g) - 128) <= 1);
 }
 
 TEST_CASE("ScopedRenderTarget2D.invalid_feedback_exception_and_lifetime")
@@ -241,9 +241,18 @@ TEST_CASE("ScopedRenderTarget2D.invalid_feedback_exception_and_lifetime")
 		CHECK_THROWS_AS(ScopedRenderTarget2D{ RenderTexture{} }, Error);
 		CHECK(SIV3D_ENGINE(Renderer2D)->getRenderTarget()->id() == alias.id());
 		CHECK_THROWS_AS(alias.draw(), Error);
+		CHECK_THROWS_AS(alias.draw(Palette::Red, Palette::Lime, Palette::Blue, Palette::White), Error);
 		CHECK_THROWS_AS(alias(0, 0, 4, 4).draw(), Error);
 		CHECK_THROWS_AS(alias.mapped(8, 8).draw(), Error);
-		CHECK_THROWS_AS((Circle{ 4, 4, 3 }(alias).draw()), Error);
+		const auto circle = Circle{ 4, 4, 3 }(alias);
+		const auto rounded = alias.rounded(2);
+		const auto mesh = Mesh2D::Grid(RectF{ 0, 0, 8, 8 }, Size{ 1, 1 });
+		CHECK_THROWS_AS(circle.draw(), Error);
+		CHECK_THROWS_AS(circle.draw(Palette::Red, Palette::Blue), Error);
+		CHECK_THROWS_AS(circle.drawPie(0, 90_deg), Error);
+		CHECK_THROWS_AS(rounded.draw(), Error);
+		CHECK_THROWS_AS(rounded.draw(Arg::top = ColorF{ Palette::Red }, Arg::bottom = ColorF{ Palette::Blue }), Error);
+		CHECK_THROWS_AS(mesh.draw(alias), Error);
 		Rect{ 4, 0, 4, 8 }.draw(Palette::Blue);
 	}
 	CHECK(ReadPixel(alias, 2, 4) == Palette::Red);
@@ -339,6 +348,10 @@ TEST_CASE("ScopedRenderTarget2D.scene_msaa_resolution_and_frame_continuation")
 			ScreenCapture::RequestCurrentFrame();
 			REQUIRE(System::Update());
 			REQUIRE(ScreenCapture::HasNewFrame());
+			// Scene, one batched draw into the texture, then two Scene draws flushed by Read().
+			const auto metrics = Profiler::GetFrameMetrics();
+			CHECK(metrics.drawCalls == 4);
+			CHECK(metrics.triangleCount == 10);
 			const auto& captured = ScreenCapture::GetFrame();
 			const auto pixel = [&](int32 x) { return captured[captured.height() / 2][x * captured.width() / 48]; };
 			CHECK(pixel(8) == Palette::Red);
@@ -353,6 +366,9 @@ TEST_CASE("ScopedRenderTarget2D.scene_msaa_resolution_and_frame_continuation")
 				REQUIRE(System::Update());
 				CHECK(SIV3D_ENGINE(Renderer2D)->getRenderTarget()->id() == texture.id());
 				REQUIRE(ScreenCapture::HasNewFrame());
+				const auto& offscreen = Profiler::GetFrameMetrics();
+				CHECK(offscreen.drawCalls == 1);
+				CHECK(offscreen.triangleCount == 2);
 				const auto& blank = ScreenCapture::GetFrame();
 				CHECK(blank[blank.height() / 2][blank.width() / 2] == Palette::Black);
 				Rect{ 8, 16 }.draw(Palette::Blue);

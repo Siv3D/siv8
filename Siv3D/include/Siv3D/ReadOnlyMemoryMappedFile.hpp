@@ -70,9 +70,8 @@ namespace s3d
 
 		ReadOnlyMemoryMappedFile& operator =(const ReadOnlyMemoryMappedFile& other) = delete;
 
-		/// @brief 現在のファイルを閉じ、ファイルとマップの所有権を移します。
-		/// @remark 自己ムーブ代入では状態を変更しません。
-		/// @param other ムーブする ReadOnlyMemoryMappedFile。自己代入以外では、ムーブ元は閉じた状態となり、再オープンできます。
+		/// @brief 現在のファイルを閉じ、ファイルとマップの所有権を移します。自己代入では何もしません。
+		/// @param other ムーブ元。所有権を移した後は閉じた状態になり、再オープンできます。
 		/// @return *this
 		ReadOnlyMemoryMappedFile& operator =(ReadOnlyMemoryMappedFile&& other) noexcept;
 
@@ -83,7 +82,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief メモリマップトファイルをオープンします。
-		/// @param path 通常ファイルまたは Resource() のパス。空のパスや NUL を含むパスは受け付けません。
+		/// @param path 通常ファイルまたは Resource() のパス。空のパスや NUL を含むパスは指定できません。
 		/// @return ファイルのオープンに成功した場合 true, それ以外の場合は false
 		/// @remark 現在のファイルとマップを置き換えます。false を返した場合は閉じた状態になります。
 		bool open(FilePathView path);
@@ -127,9 +126,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 現在マップしている範囲があるかを返します。
+		/// @brief マップの有無を調べます。取得済みのビューがまだ有効かどうかは判定できません。
 		/// @return マップ中の場合 true, それ以外の場合は false
-		/// @remark 以前に取得した個々の範囲の有効性は判定できません。
 		[[nodiscard]]
 		bool isMapped() const noexcept;
 

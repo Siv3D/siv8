@@ -15,6 +15,7 @@
 // Xcode compiles this file as Objective-C++ with NO_S3D_USING.
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Window/IWindow.hpp>
+# include <Siv3D/Window/WindowMisc.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 # include <objc/runtime.h>
 
@@ -174,6 +175,91 @@ namespace s3d
 		if (not mixedDPI) { Catch::cout() << "No attached mixed-DPI pair; physical scale transition not exercised.\n"; }
 	}
 
+	TEST_CASE("WindowMacOS.resize_to_fit_keeps_screen", "[.screen-coordinates][.window-ui]")
+	{
+		REQUIRE(System::Update());
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const auto monitors = System::EnumerateMonitors();
+		if (monitors.size() < 2)
+		{
+			SKIP("Checking for a transient screen change requires two attached displays.");
+		}
+
+		const RestoreWindowAndScene restore;
+		Window::SetStyle(WindowStyle::Sizable);
+		NSWindow* native = ::glfwGetCocoaWindow(MainWindow());
+		for (size_t i = 0; i < monitors.size(); ++i)
+		{
+			for (const bool bottomLeft : { true, false })
+			{
+				REQUIRE(Window::Resize(320, 200));
+				REQUIRE(Window::CenterToScreen(i));
+				const Rect area = System::GetCurrentMonitor().workArea;
+				const Size spare = (area.size - Window::GetState().bounds.size);
+				const Point pos = (area.pos + (bottomLeft ? Point{ 0, spare.y } : Point{ spare.x, 0 }));
+				CAPTURE(i, area, pos);
+				Window::SetPos(pos);
+				REQUIRE(System::GetCurrentMonitorIndex() == i);
+
+				// Growing at the old origin can switch screens and back before the call returns.
+				NSScreen* original = native.screen;
+				__block bool leftScreen = false;
+				id observer = [NSNotificationCenter.defaultCenter addObserverForName:NSWindowDidChangeScreenNotification
+					object:native queue:nil usingBlock:^(NSNotification*)
+					{
+						leftScreen |= (native.screen != original);
+					}];
+				const ScopeExit removeObserver{ [=] { [NSNotificationCenter.defaultCenter removeObserver:observer]; } };
+				REQUIRE(Window::ResizeToFit(1280, 800));
+				CHECK_FALSE(leftScreen);
+				CHECK(System::GetCurrentMonitorIndex() == i);
+				Test::UpdateWithPause();
+			}
+		}
+	}
+
+	TEST_CASE("MessageBox.macOS.fullscreen_modal_return", "[.fullscreen][.window-ui]")
+	{
+		REQUIRE(System::Update());
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const RestoreWindowAndScene restore;
+		Test::SetFullscreenWithPause(true);
+		REQUIRE(Window::GetState().fullscreen);
+
+		GLFWwindow* window = MainWindow();
+		NSWindow* owner = ::glfwGetCocoaWindow(window);
+		const auto level = owner.level;
+		const int32 autoIconify = ::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY);
+		const auto frame = Scene::FrameCount();
+		for (const auto code : { NSModalResponseAbort, NSAlertSecondButtonReturn, NSAlertFirstButtonReturn })
+		{
+			CAPTURE(code);
+			// Supply a modal response without requiring a person to dismiss the alert.
+			__block bool presented = false;
+			NSTimer* timer = [NSTimer timerWithTimeInterval:0.1 repeats:NO block:^(NSTimer*)
+			{
+				presented = (NSApp.modalWindow && (NSApp.modalWindow.screen == owner.screen)
+					&& (not owner.miniaturized) && ::glfwGetWindowMonitor(window)
+					&& (owner.level == NSNormalWindowLevel)
+					&& (not ::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY)));
+				[NSApp stopModalWithCode:code];
+			}];
+			[NSRunLoop.mainRunLoop addTimer:timer forMode:NSModalPanelRunLoopMode];
+			const auto result = Dialog::ShowMessage(U"Fullscreen alert");
+			[timer invalidate];
+			REQUIRE(presented);
+			CHECK(result == ((code == NSAlertFirstButtonReturn) ? MessageBoxResult::Ok : MessageBoxResult::Failed));
+			CHECK(Scene::FrameCount() == frame);
+			CHECK(::glfwGetWindowMonitor(window) != nullptr);
+			CHECK(::glfwGetWindowAttrib(window, GLFW_AUTO_ICONIFY) == autoIconify);
+			CHECK_FALSE(owner.miniaturized);
+			if (owner.keyWindow)
+			{
+				CHECK(owner.level == level);
+			}
+		}
+	}
+
 	TEST_CASE("WindowMacOS.native_fullscreen_detach_updates_state", "[.fullscreen][.window-ui]")
 	{
 		REQUIRE(System::Update());
@@ -183,29 +269,45 @@ namespace s3d
 		Window::SetStyle(WindowStyle::Sizable);
 		Window::SetToggleFullscreenEnabled(true);
 		REQUIRE(Window::Resize(384, 256, CenterWindow::No));
+		REQUIRE(Window::CenterToScreen(0));
+		const auto saved = Window::GetState();
+		NSWindow* native = ::glfwGetCocoaWindow(MainWindow());
 		auto config = SceneConfig::Window(SceneResolutionMode::Display);
 		Scene::Configure(config);
-		Window::SetFullscreen(true);
-		Test::PauseForWindowTransition();
+		const auto monitors = System::EnumerateMonitors();
+		REQUIRE_FALSE(monitors.isEmpty());
+		Test::SetFullscreenWithPause(true, (monitors.size() - 1));
 		REQUIRE(Window::GetState().fullscreen);
-		REQUIRE(::glfwGetWindowMonitor(MainWindow()) != nullptr);
+		GLFWmonitor* const attached = ::glfwGetWindowMonitor(MainWindow());
+		REQUIRE(attached != nullptr);
+		// Model a display frame change while the target remains attached.
+		const NSRect fullscreenFrame = native.screen.frame;
+		const NSRect workArea = native.screen.visibleFrame;
+		[native setFrame:NSInsetRect(fullscreenFrame, 16, 16) display:NO];
+		REQUIRE_FALSE(NSEqualRects(native.frame, fullscreenFrame));
+		[NSNotificationCenter.defaultCenter postNotificationName:NSApplicationDidChangeScreenParametersNotification object:NSApp];
+		CHECK(NSEqualRects(native.frame, fullscreenFrame));
+		REQUIRE(::glfwGetWindowMonitor(MainWindow()) == attached);
 		CHECK(Scene::Size() == Size{ 384, 256 });
 		config.scalingFilter = TextureFilter::Nearest;
 		Scene::Configure(config);
 		Window::SetMinimumFrameBufferSize({ 321, 241 });
 
-		// GLFW's monitor-disconnect handler detaches with the current client size,
-		// then positions the client using its frame offsets. Do not disconnect hardware.
-		int width, height, xoff, yoff;
-		::glfwGetWindowSize(MainWindow(), &width, &height);
-		::glfwSetWindowMonitor(MainWindow(), nullptr, 0, 0, width, height, 0);
-		::glfwGetWindowFrameSize(MainWindow(), &xoff, &yoff, nullptr, nullptr);
-		::glfwSetWindowPos(MainWindow(), xoff, yoff);
+		// Run the Cocoa disconnect handler without physically disconnecting a display.
+		if (attached != ::glfwGetPrimaryMonitor())
+		{
+			::glfwHandleMonitorChange_Siv3D(::glfwGetPrimaryMonitor(), GLFW_DISCONNECTED);
+			REQUIRE(::glfwGetWindowMonitor(MainWindow()) == attached);
+		}
+		::glfwHandleMonitorChange_Siv3D(attached, GLFW_DISCONNECTED);
 		Test::PauseForWindowTransition();
 		REQUIRE(::glfwGetWindowMonitor(MainWindow()) == nullptr);
 		REQUIRE(System::Update());
 		REQUIRE_FALSE(Window::GetState().fullscreen);
-		CHECK(Scene::Size() != Size{ 384, 256 });
+		CHECK(Window::GetState().bounds == saved.bounds);
+		CHECK(Window::GetState().virtualSize == saved.virtualSize);
+		CHECK(Window::GetState().frameBufferSize == saved.frameBufferSize);
+		CHECK(Window::GetState().scaling == saved.scaling);
 		CheckWindowScene(config);
 		CheckMinimum({ 321, 241 }, Window::GetState().scaling);
 
@@ -218,8 +320,19 @@ namespace s3d
 		CheckWindowScene(config);
 		const auto windowed = Window::GetState();
 
+		// AppKit can move and resize the window before announcing the reconnection.
+		// Keep the edits made after disconnection, even if the client callback fired.
+		[native setFrame:workArea display:NO];
+		REQUIRE(NSEqualRects(native.frame, workArea));
+		::glfwHandleMonitorChange_Siv3D(attached, GLFW_CONNECTED);
+		Test::UpdateWithPause();
+		CHECK_FALSE(Window::GetState().fullscreen);
+		CHECK(Window::GetState().bounds == windowed.bounds);
+		CHECK(Window::GetState().virtualSize == windowed.virtualSize);
+		CHECK(Window::GetState().frameBufferSize == windowed.frameBufferSize);
+		CheckWindowScene(config);
+
 		// A new shortcut must enter fullscreen, then API exit restores this new window.
-		NSWindow* native = ::glfwGetCocoaWindow(MainWindow());
 		NSEvent* event = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint
 			modifierFlags:(NSEventModifierFlagControl | NSEventModifierFlagCommand) timestamp:0
 			windowNumber:native.windowNumber context:nil characters:@"f"
@@ -236,6 +349,34 @@ namespace s3d
 		CheckWindowScene(config);
 		Window::SetStyle(WindowStyle::Sizable);
 		CheckMinimum({ 321, 241 }, Window::GetState().scaling);
+	}
+
+	TEST_CASE("WindowMacOS.restore_without_original_display", "[.fullscreen][.window-ui]")
+	{
+		REQUIRE(System::Update());
+		REQUIRE_FALSE(Window::GetState().fullscreen);
+		const RestoreWindowAndScene restore;
+		Window::Restore();
+		Window::SetStyle(WindowStyle::Fixed);
+		REQUIRE(Window::CenterToScreen(0));
+		NSWindow* native = ::glfwGetCocoaWindow(MainWindow());
+		const NSRect area = NSScreen.screens.firstObject.visibleFrame;
+		const Size available{ static_cast<int32>(NSWidth(area)), static_cast<int32>(NSHeight(area)) };
+		const int32 title = Window::GetState().titleBarHeight;
+		for (const Size size : { Size{ 384, 256 }, (available + Size{ 200, 100 }) })
+		{
+			CAPTURE(size);
+			// The saved display disappeared while another display stayed fullscreen.
+			const WindowMisc::WindowedPlacement missing{ Rect{ -4000, -2000, (size + Size{ 0, title }) }, title, 0xFFFFFFFFu };
+			Test::SetFullscreenWithPause(true, 0);
+			missing.restore(MainWindow(), false);
+			Test::UpdateWithPause();
+			REQUIRE_FALSE(Window::GetState().fullscreen);
+			CHECK(NSContainsRect(area, native.frame));
+			CHECK(std::abs(NSMidX(native.frame) - NSMidX(area)) <= 0.5);
+			CHECK(std::abs(NSMidY(native.frame) - NSMidY(area)) <= 0.5);
+			CHECK(Window::GetState().virtualSize == Size{ Min(size.x, available.x), Min(size.y, (available.y - title)) });
+		}
 	}
 }
 

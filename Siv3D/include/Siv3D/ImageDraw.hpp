@@ -27,9 +27,9 @@ namespace s3d
 			/// @brief 描画先に格納されている alpha 値を使って合成します。
 			UseStored,
 
-			/// @brief 描画先 alpha が 255 であると仮定して合成します。
-			/// @pre Source Over で描画する画素の alpha は 255 でなければなりません。
-			/// @remark 実行時には確認しません。前提を満たさない場合の結果は保証されません。
+			/// @brief 描画先の透明度の確認を省いて合成します。
+			/// @pre Source Over で描き込む先の画素はすべて不透明（alpha が 255）でなければなりません。
+			/// @remark 半透明や透明な画素を含む場合は `UseStored` を使ってください。
 			AssumeOpaque,
 		};
 
@@ -55,11 +55,10 @@ namespace s3d
 
 		/// @brief 浮動小数点座標の長方形を描画します。
 		/// @param image 描画先画像
-		/// @param rect 描画する長方形
+		/// @param rect 描画する長方形。辺にかかる画素は、長方形が覆う割合に応じて合成します。
 		/// @param color 描画色
 		/// @param blendMode 合成方式
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark 辺の小数部分は coverage に変換されます。
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
 			Image& image,
@@ -96,9 +95,7 @@ namespace s3d
 		/// @param color 描画色
 		/// @param blendMode 合成方式
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark 描画領域は rect を外側に outerThickness 拡張した長方形から、rect を内側に innerThickness 縮小した長方形を除いた領域です。
-		/// @remark 小数部分は coverage に変換されます。
-		/// @remark coverage は outer coverage から inner coverage を引いた値として 1 回だけ合成します。
+		/// @remark 枠の内縁と外縁が同じ画素にかかる場合も、枠が覆う割合に応じて一度だけ合成します。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void RectFrame(
@@ -137,8 +134,7 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 描画領域は circle を外側に outerThickness 拡張した円から、circle を内側に innerThickness 縮小した円を除いた領域です。
-		/// @remark アンチエイリアスありでは距離ベースの coverage を使用します。
-		/// @remark coverage は outer coverage から inner coverage を引いた値として 1 回だけ合成します。
+		/// @remark 枠の内縁と外縁が同じ画素にかかる場合も、一度だけ合成します。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void CircleFrame(
@@ -163,7 +159,7 @@ namespace s3d
 		/// @remark startAngle は 12 時方向を 0 とし、時計回りに増加します。
 		/// @remark angle が正の場合は時計回り、負の場合は反時計回りに描画します。
 		/// @remark |angle| が 2π 以上の場合は円全体を描画します。
-		/// @remark 円弧境界と 2 本の半径境界を含む最終 coverage を作り、1 回だけ合成します。
+		/// @remark 扇形の複数の辺や円弧が同じ画素にかかる場合も、一度だけ合成します。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark circle.r が正でない場合、または angle が 0 の場合、この関数は何もしません。
 		void CirclePie(
@@ -286,7 +282,6 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark アンチエイリアスありでは楕円境界までの距離に基づく coverage を使用します。
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
 			Image& image,
@@ -367,9 +362,7 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark 描画領域は楕円境界からの符号付き距離が -innerThickness 以上 outerThickness 以下の領域です。
-		/// @remark アンチエイリアスありでは楕円境界までの距離に基づく coverage を使用します。
-		/// @remark coverage は外側 offset coverage から内側 offset coverage を引いた値として 1 回だけ合成します。
+		/// @remark 楕円の輪郭から内側・外側に指定した幅の枠を描きます。内縁と外縁が同じ画素にかかる場合も、一度だけ合成します。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void EllipseFrame(
@@ -389,7 +382,6 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark 角丸長方形境界までの距離、またはそれと等価な coverage を使用します。
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
 			Image& image,
@@ -408,9 +400,7 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark 描画領域は角丸長方形境界からの符号付き距離が -innerThickness 以上 outerThickness 以下の領域です。
-		/// @remark 実装は距離ベースまたは閉じた stroke の coverage 統合など、等価な結果を得られる方法を選択します。
-		/// @remark coverage は最終的な枠領域として作り、1 回だけ合成します。
+		/// @remark 角丸長方形の輪郭から内側・外側に指定した幅の枠を描きます。内縁と外縁が同じ画素にかかる場合も、一度だけ合成します。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void RoundRectFrame(
@@ -629,7 +619,6 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark Polygon の外周と穴を考慮して描画します。
 		/// @remark winding rule は even-odd です。
-		/// @remark offset は rasterize 時に適用され、polygon 自体は変更されません。
 		/// @remark 同じ Polygon を異なる位置に繰り返し描画する用途を想定しています。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark polygon が空の場合、この関数は何もしません。
@@ -853,7 +842,7 @@ namespace s3d
 		/// @remark 隣接する点を結ぶ線分列として描画します。
 		/// @remark lineCap は線列全体の始端と終端にのみ適用されます。
 		/// @remark 線分同士の接続部は round join として扱います。
-		/// @remark 各線分、join, cap の coverage を統合してから 1 回だけ合成します。
+		/// @remark 線分、接続部、線端が重なる部分も一度だけ描き込みます。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 2 未満、または thickness が正でない場合、この関数は何もしません。
 		void LineString(
@@ -903,10 +892,9 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param lineCap 線端の形状
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark points の内容は変更せず、primitive 構築時に offset を加算して扱います。
 		/// @remark lineCap は線列全体の始端と終端にのみ適用されます。
 		/// @remark 線分同士の接続部は round join として扱います。
-		/// @remark 各線分、join, cap の coverage を統合してから 1 回だけ合成します。
+		/// @remark 線分、接続部、線端が重なる部分も一度だけ描き込みます。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 2 未満、または thickness が正でない場合、この関数は何もしません。
 		void LineString(
@@ -931,7 +919,6 @@ namespace s3d
 		/// @param startCap 始点の線端の形状
 		/// @param endCap 終点の線端の形状
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark points の内容は変更しません。
 		/// @remark 線端は点列全体の始点と終点にのみ適用され、接続部は丸くなります。
 		/// @remark 2 点以上あり、全点が同じ位置の場合、線端の扱いは ImageDraw::Line() と同じです。
 		/// @remark 線分、接続部、線端が重なる部分も一度だけ描き込みます。
@@ -960,7 +947,7 @@ namespace s3d
 		/// @remark 隣接する点を結ぶ線分列に加えて、最後の点から最初の点へ線分を結びます。
 		/// @remark 閉じた線列のため、線端 cap はありません。
 		/// @remark 線分同士の接続部は round join として扱います。
-		/// @remark 各線分と join の coverage を統合してから 1 回だけ合成します。
+		/// @remark 線分と接続部が重なる部分も一度だけ描き込みます。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 3 未満、または thickness が正でない場合、この関数は何もしません。
 		void ClosedLineString(
@@ -981,11 +968,10 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @remark points の内容は変更せず、primitive 構築時に offset を加算して扱います。
 		/// @remark 隣接する点を結ぶ線分列に加えて、最後の点から最初の点へ線分を結びます。
 		/// @remark 閉じた線列のため、線端 cap はありません。
 		/// @remark 線分同士の接続部は round join として扱います。
-		/// @remark 各線分と join の coverage を統合してから 1 回だけ合成します。
+		/// @remark 線分と接続部が重なる部分も一度だけ描き込みます。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 3 未満、または thickness が正でない場合、この関数は何もしません。
 		void ClosedLineString(

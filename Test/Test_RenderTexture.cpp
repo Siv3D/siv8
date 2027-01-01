@@ -101,10 +101,10 @@ TEST_CASE("RenderTexture.clear_values_and_srgb")
 		const Color expected = ((format == TextureFormat::R8G8B8A8_Unorm_SRGB) ? color.linearToSRGB().toColor() : color.toColor());
 		for (const Color pixel : image)
 		{
-			CHECK(std::abs(static_cast<int>(pixel.r) - expected.r) <= 1);
-			CHECK(std::abs(static_cast<int>(pixel.g) - expected.g) <= 1);
-			CHECK(std::abs(static_cast<int>(pixel.b) - expected.b) <= 1);
-			CHECK(std::abs(static_cast<int>(pixel.a) - expected.a) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.r) - expected.r) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.g) - expected.g) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.b) - expected.b) <= 1);
+			CHECK(std::abs(static_cast<int32>(pixel.a) - expected.a) <= 1);
 		}
 	}
 	const RenderTexture hdr{ Size{ 3, 2 }, ColorF{ -2.0, 4.0, 8.0, 0.25 }, TextureFormat::R32G32B32A32_Float };
@@ -124,10 +124,10 @@ TEST_CASE("RenderTexture.mipmap_content_and_regeneration")
 	Image mip;
 	REQUIRE(texture.readAsImage(mip, 1));
 	REQUIRE(mip.size() == Size{ 4, 4 });
-	for (const Color pixel : mip) { CHECK(std::abs(static_cast<int>(pixel.r) - 128) <= 1); }
+	for (const Color pixel : mip) { CHECK(std::abs(static_cast<int32>(pixel.r) - 128) <= 1); }
 	texture.clear(Palette::Red);
 	REQUIRE(texture.readAsImage(mip, 1));
-	CHECK(std::abs(static_cast<int>(mip[0][0].r) - 128) <= 1);
+	CHECK(std::abs(static_cast<int32>(mip[0][0].r) - 128) <= 1);
 	texture.generateMips();
 	REQUIRE(texture.readAsImage(mip, 3));
 	CHECK(mip == Image{ 1, 1, Palette::Red });
@@ -171,6 +171,37 @@ TEST_CASE("RenderTexture.empty_invalid_and_shared_handles")
 	CHECK(empty);
 }
 
+TEST_CASE("RenderTexture.scoped_shader_textures_reject_feedback_in_both_orders")
+{
+	REQUIRE(System::Update());
+	const RenderTexture current{ Size{ 8, 4 } }, a{ Size{ 4, 4 } }, b{ a.size() };
+	REQUIRE(current);
+	REQUIRE(a);
+	REQUIRE(b);
+	const Texture alias = b;
+	const ScopedRenderTarget2D outer{ current };
+	const ScopedVSTexture2D vs{ 0, a };
+	const ScopedPSTexture2D ps{ 1, alias };
+
+	// A rejected replacement must leave the original input bound.
+	CHECK_THROWS_AS((ScopedVSTexture2D{ 0, current }), Error);
+	CHECK_THROWS_AS((ScopedPSTexture2D{ 1, current }), Error);
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ a }, Error);
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ b }, Error);
+	CHECK(Graphics2D::GetDrawingSize() == current.size());
+	{
+		const ScopedVSTexture2D clearVS{ 0, none };
+		CHECK_THROWS_AS((ScopedRenderTarget2D{ a, b }), Error);
+		CHECK(Graphics2D::GetDrawingSize() == current.size());
+		const ScopedPSTexture2D clearPS{ 1, none };
+		const ScopedRenderTarget2D targets{ a, b };
+		CHECK_THROWS_AS((ScopedVSTexture2D{ 0, alias }), Error);
+		CHECK_THROWS_AS((ScopedPSTexture2D{ 1, alias }), Error);
+	}
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ a }, Error);
+	CHECK_THROWS_AS(ScopedRenderTarget2D{ b }, Error);
+}
+
 TEST_CASE("RenderTexture.drawing_clear_read_order_and_frame_continuation")
 {
 	const auto config = Scene::GetConfig();
@@ -211,6 +242,40 @@ TEST_CASE("RenderTexture.drawing_clear_read_order_and_frame_continuation")
 			CHECK(captured[8][24] == Palette::Blue);
 			CHECK(captured[8][40] == Palette::Green);
 		}
+	}
+}
+
+TEST_CASE("RenderTexture.short_lived_sources_across_flush")
+{
+	REQUIRE(System::Update());
+	const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+	const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+	const ScopedRenderStates2D states{ BlendState::Opaque, SamplerState::ClampNearest };
+	constexpr Size tile{ 4, 4 };
+	for (const bool releaseBeforeFlush : { false, true })
+	{
+		CAPTURE(releaseBeforeFlush);
+		Image expected{ 16 * tile.x + 2, tile.y + 2, Palette::Black };
+		const RenderTexture output{ expected.size(), Palette::Black };
+		REQUIRE(output);
+		{
+			const ScopedRenderTarget2D target{ output };
+			for (int32 i = 0; i < 16; ++i)
+			{
+				const Color color{ uint8(i * 17), uint8(255 - i * 17), 127 };
+				const Point pos{ 1 + i * tile.x, 1 };
+				expected(Rect{ pos, tile }).fill(color);
+				RenderTexture source{ tile, color };
+				REQUIRE(source);
+				source.draw(pos);
+				if (releaseBeforeFlush) { source.release(); }
+				Graphics2D::Flush();
+			}
+		}
+		// An earlier readback could hide premature reuse of a submitted resource.
+		Image actual;
+		REQUIRE(output.readAsImage(actual));
+		CHECK(actual == expected);
 	}
 }
 

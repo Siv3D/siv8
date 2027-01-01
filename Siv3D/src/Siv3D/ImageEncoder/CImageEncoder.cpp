@@ -16,6 +16,11 @@
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/ImageFormat/JPEGEncoder.hpp>
 # include <Siv3D/ImageFormat/TGAEncoder.hpp>
+# include <Siv3D/ImageFormat/PPMEncoder.hpp>
+# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
+# include <Siv3D/ImageFormat/WebPEncoder.hpp>
+# include <Siv3D/ImageFormat/GIFEncoder.hpp>
+# include <Siv3D/ImageFormat/BCnEncoder.hpp>
 
 namespace s3d
 {
@@ -56,6 +61,11 @@ namespace s3d
 		m_encoders.push_back(std::make_unique<PNGEncoder>());
 		m_encoders.push_back(std::make_unique<JPEGEncoder>());
 		m_encoders.push_back(std::make_unique<TGAEncoder>());
+		m_encoders.push_back(std::make_unique<PPMEncoder>());
+		m_encoders.push_back(std::make_unique<TIFFEncoder>());
+		m_encoders.push_back(std::make_unique<WebPEncoder>());
+		m_encoders.push_back(std::make_unique<GIFEncoder>());
+		m_encoders.push_back(std::make_unique<BCnEncoder>());
 	}
 
 	////////////////////////////////////////////////////////////////

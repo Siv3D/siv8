@@ -45,9 +45,6 @@ namespace s3d
 
 		/// @brief 三次ベジェ曲線からウォーカーを作成します。
 		/// @param bezier 三次ベジェ曲線
-		///
-		/// @remark
-		/// 内部では導関数 `B'(t) = m_d0 * t^2 + m_d1 * t + m_d2` の係数のみを保持します。
 		[[nodiscard]]
 		explicit constexpr Bezier3Walker(const Bezier3& bezier) noexcept;
 

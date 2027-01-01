@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
@@ -18,6 +19,7 @@
 
 namespace s3d
 {
+	struct AutomationInput;
 	struct InputState;
 
 	class SIV3D_NOVTABLE ISiv3DMouse
@@ -31,7 +33,7 @@ namespace s3d
 
 		virtual void init() = 0;
 
-		virtual void update() = 0;
+		virtual void update(const AutomationInput* playback = nullptr) = 0;
 
 		virtual InputState& getInputState(uint32 index) noexcept = 0;
 
@@ -44,5 +46,9 @@ namespace s3d
 		virtual void onScroll(double x, double y) = 0;
 
 		virtual Optional<Point> getPrimaryTouchPos() = 0;
+
+	protected:
+
+		static Vec2 UpdateFromAutomation(const AutomationInput& input, std::span<InputState> states, Array<Input>& allInputs);
 	};
 }

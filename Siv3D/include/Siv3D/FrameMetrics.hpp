@@ -26,12 +26,15 @@ namespace s3d
 		/// @brief フレームのインデックス
 		int64 frameIndex = 0;
 
-		/// @brief Draw call の回数
+		/// @brief 発行した 2D 描画命令の回数
 		/// @remark 同じ描画設定の図形は、複数の draw() が 1 回にまとまることがあります。
+		/// Print やレンダーテクスチャへの描画、RenderTextureOps の画像処理で発行した描画命令も含みます。
+		/// 単純なコピー、クリア、MSAA の解決、シーンをウィンドウに表示するための最終合成は含みません。
 		/// GPU 負荷を比較するときは、描画面積や重ね描き、使うシェーダの違いも考慮します。
 		int64 drawCalls = 0;
 
-		/// @brief 描画した三角形の総数
+		/// @brief drawCalls に含まれる描画命令で指定した三角形の総数
+		/// @remark 画面外の三角形も含みます。例えば正の σ で画像全体を GaussianBlur すると、水平・垂直の描画で各 1 個を加算します。
 		int64 triangleCount = 0;
 
 		/// @brief メインループ開始処理（エンジンコード）の CPU 時間（マイクロ秒）

@@ -49,26 +49,26 @@ namespace s3d
 
 	template <class Tag, class Type>
 	template <class... Args>
-		requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, const Args&...>)
-	constexpr NamedParameter<Tag, Type>::NamedParameter(const NamedParameter<Tag, std::tuple<Args...>>& other)
-		: m_value(std::make_from_tuple<Type>(other.m_value)) {}
+		requires (not std::same_as<Type, detail::NamedArgs<Args...>> && std::constructible_from<Type, const Args&...>)
+	constexpr NamedParameter<Tag, Type>::NamedParameter(const NamedParameter<Tag, detail::NamedArgs<Args...>>& other)
+		: m_value(other.m_value.template make<Type>()) {}
 
 	template <class Tag, class Type>
 	template <class... Args>
-		requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&...>)
-	constexpr NamedParameter<Tag, Type>::NamedParameter(NamedParameter<Tag, std::tuple<Args...>>& other)
-		: m_value(std::make_from_tuple<Type>(other.m_value)) {}
+		requires (not std::same_as<Type, detail::NamedArgs<Args...>> && std::constructible_from<Type, Args&...>)
+	constexpr NamedParameter<Tag, Type>::NamedParameter(NamedParameter<Tag, detail::NamedArgs<Args...>>& other)
+		: m_value(other.m_value.template make<Type>()) {}
 
 	template <class Tag, class Type>
 	template <class... Args>
-		requires (not std::same_as<Type, std::tuple<Args...>> && std::constructible_from<Type, Args&&...>)
-	constexpr NamedParameter<Tag, Type>::NamedParameter(NamedParameter<Tag, std::tuple<Args...>>&& other)
-		: m_value(std::make_from_tuple<Type>(std::move(other.m_value))) {}
+		requires (not std::same_as<Type, detail::NamedArgs<Args...>> && std::constructible_from<Type, Args&&...>)
+	constexpr NamedParameter<Tag, Type>::NamedParameter(NamedParameter<Tag, detail::NamedArgs<Args...>>&& other)
+		: m_value(std::move(other.m_value).template make<Type>()) {}
 
 	template <class Tag, class Type>
 	template <class... Args>
 	constexpr NamedParameter<Tag, Type>::NamedParameter(std::in_place_t, Args&&... args)
-		: m_value(std::forward<Args>(args)...) {}
+		: m_value(std::in_place, std::forward<Args>(args)...) {}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -125,7 +125,7 @@ namespace s3d
 	template <class Tag>
 	template <class... Args>
 		requires (std::constructible_from<std::decay_t<Args>, Args> && ...)
-	constexpr NamedParameterHelper<Tag>::named_argument_type<std::tuple<std::decay_t<Args>...>> NamedParameterHelper<Tag>::operator ()(Args&&... args) const
+	constexpr NamedParameterHelper<Tag>::named_argument_type<detail::NamedArgs<std::decay_t<Args>...>> NamedParameterHelper<Tag>::operator ()(Args&&... args) const
 	{
 		return{ std::in_place, std::forward<Args>(args)... };
 	}

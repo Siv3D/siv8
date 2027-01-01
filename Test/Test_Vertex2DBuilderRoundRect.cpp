@@ -95,12 +95,19 @@ namespace
 	{
 		const Vec2 centers[]{ { rect.right - radius, rect.top + radius }, { rect.right - radius, rect.bottom - radius },
 			{ rect.left + radius, rect.bottom - radius }, { rect.left + radius, rect.top + radius } };
+		// Compare mean chord insets (angle squared / 12) at the middle of this quality interval.
+		const double q = static_cast<double>(pointsPerCorner - 1);
+		const double mid = ((q - 0.5) / Math::HalfPi);
+		const double previous = Min(63.0, 4.0 + std::floor(mid * mid / 8));
+		const double step = (Math::HalfPi / q), oldStep = (Math::HalfPi / previous);
+		const double adjusted = ((17 <= q && q < previous) ? radius * (1 + (step * step - oldStep * oldStep) / 12) : radius);
 		for (size_t corner = 0; corner < 4; ++corner)
 		{
 			for (size_t i = 0; i < pointsPerCorner; ++i)
 			{
-				const double angle = ((corner - 1.0 + double(i) / (pointsPerCorner - 1)) * Math::HalfPi);
-				const Vec2 expected = (centers[corner] + Vec2{ std::cos(angle), std::sin(angle) } * radius);
+				const double angle = ((corner - 1.0) * Math::HalfPi + i * step);
+				const double r = ((i == 0 || i + 1 == pointsPerCorner) ? radius : adjusted);
+				const Vec2 expected = (centers[corner] + Vec2{ std::cos(angle), std::sin(angle) } * r);
 				CheckPosition(mesh.vertices[first + (corner * pointsPerCorner + i) * stride].pos, expected);
 			}
 		}
@@ -118,13 +125,16 @@ TEST_CASE("Vertex2DBuilder.round_rect_vertices_and_attributes")
 				CAPTURE(radius, scale, static_cast<int32>(style));
 				const auto mesh = Capture(style, radius, scale);
 				const bool frame = (Style::Frame <= style);
-				const size_t points = (frame ? (mesh.vertices.size() / 8) : ((mesh.vertices.size() - 4) / 4));
-				REQUIRE(points >= 3);
-				CHECK(mesh.vertices.size() == (frame ? (points * 8) : (points * 4 + 4)));
-				CheckContour(mesh, Bounds, radius, points, (frame ? 2 : 1), 0);
+				const float innerRadius = Max((radius - 7), 0.0f);
+				const size_t points = (Vertex2DBuilder::CalculateCircleQuality(radius * scale) + 1);
+				const size_t innerPoints = ((96 <= innerRadius * scale && 0.25f <= 7 * scale)
+					? (Vertex2DBuilder::CalculateCircleQuality(innerRadius * scale) + 1) : points);
+				const bool paired = (frame && points == innerPoints);
+				REQUIRE(mesh.vertices.size() == (frame ? 4 * (points + innerPoints) : (points * 4 + 4)));
+				CheckContour(mesh, Bounds, radius, points, (paired ? 2 : 1), 0);
 				if (frame)
 				{
-					CheckContour(mesh, InnerBounds, Max((radius - 7), 0.0f), points, 2, 1);
+					CheckContour(mesh, InnerBounds, innerRadius, innerPoints, (paired ? 2 : 1), (paired ? 1 : 4 * points));
 				}
 				else
 				{

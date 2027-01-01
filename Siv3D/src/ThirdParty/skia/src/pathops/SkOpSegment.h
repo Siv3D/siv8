@@ -12,9 +12,11 @@
 #include "include/core/SkScalar.h"
 #include "include/core/SkTypes.h"
 #include "include/pathops/SkPathOps.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMath.h"
-#include "src/base/SkArenaAlloc.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMath.h"
+#include "src/core/SkArenaAlloc.h"
+#include "src/partition_alloc/raw_ptr.h"
+#include "src/partition_alloc/raw_ptr_exclusion.h"
 #include "src/pathops/SkOpAngle.h"
 #include "src/pathops/SkOpSpan.h"
 #include "src/pathops/SkPathOpsBounds.h"
@@ -82,7 +84,7 @@ public:
     SkOpSegment* addLine(SkPoint pts[2], SkOpContour* parent) {
         SkASSERT(pts[0] != pts[1]);
         init(pts, 1, parent, SkPath::kLine_Verb);
-        fBounds.setBounds(pts, 2);
+        fBounds.setBounds({pts, 2});
         return this;
     }
 
@@ -439,10 +441,13 @@ public:
 private:
     SkOpSpan fHead;  // the head span always has its t set to zero
     SkOpSpanBase fTail;  // the tail span always has its t set to one
-    SkOpContour* fContour;
-    SkOpSegment* fNext;  // forward-only linked list used by contour to walk the segments
-    const SkOpSegment* fPrev;
-    SkPoint* fPts;  // pointer into array of points owned by edge builder that may be tweaked
+    raw_ptr<SkOpContour> fContour;
+    // forward-only linked list used by contour to walk the segments
+    raw_ptr<SkOpSegment> fNext;
+    raw_ptr<const SkOpSegment> fPrev;
+    // RAW_PTR_EXCLUSION: Performance: +2.2% on pathops_simplify_rects.
+    // pointer into array of points owned by edge builder that may be tweaked
+    RAW_PTR_EXCLUSION SkPoint* fPts;
     SkPathOpsBounds fBounds;  // tight bounds
     SkScalar fWeight;
     int fCount;  // number of spans (one for a non-intersecting segment)

@@ -59,7 +59,7 @@ namespace s3d
 		[[nodiscard]]
 		const Size& getSceneBufferSize() const noexcept;
 
-		std::pair<double, RectF> getLetterboxComposition() const noexcept;
+		LetterboxComposition getLetterboxComposition() const noexcept;
 
 		void bindSceneTextureAsRenderTarget();
 

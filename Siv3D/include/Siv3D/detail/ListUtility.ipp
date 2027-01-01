@@ -24,7 +24,7 @@ namespace s3d
 	constexpr Type Min(std::initializer_list<Type> values)
 		noexcept(Concept::NothrowLessThanTestable<Type> && std::is_nothrow_copy_constructible_v<Type>)
 	{
-		assert(values.size() != 0);
+		SIV3D_ASSERT(values.size() != 0);
 
 		return Type(*std::min_element(values.begin(), values.end(), detail::LessThan<Type>));
 	}
@@ -40,7 +40,7 @@ namespace s3d
 	constexpr Type Max(std::initializer_list<Type> values)
 		noexcept(Concept::NothrowLessThanTestable<Type> && std::is_nothrow_copy_constructible_v<Type>)
 	{
-		assert(values.size() != 0);
+		SIV3D_ASSERT(values.size() != 0);
 
 		return Type(*std::max_element(values.begin(), values.end(), detail::LessThan<Type>));
 	}
@@ -56,7 +56,7 @@ namespace s3d
 	constexpr std::ranges::minmax_result<Type> MinMax(std::initializer_list<Type> values)
 		noexcept(Concept::NothrowLessThanTestable<Type> && std::is_nothrow_copy_constructible_v<Type>)
 	{
-		assert(values.size() != 0);
+		SIV3D_ASSERT(values.size() != 0);
 
 		const auto [min, max] = std::minmax_element(values.begin(), values.end(), detail::LessThan<Type>);
 		return{ Type(*min), Type(*max) };

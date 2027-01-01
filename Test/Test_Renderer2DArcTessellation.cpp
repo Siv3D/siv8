@@ -167,10 +167,42 @@ namespace
 	}
 }
 
+TEST_CASE("Renderer2D.circle_contour_error_and_budget")
+{
+	using namespace Vertex2DBuilder;
+	CHECK(CalculateCircleQuality(111.99f) == 17);
+	CHECK(CalculateCircleQuality(112.0f) == 17);
+	CHECK(CalculateCircleQuality(472.0f) == 35);
+	CHECK(CalculateCircleQuality(1557.0f) == 62);
+	CHECK(CalculateCircleQuality(1558.0f) == 63);
+
+	// Check the largest radius using each step, before the 63-interval cap.
+	// Include the unadjusted axis endpoints and the chords adjacent to them.
+	for (uint32 q = 17; q <= 63; ++q)
+	{
+		const double radius = ((q * q) / (Math::HalfPi * Math::HalfPi));
+		CAPTURE(q, radius);
+		CHECK(CalculateCircleQuality(static_cast<float>(radius - 0.01)) == q);
+		CHECK(CalculateCircleQuality(static_cast<float>(radius + 0.01)) == Min(q + 1, 63u));
+		const auto contour = GetCircleContour(q);
+		REQUIRE(contour.size() == q);
+		CHECK(contour.front() == Float2{ 0, -1 });
+		for (size_t i = 0; i < q; ++i)
+		{
+			const Vec2 a{ contour[i] };
+			const Vec2 b = (i + 1 == q ? Vec2{ 1, 0 } : Vec2{ contour[i + 1] });
+			const double chordDistance = (a.cross(b) / (b - a).length());
+			CHECK((radius * (1.0 - chordDistance)) <= 0.126);
+			CHECK((radius * (a.length() - 1.0)) <= 0.126);
+		}
+	}
+}
+
 TEST_CASE("Renderer2D.arc_tessellation_interval_budget")
 {
 	for (const auto [radius, full] : { std::pair{ 1.0f, 8 }, { 3.0f, 12 }, { 6.0f, 16 }, { 8.0f, 20 },
-		{ 80.0f, 56 }, { 472.0f, 252 }, { 100000.0f, 252 } })
+		{ 80.0f, 56 }, { 111.99f, 68 }, { 112.0f, 68 }, { 117.12f, 68 }, { 117.13f, 72 },
+		{ 472.0f, 140 }, { 1557.9f, 248 }, { 1558.0f, 252 }, { 100000.0f, 252 } })
 	{
 		CAPTURE(radius, full);
 		const float step = (Math::TwoPiF / full);
@@ -193,7 +225,7 @@ TEST_CASE("Renderer2D.arc_tessellation_short_meshes")
 		CAPTURE(static_cast<int32>(shape), sweep);
 		const size_t intervals = ((Abs(sweep) < 0.1f) ? 1 : ((Abs(sweep) < 0.2f) ? 2 : 3));
 		const auto mesh = BuildPrimitive(shape, 80, sweep);
-		const size_t extra = ((shape == Shape::SquareArc) ? 4 : ((shape == Shape::RoundArc) ? 10 : 0));
+		const size_t extra = ((shape == Shape::SquareArc) ? 4 : ((shape == Shape::RoundArc) ? 12 : 0));
 		CHECK(mesh.indices.size() / 3 == ((shape <= Shape::EllipsePie) ? intervals : (intervals * 2 + extra)));
 		CHECK(Area(mesh) > 0);
 		if (shape <= Shape::EllipsePie)
@@ -222,8 +254,9 @@ TEST_CASE("Renderer2D.arc_tessellation_caps_segments_and_limits")
 	CHECK(BuildPrimitive(Shape::Pie, 80, 0).indices.isEmpty());
 	CHECK(BuildPrimitive(Shape::EllipsePie, 80, 0).indices.isEmpty());
 	CHECK(BuildPrimitive(Shape::SquareArc, 80, 0).indices.size() == 12);
-	CHECK(BuildPrimitive(Shape::RoundArc, 80, 0).indices.size() == 30);
-	for (const auto [width, triangles] : { std::pair<float, size_t>{ 2.0f, 8 }, { 1000.0f, 252 } })
+	CHECK(BuildPrimitive(Shape::RoundArc, 80, 0).indices.size() == 36);
+	for (const auto [width, triangles] : { std::pair<float, size_t>{ 2.0f, 8 }, { 944.0f, 140 },
+		{ 1000.0f, 144 }, { 4096.0f, 252 } })
 	{
 		const auto caps = BuildMesh([&](const BufferCreatorFunc& allocate)
 		{
@@ -241,10 +274,10 @@ TEST_CASE("Renderer2D.arc_tessellation_caps_segments_and_limits")
 		CHECK(area > exactArea * 0.9);
 		CHECK(area < exactArea * 1.01);
 	}
-	for (const float radius : { 472.0f, 16000.0f })
+	for (const auto [radius, intervals] : { std::pair<float, size_t>{ 472.0f, 140 }, { 16000.0f, 252 } })
 	{
-		CHECK(BuildPrimitive(Shape::Pie, radius, Math::TwoPiF).indices.size() == (252 * 3));
-		CHECK(BuildPrimitive(Shape::Arc, radius, Math::TwoPiF).indices.size() == (252 * 6));
+		CHECK(BuildPrimitive(Shape::Pie, radius, Math::TwoPiF).indices.size() == (intervals * 3));
+		CHECK(BuildPrimitive(Shape::Arc, radius, Math::TwoPiF).indices.size() == (intervals * 6));
 	}
 	const auto fail = [](uint16, uint32) { return Vertex2DBufferPointer{ nullptr, nullptr, 0 }; };
 	for (const auto shape : { Shape::Pie, Shape::EllipsePie, Shape::Arc, Shape::SquareArc, Shape::RoundArc, Shape::Segment })

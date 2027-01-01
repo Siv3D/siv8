@@ -50,11 +50,9 @@ namespace s3d
 
         /// @brief dst が完全不透明であると仮定して、straight alpha の src を dst に Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の色。alpha は 255 でなければなりません。
+        /// @param dst 合成先の色
         /// @return src を dst に Source Over 合成した色。戻り値の alpha は 255 です。
         /// @pre dst.a は 255 でなければなりません。
-        /// @remark この関数は高速化のため dst.a を確認しません。
-        /// @remark precondition を満たさない場合の結果は保証されません。
         [[nodiscard]]
         constexpr Color SourceOverAssumeOpaqueDst(Color src, Color dst) noexcept;
 
@@ -77,12 +75,10 @@ namespace s3d
 
         /// @brief dst が完全不透明であると仮定して、coverage 適用後の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の色。alpha は 255 でなければなりません。
+        /// @param dst 合成先の色
         /// @param coverage src の alpha に掛ける coverage。0 で無効、255 で完全に有効
         /// @return coverage 適用後の src を dst に Source Over 合成した色。戻り値の alpha は 255 です。
         /// @pre dst.a は 255 でなければなりません。
-        /// @remark この関数は高速化のため dst.a を確認しません。
-        /// @remark precondition を満たさない場合の結果は保証されません。
         [[nodiscard]]
         constexpr Color SourceOverAssumeOpaqueDstWithCoverage(Color src, Color dst, uint8 coverage) noexcept;
 
@@ -125,12 +121,10 @@ namespace s3d
 
         /// @brief 複数の完全不透明画素に対して、straight alpha の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の先頭ポインタ。各画素の alpha は 255 でなければなりません。
+        /// @param dst 合成先の先頭ポインタ
         /// @param count 合成する画素数
-        /// @pre dst が nullptr ではなく count が 0 より大きい場合、dst[0] から dst[count - 1] までの各 alpha は 255 でなければなりません。
+        /// @pre 処理対象の各画素の alpha は 255 でなければなりません。
         /// @remark dst が nullptr または count が 0 の場合、この関数は何もしません。
-        /// @remark この関数は高速化のため各画素の alpha を確認しません。
-        /// @remark precondition を満たさない場合の結果は保証されません。
         void SourceOverAssumeOpaqueDst(Color src, Color* dst, size_t count) noexcept;
 
         /// @brief 複数の画素に対して、coverage に応じて dst から src へ線形補間します。
@@ -154,14 +148,12 @@ namespace s3d
 
         /// @brief 複数の完全不透明画素に対して、coverage 適用後の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の先頭ポインタ。各画素の alpha は 255 でなければなりません。
+        /// @param dst 合成先の先頭ポインタ
         /// @param coverage 各画素に適用する coverage 配列。0 で無効、255 で完全に有効
         /// @param count 処理する画素数
-        /// @pre dst が nullptr ではなく count が 0 より大きい場合、dst[0] から dst[count - 1] までの各 alpha は 255 でなければなりません。
+        /// @pre 処理対象の各画素の alpha は 255 でなければなりません。
         /// @remark dst または coverage が nullptr の場合、この関数は何もしません。
         /// @remark count が 0 の場合、この関数は何もしません。
-        /// @remark この関数は高速化のため各画素の alpha を確認しません。
-        /// @remark precondition を満たさない場合の結果は保証されません。
         void SourceOverAssumeOpaqueDstWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept;
 
         /// @brief 指定した合成方式で、複数の画素に src を適用します。
@@ -210,15 +202,13 @@ namespace s3d
 
         /// @brief 複数行の完全不透明画素に対して、straight alpha の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の左上画素へのポインタ。各画素の alpha は 255 でなければなりません。
+        /// @param dst 合成先の左上画素へのポインタ
         /// @param width 1 行あたりの処理画素数
         /// @param height 処理する行数
         /// @param dstStride 次の行へ進むための要素数。byte 数ではなく Color の個数です。
         /// @pre dst が nullptr ではなく width と height が 0 より大きい場合、dstStride は width 以上でなければなりません。
         /// @pre 処理対象の各画素の alpha は 255 でなければなりません。
         /// @remark dst が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
-        /// @remark この関数は高速化のため各画素の alpha を確認しません。
-        /// @remark precondition を満たさない場合の結果は保証されません。
         void SourceOverAssumeOpaqueDstRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept;
 
         /// @brief 複数行の画素に対して、coverage に応じて dst から src へ線形補間します。
@@ -248,7 +238,7 @@ namespace s3d
 
         /// @brief 複数行の完全不透明画素に対して、coverage 適用後の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の左上画素へのポインタ。各画素の alpha は 255 でなければなりません。
+        /// @param dst 合成先の左上画素へのポインタ
         /// @param coverage 各画素に適用する coverage 配列の左上要素へのポインタ
         /// @param width 1 行あたりの処理画素数
         /// @param height 処理する行数
@@ -257,8 +247,6 @@ namespace s3d
         /// @pre dst と coverage が nullptr ではなく width と height が 0 より大きい場合、dstStride と coverageStride は width 以上でなければなりません。
         /// @pre 処理対象の各画素の alpha は 255 でなければなりません。
         /// @remark dst または coverage が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
-        /// @remark この関数は高速化のため各画素の alpha を確認しません。
-        /// @remark precondition を満たさない場合の結果は保証されません。
         void SourceOverAssumeOpaqueDstWithCoverageRows(Color src, Color* dst, const uint8* coverage, size_t width, size_t height, size_t dstStride, size_t coverageStride) noexcept;
 
         /// @brief 指定した合成方式で、複数行の画素に src を適用します。

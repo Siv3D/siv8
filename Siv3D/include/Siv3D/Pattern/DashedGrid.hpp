@@ -50,7 +50,6 @@ namespace s3d
 			Vec2 origin{ 0, 0 };
 
 			/// @brief 模様の描画パラメータに変換します。
-			/// @pre 各数値は有限で、各メンバに記載された条件を満たす必要があります。
 			/// @return 格子の配置と破線の形状を格納した描画パラメータ。
 			[[nodiscard]]
 			operator PatternParameters() const noexcept;

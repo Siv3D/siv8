@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <sstream>
 # include <stdexcept>
 
@@ -149,7 +149,7 @@ TEST_CASE("TextFileReader.path.sourcesAndReopen")
 		path,
 		FileSystem::RelativePath(path),
 		(FileSystem::ParentPath(path) + U"./日本語 file.txt"),
-		Resource(U"engine/texture/box-shadow/64.png"),
+		Test::BinaryResourcePath(),
 		path,
 	};
 	TextFileReader reader;
@@ -2049,7 +2049,7 @@ TEST_CASE("TextFileReader.benchmark.UTF8", "[.benchmark]")
 					return file ? reusedReader.open(path)
 						: reusedReader.open(MemoryViewReader{ workload.input.data(), workload.input.size() });
 				};
-				for (int i = 0; i < 2; ++i)
+				for (int32 i = 0; i < 2; ++i)
 				{
 					REQUIRE(reopen());
 					REQUIRE(reusedReader.readAll(output32));

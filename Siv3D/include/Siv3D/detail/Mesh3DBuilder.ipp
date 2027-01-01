@@ -59,4 +59,30 @@ namespace s3d
 		mesh.indices.swap(m_mesh.indices);
 		return mesh;
 	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	addHeightField
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <std::same_as<HeightFieldSample> Sample>
+	inline Mesh3DAddResult Mesh3DBuilder::addHeightField(
+		const Grid<Sample>& samples,
+		const SizeF sizeXZ,
+		const HeightFieldOptions& options)
+	{
+		return addHeightFieldFromSamples(samples, sizeXZ, options);
+	}
+
+	template <std::same_as<HeightFieldSample> Sample>
+	inline Mesh3DAddResult Mesh3DBuilder::addHeightField(
+		const Grid<Sample>& samples,
+		const SizeF sizeXZ,
+		const Mesh3DPlacement& placement,
+		const HeightFieldOptions& options)
+	{
+		return addHeightFieldFromSamples(samples, sizeXZ, placement, options);
+	}
+
 }

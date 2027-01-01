@@ -78,8 +78,8 @@ namespace
 		CHECK(mesh.indices.front() == 65535); CHECK(mesh.indices.back() == 65535);
 		mesh.vertices.pop_back(); mesh.vertices.erase(mesh.vertices.begin());
 		mesh.indices.pop_back(); mesh.indices.erase(mesh.indices.begin());
-		for (const auto index : mesh.indices) REQUIRE((37 <= index && index < 37 + mesh.vertices.size()));
-		for (const auto& vertex : mesh.vertices) CHECK(vertex.tex == Float2{ -7, -8 });
+		REQUIRE(mesh.indices.all([&](const auto index) { return (37 <= index && index < 37 + mesh.vertices.size()); }));
+		CHECK(mesh.vertices.all([](const auto& vertex) { return vertex.tex == Float2{ -7, -8 }; }));
 		return mesh;
 	}
 	void CheckPosition(const Float2 p, const Vec2 expected)
@@ -156,6 +156,49 @@ TEST_CASE("Renderer2D.ellipse_rotated_vertices")
 	const auto fail = [](uint16, uint32) { return Vertex2DBufferPointer{ nullptr, nullptr, 0 }; };
 	CHECK(Vertex2DBuilder::BuildEllipseRotated(fail, center, 60, 20, 0.3f, ColorFillDirection::InOut, First.toFloat4(), Last.toFloat4(), 1) == 0);
 	CHECK(Vertex2DBuilder::BuildEllipseFrameRotated(fail, center, 60, 20, 0.3f, 3, 5, First.toFloat4(), Last.toFloat4(), 1) == 0);
+}
+
+TEST_CASE("Renderer2D.ellipse_one_sided_frame_matches_fill")
+{
+	using namespace Vertex2DBuilder;
+	const Float2 center{ 17, -23 };
+	const Float4 color = First.toFloat4();
+	// Each 4 px margin would normally add a segment per quadrant.
+	struct Case { float a, b, scale, rotation; };
+	for (const auto [a, b, scale, rotation] : { Case{ 100, 60, 1, 0 }, Case{ 60, 126, 2, 0.3f } })
+	{
+		CAPTURE(a, b, scale, rotation);
+		const auto fill = BuildMesh([&](const BufferCreatorFunc& allocate)
+		{
+			if (rotation == 0) return BuildEllipse(allocate, center, a, b, ColorFillDirection::InOut, color, color, scale);
+			return BuildEllipseRotated(allocate, center, a, b, rotation, ColorFillDirection::InOut, color, color, scale);
+		});
+		const auto frame = [&](const float inner, const float outer)
+		{
+			return BuildMesh([&](const BufferCreatorFunc& allocate)
+			{
+				if (rotation == 0) return BuildEllipseFrame(allocate, center, a, b, inner, outer, color, color, scale);
+				return BuildEllipseFrameRotated(allocate, center, a, b, rotation, inner, outer, color, color, scale);
+			});
+		};
+		REQUIRE(fill.vertices.size() > 1);
+		const size_t rim = (fill.vertices.size() - 1);
+		const float width = (4 / scale);
+		for (const bool outside : { false, true })
+		{
+			CAPTURE(outside);
+			const auto band = (outside ? frame(0, width) : frame(width, 0));
+			REQUIRE(band.vertices.size() == 2 * rim);
+			float maxError = 0;
+			for (size_t i = 0; i < rim; ++i)
+			{
+				const Float2 edge = band.vertices[2 * i + outside].pos;
+				maxError = Max(maxError, edge.distanceFrom(fill.vertices[i + 1].pos));
+			}
+			CHECK(maxError < 0.0001f);
+		}
+		CHECK(frame(0, 4.25f / scale).vertices.size() > 2 * rim);
+	}
 }
 
 TEST_CASE("Renderer2D.ellipse_rotated_public_and_resolution")

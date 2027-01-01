@@ -70,8 +70,8 @@ namespace s3d
 		{
 			++m_frameMetrics.frameIndex;
 
-			m_frameMetrics.drawCalls = std::exchange(m_stats[FromEnum(ProfilerStat::Renderer2D_DrawCalls)], 0);
-			m_frameMetrics.triangleCount = std::exchange(m_stats[FromEnum(ProfilerStat::Renderer2D_TriangleCount)], 0);
+			m_frameMetrics.drawCalls = std::exchange(m_stats.drawCalls, 0);
+			m_frameMetrics.triangleCount = std::exchange(m_stats.triangleCount, 0);
 
 			m_frameMetrics.engineBeginTimeUs = (m_timestamps[FromEnum(ProfilerEvent::EngineBegin_End)]
 				- m_timestamps[FromEnum(ProfilerEvent::EngineBegin_Start)]);
@@ -153,8 +153,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CProfiler::reportStat(const ProfilerStat stat, const int64 delta)
+	void CProfiler::reportStat(const ProfilerStat& stat) noexcept
 	{
-		m_stats[FromEnum(stat)] += delta;
+		m_stats.drawCalls += stat.drawCalls;
+		m_stats.triangleCount += stat.triangleCount;
 	}
 }

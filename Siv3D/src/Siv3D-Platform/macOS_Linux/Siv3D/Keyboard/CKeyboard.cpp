@@ -188,7 +188,7 @@ namespace s3d
 				// The custom JIS underscore token is outside GLFW's printable-token ranges.
 				if (glfwKey == SIV3D_KEY_JIS_UNDERSCORE)
 				{
-					if (const int scancode = ::glfwGetKeyScancode(glfwKey); scancode >= 0)
+					if (const int32 scancode = ::glfwGetKeyScancode(glfwKey); scancode >= 0)
 					{
 						name = ::glfwGetKeyName(GLFW_KEY_UNKNOWN, scancode);
 					}
@@ -256,8 +256,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CKeyboard::update()
+	void CKeyboard::update(const AutomationInput* playback)
 	{
+		if (playback)
+		{
+			UpdateFromAutomation(*playback, m_states, m_allInputs);
+			return;
+		}
+
 		if (not m_window)
 		{
 			return;
@@ -327,13 +333,29 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	onDialogClosed
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CKeyboard::onDialogClosed() noexcept
+	{
+		// GLFW releases keys on focus loss. Discard the corresponding frame
+		// states without invalidating an ongoing iteration of GetAllInputs().
+		for (auto& state : m_states)
+		{
+			state.reset();
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	getInputState
 	//
 	////////////////////////////////////////////////////////////////
 
 	InputState& CKeyboard::getInputState(const uint32 index) noexcept
 	{
-		assert(index < Keyboard::NumKeys);
+		SIV3D_ASSERT(index < Keyboard::NumKeys);
 		return m_states[index];
 	}
 
@@ -345,7 +367,7 @@ namespace s3d
 
 	const String& CKeyboard::getName(const uint32 index) const noexcept
 	{
-		assert(index < Keyboard::NumKeys);
+		SIV3D_ASSERT(index < Keyboard::NumKeys);
 		return m_names[index];
 	}
 

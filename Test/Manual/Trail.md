@@ -15,6 +15,9 @@ ricochets between the paddles. Draw a third trail with the mouse.
    new stroke elsewhere. Try this with the stars frozen and again in motion.
 5. Release **Space** and hold **S** for a few seconds. Watch the two ends
    of the gold trail between successive moves of the star.
+6. Press **B** for a frozen culling example. Hold **Space** to compare
+   the same points after rebuilding their bounds. Release it and hold
+   **M** to tighten the width estimate. Press **B** to return.
 
 ## Expected results
 
@@ -31,6 +34,15 @@ ricochets between the paddles. Draw a third trail with the mouse.
   consecutive strokes.
 - With **S** held, the gold star advances six times per second. The square
   front follows those steps while the round tail recedes continuously.
+- In bounds mode the central shaded box is the culling rectangle.
+  Circles mark retained segments and crosses mark excluded ones.
+- The upper left triangle marks a segment whose solid frame still reaches
+  the shaded area. Its smaller dashed frame does not. Holding **Space**
+  replaces both frames with one around the smaller area, changes the
+  triangle to a cross and skips the ribbon. The other segments stay put.
+- Holding **M** lowers `maxScale` from 2 to 1, the maximum of `EaseOutExpo`.
+  The frames shrink, the lower left ribbon disappears and its circle changes
+  to a cross. The ribbons that remain have the same thickness as before.
 
 ## Complete Main.cpp
 
@@ -71,8 +83,44 @@ void Main()
 	};
 	reset();
 
+	// One expired point still widens the oldest segment's stored bounds.
+	Trail original{ 1s };
+	original.add({ 393, 138 }).update(0.5).add({ 172, 156 }).update(0.9)
+		.add({ 139, 206 }).add({ 86, 181 })
+		.startNewSegment().add({ 418, 350 }).add({ 493, 268 }).add({ 550, 325 }).add({ 616, 290 })
+		.startNewSegment().add({ 772, 206 }).add({ 853, 163 }).add({ 921, 216 })
+		.startNewSegment().add({ 86, 400 }).add({ 157, 364 }).add({ 316, 405 });
+	Trail rebuilt = original;
+	rebuilt.rebuildBounds();
+	bool showBounds = false;
+
 	while (System::Update())
 	{
+		if (KeyB.down()) { showBounds = !showBounds; }
+		if (showBounds)
+		{
+			const RectF view{ 336, 100, 352, 380 };
+			TrailStyle style{ .scale = EaseOutExpo, .alpha = nullptr,
+				.startCap = LineCap::Round, .endCap = LineCap::Round };
+			if (KeyM.pressed()) { style.maxScale = 1.0; }
+			const bool compare = KeySpace.pressed();
+			title(U"TRAIL  BOUNDS").draw(52, 24);
+			hint(compare ? U"Rebuilt bounds" : U"Stored bounds   /   Dashed preview").draw(Anchor::MiddleRight, 972, 44, gold);
+			RoundRect{ 32, 78, 960, 424, 22 }.draw(ColorF{ U"#151E39" });
+			RoundRect{ 720, 117, 240, 340, 14 }.draw(ColorF{ U"#D4DDEF" });
+			view.draw(ColorF{ U"#153B53" }).drawFrame(2, ColorF{ U"#527F97" });
+			hint(U"Culling rectangle").drawAt(512, 126, ColorF{ U"#A4DBE7" });
+			hint(compare ? U"Excluded after rebuild" : U"Can exclude after rebuild").drawAt(168, 277);
+			hint(U"Retained").drawAt(512, 419);
+			hint(U"Excluded").drawAt(840, 277, ColorF{ U"#152039" });
+			hint(U"maxScale = ", style.maxScale).drawAt(185, 462);
+			hint(U"Hold Space   Rebuild bounds       Hold M   Tighten maxScale       B   Return to rally").drawAt(512, 551, cyan);
+
+			const ScopedCullingRect2D scope{ view };
+			(compare ? rebuilt : original).draw(13, pink, style).drawBounds(13, style);
+			continue;
+		}
+
 		if (not KeySpace.pressed())
 		{
 			orbit.update();
@@ -85,7 +133,7 @@ void Main()
 		else { brush.update(); }
 
 		title(U"INFINITY  RALLY").drawAt(512, 33);
-		hint(U"Left drag   Draw       Space   Freeze       RMB   Flow       S   6 Hz       R   Reset").drawAt(512, 567, cyan);
+		hint(U"Left drag   Draw       Space   Freeze       RMB   Flow       S   6 Hz       R   Reset       B   Bounds").drawAt(512, 567, cyan);
 		RoundRect{ 24, 66, 976, 468, 26 }
 			.draw(Arg::top = ColorF{ U"#101B3D" }, Arg::bottom = ColorF{ U"#251443" })
 			.draw(Pattern::HexGrid{ ColorF{ 0.5, 0.6, 1, 0.10 }, ColorF{ 0, 0 }, 32, 0.07 })

@@ -14,6 +14,7 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "CurveQuality.hpp"
 # include "NamedParameter.hpp"
 # include "PredefinedNamedParameter.hpp"
@@ -21,10 +22,11 @@
 namespace s3d
 {
 	struct LineStyle;
-	struct PatternParameters;
 	struct TexturedRoundRect;
 
 	/// @brief 角丸長方形
+	/// @pre 吹き出しの描画や LineStyle を指定した枠の描画では、座標・寸法・線幅・dotOffset・変換が有限で、
+	/// 計算結果が double、描画座標と線幅が float の範囲に収まること。
 	struct RoundRect
 	{
 		/// @brief 角丸長方形の座標を表現する型
@@ -1275,9 +1277,9 @@ namespace s3d
 		const RoundRect& draw(Arg::left_<ColorF> leftColor, Arg::right_<ColorF> rightColor) const;
 
 		/// @brief 角丸長方形を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RoundRect& draw(const PatternParameters& pattern) const;
+		const RoundRect& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1291,7 +1293,6 @@ namespace s3d
 		/// @param tailWidth 尾の付け根の全幅。選択した辺の直線部分に収まる幅に縮小します。
 		/// @param color 色
 		/// @return *this
-		/// @pre 引数が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 本体中心から target へ向かう辺に尾を付けます。対角方向での同点は左右の辺を優先します。
 		/// target が外接矩形の内部・境界、tailWidth が 0 以下、または選択辺に直線部分がない場合は本体だけを描きます。本体の幅・高さが 0 以下なら描画しません。
 		const RoundRect& drawBalloon(const Vec2& target, double tailWidth, const ColorF& color = Palette::White) const;
@@ -1357,16 +1358,16 @@ namespace s3d
 
 		/// @brief 角丸長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RoundRect& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const RoundRect& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 角丸長方形の枠を描きます。
 		/// @param innerThickness 基準の角丸長方形から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の角丸長方形から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RoundRect& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const RoundRect& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 指定した線のスタイルで角丸長方形の枠を描きます。
 		/// @param style 線のスタイル。閉じた枠なので線端の指定は使いません。
@@ -1382,7 +1383,6 @@ namespace s3d
 		/// @param outerThickness 基準の角丸長方形から外側への太さ
 		/// @param color 色
 		/// @anchor styled_round_rect_frame
-		/// @pre 座標・寸法・太さ・dotOffset・変換が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark 非実線は内外輪郭の中央の全周長に整数個の周期が収まるよう調整します。位相は調整後の単位で、その輪郭の上辺と左上の角丸の接点から時計回りです。丸点の直径は太さの合計を保ち、狭い角などでは重なる場合があります。
 		/// @remark Solid・角半径の制限・内側が潰れた場合の外形の塗りつぶしは通常の drawFrame() と共通です。寸法が 0 以下、太さが負、または太さの合計が 0 の場合は描画しません。非実線の枠でパターン片が 4,096 個を超える場合も描画せず、継ぎ目の同じ丸点は 1 個と数えます。
 		/// @return *this
@@ -1415,15 +1415,32 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 角丸長方形の影を描画します。
-		/// @param offset 影の位置のオフセット（ピクセル）
-		/// @param blur ぼかしの大きさ（ピクセル）
-		/// @param spread 影の膨張（ピクセル）
+		/// @brief 角丸長方形の影だけを描きます。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。負の値で縮めます。
 		/// @param color 影の色
-		/// @param fill 影の内部を塗りつぶすか
+		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
-		/// @see @ref shadow_skip_fill "パネルで隠れる影の描画を省く方法"
+		/// @remark 影の角半径は `Abs(r) + spread` を 0 以上、影の短辺の半分以下に収めた値が基本です。
+		/// 正の `spread` が角半径より大きいときは、直角に近づくほど半径の増分を抑えます。直角は直角のまま、円は円のまま広がります。
+		/// @see @ref shadow_skip_fill "RectF::drawShadow() の共通仕様と使用例"
 		const RoundRect& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawGlow
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 角丸長方形の光彩だけを加算描画します。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param color 光の色
+		/// @param intensity 光の強度。0 以下なら描きません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。角半径も drawShadow() と同じように変化します。
+		/// @return `*this`
+		/// @see @ref shape_glow "RectF::drawGlow() の共通仕様と使用例"
+		const RoundRect& drawGlow(double blur, const ColorF& color, double intensity = 1.0, double spread = 0.0) const;
 
 		////////////////////////////////////////////////////////////////
 		//

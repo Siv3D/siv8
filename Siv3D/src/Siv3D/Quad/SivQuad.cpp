@@ -20,7 +20,6 @@
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/ImageDraw.hpp>
-# include <Siv3D/Pattern/PatternParameters.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Polygon/ClosedLineString.hpp>
@@ -614,9 +613,9 @@ namespace s3d
 		return *this;
 	}
 
-	const Quad& Quad::draw(const PatternParameters& pattern) const
+	const Quad& Quad::draw(const Brush2D& brush) const
 	{
-		SIV3D_ENGINE(Renderer2D)->addQuad(FloatQuad{ *this }, pattern);
+		SIV3D_ENGINE(Renderer2D)->addQuad(FloatQuad{ *this }, brush);
 		return *this;
 	}
 
@@ -640,17 +639,17 @@ namespace s3d
 		return *this;
 	}
 
-	const Quad& Quad::drawFrame(const double thickness, const PatternParameters& pattern, const JoinStyle joinStyle) const
+	const Quad& Quad::drawFrame(const double thickness, const Brush2D& brush, const JoinStyle joinStyle) const
 	{
 		const Vec2 points[] = { p0, p1, p2, p3 };
-		DrawClosedLineString(points, joinStyle, thickness, pattern);
+		DrawClosedLineString(points, joinStyle, thickness, brush);
 		return *this;
 	}
 
-	const Quad& Quad::drawFrame(const double innerThickness, const double outerThickness, const PatternParameters& pattern, const JoinStyle joinStyle) const
+	const Quad& Quad::drawFrame(const double innerThickness, const double outerThickness, const Brush2D& brush, const JoinStyle joinStyle) const
 	{
 		const Vec2 points[] = { p0, p1, p2, p3 };
-		DrawSmallPolygonFrame(points, joinStyle, innerThickness, outerThickness, pattern);
+		DrawSmallPolygonFrame(points, joinStyle, innerThickness, outerThickness, brush);
 		return *this;
 	}
 

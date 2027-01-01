@@ -33,12 +33,12 @@ TEST_CASE("Transition.reverse_midway")
 
 TEST_CASE("Transition.fixed_step_endpoints")
 {
-	for (const int hz : { 30, 60, 120 })
+	for (const int32 hz : { 30, 60, 120 })
 	{
 		CAPTURE(hz);
 		const Duration dt{ 1.0 / hz };
 		Transition hover;
-		for (int i = 1; i < (hz / 5); ++i)
+		for (int32 i = 1; i < (hz / 5); ++i)
 		{
 			hover.update(true, dt);
 		}
@@ -47,7 +47,7 @@ TEST_CASE("Transition.fixed_step_endpoints")
 		CHECK(hover.isOne());
 		CHECK(hover.value() == 1.0);
 
-		for (int i = 1; i < (hz / 10); ++i)
+		for (int32 i = 1; i < (hz / 10); ++i)
 		{
 			hover.update(false, dt);
 		}
@@ -58,7 +58,7 @@ TEST_CASE("Transition.fixed_step_endpoints")
 	}
 
 	Transition slow{ 600s, 600s };
-	for (int i = 0; i < (600 * 120); ++i)
+	for (int32 i = 0; i < (600 * 120); ++i)
 	{
 		slow.update(true, (120_Hz).period());
 	}

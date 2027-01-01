@@ -19,6 +19,7 @@ namespace s3d
 	ScopedRenderTarget2D::ScopedRenderTarget2D(const Optional<ColorRenderTarget>& renderTarget)
 		: m_oldRenderTargets{ SIV3D_ENGINE(Renderer2D)->getRenderTargets() }
 		, m_oldViewport{ SIV3D_ENGINE(Renderer2D)->getViewport() }
+		, m_culling{ none }
 	{
 		SIV3D_ENGINE(Renderer2D)->setRenderTarget(renderTarget);
 		SIV3D_ENGINE(Renderer2D)->setViewport(none);
@@ -27,6 +28,7 @@ namespace s3d
 	ScopedRenderTarget2D::ScopedRenderTarget2D(const std::span<const ColorRenderTarget> renderTargets)
 		: m_oldRenderTargets{ SIV3D_ENGINE(Renderer2D)->getRenderTargets() }
 		, m_oldViewport{ SIV3D_ENGINE(Renderer2D)->getViewport() }
+		, m_culling{ none }
 	{
 		SIV3D_ENGINE(Renderer2D)->setRenderTargets(renderTargets);
 		SIV3D_ENGINE(Renderer2D)->setViewport(none);
@@ -37,7 +39,8 @@ namespace s3d
 
 	ScopedRenderTarget2D::ScopedRenderTarget2D(ScopedRenderTarget2D&& other) noexcept
 		: m_oldRenderTargets{ std::exchange(other.m_oldRenderTargets, none) }
-		, m_oldViewport{ other.m_oldViewport } {}
+		, m_oldViewport{ other.m_oldViewport }
+		, m_culling{ std::move(other.m_culling) } {}
 
 	ScopedRenderTarget2D::~ScopedRenderTarget2D() noexcept(false)
 	{

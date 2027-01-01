@@ -14,12 +14,14 @@
 # include "../Siv3D/src/Siv3D/Renderer2D/IRenderer2D.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include <cstring>
+# include <memory>
 # include <optional>
 
 # if SIV3D_PLATFORM(WINDOWS)
+# include <iostream>
 # include "../Siv3D/src/Siv3D-Platform/WindowsDesktop/Siv3D/Renderer2D/D3D11/D3D11Renderer2DCommandManager.hpp"
 # include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # elif SIV3D_PLATFORM(MACOS)
 # include "../Siv3D/src/Siv3D-Platform/macOS/Siv3D/Renderer2D/Metal/MetalRenderer2DCommandManager.hpp"
 # endif
@@ -791,6 +793,94 @@ TEST_CASE("ConstantBuffer.commands_repeated_scopes")
 	}
 }
 
+TEST_CASE("ConstantBuffer.commands_gradient_ramp")
+{
+	using Type = ConstantBufferCommandType;
+	ConstantBufferCommandManager manager;
+	const auto& buffers = manager.getConstantBuffers();
+	const auto& commands = manager.getCommands();
+	const Array<Float4> red{ Float4{ 0, 1, 1, 0 }, Float4{ 1, 0, 0, 1 } };
+	const Array<Float4> green{ Float4{ 0, 1, 1, 0 }, Float4{ 0, 1, 0, 1 } };
+	auto ramp = std::make_shared<const Array<Float4>>(red);
+	const auto draw = [&](const auto& data)
+	{
+		const uint32 previous = manager.beginGradientRamp(data);
+		manager.pushDraw(6);
+		manager.endGradientRamp(previous);
+	};
+	const auto checkRamp = [&](const uint32 index, const Array<Float4>& expected)
+	{
+		const auto& cb = buffers.get(index);
+		CHECK(cb.stage == ShaderStage::Pixel);
+		CHECK(cb.slot == 2);
+		REQUIRE(cb.size == expected.size_bytes());
+		CHECK(std::memcmp(buffers.data(cb), expected.data(), cb.size) == 0);
+	};
+
+	SECTION("Copies share one draw and restore the outer user slot")
+	{
+		const size_t first = commands.size();
+		const Float4 outer{ 0, 0, 1, 1 };
+		const uint32 previous = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, &outer, sizeof(outer));
+		manager.pushDraw(3);
+		const auto copy = ramp;
+		draw(ramp);
+		const uint32 unused = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, nullptr, 0);
+		manager.endConstantBufferScope(ShaderStage::Pixel, 2, unused);
+		for (int32 i = 0; i < 99; ++i) { draw(copy); }
+		manager.pushDraw(9);
+		draw(ramp);
+		manager.endConstantBufferScope(ShaderStage::Pixel, 2, previous);
+		manager.flush();
+
+		constexpr std::array counts{ 3u, 600u, 9u, 6u };
+		REQUIRE(commands.size() == (first + 2 * counts.size() + 1));
+		REQUIRE(buffers.size() == 5);
+		for (size_t i = 0; i < counts.size(); ++i)
+		{
+			const auto& binding = commands[first + 2 * i];
+			const auto& batch = commands[first + 2 * i + 1];
+			REQUIRE(binding.type == Type::SetConstantBuffer);
+			CHECK(binding.index == i);
+			REQUIRE(batch.type == Type::Draw);
+			CHECK(manager.getDraw(batch.index).indexCount == counts[i]);
+		}
+		CHECK(buffers.get(0).size == sizeof(outer));
+		checkRamp(1, red);
+		CHECK(buffers.get(2).snapshot == buffers.get(0).snapshot);
+		CHECK(buffers.get(3).snapshot == buffers.get(1).snapshot);
+		CHECK(buffers.get(4).snapshot == 0);
+	}
+
+	SECTION("Reassignment preserves draw order and reset releases the last ramp")
+	{
+		const std::weak_ptr<const Array<Float4>> original = ramp;
+		{
+			const auto copy = ramp;
+			draw(ramp);
+			ramp = std::make_shared<const Array<Float4>>(green);
+			draw(ramp);
+			draw(copy);
+		}
+		CHECK_FALSE(original.expired());
+		manager.flush();
+		REQUIRE(buffers.size() == 4);
+		checkRamp(0, red);
+		checkRamp(1, green);
+		checkRamp(2, red);
+		CHECK(buffers.get(3).snapshot == 0);
+
+		manager.reset();
+		CHECK(original.expired());
+		CHECK(buffers.size() == 0);
+		draw(ramp);
+		manager.flush();
+		REQUIRE(buffers.size() == 2);
+		checkRamp(0, green);
+		CHECK(buffers.get(1).snapshot == 0);
+	}
+}
+
 TEST_CASE("ConstantBuffer.commands_empty_scopes_preserve_batch")
 {
 	for (const ShaderStage stage : { ShaderStage::Vertex, ShaderStage::Pixel })
@@ -821,6 +911,71 @@ TEST_CASE("ConstantBuffer.commands_empty_scopes_preserve_batch")
 			CHECK(manager.getConstantBuffers().size() == (bound ? 1 : 0));
 		}
 	}
+}
+
+TEST_CASE("ConstantBuffer.commands_resource_boundaries_and_restore")
+{
+	using Type = ConstantBufferCommandType;
+	ConstantBufferCommandManager manager;
+	const auto& commands = manager.getCommands();
+	const size_t first = commands.size();
+	const Texture texture{ Image{ 2, 2, Palette::White } };
+	REQUIRE(texture);
+	const Float4 red{ 1, 0, 0, 1 }, green{ 0, 1, 0, 1 };
+	std::array<Float4, 4> data{ red };
+	manager.pushConstantBuffer(ShaderStage::Pixel, 2, data.data(), sizeof(Float4), sizeof(data));
+	manager.pushDraw(3);
+
+	// Cancelling a scope must leave the pending texture change intact.
+	manager.pushPSTexture(0, texture);
+	data[0] = green;
+	const uint32 unused = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, data.data(), sizeof(Float4));
+	manager.endConstantBufferScope(ShaderStage::Pixel, 2, unused);
+	manager.pushDraw(6);
+
+	const uint32 previous = manager.beginConstantBufferScope(ShaderStage::Pixel, 2, data.data(), sizeof(Float4));
+	data[0] = Float4{}; // Both draws must use their saved values.
+	manager.pushPSTextureUnbind(0);
+	manager.pushEnginePS(PixelShader::IDType{ 1 });
+	manager.pushProceduralDraw(9);
+	manager.endConstantBufferScope(ShaderStage::Pixel, 2, previous);
+	manager.pushDraw(12);
+	manager.flush();
+
+	constexpr std::array expected{ Type::SetConstantBuffer, Type::Draw, Type::PSTexture0, Type::Draw,
+		Type::SetPS, Type::PSTexture0, Type::SetConstantBuffer, Type::DrawProcedural, Type::SetConstantBuffer, Type::Draw };
+	REQUIRE(commands.size() == (first + expected.size()));
+	for (size_t i = 0; i < expected.size(); ++i)
+	{
+		CAPTURE(i);
+		REQUIRE(commands[first + i].type == expected[i]);
+	}
+	const auto index = [&](size_t i) { return commands[first + i].index; };
+	const auto& buffers = manager.getConstantBuffers();
+	REQUIRE(buffers.size() == 3);
+	const auto checkBuffer = [&](const size_t i, const Float4& color, const size_t capacity)
+	{
+		CAPTURE(i);
+		REQUIRE(index(i) < buffers.size());
+		const auto& cb = buffers.get(index(i));
+		CHECK(cb.stage == ShaderStage::Pixel);
+		CHECK(cb.slot == 2);
+		REQUIRE(cb.size == sizeof(Float4));
+		CHECK(cb.capacity == capacity);
+		Float4 value;
+		std::memcpy(&value, buffers.data(cb), sizeof(value));
+		CHECK(value == color);
+	};
+	checkBuffer(0, red, sizeof(data));
+	CHECK(manager.getDraw(index(1)).indexCount == 3);
+	CHECK(manager.getPSTexture(0, index(2)) == texture.id());
+	CHECK(manager.getDraw(index(3)).indexCount == 6);
+	CHECK(manager.getPS(index(4)) == PixelShader::IDType{ 1 });
+	CHECK(manager.getPSTexture(0, index(5)) == Texture::IDType::Invalid());
+	checkBuffer(6, green, sizeof(Float4));
+	CHECK(manager.getProceduralDraw(index(7)) == 9);
+	checkBuffer(8, red, sizeof(data));
+	CHECK(manager.getDraw(index(9)).indexCount == 12);
 }
 
 TEST_CASE("ConstantBuffer.commands_independent_pending_slots_and_reset")
@@ -924,14 +1079,309 @@ TEST_CASE("ConstantBuffer.repeated_scopes_render_snapshots")
 
 namespace
 {
+	// A timestamp interval measures the GPU timeline, including any gaps in command delivery.
+	struct ConstantBufferTimer
+	{
+		ID3D11DeviceContext* context;
+		ComPtr<ID3D11Query> disjoint, first, last;
+
+		explicit ConstantBufferTimer(const D3D11Device& device)
+			: context{ device.getContext() }
+		{
+			const D3D11_QUERY_DESC frequency{ D3D11_QUERY_TIMESTAMP_DISJOINT, 0 };
+			const D3D11_QUERY_DESC timestamp{ D3D11_QUERY_TIMESTAMP, 0 };
+			REQUIRE(SUCCEEDED(device.getDevice()->CreateQuery(&frequency, &disjoint)));
+			REQUIRE(SUCCEEDED(device.getDevice()->CreateQuery(&timestamp, &first)));
+			REQUIRE(SUCCEEDED(device.getDevice()->CreateQuery(&timestamp, &last)));
+		}
+
+		void begin() const
+		{
+			context->Begin(disjoint.Get());
+			context->End(first.Get());
+		}
+
+		Optional<double> finish() const
+		{
+			context->End(last.Get());
+			context->End(disjoint.Get());
+			context->Flush();
+
+			const int64 deadline = (Time::GetMillisec() + 5000);
+			const auto read = [&](ID3D11Query* query, auto& result)
+			{
+				for (;;)
+				{
+					const HRESULT hr = context->GetData(query, &result, sizeof(result), D3D11_ASYNC_GETDATA_DONOTFLUSH);
+					if (hr == S_OK) { return; }
+					REQUIRE(hr == S_FALSE);
+					if (Time::GetMillisec() >= deadline) { FAIL("Timed out reading D3D11 timestamps"); }
+					System::Sleep(1);
+				}
+			};
+
+			D3D11_QUERY_DATA_TIMESTAMP_DISJOINT frequency{};
+			read(disjoint.Get(), frequency);
+			if (frequency.Disjoint) { return none; }
+			REQUIRE(frequency.Frequency != 0);
+			UINT64 a = 0, b = 0;
+			read(first.Get(), a);
+			read(last.Get(), b);
+			REQUIRE(b >= a);
+			return (double(b - a) * 1e6 / double(frequency.Frequency));
+		}
+	};
+
+	struct ConstantBufferTimings
+	{
+		Array<double> record, replay, total, gpu;
+
+		void measure(const ConstantBufferTimer& timer, const bool collect, auto&& draw)
+		{
+			const auto start = Time::GetNanosec();
+			draw();
+			const int64 recording = (Time::GetNanosec() - start);
+			timer.begin();
+			const auto submitted = Time::GetNanosec();
+			Graphics2D::Flush();
+			const int64 execution = (Time::GetNanosec() - submitted);
+			const auto interval = timer.finish();
+			if (collect)
+			{
+				record << (recording * 0.001);
+				replay << (execution * 0.001);
+				total << ((recording + execution) * 0.001);
+				if (interval) { gpu << *interval; }
+			}
+		}
+
+		void print()
+		{
+			REQUIRE_FALSE(gpu.empty());
+			const size_t mid = (total.size() / 2);
+			std::cout << " record_us=" << record.sort()[mid] << " replay_us=" << replay.sort()[mid]
+				<< " total_us=" << total.sort()[mid] << " gpu_us=" << gpu.sort()[gpu.size() / 2]
+				<< " gpu_samples=" << gpu.size() << '\n';
+		}
+	};
+
+	void PrintConstantBufferAdapter(const D3D11Device& device)
+	{
+		ComPtr<IDXGIAdapter> adapter;
+		REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
+		DXGI_ADAPTER_DESC desc{};
+		REQUIRE(SUCCEEDED(adapter->GetDesc(&desc)));
+		std::cout << "D3D11 adapter=" << Unicode::ToUTF8(Unicode::FromWstring(desc.Description))
+			<< " featureLevel=0x" << std::hex << device.getDevice()->GetFeatureLevel() << std::dec << '\n';
+	}
+
+	// Procedural draws never merge. Only the number of PS snapshots changes.
+	void RecordConstantBufferDraws(auto& cb, const uint32 count, const bool changing)
+	{
+		if (changing)
+		{
+			for (uint32 i = 0; i < count; ++i)
+			{
+				(*cb)[0] = (i % 2) ? Float4{ 0, 1, 0, 1 } : Float4{ 1, 0, 0, 1 };
+				const ScopedPSConstantBuffer2D constants{ 2, cb };
+				Graphics2D::DrawTriangles(1);
+			}
+		}
+		else
+		{
+			(*cb)[0] = Float4{ 1, 0, 0, 1 };
+			const ScopedPSConstantBuffer2D constants{ 2, cb };
+			for (uint32 i = 0; i < count; ++i) { Graphics2D::DrawTriangles(1); }
+		}
+	}
+}
+
+TEST_CASE("ConstantBuffer.D3D11.submission_benchmark", "[.benchmark]")
+{
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
+	const ConstantBufferTimer timer{ device };
+	const ConstantBufferSceneScope state;
+	const bool vsync = Graphics::IsVSyncEnabled();
+	const ScopeExit restore{ [=] { Graphics::SetVSyncEnabled(vsync); } };
+	Graphics::SetVSyncEnabled(false);
+	const std::string source = R"(
+cbuffer Tint : register(b2) { float4 color; }
+float4 VS(uint id : SV_VertexID) : SV_POSITION
+{
+    return float4(id == 2 ? 3.0 : -1.0, id == 1 ? 3.0 : -1.0, 0, 1);
+}
+float4 PS() : SV_TARGET { return color; }
+)";
+	const VertexShader vs = VertexShader::HLSL(source, U"VS");
+	const PixelShader ps = PixelShader::HLSL(source, U"PS");
+	REQUIRE(vs);
+	REQUIRE(ps);
+	const ScopedCustomShader2D shader{ vs, ps };
+	const ScopedScissorRect2D scissor{ none };
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+	const RenderTexture output{ Size{ 1, 1 } };
+	REQUIRE(output);
+	REQUIRE(System::Update());
+
+	PrintConstantBufferAdapter(device);
+
+	const auto measure = [&](auto& cb, const size_t active)
+	{
+		cb.setActiveSize(active);
+		for (const uint32 count : { 16u, 256u, 4096u })
+		{
+			ConstantBufferTimings samples[2];
+			constexpr int32 Warmup = 4, Samples = 15;
+			for (int32 round = -Warmup; round < Samples; ++round)
+			{
+				for (const bool changing : { (round % 2 != 0), (round % 2 == 0) })
+				{
+					CAPTURE(cb.size(), active, count, round, changing);
+					if (round == -1) { output.clear(Palette::Black); }
+					{
+						const ScopedRenderTarget2D target{ output };
+						samples[changing].measure(timer, (round >= 0), [&]
+						{
+							RecordConstantBufferDraws(cb, count, changing);
+						});
+					}
+					if (round == -1)
+					{
+						Image pixels;
+						REQUIRE(output.readAsImage(pixels));
+						CHECK(pixels[0][0] == (changing ? Palette::Lime : Palette::Red));
+					}
+					REQUIRE(System::Update());
+					const auto metrics = Profiler::GetFrameMetrics();
+					REQUIRE(metrics.drawCalls == count);
+					REQUIRE(metrics.triangleCount == count);
+				}
+			}
+			for (const bool changing : { false, true })
+			{
+				const uint32 updates = (changing ? count : 1);
+				std::cout << "D3D11 CB capacity=" << cb.size() << " active=" << active
+					<< " draws=" << count << " updates=" << updates << " payload=" << (updates * active);
+				samples[changing].print();
+			}
+		}
+	};
+	// Keep the workload order stable for comparisons with the original per-slot uploads.
+	ConstantBuffer<std::array<Float4, 1>> smallCB;
+	ConstantBuffer<std::array<Float4, 256>> mediumCB;
+	ConstantBuffer<std::array<Float4, 4096>> largeCB;
+	measure(smallCB, 16);
+	measure(mediumCB, 16);
+	measure(mediumCB, 4096);
+	measure(largeCB, 16);
+}
+
+TEST_CASE("ConstantBuffer.D3D11.standard_benchmark", "[.benchmark]")
+{
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
+	const ConstantBufferTimer timer{ device };
+	const ConstantBufferSceneScope state;
+	const bool vsync = Graphics::IsVSyncEnabled();
+	const ScopeExit restore{ [=] { Graphics::SetVSyncEnabled(vsync); } };
+	Graphics::SetVSyncEnabled(false);
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+	const RenderTexture output{ Size{ 2, 1 } };
+	REQUIRE(output);
+	REQUIRE(System::Update());
+	PrintConstantBufferAdapter(device);
+
+	// Both patterns use the same shader. A zero radius makes the PS b1 background observable.
+	const PatternParameters yellow = Pattern::PolkaDot{ .background = Palette::Yellow, .radiusScale = 0 };
+	const PatternParameters cyan = Pattern::PolkaDot{ .background = Palette::Cyan, .radiusScale = 0 };
+	struct Workload
+	{
+		const char* name;
+		bool batched = false;
+		bool translate = false;
+		bool add = false;
+		bool multiply = false;
+		bool pattern = false;
+		uint32 group = 1;
+		Color last = Palette::Yellow;
+	};
+	constexpr Workload workloads[] = {
+		{ .name = "batched", .batched = true },
+		{ .name = "fixed" },
+		{ .name = "translate", .translate = true },
+		{ .name = "add", .add = true, .last = Palette::White },
+		{ .name = "multiply", .multiply = true, .last = Palette::Red },
+		{ .name = "pattern", .pattern = true, .last = Palette::Cyan },
+		{ .name = "mixed8", .translate = true, .add = true, .multiply = true, .pattern = true, .group = 8, .last = Palette::Blue },
+		{ .name = "mixed", .translate = true, .add = true, .multiply = true, .pattern = true, .last = Palette::Blue },
+	};
+
+	for (const uint32 count : { 16u, 256u, 4096u })
+	{
+		ConstantBufferTimings samples[std::size(workloads)];
+		constexpr int32 Warmup = 4, Samples = 15;
+		for (int32 round = -Warmup; round < Samples; ++round)
+		{
+			// Rotate the starting workload across rounds.
+			for (size_t i = 0; i < std::size(workloads); ++i)
+			{
+				const size_t index = ((i + static_cast<size_t>(round + Warmup)) % std::size(workloads));
+				const auto& work = workloads[index];
+				CAPTURE(work.name, count, round);
+				if (round == -1) { output.clear(Palette::Black); }
+				{
+					const ScopedRenderTarget2D target{ output };
+					samples[index].measure(timer, (round >= 0), [&]
+					{
+						for (uint32 j = 0; j < count; ++j)
+						{
+							// Both widths cover the entire target. Alternating them keeps the native draw count fixed.
+							const ScopedScissorRect2D clip{ ((not work.batched && (j % 2)) ? 3 : 2), 1 };
+							const bool change = ((j / work.group) % 2 != 0);
+							const float x = ((change && work.translate) ? 1.0f : 0.0f);
+							const Transformer2D transform{ Mat3x2::Translate(x, 0.0f), Transformer2D::Target::SetLocal };
+							const ScopedColorAdd2D add{ ((change && work.add) ? Palette::Blue : Palette::Black),
+								ScopedColorAdd2D::Target::Set };
+							const ScopedColorMul2D mul{ ((change && work.multiply) ? Palette::Red : Palette::White),
+								ScopedColorMul2D::Target::Set };
+							Rect{ 0, 0, 1, 1 }.draw((change && work.pattern) ? cyan : yellow);
+						}
+					});
+				}
+				if (round == -1)
+				{
+					Image pixels;
+					REQUIRE(output.readAsImage(pixels));
+					CHECK(pixels[0][0] == (work.translate ? Palette::Yellow : work.last));
+					CHECK(pixels[0][1] == (work.translate ? work.last : Palette::Black));
+				}
+				REQUIRE(System::Update());
+				const auto metrics = Profiler::GetFrameMetrics();
+				REQUIRE(metrics.drawCalls == (work.batched ? 1u : count));
+				REQUIRE(metrics.triangleCount == (2 * count));
+			}
+		}
+
+		for (size_t i = 0; i < std::size(workloads); ++i)
+		{
+			const auto& work = workloads[i];
+			std::cout << "D3D11 standard mode=" << work.name << " rects=" << count
+				<< " draws=" << (work.batched ? 1u : count);
+			samples[i].print();
+		}
+	}
+}
+
+namespace
+{
 	struct D3D11ConstantBufferBindings
 	{
 		std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> vs{}, ps{};
+		std::array<UINT, Graphics::ConstantBufferSlotCount> vsFirst{}, vsCount{}, psFirst{}, psCount{};
 
-		explicit D3D11ConstantBufferBindings(ID3D11DeviceContext* context)
+		explicit D3D11ConstantBufferBindings(ID3D11DeviceContext1* context)
 		{
-			context->VSGetConstantBuffers(0, Graphics::ConstantBufferSlotCount, vs.data());
-			context->PSGetConstantBuffers(0, Graphics::ConstantBufferSlotCount, ps.data());
+			context->VSGetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, vs.data(), vsFirst.data(), vsCount.data());
+			context->PSGetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, ps.data(), psFirst.data(), psCount.data());
 		}
 
 		~D3D11ConstantBufferBindings()
@@ -943,16 +1393,171 @@ namespace
 		D3D11ConstantBufferBindings(const D3D11ConstantBufferBindings&) = delete;
 		D3D11ConstantBufferBindings& operator =(const D3D11ConstantBufferBindings&) = delete;
 
-		void restore(ID3D11DeviceContext* context) const
+		void restore(ID3D11DeviceContext1* context) const
 		{
-			context->VSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, vs.data());
-			context->PSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, ps.data());
+			for (UINT slot = 0; slot < Graphics::ConstantBufferSlotCount; ++slot)
+			{
+				context->VSSetConstantBuffers1(slot, 1, &vs[slot],
+					(vsCount[slot] ? &vsFirst[slot] : nullptr), (vsCount[slot] ? &vsCount[slot] : nullptr));
+				context->PSSetConstantBuffers1(slot, 1, &ps[slot],
+					(psCount[slot] ? &psFirst[slot] : nullptr), (psCount[slot] ? &psCount[slot] : nullptr));
+			}
 		}
 	};
 }
 
+TEST_CASE("ConstantBuffer.D3D11.page_boundaries_and_nested_ranges")
+{
+	auto* context = Test::RequireD3D11Renderer()->getDevice().getContext();
+	const ConstantBufferSceneScope scope;
+	REQUIRE(System::Update());
+	const auto [vs, ps] = ActiveSizeShaders();
+	REQUIRE(vs);
+	REQUIRE(ps);
+	const ScopedCustomShader2D shaders{ vs, ps };
+	const ScopedScissorRect2D scissor{ none };
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+
+	// The outer ranges and the first four inner ranges occupy 2048 B after 256 B alignment.
+	// Fill that page exactly, then force a page change with a whole 64 KiB range.
+	constexpr std::array<size_t, 8> Sizes{ 16, 240, 256, 272, (65536 - 2048), 256, 65536, 16 };
+	constexpr int32 Width = (static_cast<int32>(Sizes.size()) + 2);
+	const RenderTexture output{ Size{ Width, 1 }, Palette::Black };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	ConstantBuffer<std::array<Float4, 4096>> cb;
+	const auto set = [&](const size_t bytes, const Float4& value)
+	{
+		cb.setActiveSize(bytes);
+		const size_t last = (bytes / sizeof(Float4) - 1);
+		(*cb)[0] = Float4{ static_cast<float>(last), 0, 0, 0 };
+		(*cb)[last] = value;
+	};
+	const auto draw = [](const int32 x)
+	{
+		const ScopedViewport2D viewport{ Rect{ x, 0, 1, 1 } };
+		Graphics2D::DrawTriangles(1);
+	};
+
+	// The shader averages the two last active vectors. Keep VS red live throughout PS page changes.
+	set(272, Float4{ 2, 0, 0, 1 });
+	const ScopedVSConstantBuffer2D outerVS{ 2, cb };
+	set(16, Float4{ 0, 0, 2, 1 });
+	const ScopedPSConstantBuffer2D outerPS{ 3, cb };
+	draw(0);
+	for (size_t i = 0; i < Sizes.size(); ++i)
+	{
+		set(Sizes[i], Float4{ 0, static_cast<float>((i + 1) * 48) / 255.0f, 0, 1 });
+		const ScopedPSConstantBuffer2D inner{ 3, cb };
+		draw(static_cast<int32>(i + 1));
+	}
+	draw(Width - 1);
+	Graphics2D::Flush();
+	const D3D11ConstantBufferBindings restored{ context };
+	CHECK(restored.vsCount[2] == 32);
+	CHECK(restored.psFirst[3] != 0);
+	CHECK(restored.psCount[3] == 16);
+
+	Image actual;
+	REQUIRE(output.readAsImage(actual));
+	CHECK(actual[0][0] == Palette::Magenta);
+	for (size_t i = 0; i < Sizes.size(); ++i)
+	{
+		CAPTURE(i, Sizes[i]);
+		CHECK(actual[0][i + 1] == Color{ 255, ((i + 1) * 24), 0 });
+	}
+	CHECK(actual[0][Width - 1] == Palette::Magenta);
+}
+
+TEST_CASE("ConstantBuffer.D3D11.standard_pages_and_custom_scopes")
+{
+	auto* context = Test::RequireD3D11Renderer()->getDevice().getContext();
+	const ConstantBufferSceneScope scope;
+	REQUIRE(System::Update());
+	const VertexShader vs = HLSL{ U"example/shader/hlsl/constant_buffer.hlsl", U"VS_Offset" };
+	const VertexShader triangle = VertexShader::HLSL(std::string{ R"(
+cbuffer Transform : register(b0) { row_major float3x4 transform; }
+float4 VS(uint id : SV_VertexID) : SV_POSITION
+{
+    return mul(float3(id == 1 ? 1.25 : 0, id == 2 ? 1.25 : 0, 1), transform);
+}
+)" }, U"VS");
+	const PixelShader ps = PixelShader::HLSL(std::string{ R"(
+cbuffer ColorState : register(b0) { float4 patternMul; float4 colorAdd; }
+cbuffer PatternState : register(b1) { float4 uv[2]; float4 background; }
+cbuffer Tint : register(b2) { float4 tint; }
+float4 PS() : SV_TARGET { return float4(background.r, colorAdd.g, tint.b, 1); }
+)" }, U"PS");
+	REQUIRE(vs);
+	REQUIRE(triangle);
+	REQUIRE(ps);
+	const ScopedCustomShader2D shaders{ vs, ps };
+	const ScopedScissorRect2D scissor{ none };
+	const ScopedRenderStates2D states{ BlendState::Opaque, RasterizerState::Default2D };
+	constexpr int32 Width = 513; // More than two 64 KiB pages of 256-byte ranges.
+	const RenderTexture output{ Size{ Width, 4 }, Color{ 0, 0 } };
+	REQUIRE(output);
+	const ScopedRenderTarget2D target{ output };
+	const PatternParameters red = Pattern::PolkaDot{ .background = Palette::Red };
+	const PatternParameters black = Pattern::PolkaDot{ .background = Palette::Black };
+	ConstantBuffer<Parameters> cb;
+	cb->value = Float4{ 1, 0, 0, 0 };
+	const ScopedVSConstantBuffer2D offset{ 2, cb };
+	cb->value = Float4{ 0, 0, 1, 1 };
+	const ScopedPSConstantBuffer2D outer{ 2, cb };
+
+	// VS b0 and b2 select the pixel. Its RGB channels read PS b1, b0 and b2 independently.
+	for (int32 x = 0; x < Width; ++x)
+	{
+		const Transformer2D transform{ Mat3x2::Translate(static_cast<float>(x), 0.0f), Transformer2D::Target::SetLocal };
+		const ScopedColorAdd2D add{ 0.0, ((x % 2) ? 1.0 : 0.0), 0.0 };
+		cb->value = Float4{ 0, 0, ((x % 5) ? 1.0f : 0.0f), 1 };
+		const ScopedPSConstantBuffer2D inner{ 2, cb };
+		Rect{ -1, 0, 1, 1 }.draw((x % 3) ? red : black);
+	}
+
+	// Keep VS and pattern ranges live through page changes driven only by PS b0.
+	for (int32 x = 0; x < Width; ++x)
+	{
+		const ScopedColorAdd2D add{ 0.0, ((x % 2) ? 0.0 : 1.0), 0.0 };
+		Rect{ (x - 1), 1, 1, 1 }.draw(red);
+	}
+
+	// Alternate procedural and indexed draws. Each must cover just the first pixel of its viewport.
+	for (int32 x = 0; x < Width; x += 3)
+	{
+		{
+			const ScopedViewport2D viewport{ Rect{ x, 2, 1, 1 } };
+			const ScopedCustomShader2D shader{ triangle };
+			const ScopedColorAdd2D add{ 0.0, 1.0, 0.0 };
+			Graphics2D::DrawTriangles(1);
+		}
+		const ScopedViewport2D viewport{ Rect{ (x + 1), 2, 2, 1 } };
+		Rect{ -1, 0, 1, 1 }.draw(red);
+	}
+	Graphics2D::Flush();
+	const D3D11ConstantBufferBindings restored{ context };
+	CHECK(restored.vsCount[2] == 16);
+	CHECK(restored.psCount[2] == 16);
+
+	// A small flush must still see the outer scopes and the restored additive color.
+	Rect{ -1, 3, Width, 1 }.draw(black);
+	Image actual;
+	REQUIRE(output.readAsImage(actual));
+	for (int32 x = 0; x < Width; ++x)
+	{
+		CAPTURE(x);
+		REQUIRE(actual[0][x] == Color{ ((x % 3) ? 255 : 0), ((x % 2) ? 255 : 0), ((x % 5) ? 255 : 0) });
+		REQUIRE(actual[1][x] == ((x % 2) ? Palette::Magenta : Palette::White));
+		constexpr Color viewportPixels[] = { Palette::White, Palette::Magenta, Color{ 0, 0 } };
+		REQUIRE(actual[2][x] == viewportPixels[x % 3]);
+		REQUIRE(actual[3][x] == Palette::Blue);
+	}
+}
+
 TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 {
+	auto* renderer = Test::RequireD3D11Renderer();
 	const ConstantBufferSceneScope scope;
 	const PixelShader ps = LoadConstantPS(U"PS_TintShape");
 	const VertexShader vs = HLSL{ U"example/shader/hlsl/constant_buffer.hlsl", U"VS_Offset" };
@@ -966,17 +1571,22 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 		Rect{ 20, 80, 100, 50 }.draw(Pattern::PolkaDot{});
 	});
 	Graphics2D::Flush();
-	auto* context = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice().getContext();
+	auto* context = renderer->getDevice().getContext();
 	const D3D11ConstantBufferBindings original{ context };
 	const ScopeExit restoreNative{ [&] { original.restore(context); } };
 
 	ConstantBuffer<std::array<Float4, 4096>> foreign;
 	foreign->fill(Float4{ 17, 19, 23, 29 });
 	REQUIRE(foreign._update_if_dirty());
-	auto* foreignBuffer = static_cast<ConstantBuffer_D3D11*>(foreign._base())->getBuffer();
+	auto* native = dynamic_cast<ConstantBuffer_D3D11*>(foreign._base());
+	REQUIRE(native);
+	auto* foreignBuffer = native->getBuffer();
 	REQUIRE(foreignBuffer);
 	std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> foreignBindings;
 	foreignBindings.fill(foreignBuffer);
+	std::array<UINT, Graphics::ConstantBufferSlotCount> foreignFirst, foreignCount;
+	foreignFirst.fill(32);
+	foreignCount.fill(48);
 
 	std::array<std::optional<ScopedVSConstantBuffer2D>, Graphics::ConstantBufferSlotCount> vsConstants;
 	std::array<std::optional<ScopedPSConstantBuffer2D>, Graphics::ConstantBufferSlotCount> psConstants;
@@ -1016,8 +1626,10 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 			{
 				INFO("phase=" << phase << ", frame=" << frame << ", pass=" << pass);
 				// Simulate another renderer without informing Renderer2D or its state tracker.
-				context->VSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, foreignBindings.data());
-				context->PSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, foreignBindings.data());
+				const UINT* first = (pass ? foreignFirst.data() : nullptr);
+				const UINT* count = (pass ? foreignCount.data() : nullptr);
+				context->VSSetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, foreignBindings.data(), first, count);
+				context->PSSetConstantBuffers1(0, Graphics::ConstantBufferSlotCount, foreignBindings.data(), first, count);
 				// No scope owns slot 5; the execution boundary must clear its foreign binding.
 
 				if (phase < 2)
@@ -1033,12 +1645,32 @@ TEST_CASE("ConstantBuffer.external_D3D11_bindings")
 				Graphics2D::Flush();
 
 				const D3D11ConstantBufferBindings actual{ context };
-				for (uint32 slot = 0; slot < Graphics::ConstantBufferSlotCount; ++slot)
+				for (uint32 slot = 0; slot < 2; ++slot)
 				{
 					INFO("slot=" << slot);
 					CHECK(actual.vs[slot] == expected.vs[slot]);
 					CHECK(actual.ps[slot] == expected.ps[slot]);
-					if ((slot >= 2) && ((slot == 5) || (phase == 2) || ((phase == 1) && (slot % 2))))
+					CHECK(actual.vsFirst[slot] == expected.vsFirst[slot]);
+					CHECK(actual.psFirst[slot] == expected.psFirst[slot]);
+					CHECK(actual.vsCount[slot] == expected.vsCount[slot]);
+					CHECK(actual.psCount[slot] == expected.psCount[slot]);
+				}
+				// User bindings can move between pages. Check the active windows and rendered values.
+				for (uint32 slot = 2; slot < Graphics::ConstantBufferSlotCount; ++slot)
+				{
+					INFO("slot=" << slot);
+					if (vsConstants[slot])
+					{
+						CHECK(actual.vs[slot] != nullptr);
+						CHECK(actual.ps[slot] != nullptr);
+						CHECK(actual.vs[slot] != foreignBuffer);
+						CHECK(actual.ps[slot] != foreignBuffer);
+						CHECK((actual.vsFirst[slot] % 16) == 0);
+						CHECK((actual.psFirst[slot] % 16) == 0);
+						CHECK(actual.vsCount[slot] == 16);
+						CHECK(actual.psCount[slot] == 16);
+					}
+					else
 					{
 						CHECK(actual.vs[slot] == nullptr);
 						CHECK(actual.ps[slot] == nullptr);

@@ -14,12 +14,11 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d
 {
-	struct PatternParameters;
-
 	struct SuperEllipse
 	{
 		/// @brief スーパー楕円の座標を表現する型
@@ -857,9 +856,9 @@ namespace s3d
 		const SuperEllipse& draw(Arg::left_<ColorF> leftColor, Arg::right_<ColorF> rightColor) const;
 
 		/// @brief スーパー楕円を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const SuperEllipse& draw(const PatternParameters& pattern) const;
+		const SuperEllipse& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -875,9 +874,9 @@ namespace s3d
 
 		/// @brief スーパー楕円の枠を描画します。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const SuperEllipse& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const SuperEllipse& drawFrame(double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//

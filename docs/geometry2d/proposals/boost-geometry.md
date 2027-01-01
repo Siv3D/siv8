@@ -5,7 +5,7 @@
 
 ## 依存が残る処理と再検討の判断材料
 
-- [多角形の検証・修復](../../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)と
+- [多角形の修復](../../../Siv3D/src/Siv3D/Polygon/GeometryCommon.cpp)と
   [集合演算](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_PolygonBoolean.cpp)では、入出力のコピー、演算中の作業領域、
   [Polygon の構築](../../../Siv3D/src/Siv3D/Polygon/PolygonDetail.cpp)を分けて測る。
   [出力輪郭の直接検証](../README.md#validation-of-generated-polygons)のように、確保が減っても処理時間の差が小さい場合がある。
@@ -15,7 +15,8 @@
   [専用ベンチ](../../development/renderer2d-join-benchmark.md)で測った経路間の時間差は、
   現在も汎用処理に入る呼び出しに限って見積もりに使う。
 
-実行時とビルド時の依存は分けて確認する。[進捗バー](../rounded-drawing.md#progress-bar-fills)や
+実行時とビルド時の依存は分けて確認する。[多角形の検証](../README.md#validation-of-generated-polygons)、
+[進捗バー](../rounded-drawing.md#progress-bar-fills)、
 [離散 Fréchet 距離](../README.md#discrete-fréchet-distance)・[離散 Hausdorff 距離](../README.md#discrete-hausdorff-distance)
 の計算は Boost.Geometry を呼ばない。[離散距離の実装](../../../Siv3D/src/Siv3D/Geometry2D/SivGeometry2D_DiscreteDistance.cpp)は
 単独でコンパイルでき、Boost.Geometry のヘッダを必要としない。集合演算と
@@ -25,6 +26,13 @@
 
 ## 再検討する候補
 
+- **対称差**　交差する三角形でも `sym_difference` の面積が `area(A) + area(B) - 2 * area(And(A, B))` と
+  一致しないことがある。例えば `[(10,60), (-49,-19), (51,-42)]` と `[(31,127), (-41,-9), (76,11)]` の
+  対称差は約 7,387.95。両方向の差を並べるだけでは、辺で接する領域に内部境界が残り、次の
+  `Or(MultiPolygon, Polygon)` が失敗しうる。共有辺と交差の両方がある場合や、同一図形の処理時間も比較する。
+- **集合演算とバッファ**　格子を使う場合は、座標の絶対値と図形どうしの寸法比を別々に変え、
+  格子への変換範囲と復元後の頂点重複を確認する。交点の少ない密な輪郭の和集合、円や楕円の消滅直前までの縮小、
+  拡大後の[頂点数上限](../../../Siv3D/include/Siv3D/Polygon.hpp)も評価する。
 - **入力の借用**　[PolygonRingsView](../../../Siv3D/src/Siv3D/Geometry2D/PolygonGeometry.hpp) を参考に、
   読み取りだけの処理で外周・穴を借用する。書き換える修復処理には所有領域を用意する。
   穴の個数と総頂点数を独立に変えて調べ、削減できる確保と追加の型変換コードを比較する。

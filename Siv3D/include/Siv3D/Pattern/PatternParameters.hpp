@@ -24,28 +24,45 @@ namespace s3d
 	{
 		// Rotate and scale about a drawing-space origin, rounding only the final coefficients.
 		[[nodiscard]]
-		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch) noexcept
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invX, const double invY, const Vec2 offset = { 0, 0 }) noexcept
 		{
 			const double c = std::cos(angle);
 			const double s = std::sin(angle);
 			return{
-				static_cast<float>(c * invPitch), static_cast<float>(-s * invPitch),
-				static_cast<float>(s * invPitch), static_cast<float>(c * invPitch),
-				static_cast<float>(-(origin.x * c + origin.y * s) * invPitch),
-				static_cast<float>(-(-origin.x * s + origin.y * c) * invPitch) };
+				static_cast<float>(c * invX), static_cast<float>(-s * invY),
+				static_cast<float>(s * invX), static_cast<float>(c * invY),
+				static_cast<float>(-(origin.x * c + origin.y * s) * invX - offset.x),
+				static_cast<float>(-(-origin.x * s + origin.y * c) * invY - offset.y) };
+		}
+
+		[[nodiscard]]
+		inline Mat3x2 MakePatternUVTransform(const Vec2 origin, const double angle, const double invPitch, const Vec2 offset = { 0, 0 }) noexcept
+		{
+			return MakePatternUVTransform(origin, angle, invPitch, invPitch, offset);
+		}
+
+		// Keep every seed bit in finite, exactly representable floats.
+		[[nodiscard]]
+		inline constexpr Float2 PackPatternSeed(const uint32 seed) noexcept
+		{
+			return{ static_cast<float>(seed & 0xFFFFu), static_cast<float>(seed >> 16) };
 		}
 	}
 
 	/// @brief 図形の塗りつぶしや枠に使用する模様の描画パラメータです。
+	/// @pre 組み込みの模様には、各項目の範囲を満たす有限値を指定してください。
 	/// @remark ローカル・カメラ変換前の共通の描画座標を基準とし、模様も図形と同じ変換を受けます。
 	/// 図形ごとの原点は設定されません。図形の座標自体を変更する操作は、模様の原点を移動しません。
+	/// @remark `origin` と `offset` を併用できる模様では、`origin` を描画座標で指定し、
+	/// そこから模様の軸に沿って `offset` だけずらします。`offset` の 1 は `scale` と同じ長さです。
 	/// @remark 組み込みの模様は、背景色を透明にしても図形全体で計算されます。
 	/// 例えば円周上に目盛りを描くには、`Circle::drawFrame()` に `Pattern::Burst` を渡すと、枠の内側の計算を省けます。
-	/// @remark 同じ模様を多くの図形に使う場合は、`PatternParameters` に一度変換して再利用すると、
-	/// 図形ごとの変換処理を省けます。
+	/// @remark 同じ模様を多くの図形に使う場合は、Brush2D に一度変換して再利用すると、
+	/// 図形ごとの変換処理やパラメータのコピーを省けます。
 	/// @remark 組み込み Pattern ピクセルシェーダとカスタム頂点シェーダを組み合わせる場合、
-	/// 頂点シェーダは出力の float2 uv に変換前の描画座標を渡す必要があります。
-	/// Pattern 描画でピクセルシェーダのみを置き換えた場合も、uv にはこの座標が渡されます。
+	/// 出力の float2 uv にローカル・カメラ変換前の描画座標を渡します。
+	/// Mesh2D::draw() に map を指定した場合は、代わりに頂点の UV をそのまま渡します。
+	/// ピクセルシェーダだけを置き換えた場合も、uv には同じ規則で座標が渡されます。
 	struct PatternParameters
 	{
 		Float4 primaryColor{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -62,7 +79,7 @@ namespace s3d
 		PatternType type = PatternType::PolkaDot;
 
 		/// @brief 模様固有の追加パラメータです。
-		/// @remark 組み込みの模様では Halftone, Wave, Truchet, DashedGrid が使用します。
+		/// @remark 組み込みの模様では Halftone, Wave, Truchet, DashedGrid, Brick, PixelTile, Motif, Scales, PolarGrid が使用します。
 		Float4 extraParams{ 0.0f, 0.0f, 0.0f, 0.0f };
 
 		/// @brief UV 変換・模様固有のパラメータ・背景色をシェーダ定数用に格納します。

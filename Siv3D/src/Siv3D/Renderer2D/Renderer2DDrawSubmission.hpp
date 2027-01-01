@@ -10,9 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include <memory>
 # include <Siv3D/Common.hpp>
-# include <cassert>
+# include <cmath>
 # include <Siv3D/LineStyle.hpp>
+# include <Siv3D/SamplerState.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Pattern/PatternParameters.hpp>
 # include "Vertex2DBuilder.hpp"
 
@@ -26,7 +29,7 @@ namespace s3d
 		template <class CommandManager, class EngineShader, class CustomShader>
 		inline void SubmitProcedural(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom, const uint32 vertexCount)
 		{
-			assert(custom.vs && vertexCount && ((vertexCount % 3) == 0));
+			SIV3D_ASSERT(custom.vs && vertexCount && ((vertexCount % 3) == 0));
 			if (not custom.ps)
 			{
 				commands.pushEnginePS(shaders.psShape);
@@ -52,12 +55,12 @@ namespace s3d
 			commands.pushDraw(indexCount);
 		}
 
-		template <class CommandManager, class EngineShader, class CustomShader>
+		template <bool UseUV = false, class CommandManager, class EngineShader, class CustomShader>
 		inline void SubmitPattern(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom, const uint32 indexCount, const PatternParameters& pattern)
 		{
 			if (not custom.vs)
 			{
-				commands.pushEngineVS(shaders.vsPattern);
+				commands.pushEngineVS(UseUV ? shaders.vsShape : shaders.vsPattern);
 			}
 
 			if (not custom.ps)
@@ -66,6 +69,30 @@ namespace s3d
 			}
 
 			commands.pushPatternParameter(pattern.toFloat4Array());
+			commands.pushDraw(indexCount);
+		}
+
+		// 配置係数を格納した頂点は専用の VS と PS でのみ描く。呼び出し側のシェーダーと PS b2 は復元する。
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void SubmitGradientRamp(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const uint32 indexCount, const std::shared_ptr<const Array<Float4>>& data, const auto vs)
+		{
+			const uint32 previous = commands.beginGradientRamp(data);
+			const ScopeExit restore{ [&]
+			{
+				commands.endGradientRamp(previous);
+				if (custom.vs)
+				{
+					commands.pushCustomVS(*custom.vs);
+				}
+				if (custom.ps)
+				{
+					commands.pushCustomPS(*custom.ps);
+				}
+			} };
+
+			commands.pushEngineVS(vs);
+			commands.pushEnginePS(shaders.psGradientRamp);
 			commands.pushDraw(indexCount);
 		}
 
@@ -91,6 +118,54 @@ namespace s3d
 		inline void SubmitTexture(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom, const uint32 indexCount, const Texture& texture)
 		{
 			SubmitTextureFrom(commands, shaders, custom, indexCount, [&texture]() -> const Texture& { return texture; });
+		}
+
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void SubmitShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const uint32 indexCount, const Texture& texture)
+		{
+			if (not indexCount)
+			{
+				return;
+			}
+
+			// The atlas extends the inner fan past V = 1. The built-in PS needs
+			// clamped linear sampling, while a custom PS owns its sampler.
+			constexpr SamplerState clamp = SamplerState::ClampLinear;
+			const SamplerState previous = commands.getCurrentPSSamplerState(0);
+			if (custom.ps || (previous == clamp))
+			{
+				SubmitTexture(commands, shaders, custom, indexCount, texture);
+				return;
+			}
+
+			// The next shadow can cancel the pending restore before it is recorded.
+			commands.pushPSSamplerState(clamp, 0);
+			const ScopeExit restore{ [&] { commands.pushPSSamplerState(previous, 0); } };
+			SubmitTexture(commands, shaders, custom, indexCount, texture);
+		}
+
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void AddShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const BufferCreatorFunc& allocate, const Texture& texture, const MSAASampleCount samples,
+			const Float2& center, const Float2& halfSize, const float radius, const float blur, const Float4& color, const bool fill)
+		{
+			const auto indexCount = Vertex2DBuilder::BuildShadow(allocate, center, halfSize, radius, blur, color, fill,
+				commands.getCurrentRasterScaling(), commands.getShadowMinScaling(center, halfSize), samples);
+			SubmitShadow(commands, shaders, custom, indexCount, texture);
+		}
+
+		template <class CommandManager, class EngineShader, class CustomShader>
+		inline void AddRotatedShadow(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
+			const BufferCreatorFunc& allocate, Array<Vertex2D>& scratch, const Texture& texture, const MSAASampleCount samples,
+			const Float2& center, const Float2& halfSize, const Float2& axis, const float radius, const float blur, const Float4& color, const bool fill)
+		{
+			// Bound the unblurred, rotated shape for the perspective scale estimate.
+			const Float2 a{ std::abs(axis.x), std::abs(axis.y) };
+			const Float2 bounds{ a.x * halfSize.x + a.y * halfSize.y, a.y * halfSize.x + a.x * halfSize.y };
+			const auto indexCount = Vertex2DBuilder::BuildRotatedShadow(allocate, scratch, center, halfSize, axis,
+				radius, blur, color, fill, commands.getCurrentRasterScaling(), commands.getShadowMinScaling(center, bounds), samples);
+			SubmitShadow(commands, shaders, custom, indexCount, texture);
 		}
 
 		template <class CommandManager, class EngineShader, class CustomShader>

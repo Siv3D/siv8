@@ -13,9 +13,8 @@
 
 # if SIV3D_PLATFORM(WINDOWS)
 
-# include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/EngineOption/EngineOptions.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # include <Siv3D/Renderer/D3D11/D3D11Diagnostics.hpp>
 # include <Siv3D/Renderer/D3D11/SwapChain/D3D11SwapChain.hpp>
 # include <wrl/implements.h>
@@ -92,6 +91,7 @@ namespace
 		uint32 getDeviceCalls = 0;
 		ComPtr<ScriptedDevice> device = Make<ScriptedDevice>();
 		bool provideWaitableHandle = true;
+		LONG initialSignals = 2;
 		UINT maximumFrameLatency = 0;
 		uint32 latencyCalls = 0;
 		uint32 waitableCalls = 0;
@@ -141,8 +141,8 @@ namespace
 			{
 				return nullptr;
 			}
-			// The production swap chain owns and closes the returned handle.
-			issuedWaitableHandle = ::CreateEventW(nullptr, TRUE, TRUE, nullptr);
+			// Simulate DXGI making one slot available per completed Present.
+			issuedWaitableHandle = ::CreateSemaphoreW(nullptr, initialSignals, 2, nullptr);
 			REQUIRE(issuedWaitableHandle != nullptr);
 			return issuedWaitableHandle;
 		}
@@ -285,19 +285,25 @@ namespace
 		HRESULT STDMETHODCALLTYPE EnumWarpAdapter(REFIID, void**) override { return E_NOTIMPL; }
 	};
 
+	constexpr EngineOption::FramePacing FramePacingCases[] =
+	{
+		EngineOption::FramePacing::LowLatency,
+		EngineOption::FramePacing::Smooth,
+	};
+
 	struct SwapChainFixture
 	{
 		ComPtr<ScriptedFactory> factory = Make<ScriptedFactory>();
 		D3D11SwapChain swapChain;
 
-		void init()
+		void init(const EngineOption::FramePacing framePacing = EngineOptions{}.framePacing)
 		{
-			auto* device = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice().getDevice();
+			auto* device = factory->swapChain->device.Get();
 			// The fake factory and refresh-rate query use this HWND; the desktop window is never modified.
 			const HWND window = ::GetDesktopWindow();
 			factory->expectedDevice = device;
 			factory->expectedWindow = window;
-			swapChain.init(window, factory.Get(), device, Size{ 640, 480 });
+			swapChain.init(window, factory.Get(), device, Size{ 640, 480 }, framePacing);
 		}
 
 		void checkConfiguration(const bool tearing) const
@@ -317,7 +323,7 @@ namespace
 			CHECK(factory->creationCalls == 1);
 			CHECK(factory->associationCalls == 1);
 			CHECK(factory->swapChain->latencyCalls == 1);
-			CHECK(factory->swapChain->maximumFrameLatency == 1);
+			CHECK(factory->swapChain->maximumFrameLatency == 2);
 			CHECK(factory->swapChain->waitableCalls == 1);
 			CHECK(swapChain.getSwapChain1() == static_cast<IDXGISwapChain1*>(factory->swapChain.Get()));
 		}
@@ -333,7 +339,38 @@ TEST_CASE("D3D11SwapChain.factory5_enables_tearing_without_factory6")
 	// Factory6 is genuinely unavailable on the scripted object.
 	ComPtr<IDXGIFactory6> factory6;
 	CHECK(fixture.factory.As(&factory6) == E_NOINTERFACE);
+}
+
+TEST_CASE("D3D11SwapChain.frame_pacing_reserves_one_slot_only_for_low_latency")
+{
+	for (const auto framePacing : FramePacingCases)
+	{
+		CAPTURE(framePacing);
+		SwapChainFixture fixture;
+		fixture.init(framePacing);
+		fixture.checkConfiguration(true);
+
+		const HANDLE handle = fixture.factory->swapChain->issuedWaitableHandle;
+		if (framePacing == EngineOption::FramePacing::Smooth)
+		{
+			CHECK(::WaitForSingleObject(handle, 0) == WAIT_OBJECT_0);
+		}
+		CHECK(::WaitForSingleObject(handle, 0) == WAIT_TIMEOUT);
+	}
+}
+
+TEST_CASE("D3D11SwapChain.missing_second_signal_preserves_ordinary_waits")
+{
+	SwapChainFixture fixture;
+	fixture.factory->swapChain->initialSignals = 1;
+	fixture.init(EngineOption::FramePacing::LowLatency);
+	const HANDLE handle = fixture.factory->swapChain->issuedWaitableHandle;
+	CHECK(::WaitForSingleObject(handle, 0) == WAIT_TIMEOUT);
+	REQUIRE(fixture.swapChain.present());
+	REQUIRE(::ReleaseSemaphore(handle, 1, nullptr));
 	fixture.swapChain.waitForFrame();
+	CHECK(::WaitForSingleObject(handle, 0) == WAIT_TIMEOUT);
+	fixture.checkConfiguration(true);
 }
 
 TEST_CASE("D3D11SwapChain.missing_factory5_preserves_flip_and_waitable_object")
@@ -379,25 +416,36 @@ TEST_CASE("D3D11SwapChain.failed_feature_query_does_not_enable_tearing")
 
 TEST_CASE("D3D11SwapChain.present_flags_follow_creation_flags_and_vsync")
 {
-	for (const BOOL tearing : { FALSE, TRUE })
+	for (const auto framePacing : FramePacingCases)
 	{
-		SwapChainFixture fixture;
-		fixture.factory->allowTearing = tearing;
-		fixture.init();
-		for (const bool vsync : { true, false, true, false })
+		for (const BOOL tearing : { FALSE, TRUE })
 		{
-			fixture.swapChain.setVSyncEnabled(vsync);
-			CHECK(fixture.swapChain.isVSyncEnabled() == vsync);
-			REQUIRE(fixture.swapChain.present());
-			const auto [interval, flags] = fixture.factory->swapChain->presents.back();
-			CHECK(interval == (vsync ? 1u : 0u));
-			CHECK(flags == ((not vsync && tearing) ? DXGI_PRESENT_ALLOW_TEARING : 0u));
+			CAPTURE(framePacing, tearing);
+			SwapChainFixture fixture;
+			fixture.factory->allowTearing = tearing;
+			fixture.init(framePacing);
+			const auto& scripted = *fixture.factory->swapChain.Get();
+			for (const bool vsync : { true, false, true, false })
+			{
+				fixture.swapChain.setVSyncEnabled(vsync);
+				CHECK(fixture.swapChain.isVSyncEnabled() == vsync);
+				REQUIRE(fixture.swapChain.present());
+				const auto [interval, flags] = scripted.presents.back();
+				CHECK(interval == (vsync ? 1u : 0u));
+				CHECK(flags == ((not vsync && tearing) ? DXGI_PRESENT_ALLOW_TEARING : 0u));
+				LONG remaining = 0;
+				REQUIRE(::ReleaseSemaphore(scripted.issuedWaitableHandle, 1, &remaining));
+				CHECK(remaining == ((framePacing == EngineOption::FramePacing::Smooth) ? 1 : 0));
+				fixture.swapChain.waitForFrame();
+				CHECK(scripted.latencyCalls == 1);
+				CHECK(scripted.maximumFrameLatency == 2);
+			}
+			CHECK(scripted.presents.size() == 4);
+			CHECK(scripted.getDeviceCalls == 0);
+			CHECK(scripted.device->removedReasonCalls == 0);
+			CHECK(fixture.factory->factory5Queries == 1);
+			CHECK(fixture.factory->featureQueries == 1);
 		}
-		CHECK(fixture.factory->swapChain->presents.size() == 4);
-		CHECK(fixture.factory->swapChain->getDeviceCalls == 0);
-		CHECK(fixture.factory->swapChain->device->removedReasonCalls == 0);
-		CHECK(fixture.factory->factory5Queries == 1);
-		CHECK(fixture.factory->featureQueries == 1);
 	}
 }
 
@@ -560,12 +608,18 @@ TEST_CASE("D3D11SwapChain.missing_swapchain2_fails_initialization")
 
 TEST_CASE("D3D11SwapChain.frame_latency_failure_stops_initialization")
 {
-	SwapChainFixture fixture;
-	fixture.factory->swapChain->latencyResult = DXGI_ERROR_DEVICE_REMOVED;
-	CHECK_THROWS_WITH(fixture.init(), "IDXGISwapChain2::SetMaximumFrameLatency() failed: HRESULT=0x887A0005 (DXGI_ERROR_DEVICE_REMOVED)");
-	CHECK(fixture.factory->swapChain->latencyCalls == 1);
-	CHECK(fixture.factory->swapChain->waitableCalls == 0);
-	CHECK(fixture.factory->associationCalls == 0);
+	for (const auto framePacing : FramePacingCases)
+	{
+		CAPTURE(framePacing);
+		SwapChainFixture fixture;
+		auto& scripted = *fixture.factory->swapChain.Get();
+		scripted.latencyResult = DXGI_ERROR_DEVICE_REMOVED;
+		CHECK_THROWS_WITH(fixture.init(framePacing), "IDXGISwapChain2::SetMaximumFrameLatency() failed: HRESULT=0x887A0005 (DXGI_ERROR_DEVICE_REMOVED)");
+		CHECK(scripted.latencyCalls == 1);
+		CHECK(scripted.maximumFrameLatency == 2);
+		CHECK(scripted.waitableCalls == 0);
+		CHECK(fixture.factory->associationCalls == 0);
+	}
 }
 
 TEST_CASE("D3D11SwapChain.window_association_failure_precedes_handle_acquisition")
@@ -595,7 +649,6 @@ TEST_CASE("D3D11SwapChain.closes_the_waitable_handle")
 		handle = fixture.factory->swapChain->issuedWaitableHandle;
 		DWORD flags = 0;
 		REQUIRE(::GetHandleInformation(handle, &flags));
-		fixture.swapChain.waitForFrame();
 	}
 	DWORD flags = 0;
 	const BOOL handleStillOpen = ::GetHandleInformation(handle, &flags);

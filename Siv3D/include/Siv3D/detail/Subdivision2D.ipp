@@ -54,7 +54,7 @@ namespace s3d
 
 	constexpr Subdivision2D::QuadEdge::QuadEdge(const EdgeID edgeidx) noexcept
 	{
-		assert((edgeidx & 3) == 0);
+		SIV3D_ASSERT((edgeidx & 3) == 0);
 		next[0] = edgeidx;
 		next[1] = (edgeidx + 3);
 		next[2] = (edgeidx + 2);

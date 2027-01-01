@@ -19,7 +19,7 @@
 namespace s3d
 {
 	/// @brief アニメーション画像のストリームリーダー
-	/// @remark GIF および APNG に対応します。
+	/// @remark GIF、APNG、アニメーション WebP に対応します。
 	class AnimatedImageReader
 	{
 	public:
@@ -29,7 +29,7 @@ namespace s3d
 		AnimatedImageReader();
 
 		/// @brief アニメーション画像ファイルをオープンします。
-		/// @param path GIF または APNG ファイルのパス
+		/// @param path GIF、APNG、アニメーション WebP のファイルパス
 		/// @param options デコード設定
 		[[nodiscard]]
 		explicit AnimatedImageReader(
@@ -69,7 +69,7 @@ namespace s3d
 		AnimatedImageReader& operator =(AnimatedImageReader&& other) noexcept;
 
 		/// @brief アニメーション画像ファイルをオープンします。
-		/// @param path GIF または APNG ファイルのパス
+		/// @param path GIF、APNG、アニメーション WebP のファイルパス
 		/// @param options デコード設定
 		/// @return オープンに成功した場合 true, それ以外の場合は false
 		bool open(
@@ -113,6 +113,7 @@ namespace s3d
 		Size imageSize() const noexcept;
 
 		/// @brief 総再生回数を返します。
+		/// @remark アニメーション WebP ではフレーム数にかかわらずファイルに記録された値を返します。
 		/// @return 総再生回数。0 は無限再生、または画像情報を取得できなかったことを示す
 		[[nodiscard]]
 		uint32 playCount() const noexcept;

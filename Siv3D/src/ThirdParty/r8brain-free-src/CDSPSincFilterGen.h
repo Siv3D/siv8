@@ -152,7 +152,7 @@ public:
 	/**
 	 * @brief Initializes *this* structure for generation of full-bandwidth
 	 * fractional delay sinc filter kernel.
-	 * 
+	 *
 	 * `Freq1` and `Freq2` variables are not used. The generateFrac() function
 	 * should be used to calculate the filter.
 	 *
@@ -570,7 +570,7 @@ private:
 
 	/**
 	 * @brief Initializes Kaiser window function calculation.
-	 * 
+	 *
 	 * The `FracDelay` variable should be initialized when using this window
 	 * function.
 	 *

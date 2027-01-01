@@ -18,7 +18,7 @@ namespace s3d
 	{
 		const double lengthSq = _direction.dot(_direction);
 		
-		assert((0.0 < lengthSq) && std::isfinite(lengthSq));
+		SIV3D_ASSERT((0.0 < lengthSq) && std::isfinite(lengthSq));
 
 		if ((0.0 < lengthSq) && std::isfinite(lengthSq))
 		{

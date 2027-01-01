@@ -23,6 +23,8 @@ namespace s3d
 	{
 	public:
 
+		static constexpr int32 Version = 5;
+
 		CAppAutomation();
 
 		~CAppAutomation() override;

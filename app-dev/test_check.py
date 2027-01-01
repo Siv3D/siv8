@@ -75,6 +75,49 @@ class ParsingTests(unittest.TestCase):
             self.assertFalse(check.rejected_pch("windows", path, b"fatal error C1083: missing.hpp"))
 
 
+class BatchTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patch = mock.patch.object(check, "ROOT", Path(folder.name))
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def write(self, name, text):
+        path = check.ROOT / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def test_combined_batches(self):
+        sample = self.write("app-dev/samples/Game/Main.cpp", "void Main() {}")
+        self.write("app-dev/samples/Game/Helper.cpp", "int x;")
+        self.write("app-dev/samples/Game/nested/Main.cpp", "void Main() {}")
+        self.write("app-dev/guides/notes.md", "# Notes")
+        guide = self.write("app-dev/guides/details/demo.md",
+                           "```cpp\nint x;\n```\n```c++ windows\nvoid Main() {}\n```\n")
+        manual = self.write("Test/Manual/demo.md", "```cpp\nvoid Main() {}\n```\n")
+        programs = check.selected_programs([], ["samples", "guides", "manual", "samples"])
+        self.assertEqual([(p.path, p.line, p.target) for p in programs],
+                         [(sample, 0, ""), (guide, 5, "windows"), (manual, 2, "")])
+
+    def test_empty_batch_and_malformed_guides(self):
+        self.write("app-dev/samples/Game/Main.cpp", "void Main() {}")
+        guide = self.write("app-dev/guides/notes.md", "```cpp\nint x;\n```\n")
+        with self.assertRaisesRegex(ValueError, "--all-guides"):
+            list(check.selected_programs([], ["samples", "guides"]))
+        with self.assertRaisesRegex(ValueError, r"no fenced C\+\+"):
+            list(check.selected_programs([guide], []))
+        guide.write_bytes(b"```cpp\nvoid Main() {}\n")
+        with self.assertRaisesRegex(ValueError, "unclosed"):
+            list(check.selected_programs([], ["guides"]))
+
+    def test_manual_stays_strict(self):
+        self.write("Test/Manual/demo.md", "```cpp\nvoid Main() {}\n```\n```cpp\nint x;\n```\n")
+        with self.assertRaisesRegex(ValueError, "demo.md:5"):
+            list(check.selected_programs([], ["manual"]))
+
+
 @unittest.skipUnless(sys.platform in ("darwin", "win32"), "requires a supported host")
 class CompilerTests(unittest.TestCase):
     def setUp(self):
@@ -106,9 +149,11 @@ class CompilerTests(unittest.TestCase):
         self.assertFalse((self.root / "Main.cpp").exists())
 
     def test_invalid_input(self):
+        self.invoke(expected=2)
         self.invoke("missing.cpp", expected=2)
         source = self.root / "empty.md"
         source.write_bytes(b"```cpp\nint x;\n```\n")
+        self.assertIn("pass source paths", self.invoke("--all-samples", source, expected=2))
         self.assertIn("no fenced C++", self.invoke(source, expected=2))
 
     def test_main_and_macro_order(self):
@@ -116,6 +161,19 @@ class CompilerTests(unittest.TestCase):
         path.write_bytes(b"#define NO_S3D_USING\n#include <Siv3D.hpp>\nvoid Main() { s3d::Circle{}; }\n")
         self.assertIn("(plain,", self.invoke(path))
         path.write_bytes(b"void Main() { s3d::Circle{}; }\n")
+        self.invoke(path, expected=1)
+
+    def test_engine_option_scope(self):
+        path = self.root / "Main.cpp"
+        header = b"#include <Siv3D/EngineOption.hpp>\n"
+        driver = b"SIV3D_SET(s3d::EngineOption::D3D11Driver::WARP);"
+        pacing = b"SIV3D_SET(s3d::EngineOption::FramePacing::LowLatency);"
+        # Keep the declarations on one line to catch generated name collisions.
+        path.write_bytes(header + driver + b" " + pacing + b"\nvoid Main() {}\n")
+        self.invoke(path)
+        path.write_bytes(header + b"void Main() { " + pacing + b" }\n")
+        self.invoke(path, expected=1)
+        path.write_bytes(header + b"struct Settings { " + pacing + b" };\n")
         self.invoke(path, expected=1)
 
     def test_cache_hit_rejection_and_fallback(self):
@@ -126,7 +184,7 @@ class CompilerTests(unittest.TestCase):
         self.assertIn("PCH reused", self.invoke(path))
         cache, = self.root.glob("siv8-check-*/siv3d-*.pch")
         self.assertIn("PCH off", self.invoke("--no-pch", path))
-        path.write_bytes(code + b"int error = missing_PCH_name;\n")
+        path.write_bytes(code + b"int32 error = missing_PCH_name;\n")
         output = self.invoke(path, expected=1)
         self.assertRegex(output, r"Main\.cpp(?::3:|\(3[,)]).*missing_PCH_name")
         self.assertTrue(cache.is_file())
@@ -140,7 +198,7 @@ class CompilerTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "win32", "MSVC PCH")
     def test_concurrent_creation_and_markdown_locations(self):
         source = self.root / "two examples.md"
-        (self.root / "local.hpp").write_bytes(b"constexpr int n = 42;\n")
+        (self.root / "local.hpp").write_bytes(b"constexpr int32 n = 42;\n")
         source.write_bytes(codecs.BOM_UTF8 + (
             "```cpp\r\n# include <Siv3D.hpp>\r\n#include \"local.hpp\"\r\n"
             "void Main() { static_assert(n == 42); }\r\n```\r\n"

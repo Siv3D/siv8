@@ -2,7 +2,9 @@
 
 `Bezier2`, `Bezier3`, and `Spline2D` share density-based vertex placement
 ([BezierTessellation.hpp](../../Siv3D/src/Siv3D/Geometry2D/BezierTessellation.hpp))
-for adaptive conversion, GPU drawing, and Image writing. GPU `draw()` defaults to
+for adaptive conversion, fixed-width GPU drawing, and Image writing.
+For `drawStroke()` see [variable-width strokes](README.md#variable-width-strokes).
+GPU `draw()` defaults to
 a **`0.5` render-target-pixel** target deviation and `maxSegments = 256`
 (`1..4096` precondition; `1` draws the endpoint chord; budget takes priority over
 `targetError`).

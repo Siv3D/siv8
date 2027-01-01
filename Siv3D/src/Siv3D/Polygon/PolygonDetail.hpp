@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Polygon.hpp>
+# include <Siv3D/Brush2D.hpp>
 
 namespace s3d
 {
@@ -22,6 +23,13 @@ namespace s3d
 		// 穴を構成する頂点配列（反時計回り）の配列
 		Array<Array<Vec2>> inners;
 	};
+
+	namespace detail
+	{
+		// 有効な開いた輪郭を三角形化の前に簡略化する。変更できなければ none を返す。
+		[[nodiscard]]
+		Optional<PolygonData> SimplifyPolygonRings(std::span<const Vec2> outer, const Array<Array<Vec2>>& holes, double maxDistance);
+	}
 
 	struct PolygonCentroidResult
 	{
@@ -255,7 +263,7 @@ namespace s3d
 
 		void draw(const Optional<Float2>& offset, const ColorF& color) const;
 
-		void draw(const Optional<Float2>& offset, const PatternParameters& pattern) const;
+		void draw(const Optional<Float2>& offset, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -265,7 +273,7 @@ namespace s3d
 
 		void drawTransformed(double s, double c, const Vec2& pos, const ColorF& color) const;
 
-		void drawTransformed(double s, double c, const Vec2& pos, const PatternParameters& pattern) const;
+		void drawTransformed(double s, double c, const Vec2& pos, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -275,7 +283,7 @@ namespace s3d
 
 		void drawFrame(const Optional<Float2>& offset, double thickness, const ColorF& color) const;
 
-		void drawFrame(const Optional<Float2>& offset, double thickness, const PatternParameters& pattern) const;
+		void drawFrame(const Optional<Float2>& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -285,7 +293,7 @@ namespace s3d
 
 		void drawWireframe(const Optional<Float2>& offset, double thickness, const ColorF& color) const;
 
-		void drawWireframe(const Optional<Float2>& offset, double thickness, const PatternParameters& pattern) const;
+		void drawWireframe(const Optional<Float2>& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -319,7 +327,7 @@ namespace s3d
 
 	private:
 
-		bool initialize(std::span<const Vec2> outer, Array<Array<Vec2>> holes, SkipValidation skipValidation);
+		bool initialize(std::span<const Vec2> outer, Array<Array<Vec2>> holes, SkipValidation skipValidation, const RectF* boundingRect = nullptr);
 
 		PolygonData m_polygon;
 

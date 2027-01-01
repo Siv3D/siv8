@@ -44,6 +44,6 @@ namespace s3d
 		virtual void reportUserActions(uint32 userActions) noexcept = 0;
 
 		[[nodiscard]]
-		virtual TerminationAction pollTermination() noexcept = 0;
+		virtual TerminationAction pollTermination(bool textInputActive) noexcept = 0;
 	};
 }

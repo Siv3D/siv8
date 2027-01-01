@@ -38,7 +38,7 @@ namespace s3d
 			return true;
 		}
 
-		static TextureFormat ReadDDSFormat(IReader& reader, const uint32 fourCC, const bool sRGB)
+		static TextureFormat ReadDDSFormat(const auto& read, const uint32 fourCC, const bool sRGB)
 		{
 			switch (fourCC)
 			{
@@ -53,12 +53,22 @@ namespace s3d
 			case PIXEL_FMT_FOURCC('D', 'X', '1', '0'):
 				break;
 			default:
-				LOG_FAIL(fmt::format("❌ BCnDecoder: Unsupported format {:#X}", fourCC));
 				return TextureFormat::Unknown;
 			}
 
-			DDS_HEADER_DXT10 ext{};
-			if (not ReadDDSBytes(reader, &ext, sizeof(ext)))
+			// Read the on-disk values as DWORDs before checking the resource dimension.
+			struct
+			{
+				uint32 dxgiFormat;
+				uint32 resourceDimension;
+				uint32 miscFlag;
+				uint32 arraySize;
+				uint32 miscFlags2;
+			} ext{};
+			static_assert(sizeof(ext) == sizeof(DDS_HEADER_DXT10));
+			constexpr uint32 TextureCube = 0x4;
+			if ((not read(ext)) || (ext.resourceDimension != D3D10_RESOURCE_DIMENSION_TEXTURE2D)
+				|| (ext.miscFlag & TextureCube) || (ext.arraySize != 1))
 			{
 				return TextureFormat::Unknown;
 			}
@@ -73,51 +83,66 @@ namespace s3d
 			case DXGI_FORMAT_BC7_UNORM_SRGB:
 				return TextureFormat::BC7_RGBA_Unorm_SRGB;
 			default:
-				LOG_FAIL(fmt::format("❌ BCnDecoder: Unsupported DXGI format {:#X}", static_cast<uint32>(ext.dxgiFormat)));
 				return TextureFormat::Unknown;
 			}
 		}
 
-		static Optional<DDSInfo> ReadDDSHeader(IReader& reader, const bool sRGB)
+		// Texture probes every input with getImageInfo(). Only report errors when decoding.
+		static Optional<DDSInfo> ParseDDSHeader(const auto& read, const bool sRGB)
 		{
-			struct
-			{
-				uint32 magic;
-				DDSURFACEDESC2 desc;
-			} header{};
-			static_assert(sizeof(header) == 128);
-
-			if (not ReadDDSBytes(reader, &header, sizeof(header)))
+			uint32 magic{};
+			if ((not read(magic)) || (magic != cDDSFileSignature))
 			{
 				return{};
 			}
 
-			const auto& desc = header.desc;
-			if ((header.magic != PIXEL_FMT_FOURCC('D', 'D', 'S', ' ')) || (desc.dwSize != sizeof(desc)))
+			DDSURFACEDESC2 desc{};
+			static_assert(sizeof(desc) == 124);
+			if ((not read(desc)) || (desc.dwSize != sizeof(desc))
+				|| (desc.ddpfPixelFormat.dwSize != sizeof(desc.ddpfPixelFormat))
+				|| (not (desc.ddpfPixelFormat.dwFlags & DDPF_FOURCC)))
 			{
-				LOG_FAIL("❌ BCnDecoder: Invalid DDS header");
+				return{};
+			}
+			constexpr uint32 CubeFaces = (DDSCAPS2_CUBEMAP_POSITIVEX | DDSCAPS2_CUBEMAP_NEGATIVEX
+				| DDSCAPS2_CUBEMAP_POSITIVEY | DDSCAPS2_CUBEMAP_NEGATIVEY
+				| DDSCAPS2_CUBEMAP_POSITIVEZ | DDSCAPS2_CUBEMAP_NEGATIVEZ);
+			if ((desc.dwFlags & DDSD_DEPTH) || (desc.ddsCaps.dwCaps2 & (DDSCAPS2_VOLUME | DDSCAPS2_CUBEMAP | CubeFaces)))
+			{
 				return{};
 			}
 			if (not InRange(desc.dwWidth, 1u, static_cast<uint32>(Image::MaxWidth))
 				|| not InRange(desc.dwHeight, 1u, static_cast<uint32>(Image::MaxHeight)))
 			{
-				LOG_FAIL(fmt::format("BCnDecoder: Image size {}x{} is not supported", desc.dwWidth, desc.dwHeight));
 				return{};
 			}
 
+			// Older Siv3D files declare the mip count without setting DDSCAPS_MIPMAP.
 			const uint32 mipCount = Max(desc.dwMipMapCount, 1u);
 			if (ImageProcessing::CalculateMipmapLevel(desc.dwWidth, desc.dwHeight) < mipCount)
 			{
-				LOG_FAIL(fmt::format("BCnDecoder: Too many mip levels ({}) for {}x{}", mipCount, desc.dwWidth, desc.dwHeight));
 				return{};
 			}
 
-			const TextureFormat format = ReadDDSFormat(reader, desc.ddpfPixelFormat.dwFourCC, sRGB);
+			const TextureFormat format = ReadDDSFormat(read, desc.ddpfPixelFormat.dwFourCC, sRGB);
 			if (format == TextureFormat::Unknown)
 			{
 				return{};
 			}
 			return DDSInfo{ { desc.dwWidth, desc.dwHeight }, format, mipCount };
+		}
+
+		static Optional<DDSInfo> ReadDDSHeader(IReader& reader, const bool sRGB)
+		{
+			const auto info = ParseDDSHeader([&reader](auto& part)
+				{
+					return reader.readFully(&part, sizeof(part));
+				}, sRGB);
+			if (not info)
+			{
+				LOG_FAIL("❌ BCnDecoder: Invalid or unsupported DDS header");
+			}
+			return info;
 		}
 	}
 
@@ -205,26 +230,26 @@ namespace s3d
 
 	Optional<ImageInfo> BCnDecoder::getImageInfo(const IReader& reader, const FilePathView) const
 	{
-		const int64 pos = reader.getPos();
-		DDSURFACEDESC2 desc{};
-
-		if (((reader.size() - pos) < 4) || (not reader.lookaheadFully(&desc, (pos + 4), sizeof(desc))))
+		if (not reader)
 		{
 			return{};
 		}
-		
-		const Size size{ desc.dwWidth, desc.dwHeight };
-
-		if (not((desc.ddpfPixelFormat.dwFourCC == PIXEL_FMT_DXT1) // BC1
-			 || (desc.ddpfPixelFormat.dwFourCC == PIXEL_FMT_DXT5)  // BC3
-			 || (desc.ddpfPixelFormat.dwFourCC == PIXEL_FMT_FOURCC('B', 'C', '4', 'U')) // BC4
-			 || (desc.ddpfPixelFormat.dwFourCC == PIXEL_FMT_FOURCC('B', 'C', '5', 'U')) // BC5
-			 || (desc.ddpfPixelFormat.dwFourCC == PIXEL_FMT_FOURCC('D', 'X', '1', '0')))) // BC4, BC5, BC7
+		int64 pos = reader.getPos();
+		const auto info = ParseDDSHeader([&](auto& part)
+			{
+				if (not reader.lookaheadFully(&part, pos, sizeof(part)))
+				{
+					return false;
+				}
+				pos += static_cast<int64>(sizeof(part));
+				return true;
+			}, false);
+		if (not info)
 		{
 			return{};
 		}
 
-		return ImageInfo{ size, ImageFormat::BCn, ImagePixelFormat::R8G8B8A8, false };
+		return ImageInfo{ info->size, ImageFormat::BCn, ImagePixelFormat::R8G8B8A8, false };
 	}
 
 	////////////////////////////////////////////////////////////////

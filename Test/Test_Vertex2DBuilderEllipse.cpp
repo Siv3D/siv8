@@ -77,12 +77,17 @@ namespace
 
 TEST_CASE("Vertex2DBuilder.ellipse_vertices_and_attributes")
 {
-	struct Fixture { Float2 axes; float scale; size_t rimVertices; };
+	// Off-axis samples compensate for the area lost when reducing the rim
+	// from the reference count. The four axis extrema stay on the ellipse.
+	struct Fixture { Float2 axes; float scale; size_t rimVertices; size_t reference = 0; };
 	const Fixture fixtures[]{ { { 0, 0 }, 1, 8 }, { { 1, 0.25f }, 0, 8 }, { { 1, 0.25f }, 1, 8 },
-		{ { 1, 0.25f }, 4, 12 }, { { 1, 0.25f }, 8, 20 }, { { 1, 0.25f }, 512, 252 },
-		{ { 0.25f, 1 }, 512, 252 }, { { 37, 12 }, 1, 32 }, { { 12, 37 }, 8, 164 }, { { 0, 12 }, 1, 20 } };
-	for (const auto& [axes, scale, rimVertices] : fixtures)
+		{ { 1, 0.25f }, 4, 12 }, { { 1, 0.25f }, 8, 20 }, { { 1, 0.25f }, 512, 144, 252 },
+		{ { 0.25f, 1 }, 512, 144, 252 }, { { 1, 0.25f }, 2048, 252 }, { { 0.25f, 1 }, 2048, 252 },
+		{ { 37, 12 }, 1, 32 }, { { 12, 37 }, 8, 112, 168 }, { { 0, 12 }, 1, 20 } };
+	for (const auto& [axes, scale, rimVertices, reference] : fixtures)
 	{
+		const double expansion = (reference ? (Math::Pi * Math::Pi / 3)
+			* (1.0 / (rimVertices * rimVertices) - 1.0 / (reference * reference)) : 0.0);
 		for (const auto shape : { Shape::Circle, Shape::Ellipse, Shape::TexturedCircle })
 		{
 			for (const auto paint : Paints)
@@ -96,7 +101,8 @@ TEST_CASE("Vertex2DBuilder.ellipse_vertices_and_attributes")
 				{
 					CAPTURE(i);
 					const double angle = ((double(i) - 1) / rimVertices * Math::TwoPi - Math::HalfPi);
-					const Vec2 unit = (i ? Vec2{ std::cos(angle), std::sin(angle) } : Vec2{ 0, 0 });
+					const bool axis = (i && ((i - 1) % (rimVertices / 4) == 0));
+					const Vec2 unit = (i ? Vec2{ std::cos(angle), std::sin(angle) } * (axis ? 1.0 : (1.0 + expansion)) : Vec2{ 0, 0 });
 					const auto& vertex = mesh.vertices[i];
 					CHECK(std::abs(vertex.pos.x - (Center.x + unit.x * radii.x)) < 0.0001);
 					CHECK(std::abs(vertex.pos.y - (Center.y + unit.y * radii.y)) < 0.0001);

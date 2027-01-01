@@ -168,7 +168,7 @@ namespace RaycastResponse
 				const Vec2 face{
 					(0 < result.velocity.x) ? wall.x : wall.x + wall.w,
 					(0 < result.velocity.y) ? wall.y : wall.y + wall.h };
-				for (int axis = 0; axis < 2; ++axis)
+				for (int32 axis = 0; axis < 2; ++axis)
 				{
 					const uint32 bit = (1u << axis);
 					if (not (entry & bit)) { continue; }
@@ -258,7 +258,7 @@ namespace RaycastResponse
 			{
 				Vec2 position = sample.start, velocity = sample.velocity;
 				MotionResult part;
-				for (int step = 0; step < 10; ++step)
+				for (int32 step = 0; step < 10; ++step)
 				{
 					Move(sample.walls, position, velocity, sample.seconds / 10, sample.response, part);
 					position = part.position;

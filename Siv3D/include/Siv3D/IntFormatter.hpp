@@ -62,7 +62,7 @@ namespace s3d
 
 	private:
 
-		static constexpr size_t BufferSize = 22; // (std::numeric_limits<unsigned long long>::digits10 + 3)
+		static constexpr size_t BufferSize = 22; // (std::numeric_limits<uint64>::digits10 + 3)
 
 		char m_buffer[BufferSize];
 

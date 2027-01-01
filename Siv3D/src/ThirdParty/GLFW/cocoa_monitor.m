@@ -424,6 +424,40 @@ int glfwIsCurrentMonitor_Siv3D(GLFWwindow* _window, GLFWmonitor* handle)
 //////                       GLFW internal API                      //////
 //////////////////////////////////////////////////////////////////////////
 
+// [Siv3D] The generic disconnect path passes the outer backing size as a
+// client size in points. Let the engine detach using its saved placement.
+// Minimized windows retain window->monitor but release monitor->window.
+GLFWAPI void glfwHandleMonitorChange_Siv3D(GLFWmonitor* handle, int action)
+{
+    _GLFWmonitor* monitor = (_GLFWmonitor*) handle;
+    assert(monitor != NULL);
+    for (_GLFWwindow* window = _glfw.windowListHead;  window;  window = window->next)
+    {
+        if (!window->ns.onMonitorChange)
+            continue;
+
+        if (action == GLFW_DISCONNECTED && window->monitor == monitor)
+        {
+            window->ns.fullscreenDetached = GLFW_TRUE;
+            window->ns.detachedUnitNumber = monitor->ns.unitNumber;
+            window->ns.onMonitorChange((GLFWwindow*) window, action);
+        }
+        else if (action == GLFW_CONNECTED && window->ns.fullscreenDetached &&
+                 window->ns.detachedUnitNumber == monitor->ns.unitNumber)
+        {
+            // AppKit can replay the old fullscreen frame before reporting the
+            // display change. Leave ordinary windowed placements alone.
+            window->ns.fullscreenDetached = GLFW_FALSE;
+            NSScreen* screen = monitor->ns.screen;
+            if (!window->monitor && screen && [window->ns.object screen] == screen &&
+                NSContainsRect([window->ns.object frame], screen.visibleFrame))
+            {
+                window->ns.onMonitorChange((GLFWwindow*) window, action);
+            }
+        }
+    }
+}
+
 // Poll for changes in the set of connected monitors
 //
 void _glfwPollMonitorsCocoa(void)
@@ -500,12 +534,27 @@ void _glfwPollMonitorsCocoa(void)
         CGDisplayModeRelease(mode);
 
         _glfwInputMonitor(monitor, GLFW_CONNECTED, _GLFW_INSERT_LAST);
+        glfwHandleMonitorChange_Siv3D((GLFWmonitor*) monitor, GLFW_CONNECTED);
     }
 
     for (uint32_t i = 0;  i < disconnectedCount;  i++)
     {
         if (disconnected[i])
+        {
+            glfwHandleMonitorChange_Siv3D((GLFWmonitor*) disconnected[i], GLFW_DISCONNECTED);
             _glfwInputMonitor(disconnected[i], GLFW_DISCONNECTED, 0);
+        }
+    }
+
+    // [Siv3D] Follow changes to the live display's origin and resolution in points.
+    for (_GLFWwindow* window = _glfw.windowListHead;  window;  window = window->next)
+    {
+        if (window->monitor && window->ns.preserveVideoMode)
+        {
+            NSScreen* screen = window->monitor->ns.screen;
+            if (screen && !NSEqualRects([window->ns.object frame], screen.frame))
+                [window->ns.object setFrame:screen.frame display:YES];
+        }
     }
 
     _glfw_free(disconnected);

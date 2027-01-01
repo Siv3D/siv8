@@ -241,8 +241,11 @@ inline float Pattern_CheckersFiltered(const float2 p, const float2 axisIntensity
 	// Each axis has its own footprint under nonuniform transforms.
 	const float2 w = fwidth(p);
 	float2 i = (Pattern_Integral(p + 0.5 * w) - Pattern_Integral(p - 0.5 * w));
+	// A fixed mesh UV samples one cell on that axis. Keep the other axis filtered.
+	const float2 fixedAxis = step(w, float2(0.0f, 0.0f));
+	i += fixedAxis * step(float2(0.5f, 0.5f), frac(p * 0.5f));
 	i *= axisIntensity;
-	i /= w;
+	i /= (w + fixedAxis);
 	return (i.x + i.y - 2.0 * i.x * i.y);
 }
 
@@ -250,7 +253,8 @@ inline float Pattern_CheckersFiltered(const float2 p, const float2 axisIntensity
 // is twice the distance to the nearest centerline. Above one period use the mean.
 inline float Pattern_BandCoverage(float width, float distance2, float footprint)
 {
-	const float inv = 1.0f / min(footprint, 1.0f);
+	// Constant UVs are valid. At a band edge use the symmetric limit of the filter.
+	const float inv = 1.0f / clamp(footprint, 1.0e-12f, 1.0f);
 	const float ramp = 0.5f + 0.5f * (width - distance2) * inv;
 	// A pixel can contain at most one band's width and at most one gap's width.
 	const float lower = saturate(1.0f - (1.0f - width) * inv);
@@ -264,7 +268,7 @@ inline float Pattern_DotCoverage(float2 patternUV, float2 repeat, float radius)
 	// Use the UV Jacobian's norm to keep this circular filter invariant under rotation.
 	const float2 dx = ddx(patternUV);
 	const float2 dy = ddy(patternUV);
-	const float inv = rsqrt(dot(dx, dx) + dot(dy, dy));
+	const float inv = rsqrt(max(dot(dx, dx) + dot(dy, dy), 1.0e-24f));
 	return (smoothstep(-1.0f, 1.0f, (radius - length(repeat)) * inv) * saturate(radius * inv));
 }
 
@@ -404,7 +408,7 @@ float4 PS_PatternWeave(PSInput input) : SV_TARGET
 static const uint Pattern_TruchetLayoutRandom = 0u;
 static const uint Pattern_TruchetLayoutAlternating = 2u;
 
-inline uint Pattern_DecodeTruchetSeed(float2 seedHalves)
+inline uint Pattern_DecodeSeed(float2 seedHalves)
 {
 	// The CPU stores finite numeric 16-bit halves, not bit-cast float payloads.
 	const uint seedLow = uint(seedHalves.x);
@@ -412,7 +416,7 @@ inline uint Pattern_DecodeTruchetSeed(float2 seedHalves)
 	return (seedLow | (seedHigh << 16));
 }
 
-inline uint Pattern_TruchetHash(float2 cell, uint seed)
+inline uint Pattern_CellHash(float2 cell, uint seed)
 {
 	// Hash exact IEEE-754 bits of half-integer cell centers. This avoids signed
 	// float-to-int conversion limits and gives +0/-0 the same key at the origin.
@@ -440,8 +444,8 @@ float4 PS_PatternTruchet(PSInput input) : SV_TARGET
 	bool flip = false; // Uniform (1) keeps the original orientation.
 	if (layout == Pattern_TruchetLayoutRandom)
 	{
-		const uint seed = Pattern_DecodeTruchetSeed(g_patternExtraParams.xy);
-		flip = ((Pattern_TruchetHash(cell, seed) & 1u) != 0u);
+		const uint seed = Pattern_DecodeSeed(g_patternExtraParams.xy);
+		flip = ((Pattern_CellHash(cell, seed) & 1u) != 0u);
 	}
 	else if (layout == Pattern_TruchetLayoutAlternating)
 	{
@@ -552,16 +556,357 @@ float4 PS_PatternHexGrid(PSInput input) : SV_TARGET
 	const float2 drawingPosition = input.uv;
 	const float2 patternUV = Pattern_UVTransform(drawingPosition);
 	const float2 fw = fwidth(patternUV);
-	const float w = (max(fw.x, fw.y) * 0.5);
-
-	const float filteredEdgeThreshold = (cellEdgeThreshold * (1 + 2 * w));
-	const float h = Pattern_Hex(patternUV);
-	const float c = smoothstep((filteredEdgeThreshold - w), (filteredEdgeThreshold + w), h);
+	const float footprint = max(fw.x, fw.y);
+	const float width = (1.0f - 2.0f * cellEdgeThreshold);
+	const float distance2 = (1.0f - 2.0f * Pattern_Hex(patternUV));
+	const float band = Pattern_BandCoverage(width, distance2, footprint);
+	// The unpainted hexagon has side length (1 - width) relative to its cell.
+	const float mean = (width * (2.0f - width));
+	const float c = lerp(band, mean, saturate(4.0f * footprint - 1.0f));
 
 	const float4 primary = input.colorPMA;
 	const float4 background = Pattern_BackgroundColorPMA();
 
 	return s3d_applyColorAdd(lerp(background, primary, c), g_colorAdd);
+}
+
+// One screen pixel in a square lattice. Compute from continuous UVs before folding cells.
+inline float Pattern_PixelSize(float2 uv)
+{
+	const float2 dx = ddx(uv);
+	const float2 dy = ddy(uv);
+	return sqrt(max(0.5f * (dot(dx, dx) + dot(dy, dy)), 1.0e-24f));
+}
+
+float4 PS_PatternZigzag(PSInput input) : SV_TARGET
+{
+	const float width = g_patternUVTransform[1].z; // Vertical span, corrected for the slope.
+	const float amplitude = g_patternUVTransform[1].w;
+	const float2 uv = Pattern_UVTransform(input.uv);
+	const float x = frac(uv.x);
+	const float wave = (1.0f - abs(4.0f * x - 2.0f));
+	const float phase = (uv.y - amplitude * wave);
+	// Differentiate the current segment, even when a quad straddles a corner.
+	const float slope = ((x < 0.5f) ? 4.0f : -4.0f) * amplitude;
+	const float2 normal = float2(-slope, 1.0f);
+	const float fw = (abs(dot(normal, ddx(uv))) + abs(dot(normal, ddy(uv))));
+	const float value = abs(2.0f * frac(phase + 0.5f) - 1.0f);
+	const float coverage = Pattern_BandCoverage(width, value, fw);
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+float4 PS_PatternBrick(PSInput input) : SV_TARGET
+{
+	const float2 joint = g_patternUVTransform[1].zw;
+	const float rowOffset = g_patternExtraParams.z;
+	const float variation = g_patternExtraParams.w;
+	float2 uv = Pattern_UVTransform(input.uv);
+	const float2 fw = fwidth(uv);
+	uv.x -= (floor(uv.y) * rowOffset);
+
+	const float2 d = abs(2.0f * frac(uv + 0.5f) - 1.0f);
+	const float x = Pattern_BandCoverage(joint.x, d.x, fw.x);
+	const float y = Pattern_BandCoverage(joint.y, d.y, fw.y);
+	float tone = 0.0f;
+	if (variation > 0.0f)
+	{
+		const uint seed = Pattern_DecodeSeed(g_patternExtraParams.xy);
+		const uint hash = Pattern_CellHash(floor(uv), seed);
+		const float random = (float(hash & 0xFFFFu) / 65536.0f);
+		tone = variation * lerp(random, 0.5f, saturate(2.0f * max(fw.x, fw.y) - 0.5f));
+	}
+	// Only the area between both pairs of joints shows the brick color.
+	const float coverage = (1.0f - (1.0f - tone) * (1.0f - x) * (1.0f - y));
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+inline float Pattern_TileRow(uint2 words, uint row, uint3 shifts, float3 weights)
+{
+	const uint word = (((row & 4u) != 0u) ? words.y : words.x);
+	const uint bits = (word >> ((row & 3u) * 8u));
+	return dot(float3((uint3(bits, bits, bits) >> shifts) & 1u), weights);
+}
+
+float4 PS_PatternPixelTile(PSInput input) : SV_TARGET
+{
+	const float mean = g_patternUVTransform[1].z;
+	const uint4 pairs = uint4(g_patternExtraParams);
+	const uint2 words = (pairs.xz | (pairs.yw << 16u));
+	const float2 uv = Pattern_UVTransform(input.uv);
+	const float2 fw = fwidth(uv);
+	// Up to two dots per pixel, the footprint can reach at most one neighbor on each side.
+	const float2 span = clamp(fw, 1.0e-12f, 2.0f);
+	const float2 local = frac(uv);
+	const float2 before = max(0.5f - local / span, 0.0f);
+	const float2 after = max(0.5f - (1.0f - local) / span, 0.0f);
+	const float3 weights = float3(before.x, 1.0f - before.x - after.x, after.x);
+	const uint2 cell = uint2(frac(uv * 0.125f) * 8.0f);
+	const uint3 shifts = ((uint3(8u, 7u, 6u) - cell.x) & 7u);
+	const float above = Pattern_TileRow(words, (cell.y + 7u), shifts, weights);
+	const float here = Pattern_TileRow(words, cell.y, shifts, weights);
+	const float below = Pattern_TileRow(words, (cell.y + 1u), shifts, weights);
+	const float value = (here + before.y * (above - here) + after.y * (below - here));
+	const float coverage = lerp(value, mean, saturate(0.5f * max(fw.x, fw.y) - 1.0f));
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+// Matches Pattern::Motif::Shape.
+static const uint Pattern_MotifPlus = 0u;
+static const uint Pattern_MotifDiamond = 1u;
+static const uint Pattern_MotifStar = 2u;
+static const uint Pattern_MotifSparkle = 3u;
+static const uint Pattern_MotifHeart = 4u;
+
+// Fold around the 108 and 36 degree axes to get the nearest of five tips.
+// Coordinates here have +Y pointing up, with the first tip at (0, 1).
+inline float2 Pattern_FoldFive(float2 p)
+{
+	const float2 n0 = float2(-0.30901699f, -0.95105652f);
+	const float2 n1 = float2(0.80901699f, -0.58778525f);
+	float2 q = float2(abs(p.x), -p.y);
+	q -= 2.0f * max(dot(q, n0), 0.0f) * n0;
+	q -= 2.0f * max(dot(q, n1), 0.0f) * n1;
+	return float2(abs(q.x), q.y);
+}
+
+inline float Pattern_StarDistance(float2 q, float2 notch)
+{
+	const float2 edge = (notch - float2(0.0f, 1.0f));
+	const float2 v = (q - float2(0.0f, 1.0f));
+	const float2 nearest = (v - edge * saturate(dot(v, edge) / dot(edge, edge)));
+	return length(nearest) * ((edge.x * v.y > edge.y * v.x) ? 1.0f : -1.0f);
+}
+
+inline float Pattern_MotifDistance(float2 p, uint shape)
+{
+	const float2 a = abs(p);
+	if (shape == Pattern_MotifPlus)
+	{
+		const float2 v = (float2(max(a.x, a.y), min(a.x, a.y)) - float2(0.95782629f, 0.28734789f));
+		return (length(max(v, 0.0f)) + min(max(v.x, v.y), 0.0f));
+	}
+	if (shape == Pattern_MotifDiamond)
+	{
+		return ((a.x + a.y - 1.0f) * 0.70710678f);
+	}
+	if (shape == Pattern_MotifStar)
+	{
+		return Pattern_StarDistance(Pattern_FoldFive(p), float2(0.26450336f, 0.36405765f));
+	}
+	if (shape == Pattern_MotifSparkle)
+	{
+		const float2 q = float2(min(a.x, a.y), max(a.x, a.y));
+		return Pattern_StarDistance(q, float2(0.21213203f, 0.21213203f));
+	}
+	if (shape == Pattern_MotifHeart)
+	{
+		// Two semicircles on adjacent sides of a diamond, fitted to the unit disk.
+		const float2 q = (float2(a.x, 1.0f - p.y) * 0.6307f);
+		if ((q.x + q.y) > 1.0f)
+		{
+			return ((length(q - float2(0.25f, 0.75f)) - 0.35355339f) / 0.6307f);
+		}
+		const float2 v = (q - float2(0.0f, 1.0f));
+		const float2 w = (q - 0.5f * max(q.x + q.y, 0.0f));
+		return (sqrt(min(dot(v, v), dot(w, w))) * sign(q.x - q.y) / 0.6307f);
+	}
+	// Flower: the nearest petal and the central disk.
+	const float petal = (length(Pattern_FoldFive(p) - float2(0.0f, 0.6f)) - 0.4f);
+	return min(petal, length(p) - 0.45f);
+}
+
+float4 PS_PatternMotif(PSInput input) : SV_TARGET
+{
+	const float radius = g_patternUVTransform[1].z;
+	const uint shape = uint(g_patternUVTransform[1].w);
+	const float2 rotation = g_patternExtraParams.xy;
+	const float rowOffset = g_patternExtraParams.z;
+	const float mean = g_patternExtraParams.w;
+	float2 uv = Pattern_UVTransform(input.uv);
+	const float fw = Pattern_PixelSize(uv);
+	uv.x -= (floor(uv.y) * rowOffset);
+	const float2 d = (frac(uv) - 0.5f);
+	const float2 p = float2(dot(rotation, d), rotation.x * d.y - rotation.y * d.x);
+	const float scale = max(radius, 1.0e-5f);
+	const float distance = (Pattern_MotifDistance(p / scale, shape) * scale);
+	const float mask = (saturate(0.5f - distance / fw) * saturate(2.0f * radius / fw));
+	const float coverage = lerp(mask, mean, saturate(2.0f * fw - 0.5f));
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+float4 PS_PatternSpiral(PSInput input) : SV_TARGET
+{
+	const float ratio = g_patternUVTransform[1].z;
+	const float turns = g_patternUVTransform[1].w; // Signed arm count / (2 * pi).
+	const float2 q = Pattern_UVTransform(input.uv);
+	const float2 dx = ddx(q);
+	const float2 dy = ddy(q);
+	const float radiusSq = dot(q, q);
+	float coverage = ratio;
+	if (radiusSq > 0.0f)
+	{
+		const float invRadius = rsqrt(radiusSq);
+		// Differentiate the unwrapped phase analytically across the atan2 seam.
+		const float2 gradient = (q * invRadius - (turns * invRadius * invRadius) * float2(-q.y, q.x));
+		const float fw = (abs(dot(gradient, dx)) + abs(dot(gradient, dy)));
+		const float phase = (radiusSq * invRadius - turns * atan2(q.x, -q.y));
+		const float value = abs(2.0f * frac(phase + 0.5f) - 1.0f);
+		coverage = Pattern_BandCoverage(ratio, value, fw);
+	}
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+float4 PS_PatternScales(PSInput input) : SV_TARGET
+{
+	const float count = g_patternUVTransform[1].z;
+	const float ratio = g_patternUVTransform[1].w;
+	const float mean = g_patternExtraParams.x;
+	const float2 uv = Pattern_UVTransform(input.uv);
+	const float fw = Pattern_PixelSize(uv);
+	const float row = floor(2.0f * uv.y);
+	// Rows are half a radius apart. The nearest centers alternate between x and 1-x.
+	const float x = abs(2.0f * frac((uv.x - row) * 0.5f + 0.5f) - 1.0f);
+	const float y = (uv.y - row * 0.5f);
+	float ink = 0.0f;
+	float remaining = 1.0f;
+	// One row for antialiasing above its crest, then three rows covering the plane.
+	[unroll] for (uint i = 0u; i < 4u; ++i)
+	{
+		const float2 p = float2(((i & 1u) != 0u) ? x : (1.0f - x), y - 1.5f + float(i) * 0.5f);
+		const float depth = (1.0f - length(p));
+		const float inside = ((i == 3u) ? 1.0f : saturate(0.5f + depth / fw));
+		// The clip handles the outside edge. Extend the first band through the clip.
+		const float phase = max(depth * count - 0.5f * ratio, 0.0f);
+		const float value = abs(2.0f * frac(phase + 0.5f) - 1.0f);
+		const float layer = Pattern_BandCoverage(ratio, value, fw * count);
+		ink += (remaining * inside * layer);
+		remaining *= (1.0f - inside);
+	}
+	const float coverage = lerp(ink, mean, saturate(4.0f * fw - 0.5f));
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+float4 PS_PatternPolarGrid(PSInput input) : SV_TARGET
+{
+	const float width = g_patternUVTransform[1].z;
+	const float rayCount = g_patternUVTransform[1].w;
+	const float cycles = g_patternExtraParams.x;
+	const float stepAngle = g_patternExtraParams.y;
+	const float2 q = Pattern_UVTransform(input.uv);
+	const float fw = Pattern_PixelSize(q);
+	const float radius = length(q);
+	const float value = abs(2.0f * frac(radius + 0.5f) - 1.0f);
+	const float rings = Pattern_BandCoverage(width, value, fw);
+	// At the pole, use the angular mean at half a pixel instead of sampling atan2(0, 0).
+	const float period = (max(radius, 0.5f * fw) * stepAngle);
+	const float ratio = saturate(width / period);
+	float rays = ratio;
+	if ((radius > 0.0f) && (fw < period))
+	{
+		const float phase = atan2(q.x, -q.y) * cycles;
+		const float angle = (abs(frac(phase + 0.5f) - 0.5f) * stepAngle);
+		// A single ray ends at the origin instead of extending into the opposite half-plane.
+		const float distance = (((rayCount == 1.0f) && (q.y > 0.0f)) ? radius : (radius * sin(angle)));
+		rays = Pattern_BandCoverage(ratio, 2.0f * distance / period, fw / period);
+	}
+	const float coverage = max(rings, rays);
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(background, input.colorPMA, coverage), g_colorAdd);
+}
+
+float4 PS_PatternLinearGradient(PSInput input) : SV_TARGET
+{
+	const float t = saturate(Pattern_UVTransform(input.uv).x);
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(input.colorPMA, background, t), g_colorAdd);
+}
+
+float4 PS_PatternRadialGradient(PSInput input) : SV_TARGET
+{
+	const float t = saturate(length(Pattern_UVTransform(input.uv)));
+	const float4 background = Pattern_BackgroundColorPMA();
+	return s3d_applyColorAdd(lerp(input.colorPMA, background, t), g_colorAdd);
+}
+
+////////////////////////////////////////////////////////////////
+//
+//	Multi-stop gradients
+//
+////////////////////////////////////////////////////////////////
+
+// Each stop pairs interval bounds (.xy) with a PMA color. The first .z holds the stop count.
+cbuffer PSGradientRamp : register(b2)
+{
+	float4 g_gradientStops[2 * 128];
+}
+
+struct GradientRampInput
+{
+	float4 position : SV_POSITION;
+	float4 colorPMA : COLOR0;
+	float2 drawingPos : TEXCOORD0;
+	nointerpolation float4 placement : TEXCOORD1;
+};
+
+GradientRampInput VS_GradientRamp(VSInput input)
+{
+	GradientRampInput result;
+	result.position = s3d_positionTransform(input.position, g_transform);
+	result.colorPMA = s3d_premultiplyAlpha(g_colorMul);
+	result.drawingPos = input.position;
+	result.placement = input.color;
+	return result;
+}
+
+GradientRampInput VS_GradientRampLinearUV(VSInput input)
+{
+	GradientRampInput result = VS_GradientRamp(input);
+	result.drawingPos = input.uv;
+	return result;
+}
+
+// A rectangular map has independent U and V scales. Interpolate the
+// displacement from the center and evaluate its length only in the PS.
+GradientRampInput VS_GradientRampRadialUV(VSInput input)
+{
+	GradientRampInput result = VS_GradientRamp(input);
+	result.drawingPos = input.uv * input.color.xy + input.color.zw;
+	result.placement = float4(1, 0, 0, 1);
+	return result;
+}
+
+float4 PS_GradientRamp(GradientRampInput input) : SV_TARGET
+{
+	const float4 p = input.placement;
+	const float t = saturate((p.w != 0.0f)
+		? length(p.yz + input.drawingPos * p.x)
+		: (p.z + input.drawingPos.x * p.x + input.drawingPos.y * p.y));
+
+	// A single stop uses [0, 1] as its interval and the same color at both ends.
+	uint lo = 0;
+	uint hi = (uint)g_gradientStops[0].z - 1;
+	[loop] while ((hi - lo) > 1)
+	{
+		const uint mid = (lo + hi) / 2;
+		if (g_gradientStops[2 * mid].x <= t)
+		{
+			lo = mid;
+		}
+		else
+		{
+			hi = mid;
+		}
+	}
+	const float2 bounds = g_gradientStops[2 * lo].xy;
+	const float u = saturate((t - bounds.x) / (bounds.y - bounds.x));
+	const float4 colorPMA = lerp(g_gradientStops[2 * lo + 1], g_gradientStops[2 * hi + 1], u);
+	return s3d_textureColor(input.colorPMA, colorPMA);
 }
 
 ////////////////////////////////////////////////////////////////

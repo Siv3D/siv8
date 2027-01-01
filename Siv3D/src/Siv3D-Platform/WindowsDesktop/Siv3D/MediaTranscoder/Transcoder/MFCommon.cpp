@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/IWriter.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/StereoSamples.hpp>
 # include <Siv3D/Windows/ComPtr.hpp>
 # include "MFCommon.hpp"
@@ -70,8 +71,9 @@ namespace s3d
 
 			std::memcpy(dst, data, size);
 
-			MF::ThrowIfFailed(buffer->SetCurrentLength(size), "IMFMediaBuffer::SetCurrentLength");
+			const HRESULT lengthHr = buffer->SetCurrentLength(size);
 			MF::ThrowIfFailed(buffer->Unlock(), "IMFMediaBuffer::Unlock");
+			MF::ThrowIfFailed(lengthHr, "IMFMediaBuffer::SetCurrentLength");
 
 			ComPtr<IMFSample> sample;
 			MF::ThrowIfFailed(MFCreateSample(sample.GetAddressOf()), "MFCreateSample");
@@ -80,7 +82,8 @@ namespace s3d
 			return sample;
 		}
 
-		static void WriteSampleToWriter(IMFSample* sample, IWriter& writer)
+		[[nodiscard]]
+		static bool WriteSampleToWriter(IMFSample* sample, IWriter& writer)
 		{
 			ComPtr<IMFMediaBuffer> contiguous;
 			MF::ThrowIfFailed(sample->ConvertToContiguousBuffer(contiguous.GetAddressOf()), "ConvertToContiguousBuffer");
@@ -89,17 +92,14 @@ namespace s3d
 			DWORD maxLen = 0;
 			DWORD curLen = 0;
 			MF::ThrowIfFailed(contiguous->Lock(&p, &maxLen, &curLen), "Output buffer Lock");
+			ScopeExit unlock{ [&] { contiguous->Unlock(); } };
 
 			const int64 written = writer.write(p, static_cast<int64>(curLen));
-			const HRESULT unlockHr = contiguous->Unlock();
+			unlock.release();
+			MF::ThrowIfFailed(contiguous->Unlock(), "Output buffer Unlock");
 
 			if (written != static_cast<int64>(curLen))
 			{
-				if (FAILED(unlockHr))
-				{
-					MF::ThrowIfFailed(unlockHr, "Output buffer Unlock");
-				}
-
 				throw Error{
 					fmt::format(
 						"Failed to write encoded audio bytes to writer (requested={}, written={}).",
@@ -108,7 +108,7 @@ namespace s3d
 				};
 			}
 
-			MF::ThrowIfFailed(unlockHr, "Output buffer Unlock");
+			return (curLen != 0);
 		}
 
 		static bool TryProcessAllAvailableOutput(IMFTransform* encoder, IWriter& writer)
@@ -145,6 +145,12 @@ namespace s3d
 				}
 
 				const HRESULT hr = encoder->ProcessOutput(0, 1, &output, &status);
+				ComPtr<IMFCollection> events;
+				events.Attach(output.pEvents);
+				if (not outSample)
+				{
+					outSample.Attach(output.pSample);
+				}
 
 				if (hr == MF_E_TRANSFORM_NEED_MORE_INPUT)
 				{
@@ -153,15 +159,9 @@ namespace s3d
 
 				MF::ThrowIfFailed(hr, "ProcessOutput");
 
-				if (output.pSample)
+				if (output.pSample && WriteSampleToWriter(output.pSample, writer))
 				{
-					WriteSampleToWriter(output.pSample, writer);
 					producedAny = true;
-				}
-
-				if (output.pEvents)
-				{
-					output.pEvents->Release();
 				}
 			}
 
@@ -199,6 +199,34 @@ namespace s3d
 			}
 		}
 
+		// 列挙と選択で同じ形式を要求する。AAC のペイロード属性の省略は raw を表す。
+		[[nodiscard]]
+		static bool MatchesSubtype(const MF::AudioEncoderCodecConfig& codec, const GUID& subtype, IMFMediaType* type)
+		{
+			if (subtype != codec.outputSubtype)
+			{
+				return false;
+			}
+			if (subtype != MFAudioFormat_AAC)
+			{
+				return true;
+			}
+
+			const uint32 payload = ::MFGetAttributeUINT32(type, MF_MT_AAC_PAYLOAD_TYPE, 0);
+			if (payload != codec.aacPayloadType)
+			{
+				return false;
+			}
+			if (payload != 0)
+			{
+				return true;
+			}
+
+			// raw には HE-AAC も列挙される。M4A の 1,024 フレーム単位に合う AAC Profile だけを使う。
+			const uint32 profile = ::MFGetAttributeUINT32(type, MF_MT_AAC_AUDIO_PROFILE_LEVEL_INDICATION, 0x29);
+			return ((0x28 <= profile) && (profile <= 0x2B));
+		}
+
 		static ComPtr<IMFMediaType> SelectOutputMediaType(
 			IMFTransform* encoder, const MF::AudioEncoderCodecConfig& codec,
 			const uint32 sampleRate, const uint32 channels, const uint32 targetAvgBytesPerSec)
@@ -228,7 +256,7 @@ namespace s3d
 				if (FAILED(type->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, &avgBytesPerSec))) continue;
 
 				if (major != MFMediaType_Audio) continue;
-				if (subtype != codec.outputSubtype) continue;
+				if (not MatchesSubtype(codec, subtype, type.Get())) continue;
 				if (sr != sampleRate) continue;
 				if (ch != channels) continue;
 				if (avgBytesPerSec != targetAvgBytesPerSec) continue;
@@ -382,7 +410,7 @@ namespace s3d
 		{
 			if (FAILED(hr))
 			{
-				throw Error{ fmt::format("{} (HRESULT=0x{:08X})", what, static_cast<unsigned>(hr)) };
+				throw Error{ fmt::format("{} (HRESULT=0x{:08X})", what, static_cast<uint32>(hr)) };
 			}
 		}
 
@@ -419,17 +447,15 @@ namespace s3d
 				if (FAILED(type->GetUINT32(MF_MT_AUDIO_AVG_BYTES_PER_SECOND, &avgBytesPerSec))) continue;
 
 				if (major != MFMediaType_Audio) continue;
-				if (subtype != codec.outputSubtype) continue;
-
-				// AAC エンコーダの場合、ペイロードタイプが 1 (ADTS) のもののみを対象とする
-				if (codec.outputSubtype == MFAudioFormat_AAC)
-				{
-					UINT32 aacPayloadType = 0;
-					if (FAILED(type->GetUINT32(MF_MT_AAC_PAYLOAD_TYPE, &aacPayloadType))) continue;
-					if (aacPayloadType != 1) continue;
-				}
+				if (not MatchesSubtype(codec, subtype, type.Get())) continue;
 
 				capabilities << AudioEncoderCapability{ sr, ch, avgBytesPerSec };
+			}
+
+			if (capabilities.isEmpty())
+			{
+				// 初回の列挙が失敗した場合は空の一覧をキャッシュせず、次回に再試行する。
+				throw Error{ "No audio encoder capabilities were found." };
 			}
 
 			capabilities.sort_by([](const AudioEncoderCapability& a, const AudioEncoderCapability& b)
@@ -451,7 +477,7 @@ namespace s3d
 		}
 
 		bool EncodeWaveToCompressedAudio(const StereoSampleFloat32* wave, const size_t frameCount, const uint32 sampleRate, IWriter& writer,
-			const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, const AudioQuality quality, const size_t inputChunkFrames) noexcept
+			const AudioEncoderCodecConfig& codec, const AudioQuality quality, const size_t inputChunkFrames, const uint32 leadingSilenceFrames) noexcept
 		{
 			try
 			{
@@ -465,18 +491,16 @@ namespace s3d
 
 				ComPtr<IMFTransform> encoder = CreateConfiguredAudioEncoder(
 					codec,
-					capabilities,
+					codec.getCapabilities(),
 					sampleRate,
 					codec.channels,
 					quality);
 
+				bool written = false;
 				uint64 framePos = 0;
 
-				while (framePos < frameCount)
+				const auto submit = [&](const Array<int16>& pcm, const size_t n)
 				{
-					const size_t n = Min(inputChunkFrames, frameCount - static_cast<size_t>(framePos));
-
-					Array<int16> pcm = InterleavePcm16(wave + framePos, n, codec.channels);
 					const DWORD byteSize = static_cast<DWORD>(pcm.size() * sizeof(int16));
 
 					ComPtr<IMFSample> inSample = CreateSampleFromBytes(pcm.data(), byteSize);
@@ -500,6 +524,7 @@ namespace s3d
 							{
 								ThrowIfFailed(hr, "ProcessInput returned MF_E_NOTACCEPTING but no output was produced");
 							}
+							written = true;
 							continue;
 						}
 
@@ -507,19 +532,30 @@ namespace s3d
 						break;
 					}
 
-					TryProcessAllAvailableOutput(encoder.Get(), writer);
+					if (TryProcessAllAvailableOutput(encoder.Get(), writer))
+					{
+						written = true;
+					}
 
 					framePos += n;
+				};
+
+				if (leadingSilenceFrames)
+				{
+					submit(Array<int16>(leadingSilenceFrames * codec.channels, 0), leadingSilenceFrames);
+				}
+				for (size_t pos = 0; pos < frameCount;)
+				{
+					const size_t n = Min(inputChunkFrames, (frameCount - pos));
+					submit(InterleavePcm16(wave + pos, n, codec.channels), n);
+					pos += n;
 				}
 
 				ThrowIfFailed(encoder->ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0), "END_OF_STREAM");
 				ThrowIfFailed(encoder->ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0), "COMMAND_DRAIN");
 
-				while (TryProcessAllAvailableOutput(encoder.Get(), writer))
-				{
-				}
-
-				return true;
+				// 最後の出力も含め、1 バイトも書き込めなければ失敗とする。
+				return (TryProcessAllAvailableOutput(encoder.Get(), writer) || written);
 			}
 			catch (const Error& e)
 			{
@@ -538,7 +574,7 @@ namespace s3d
 			}
 		}
 
-		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, const uint32 channels) noexcept
+		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, const uint32 channels) noexcept
 		{
 			try
 			{
@@ -546,7 +582,7 @@ namespace s3d
 
 				Array<uint32> result;
 
-				for (const auto& cap : capabilities)
+				for (const auto& cap : codec.getCapabilities())
 				{
 					if (cap.channels != channels)
 					{
@@ -578,13 +614,13 @@ namespace s3d
 			}
 		}
 
-		bool IsSampleRateSupported(const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, const uint32 sampleRate, const uint32 channels) noexcept
+		bool IsSampleRateSupported(const AudioEncoderCodecConfig& codec, const uint32 sampleRate, const uint32 channels) noexcept
 		{
 			try
 			{
 				AutoComMtaScope autoCom;
 
-				for (const auto& cap : capabilities)
+				for (const auto& cap : codec.getCapabilities())
 				{
 					if ((cap.sampleRate == sampleRate) && (cap.channels == channels))
 					{

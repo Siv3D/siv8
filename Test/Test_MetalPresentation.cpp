@@ -119,6 +119,59 @@ namespace s3d
 		}
 	}
 
+	TEST_CASE("MetalPresentation.occlusion_and_return_preserve_capture", "[.window-ui]")
+	{
+		REQUIRE(System::Update());
+		auto* window = static_cast<GLFWwindow*>(SIV3D_ENGINE(Window)->getHandle());
+		NSWindow* target = ::glfwGetCocoaWindow(window);
+		NSWindow* cover = [[NSWindow alloc] initWithContentRect:NSInsetRect(target.frame, -16, -16)
+			styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
+		cover.opaque = YES;
+		cover.backgroundColor = NSColor.windowBackgroundColor;
+		cover.releasedWhenClosed = NO;
+		const ScopeExit restore{ [&] { [cover close]; } };
+
+		const DrawScope drawScope;
+		bool initial = true;
+		for (const bool visible : { true, false, true })
+		{
+			CAPTURE(visible);
+			if (visible)
+			{
+				[cover orderOut:nil];
+			}
+			else
+			{
+				[cover orderWindow:NSWindowAbove relativeTo:target.windowNumber];
+			}
+
+			const auto isVisible = [&] { return static_cast<bool>(target.occlusionState & NSWindowOcclusionStateVisible); };
+			for (int32 i = 0; (i < 20) && (isVisible() != visible); ++i)
+			{
+				System::Sleep(50);
+				REQUIRE(System::Update());
+			}
+			if (initial && (not NSApp.active) && (not isVisible()))
+			{
+				SKIP("Occlusion testing requires an unlocked desktop with the test window in view.");
+			}
+			initial = false;
+			REQUIRE(isVisible() == visible);
+			for (const auto color : { Palette::Red, Palette::Blue, Palette::Lime, Palette::Yellow })
+			{
+				RectF{ 0, 0, 16, 16 }.draw(color);
+				ScreenCapture::RequestCurrentFrame();
+				REQUIRE(System::Update());
+				REQUIRE(ScreenCapture::HasNewFrame());
+				const Image& captured = ScreenCapture::GetFrame();
+				REQUIRE(captured.width() >= 16);
+				REQUIRE(captured.height() >= 16);
+				CHECK(captured[8][8] == color);
+				CHECK(isVisible() == visible);
+			}
+		}
+	}
+
 	TEST_CASE("MetalPresentation.missing_drawable_preserves_capture_and_recovers")
 	{
 		const auto pool = NS::TransferPtr(NS::AutoreleasePool::alloc()->init());

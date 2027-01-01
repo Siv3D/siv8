@@ -16,6 +16,7 @@
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 # include "WindowTitle.hpp"
+# include "WindowMisc.hpp"
 # include "DockProgressBar.hpp"
 
 namespace s3d
@@ -54,6 +55,8 @@ namespace s3d
 
 		bool resizeByVirtualSize(Size virtualSize) override;
 
+		bool resizeToFit(Size virtualSize) override;
+
 		bool resizeByFrameBufferSize(Size frameBufferSize) override;
 
 		void setMinimumFrameBufferSize(Size size) override;
@@ -66,6 +69,10 @@ namespace s3d
 
 		void setTaskbarProgressBar(double progress0_1) override;
 
+		void beginMessageBox();
+
+		void endMessageBox();
+
 	private:
 
 		GLFWwindow* m_glfwWindow = nullptr;
@@ -76,9 +83,15 @@ namespace s3d
 		
 		RealtimeStopwatch m_moveResizeStabilizer;
 		
-		Rect m_storedWindowRect = { 0, 0, 0, 0 };
+		WindowMisc::WindowedPlacement m_windowedPlacement;
 		
 		DockProgressBar m_dockProgress;
+
+		bool m_showingMessageBox = false;
+
+		int64 m_fullscreenLevelToRestore = 0;
+
+		void restoreFullscreenLevel();
 
 		void updateState();
 

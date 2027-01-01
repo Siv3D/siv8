@@ -349,10 +349,15 @@ namespace s3d::detail
 		return (((Min(a, b) - tolerance) <= x) && (x <= (Max(a, b) + tolerance)));
 	}
 
+	struct BezierControlBox
+	{
+		Vec2 lower, upper;
+	};
+
 	// Control hulls give bounds without solving coordinate extrema.
 	template <class Bezier>
 	[[nodiscard]]
-	std::pair<Vec2, Vec2> BezierControlBounds(const Bezier& curve) noexcept
+	BezierControlBox BezierControlBounds(const Bezier& curve) noexcept
 	{
 		Vec2 lower = curve.p0, upper = curve.p0;
 		for (const Vec2& p : BezierControlPoints(curve))
@@ -760,17 +765,22 @@ namespace s3d::detail
 		return result;
 	}
 
+	struct BezierMinimum
+	{
+		double value, parameter;
+	};
+
 	// Minimum value and its parameter for a scalar quadratic/cubic Bezier.
 	template <size_t Count>
 	[[nodiscard]]
-	std::pair<double, double> MinimumBezierValue(const std::array<double, Count>& values)
+	BezierMinimum MinimumBezierValue(const std::array<double, Count>& values)
 	{
-		std::pair<double, double> best = ((values.front() <= values.back())
-			? std::pair{ values.front(), 0.0 } : std::pair{ values.back(), 1.0 });
+		BezierMinimum best = ((values.front() <= values.back())
+			? BezierMinimum{ values.front(), 0.0 } : BezierMinimum{ values.back(), 1.0 });
 		const auto Include = [&](const double t)
 		{
 			const double value = EvaluateBernstein(values, t);
-			if (value < best.first)
+			if (value < best.value)
 			{
 				best = { value, t };
 			}

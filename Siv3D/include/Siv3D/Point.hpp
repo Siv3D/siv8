@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 # include <cmath>
 # include "Common.hpp"
 # include "Concepts.hpp"

@@ -235,6 +235,10 @@ fragment Output PS() { return Output{ float4(1, 0, 0, 1), float4(0, 1, 0, 1) }; 
 			ScreenCapture::RequestCurrentFrame();
 			REQUIRE(System::Update());
 			REQUIRE(ScreenCapture::HasNewFrame());
+			// Count the yellow draw issued before the failure, even if an empty flush follows.
+			const auto& metrics = Profiler::GetFrameMetrics();
+			CHECK(metrics.drawCalls == (withPriorDraws ? 4 : 2));
+			CHECK(metrics.triangleCount == (withPriorDraws ? 8 : 4));
 			const Image& frame = ScreenCapture::GetFrame();
 			REQUIRE(frame.width() >= 116);
 			REQUIRE(frame.height() >= 16);

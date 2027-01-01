@@ -37,9 +37,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 先頭アドレスが nullptr でないかを返します。
+		/// @brief 先頭アドレスだけを調べます。マップが解除されたかどうかは判定できません。
 		/// @return data が nullptr でない場合 true, それ以外の場合は false
-		/// @remark 所有元のマップが存続しているかは検査しません。
 		[[nodiscard]]
 		constexpr explicit operator bool() const noexcept;
 

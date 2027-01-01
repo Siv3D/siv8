@@ -64,8 +64,8 @@ namespace s3d
 		[[nodiscard]]
 		constexpr ParticleCurve(T from, T to, EasingFunction easing = EaseInLinear);
 
-		/// @brief キーをコピーし、隣り合うキーの間を線形補間します。
-		/// @param keys 時刻の昇順に並べた 1～4 個のキー
+		/// @brief 隣り合うキーの間を線形補間します。
+		/// @param keys 時刻の昇順に並べた 1～4 個のキー。各キーをコピーして保持します。
 		/// @remark 最初のキーより前と最後のキーより後では、それぞれの端の値を保ちます。
 		/// @throws Error キーの数または時刻が範囲外の場合、または時刻が重複するか逆順の場合
 		[[nodiscard]]
@@ -95,7 +95,7 @@ namespace s3d
 	/// @brief 2D パーティクルの描画設定
 	/// @remark 各曲線を粒子ごとの経過時間の割合で評価します。例えば `.scaleY = { 6, 1 }, .alignToVelocity = true` で進行方向に長く伸びた火花が次第に短くなります。
 	/// @remark 大きさの倍率は負の値を 0 とし、幅または高さが 0 の粒子は描画しません。
-	/// @remark イージング関数の中で描画中の粒子群や描画設定を変更しないでください。
+	/// @pre イージング関数の中で描画中の粒子群や描画設定を変更しないでください。
 	struct ParticleStyle2D
 	{
 		/// @brief 幅と高さに共通の倍率

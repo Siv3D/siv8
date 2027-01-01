@@ -10,18 +10,18 @@
 //-----------------------------------------------
 
 # include <Siv3D/TrailMotion.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <cmath>
 
 namespace s3d
 {
 	TrailMotion::TrailMotion(const double lifeTimeSec, const Hertz frequency) noexcept
 		: m_trail{ lifeTimeSec }
-		, m_frequency{ std::clamp(frequency, 1_Hz, 512_Hz) } {}
+		, m_frequency{ Clamp(frequency, 1_Hz, 512_Hz) } {}
 
 	TrailMotion& TrailMotion::setFrequency(const Hertz frequency) noexcept
 	{
-		const Hertz next = std::clamp(frequency, 1_Hz, 512_Hz);
+		const Hertz next = Clamp(frequency, 1_Hz, 512_Hz);
 
 		if (m_frequency != next)
 		{
@@ -54,7 +54,7 @@ namespace s3d
 		}
 
 		const double hz = m_frequency.count();
-		// As in P2StepClock, accept frame timestamps rounded to the nearest ns.
+		// As in FixedStepClock, accept frame timestamps rounded to the nearest ns.
 		const auto indexAt = [hz](const double time) { return std::floor((time + 0.5e-9) * hz); };
 		const double last = indexAt(m_elapsed);
 		const double count = (last - indexAt(before));
@@ -64,11 +64,11 @@ namespace s3d
 		}
 
 		double previous = before;
-		const int32 samples = static_cast<int32>(std::min<double>(count, MaxSamplesPerUpdate));
+		const int32 samples = static_cast<int32>(Min<double>(count, MaxSamplesPerUpdate));
 		for (int32 i = samples; 0 < i; --i)
 		{
 			const double time = ((last - (i - 1)) / hz);
-			const double at = std::min(time, m_elapsed);
+			const double at = Min(time, m_elapsed);
 			m_trail.update(at - previous);
 			previous = at;
 

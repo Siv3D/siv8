@@ -25,7 +25,7 @@ namespace s3d
 	/// @brief ビットマップグリフ
 	struct BitmapGlyph : GlyphInfo
 	{
-		/// @brief グリフのビットマップ画像
+		/// @brief 乗算済みアルファの画像。単色の字形では RGB の各成分はアルファ値と同じです。
 		Image image;
 	};
 }

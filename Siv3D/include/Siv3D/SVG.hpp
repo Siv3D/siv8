@@ -29,6 +29,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief SVG データ
+	/// @remark コピーは同じ SVG データを共有します。load()、parse()、clear() の結果はすべてのコピーに反映されます。
+	/// load() または parse() が false を返すと、共有している SVG データは空になります。
 	class SVG
 	{
 	public:
@@ -47,14 +49,14 @@ namespace s3d
 		[[nodiscard]]
 		explicit SVG(FilePathView path);
 
-		/// @brief SVG を Reader から読み込みます。
-		/// @param reader Reader オブジェクト
-		[[nodiscard]] 
+		/// @brief Reader の現在位置から末尾までを SVG として読み込みます。
+		/// @param reader 所有権を移す Reader
+		[[nodiscard]]
 		explicit SVG(std::unique_ptr<IReader> reader);
 
-		/// @brief SVG を Reader から読み込みます。
-		/// @tparam Reader IRader を継承したクラス
-		/// @param reader Reader オブジェクト
+		/// @brief Reader の現在位置から末尾までを SVG として読み込みます。
+		/// @tparam Reader IReader を継承したクラス
+		/// @param reader ムーブ元の Reader
 		template <ReaderObject Reader>
 		[[nodiscard]]
 		explicit SVG(Reader&& reader);
@@ -70,14 +72,14 @@ namespace s3d
 		/// @return 読み込みに成功した場合 true, それ以外の場合は false
 		bool load(FilePathView path);
 
-		/// @brief SVG データを読み込みます。
-		/// @param reader Reader オブジェクト
+		/// @brief Reader の現在位置から末尾までを SVG として読み込みます。
+		/// @param reader 所有権を移す Reader
 		/// @return 読み込みに成功した場合 true, それ以外の場合は false
 		bool load(std::unique_ptr<IReader> reader);
 
-		/// @brief SVG データを読み込みます。
-		/// @tparam Reader IRader を継承したクラス
-		/// @param reader Reader オブジェクト
+		/// @brief Reader の現在位置から末尾までを SVG として読み込みます。
+		/// @tparam Reader IReader を継承したクラス
+		/// @param reader ムーブ元の Reader
 		/// @return 読み込みに成功した場合 true, それ以外の場合は false
 		template <ReaderObject Reader>
 		bool load(Reader&& reader);
@@ -221,20 +223,20 @@ namespace s3d
 
 		/// @brief SVG ファイルを読み込みます。
 		/// @param path SVG ファイルのパス
-		/// @return SVG オブジェクト
+		/// @return 読み込んだ SVG。失敗した場合は空の SVG
 		[[nodiscard]]
 		static SVG Load(FilePathView path);
 
-		/// @brief SVG データを読み込みます。
-		/// @param reader Reader オブジェクト
-		/// @return SVG オブジェクト
+		/// @brief Reader の現在位置から末尾までを SVG として読み込みます。
+		/// @param reader 所有権を移す Reader
+		/// @return 読み込んだ SVG。失敗した場合は空の SVG
 		[[nodiscard]]
 		static SVG Load(std::unique_ptr<IReader> reader);
 
-		/// @brief SVG データを読み込みます。
-		/// @tparam Reader IRader を継承したクラス
-		/// @param reader Reader オブジェクト
-		/// @return SVG オブジェクト
+		/// @brief Reader の現在位置から末尾までを SVG として読み込みます。
+		/// @tparam Reader IReader を継承したクラス
+		/// @param reader ムーブ元の Reader
+		/// @return 読み込んだ SVG。失敗した場合は空の SVG
 		template <ReaderObject Reader>
 		[[nodiscard]]
 		static SVG Load(Reader&& reader);
@@ -247,13 +249,13 @@ namespace s3d
 
 		/// @brief SVG データをパースします。
 		/// @param source SVG データ
-		/// @return SVG オブジェクト
+		/// @return パースした SVG。失敗した場合は空の SVG
 		[[nodiscard]]
 		static SVG Parse(const std::string& source);
 
 		/// @brief SVG データをパースします。
 		/// @param source SVG データ
-		/// @return SVG オブジェクト
+		/// @return パースした SVG。失敗した場合は空の SVG
 		[[nodiscard]]
 		static SVG Parse(StringView source);
 

@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/SVG.hpp>
-# include <Siv3D/BinaryFileReader.hpp>
+# include <Siv3D/Blob.hpp>
 # include "SVGDetail.hpp"
 
 namespace s3d
@@ -44,35 +44,14 @@ namespace s3d
 
 	bool SVG::load(const FilePathView path)
 	{
-		BinaryFileReader binaryReader{ path };
-
-		if (not binaryReader)
-		{
-			return false;
-		}
-
-		std::string source(static_cast<size_t>(binaryReader.size()), '\0');
-
-		return (binaryReader.readFully(source.data(), source.size()) && parse(source));
+		const Blob source{ path };
+		return pImpl->parse(source);
 	}
 
 	bool SVG::load(std::unique_ptr<IReader> reader)
 	{
-		if ((not reader) || (not reader->isOpen()))
-		{
-			return false;
-		}
-
-		const int64 remaining = (reader->size() - reader->getPos());
-
-		if (remaining <= 0)
-		{
-			return false;
-		}
-
-		std::string source(static_cast<size_t>(remaining), '\0');
-
-		return (reader->readFully(source.data(), remaining) && parse(source));
+		const Blob source{ std::move(reader) };
+		return pImpl->parse(source);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -83,7 +62,7 @@ namespace s3d
 
 	bool SVG::parse(const std::string& source)
 	{
-		return pImpl->parse(source);
+		return pImpl->parse(std::as_bytes(std::span{ source }));
 	}
 
 	bool SVG::parse(const StringView source)

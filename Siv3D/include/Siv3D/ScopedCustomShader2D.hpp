@@ -29,6 +29,7 @@ namespace s3d
 	/// 外側の頂点シェーダを保ったまま、ピクセルシェーダだけを一時的に標準の選択に戻せます。
 	/// @remark 読み込みに失敗したシェーダも空になるので、設定前に読み込みの成否を確認してください。
 	/// @remark 定数バッファ設定は変更・復元しません。定数バッファの復元には ScopedVSConstantBuffer2D / ScopedPSConstantBuffer2D を使用します。
+	/// @remark 補助テクスチャの設定は独立しています。ScopedVSTexture2D / ScopedPSTexture2D で指定します。
 	/// @remark 標準 VS 定数は先頭 48 バイトが変換行列、続く 16 バイトが float4 の ColorMul です。
 	/// @remark HLSL は VS b0 の row_major float3x4、Metal は vertex buffer 1 の float3x4 として行列を読みます。
 	/// @remark HLSL の mul(float3(position, 1), transform)、Metal の transform * float3(position, 1) が同次座標を返します。Z は 0、W はその結果を保持します。

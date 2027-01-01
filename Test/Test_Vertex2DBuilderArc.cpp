@@ -123,31 +123,83 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_pies_and_segments")
 TEST_CASE("Vertex2DBuilder.arc_vertices_solid_caps")
 {
 	const Float2 end = (Center + Float2{ 4, 3 });
-	for (const float scale : { 0.0f, 1.0f, 8.0f, 512.0f })
+	for (const float scale : { 0.0f, 1.0f, 2.0f, 2.001f, 4.0f, 4.001f, 8.0f, 472.0f, 512.0f, 2048.0f })
 	{
 		CAPTURE(scale);
 		const auto mesh = Capture([&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildLine(allocate, LineCap::Round, LineCap::Round, Center, end, 2, { Color0, Color1 }, scale);
 		});
-		const size_t capVertices = ((mesh.vertices.size() - 4) / 2);
-		const size_t points = (capVertices - 1);
-		REQUIRE(points >= 5);
-		CHECK(mesh.indices.size() == (6 + (points - 1) * 6));
+		const auto circle = Capture([&](const BufferCreatorFunc& allocate)
+		{
+			return Vertex2DBuilder::BuildCircle(allocate, { 0, 0 }, 1, ColorFillDirection::InOut, Color0, Color0, scale);
+		});
+		const size_t quarter = Vertex2DBuilder::CalculateCircleQuality(scale);
+		REQUIRE(circle.vertices.size() == (4 * quarter + 1));
+		const size_t capVertices = (2 * quarter - 1);
+		REQUIRE(mesh.vertices.size() == (4 + 2 * capVertices));
+		REQUIRE(mesh.indices.size() == (6 + 6 * capVertices));
 		const double start = std::atan2(-0.6, -0.8);
 		for (size_t cap = 0; cap < 2; ++cap)
 		{
 			const Vec2 center = (cap ? end : Center);
-			CheckFan(mesh, 4 + cap * capVertices, 6 + cap * (points - 1) * 3, points,
-				center, center, { 1, 1 }, start + cap * Math::Pi, Math::Pi);
-			for (size_t i = 0; i < capVertices; ++i) CHECK(mesh.vertices[4 + cap * capVertices + i].color == (cap ? Color1 : Color0));
+			const double angle = (start + cap * Math::Pi);
+			const size_t first = (4 + cap * capVertices);
+			const size_t index = (6 + cap * capVertices * 3);
+			// Both ends of the first triangle's base are body vertices.
+			CHECK(mesh.indices[index] == (37 + (cap ? 3 : 0)));
+			CHECK(mesh.indices[index + 2] == (37 + (cap ? 2 : 1)));
+			for (size_t i = 0; i < capVertices; ++i)
+			{
+				const double delta = ((i / 2 + 1) * Math::HalfPi / quarter);
+				const auto& v = mesh.vertices[first + i];
+				// The cap follows the same radial correction as the circle, up to its axial tip.
+				const float radius = circle.vertices[2 + i / 2].pos.length();
+				CheckPosition(v.pos, center + Unit(angle + ((i % 2) ? (Math::Pi - delta) : delta)) * radius);
+				CHECK(std::abs(center.distanceFrom(v.pos) - radius) < 0.000005);
+				CHECK(v.color == (cap ? Color1 : Color0));
+			}
 		}
 	}
 }
 
+TEST_CASE("Vertex2DBuilder.arc_vertices_shared_round_start")
+{
+	using namespace Vertex2DBuilder;
+	// All five paths start at the origin facing right. At width 8 the rim
+	// has six intervals, with the middle sample at (-4, 0).
+	const auto check = [](const Mesh& mesh, const size_t firstVertex, const size_t firstIndex)
+	{
+		CheckFan(mesh, firstVertex, firstIndex, 7, { 0, 0 }, { 0, 0 }, { 4, 4 }, Math::Pi, Math::Pi);
+	};
+	const Array<Vec2> points{ { 0, 0 }, { 50, 0 }, { 100, 0 } };
+	check(Capture([&](const BufferCreatorFunc& allocate)
+	{
+		return BuildLineString(allocate, LineCap::Round, LineCap::Flat, points, none, 8, false, CloseRing::No, Color0, 1);
+	}), 6, 12);
+	check(Capture([](const BufferCreatorFunc& allocate)
+	{
+		return BuildArrow(allocate, LineCap::Round, { 0, 0 }, { 130, 0 }, 8, { 22, 30 }, { Color0, Color1 }, 1);
+	}), 7, 9);
+	check(Capture([&](const BufferCreatorFunc& allocate)
+	{
+		return BuildLineStringArrow(allocate, LineCap::Round, points, { 130, 0 }, 8, 30, Color0, 1).value_or(0);
+	}), 6, 12);
+	check(Capture([](const BufferCreatorFunc& allocate)
+	{
+		return BuildCircleArc(allocate, LineCap::Round, LineCap::Flat, { 0, 20 }, 16, 0, 1, 8,
+			ColorFillDirection::LeftRight, Color0, Color1, 1);
+	}), 0, 0);
+	check(Capture([](const BufferCreatorFunc& allocate)
+	{
+		return BuildEllipseArc(allocate, LineCap::Round, LineCap::Flat, { 0, 20 }, 60, 20, 0, 1, 4, 4,
+			ColorFillDirection::LeftRight, Color0, Color1, 1);
+	}), 0, 0);
+}
+
 TEST_CASE("Vertex2DBuilder.arc_vertices_gradient_caps")
 {
-	for (const float scale : { 0.0f, 1.0f, 8.0f, 512.0f })
+	for (const float scale : { 0.0f, 1.0f, 8.0f, 512.0f, 2048.0f })
 	for (const float start : { -0.37f, 7.4f })
 	for (const auto direction : { ColorFillDirection::InOut, ColorFillDirection::LeftRight })
 	{
@@ -157,8 +209,9 @@ TEST_CASE("Vertex2DBuilder.arc_vertices_gradient_caps")
 		{
 			return Vertex2DBuilder::BuildCircleArc(allocate, LineCap::Round, Center, 1, start, 0, 2, direction, Color0, Color1, scale);
 		});
-		const size_t capVertices = (mesh.vertices.size() / 2), points = (capVertices - 1);
-		REQUIRE(points >= 5);
+		const size_t points = (2 * Vertex2DBuilder::CalculateCircleQuality(scale) + 1);
+		const size_t capVertices = (points + 1);
+		REQUIRE(mesh.vertices.size() == (2 * capVertices));
 		CHECK(mesh.indices.size() == ((points - 1) * 6));
 		const Vec2 center = (Vec2{ Center } + Unit(start) * 2);
 		const Float4 middle = Color0.lerp(Color1, 0.5f);

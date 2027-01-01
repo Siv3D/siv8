@@ -162,7 +162,7 @@ namespace s3d
 
 	constexpr StringView::const_reference StringView::front() const noexcept
 	{
-		assert((not m_view.empty()) && "cannot call StringView::front(): on empty StringView");
+		SIV3D_ASSERT((not m_view.empty()) && "cannot call StringView::front(): on empty StringView");
 
 		return m_view[0];
 	}
@@ -175,7 +175,7 @@ namespace s3d
 
 	constexpr StringView::const_reference StringView::back() const noexcept
 	{
-		assert((not m_view.empty()) && "cannot call StringView::back() on empty StringView");
+		SIV3D_ASSERT((not m_view.empty()) && "cannot call StringView::back() on empty StringView");
 
 		return m_view[m_view.size() - 1];
 	}
@@ -687,7 +687,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr std::pair<StringView, StringView> StringView::splitAt(const size_type pos) const noexcept
+	constexpr StringView::SplitResult StringView::splitAt(const size_type pos) const noexcept
 	{
 		if (m_view.size() <= pos)
 		{

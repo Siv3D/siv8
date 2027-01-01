@@ -32,6 +32,12 @@ namespace s3d
 		[[nodiscard]]
 		ImageView() = default;
 
+		/// @brief 左辺値の画像全体を参照します。空の画像からは空のビューを作ります。
+		[[nodiscard]]
+		ImageView(const Image& image SIV3D_LIFETIMEBOUND) noexcept;
+
+		ImageView(const Image&&) = delete;
+
 		/// @brief 書き込み可能なビューから読み取り専用ビューを作成します。
 		[[nodiscard]]
 		ImageView(MutableImageView view) noexcept;

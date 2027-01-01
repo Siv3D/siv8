@@ -9,13 +9,11 @@
 //
 //-----------------------------------------------
 
+# include <array>
 # include "CFont.hpp"
 # include <Siv3D/TextStyle.hpp>
-# include <Siv3D/TextLayoutResult.hpp>
-# include <Siv3D/Graphics2D.hpp>
-# include <Siv3D/ScopedCustomShader2D.hpp>
+# include "DrawableTextLayout.hpp"
 # include <Siv3D/ScopeExit.hpp>
-# include <Siv3D/TextEffect/NoDraw.hpp>
 # include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
@@ -24,12 +22,47 @@
 # include "TypefaceUtility.hpp"
 # include "GlyphRenderer/OutlineGlyphRenderer.hpp"
 # include "GlyphRenderer/PolygonGlyphRenderer.hpp"
-# include "GlyphCache/IGlyphCache.hpp"
 
 namespace s3d
 {
 	namespace
 	{
+		template <class GlyphType, class Render>
+		[[nodiscard]]
+		static Array<GlyphType> GenerateGlyphs(FontData& primary, const StringView text,
+			const Array<ResolvedGlyph>& resolved, const Render& render)
+		{
+			const auto& fallbacks = primary.getFallbackFonts();
+			Array<GlyphType> result(Arg::reserve = resolved.size());
+
+			// 同じ書体・字形が再登場したら、今回の出力から複製する。番号は 1 から数え、0 は未登録。
+			std::array<size_t, 64> recent{};
+			for (const auto& glyph : resolved)
+			{
+				if (IsControl(text[glyph.pos]))
+				{
+					result.emplace_back();
+					continue;
+				}
+
+				auto& slot = recent[glyph.glyphIndex % recent.size()];
+				if (slot)
+				{
+					const auto& previous = resolved[slot - 1];
+					if ((previous.glyphIndex == glyph.glyphIndex) && (previous.fontIndex == glyph.fontIndex))
+					{
+						result.push_back(result[slot - 1]);
+						continue;
+					}
+				}
+
+				auto& source = (glyph.fontIndex ? *fallbacks[glyph.fontIndex - 1].data : primary);
+				result.emplace_back(render(source, glyph.glyphIndex));
+				slot = result.size();
+			}
+			return result;
+		}
+
 		[[nodiscard]]
 		static Array<FontFaceProperties> GetFontFaces(const ::FT_Face face)
 		{
@@ -39,14 +72,16 @@ namespace s3d
 
 			if (::FT_Get_MM_Var(face, &mmVar) == 0)
 			{
+				const ScopeExit cleanup{ [mmVar] { SIV3D_ENGINE(Font)->done_MM_Var(mmVar); } };
+
 				for (::FT_UInt styleIndex = 0; styleIndex < mmVar->num_namedstyles; ++styleIndex)
 				{
-					::FT_Set_Named_Instance(face, (1 + styleIndex));
-					
-					faces << GetFontFaceProperties(face, mmVar->namedstyle[styleIndex].coords);
+					const ::FT_UInt instanceIndex = (1 + styleIndex);
+					if (::FT_Set_Named_Instance(face, instanceIndex) == 0)
+					{
+						faces << GetFontFaceProperties(face, mmVar, instanceIndex);
+					}
 				}
-
-				SIV3D_ENGINE(Font)->done_MM_Var(mmVar);
 			}
 			else
 			{
@@ -54,19 +89,6 @@ namespace s3d
 			}
 
 			return faces;
-		}
-
-		[[nodiscard]]
-		constexpr bool UseCustomShader(const TextStyle& textStyle, const bool isColorFont)
-		{
-			if (isColorFont)
-			{
-				return (textStyle.type == TextStyle::Type::CustomColorFontShader);
-			}
-			else
-			{
-				return (textStyle.type == TextStyle::Type::CustomTextFontShader);
-			}
 		}
 	}
 
@@ -88,9 +110,12 @@ namespace s3d
 	{
 		LOG_SCOPED_DEBUG("CFont::~CFont()");
 
-		m_fallbackFonts.clear();
 		m_fonts.destroy();
-		m_freeType = nullptr;
+
+		if (m_freeType)
+		{
+			::FT_Done_FreeType(m_freeType);
+		}
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -205,6 +230,13 @@ namespace s3d
 			return Font::IDType::Null();
 		}
 
+		if ((options.faceIndex == 0) && (typefaceInfo.faceIndex != 0))
+		{
+			FontOptions selected = options;
+			selected.faceIndex = typefaceInfo.faceIndex;
+			return create(fontMethod, baseSize, typefaceInfo.path, selected);
+		}
+
 		return create(fontMethod, baseSize, typefaceInfo.path, options);
 	}
 
@@ -252,15 +284,6 @@ namespace s3d
 
 	void CFont::release(const Font::IDType handleID)
 	{
-		for (const auto& fallbackFontID : m_fonts[handleID]->getFallbackFontIDs())
-		{
-			if (auto& fallbackFontEntry = m_fallbackFonts[fallbackFontID]; 
-				fallbackFontEntry)
-			{
-				fallbackFontEntry.pop_back();
-			}
-		}
-
 		m_fonts.erase(handleID);
 	}
 
@@ -270,13 +293,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CFont::addFallback(const Font::IDType handleID, const Font& font)
+	bool CFont::addFallback(const Font::IDType handleID, const Font& font)
 	{
-		const Font::IDType fallbackFontID = font.id();
-		
-		m_fallbackFonts[fallbackFontID].push_back(font);
-		
-		m_fonts[handleID]->addFallbackFont(fallbackFontID);
+		return m_fonts[handleID]->addFallbackFont(font, *m_fonts[font.id()]);
+	}
+
+	const Font& CFont::getFallbackFont(const Font::IDType handleID, const uint32 fontIndex)
+	{
+		return m_fonts[handleID]->getFallbackFonts()[fontIndex - 1].font;
+	}
+
+	Font CFont::getGlyphFont(const Font::IDType handleID, const uint32 fontIndex)
+	{
+		const auto& fallbacks = m_fonts[handleID]->getFallbackFonts();
+		const size_t index = (fontIndex - 1);
+		return ((index < fallbacks.size()) ? fallbacks[index].font : Font{});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -392,13 +423,14 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getResolvedGlyphs
+	//	getLigatureCarets
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<ResolvedGlyph> CFont::getResolvedGlyphs(const Font::IDType handleID, const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures)
+	bool CFont::getLigatureCarets(const Font::IDType handleID, const GlyphIndex glyphIndex, const double size,
+		const ReadingDirection direction, const std::span<double> positions)
 	{
-		return m_fonts[handleID]->getResolvedGlyphs(s, readingDirection, enableFontFallback, enableLigatures);
+		return m_fonts[handleID]->getLigatureCarets(glyphIndex, size, direction, positions);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -410,6 +442,10 @@ namespace s3d
 	OutlineGlyph CFont::generateOutlineGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const CloseRing closeRing, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
 		return RenderOutlineGlyph(font->getFace(), glyphIndex, closeRing, font->getInfo(), readingDirection);
 	}
 
@@ -419,22 +455,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<OutlineGlyph> CFont::generateOutlineGlyphs(const Font::IDType handleID, const StringView s, const CloseRing closeRing, const EnableLigatures enableLigatures, const ReadingDirection readingDirection)
+	Array<OutlineGlyph> CFont::generateOutlineGlyphs(const Font& primary, const StringView s, const CloseRing closeRing, const GlyphOptions options)
 	{
-		const auto& font = m_fonts[handleID];
-		const FT_Face face = font->getFace();
-		const FontFaceInfo& fontInfo = font->getInfo();
-		const Array<ResolvedGlyph> resolvedGlyphs = font->getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures);
-		
-		Array<OutlineGlyph> outlineGlyphs(Arg::reserve = resolvedGlyphs.size());
+		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
+		return GenerateGlyphs<OutlineGlyph>(*m_fonts[primary.id()], s, resolved, [&](FontData& source, const GlyphIndex index)
 		{
-			for (const auto& resolvedGlyph : resolvedGlyphs)
-			{
-				outlineGlyphs.emplace_back(RenderOutlineGlyph(face, resolvedGlyph.glyphIndex, closeRing, fontInfo, readingDirection));
-			}
-		}
-
-		return outlineGlyphs;
+			return RenderOutlineGlyph(source.getFace(), index, closeRing, source.getInfo(), options.direction);
+		});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -446,31 +473,41 @@ namespace s3d
 	PolygonGlyph CFont::generatePolygonGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
 		return RenderPolygonGlyph(font->getFace(), glyphIndex, font->getInfo(), readingDirection);
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	renderPolygons
+	//	generatePolygonGlyphs
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<PolygonGlyph> CFont::generatePolygonGlyphs(const Font::IDType handleID, const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection)
+	Array<PolygonGlyph> CFont::generatePolygonGlyphs(const Font& primary, const StringView s, const GlyphOptions options)
 	{
-		const auto& font = m_fonts[handleID];
-		const FT_Face face = font->getFace();
-		const FontFaceInfo& fontInfo = font->getInfo();
-		const Array<ResolvedGlyph> resolvedGlyphs = font->getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures);
-		
-		Array<PolygonGlyph> polygonGlyphs(Arg::reserve = resolvedGlyphs.size());
+		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
+		return GenerateGlyphs<PolygonGlyph>(*m_fonts[primary.id()], s, resolved, [&](FontData& source, const GlyphIndex index)
 		{
-			for (const auto& resolvedGlyph : resolvedGlyphs)
-			{
-				polygonGlyphs.emplace_back(RenderPolygonGlyph(face, resolvedGlyph.glyphIndex, fontInfo, readingDirection));
-			}
-		}
+			return RenderPolygonGlyph(source.getFace(), index, source.getInfo(), options.direction);
+		});
+	}
 
-		return polygonGlyphs;
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyphs
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<MeshGlyph> CFont::generateMeshGlyphs(const Font& primary, const StringView s, const double depth, const GlyphOptions options)
+	{
+		const auto resolved = getResolvedGlyphs(primary, s, options, EnableFontFallback::Yes);
+		return GenerateGlyphs<MeshGlyph>(*m_fonts[primary.id()], s, resolved, [&](FontData& source, const GlyphIndex index)
+		{
+			return RenderPolygonGlyph(source.getFace(), index, source.getInfo(), options.direction).toMeshGlyph(depth);
+		});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -481,7 +518,16 @@ namespace s3d
 
 	BitmapGlyph CFont::generateBitmapGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		return m_fonts[handleID]->generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection);
+		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
+		if (auto glyph = font->generateBitmapGlyphByGlyphIndex(glyphIndex, readingDirection))
+		{
+			return std::move(*glyph);
+		}
+		return{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -492,21 +538,16 @@ namespace s3d
 
 	MSDFGlyph CFont::generateMSDFGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
 	{
-		return m_fonts[handleID]->generateMSDFGlyphByGlyphIndex(glyphIndex, getBufferThickness(handleID), readingDirection);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	preload
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool CFont::preload(const Font::IDType handleID, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection)
-	{
 		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
 		{
-			return font->getGlyphCache().preload(*font, resolvedGlyphs, readingDirection);
+			return{};
 		}
+		if (auto glyph = font->generateMSDFGlyphByGlyphIndex(glyphIndex, font->getGlyphCache().getBufferThickness(), readingDirection))
+		{
+			return std::move(*glyph);
+		}
+		return{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -526,20 +567,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Glyph CFont::getGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection)
+	Glyph CFont::getGlyphByGlyphIndex(const Font::IDType handleID, const GlyphIndex glyphIndex, const ReadingDirection readingDirection, const char32 codePoint)
 	{
 		const auto& font = m_fonts[handleID];
+		if (font->getInfo().properties.numGlyphs <= glyphIndex)
+		{
+			return{};
+		}
+
 		auto& cache = font->getGlyphCache();
-		cache.preload(*font, Array<ResolvedGlyph>{ ResolvedGlyph{
-			.fontIndex = 0,
-			.glyphIndex = glyphIndex,
-			.pos = 0
-		} }, readingDirection);
-		const auto& [glyphInfo, textureRegion] = cache.getGlyph(glyphIndex, readingDirection);
-		Glyph glyph{ glyphInfo };
-		glyph.codePoint = 0; // 逆引きは不可能（1 つのグリフが複数のコードポイントを持つ場合があるため）
-		glyph.texture = textureRegion;
-		return glyph;
+		const auto* glyph = cache.cache(*font, glyphIndex, readingDirection);
+		if ((not glyph) || (not cache.updateTexture()))
+		{
+			return{};
+		}
+
+		return cache.getGlyph(*glyph, codePoint);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -551,19 +594,67 @@ namespace s3d
 	Array<Glyph> CFont::getGlyphs(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const ReadingDirection readingDirection)
 	{
 		const auto& font = m_fonts[handleID];
-		auto& cache = font->getGlyphCache();
-		cache.preload(*font, resolvedGlyphs, readingDirection);
+		auto& mainCache = font->getGlyphCache();
+		const auto& fallbacks = font->getFallbackFonts();
+		Array<GlyphCacheManager*> fallbackCaches;
+
+		// 代替書体ごとの再走査を避け、すべてのアトラスの寸法を確定してから UV を返す。
+		for (const auto& glyph : resolvedGlyphs)
+		{
+			if (IsControl(s[glyph.pos]))
+			{
+				continue;
+			}
+
+			auto* source = font;
+			auto* cache = &mainCache;
+			if (glyph.fontIndex)
+			{
+				if (fallbackCaches.isEmpty())
+				{
+					fallbackCaches.resize(fallbacks.size(), nullptr);
+				}
+
+				const size_t index = (glyph.fontIndex - 1);
+				source = fallbacks[index].data;
+				auto*& fallback = fallbackCaches[index];
+				if (not fallback)
+				{
+					fallback = &source->getGlyphCache();
+				}
+				cache = fallback;
+			}
+
+			if (not cache->cache(*source, glyph.glyphIndex, readingDirection))
+			{
+				return{};
+			}
+		}
+
+		if (not mainCache.updateTexture())
+		{
+			return{};
+		}
+		for (auto* cache : fallbackCaches)
+		{
+			if (cache && (not cache->updateTexture()))
+			{
+				return{};
+			}
+		}
 
 		Array<Glyph> glyphs(Arg::reserve = resolvedGlyphs.size());
+		for (const auto& glyph : resolvedGlyphs)
 		{
-			for (const auto& resolvedGlyph : resolvedGlyphs)
+			const char32 ch = s[glyph.pos];
+			if (IsControl(ch))
 			{
-				const auto& [glyphInfo, textureRegion] = cache.getGlyph(resolvedGlyph.glyphIndex, readingDirection);
-				Glyph glyph{ glyphInfo };
-				glyph.codePoint = s[resolvedGlyph.pos];
-				glyph.texture = textureRegion;
-				glyphs.push_back(std::move(glyph));
+				glyphs.emplace_back().codePoint = ch;
+				continue;
 			}
+
+			const auto& cache = (glyph.fontIndex ? *fallbackCaches[glyph.fontIndex - 1] : mainCache);
+			glyphs.push_back(cache.getGlyph(cache.get(glyph.glyphIndex, readingDirection), ch));
 		}
 
 		return glyphs;
@@ -577,296 +668,53 @@ namespace s3d
 
 	Array<double> CFont::getXAdvances(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const double fontSize)
 	{
-		const auto& font = m_fonts[handleID];
+		// 縦書きラベルでも getXAdvances は解決済みの各字形の横送りを返す。
+		auto& font = *m_fonts[handleID];
+		const auto& info = font.getInfo();
+		const double scale = (fontSize / info.baseSize);
+		const auto& fallbacks = font.getFallbackFonts();
+		Array<double> result(Arg::reserve = resolvedGlyphs.size());
+		double x = 0;
+		for (const auto& glyph : resolvedGlyphs)
 		{
-			return font->getGlyphCache().getXAdvances(*font, s, resolvedGlyphs, fontSize);
+			const char32 ch = s[glyph.pos];
+			double dx = 0;
+			if (not IsControl(ch))
+			{
+				auto& face = (glyph.fontIndex ? *fallbacks[glyph.fontIndex - 1].data : font);
+				dx = (face.getXAdvanceByGlyphIndex(glyph.glyphIndex) * (fontSize / face.getInfo().baseSize));
+			}
+			else if (ch == U'\t')
+			{
+				dx = GetTabAdvance((info.spaceXAdvance * info.tabSize * scale), x);
+			}
+			else if (ch == U'\n')
+			{
+				x = 0;
+			}
+			result.push_back(dx);
+			x += dx;
 		}
+		return result;
 	}
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	xAdvanceFallback
+	//	processDrawableText
 	//
 	////////////////////////////////////////////////////////////////
 
-	double CFont::xAdvanceFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const double fontSize)
+	RectF CFont::processDrawableText(const DrawableText& label, const Vec2 pos, const double size, const TextStyle& style,
+		const ITextEffect* effect, const bool useBasePos)
 	{
-		const auto& font = m_fonts[handleID];
+		if (not label.m_font)
 		{
-			return font->getGlyphCache().xAdvanceFallback(*font, resolvedGlyph, fontSize);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	region
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::region(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			return m_fonts[handleID]->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-		else
-		{
-			return m_fonts[handleID]->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	draw
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::draw(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
-		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
+			return{};
 		}
 
-		if (UseCustomShader(textStyle, isColorFont))
-		{
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, false, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	regionBase
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::regionBase(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-		else
-		{
-			return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	drawBase
-	//
-	////////////////////////////////////////////////////////////////
-
-	RectF CFont::drawBase(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
-		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
-		}
-
-		if (UseCustomShader(textStyle, isColorFont))
-		{
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontal(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, true, pos, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			}
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	regionBaseFallback
-	//
-	////////////////////////////////////////////////////////////////
-
-	std::pair<double, double> CFont::regionBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
-		}
-		else
-		{
-			return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Region, *font, resolvedGlyph, true, pos, fontSize, textStyle, TextEffect::NoDraw{}, -1, -1, false, readingDirection);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	drawBaseFallback
-	//
-	////////////////////////////////////////////////////////////////
-
-	std::pair<double, double> CFont::drawBaseFallback(const Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const int32 index, const int32 totalGlyphCount, const ReadingDirection readingDirection, const int32 mainMSDFBaseSize)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		const bool changeMSDFParameters = ((textStyle.type != TextStyle::Type::Default) && (not isColorFont)
-			&& (fontInfo.renderingMethod == FontMethod::MSDF) && (fontInfo.baseSize != mainMSDFBaseSize));
-		if (changeMSDFParameters)
-		{
-			Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-		}
-
-		// ScopedCustomShader2D restores the shader. Its style constants depend on the atlas base size.
-		const ScopeExit restoreMSDFParameters{ [&]
-		{
-			if (changeMSDFParameters && mainMSDFBaseSize)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, mainMSDFBaseSize);
-			}
-		} };
-
-		if (UseCustomShader(textStyle, isColorFont))
-		{
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			if (readingDirection == ReadingDirection::TopToBottom)
-			{
-				return font->getGlyphCache().processVerticalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-			else
-			{
-				return font->getGlyphCache().processHorizontalFallback(IGlyphCache::TextOperation::Draw, *font, resolvedGlyph, true, pos, fontSize, textStyle, textEffect, index, totalGlyphCount, isColorFont, readingDirection);
-			}
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	fitsRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	TextLayoutResult CFont::fitsRect(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, const double fontSize, const TextStyle& textStyle, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-
-		//if (readingDirection == ReadingDirection::TopToBottom)
-		//{
-		//	return font->getGlyphCache().processVerticalRect(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, rect, fontSize, textStyle, ColorF{}, readingDirection);
-		//}
-		//else
-		//{
-			return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Region, *font, s, resolvedGlyphs, rect, fontSize, textStyle, TextEffect::NoDraw{}, false, readingDirection);
-		//}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	drawRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	TextLayoutResult CFont::drawRect(const Font::IDType handleID, const StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, const double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, const ReadingDirection readingDirection)
-	{
-		const auto& font = m_fonts[handleID];
-		const auto& fontInfo = font->getInfo();
-		const bool isColorFont = fontInfo.properties.hasColor;
-
-		if ((textStyle.type != TextStyle::Type::Default) && (not isColorFont))
-		{
-			if (fontInfo.renderingMethod == FontMethod::MSDF)
-			{
-				Graphics2D::SetMSDFParameters(textStyle, fontInfo.baseSize);
-			}
-		}
-
-		if (UseCustomShader(textStyle, isColorFont))
-		{
-			//if (readingDirection == ReadingDirection::TopToBottom)
-			//{
-			//	return font->getGlyphCache().processVerticalRect(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, drawColor, readingDirection);
-			//}
-			//else
-			//{
-				return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			//}
-		}
-		else
-		{
-			const ScopedCustomShader2D ps{ m_shader->getFontShader(fontInfo.renderingMethod, textStyle.type) };
-
-			//if (readingDirection == ReadingDirection::TopToBottom)
-			//{
-			//	return font->getGlyphCache().processVertical(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, drawColor, readingDirection);
-			//}
-			//else
-			//{
-				return font->getGlyphCache().processHorizontalRect(IGlyphCache::TextOperation::Draw, *font, s, resolvedGlyphs, rect, fontSize, textStyle, textEffect, isColorFont, readingDirection);
-			//}
-		}
+		auto& font = *m_fonts[label.m_font.id()];
+		const auto& info = font.getInfo();
+		return DrawableTextLayout{ label, info, size, style }.process(font, pos, size, style, effect, useBasePos);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -885,29 +733,6 @@ namespace s3d
 	//	newFace
 	//
 	////////////////////////////////////////////////////////////////
-
-	bool CFont::newFace(const FilePathView path, const uint32 faceIndex, FT_Face& face)
-	{
-		const std::string pathUTF8 = Unicode::ToUTF8(path);
-
-		std::lock_guard lock{ m_freeTypeMutex };
-
-		if (const ::FT_Error error = ::FT_New_Face(m_freeType, pathUTF8.c_str(), static_cast<::FT_Long>(faceIndex), &face))
-		{
-			if (error == ::FT_Err_Unknown_File_Format)
-			{
-				LOG_FAIL("FT_New_Face(): FT_Err_Unknown_File_Format");
-			}
-			else
-			{
-				LOG_FAIL("FT_New_Face(): failed");
-			}
-
-			return false;
-		}
-
-		return true;
-	}
 
 	bool CFont::newFace(const void* data, const size_t size_bytes, const uint32 faceIndex, FT_Face& face)
 	{

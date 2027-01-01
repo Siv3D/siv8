@@ -10,9 +10,10 @@
 //-----------------------------------------------
 
 # pragma once
-# include <utility>
+# include <cmath>
 # include "Common.hpp"
 # include "MathConstants.hpp"
+# include "SinCosResult.hpp"
 # include "SIMD.hpp"
 
 namespace s3d
@@ -25,17 +26,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief sin, cos を高速に近似計算します。
+		/// @brief 正弦と余弦を高速に近似計算します。
 		/// @param angleRadians ラジアン角
-		/// @return sin, cos の近似結果
+		/// @return 正弦と余弦の近似値を格納した `SinCosResult<float>`
 		[[nodiscard]]
-		constexpr std::pair<float, float> SinCos(float angleRadians) noexcept;
+		constexpr SinCosResult<float> SinCos(float angleRadians) noexcept;
 
-		/// @brief sin, cos を高速に近似計算します。
+		/// @brief 正弦と余弦を高速に近似計算します。
 		/// @param angleRadians ラジアン角
-		/// @return sin, cos の近似結果
+		/// @return 入力が `double` の場合も、近似値を `SinCosResult<float>` で返します。
 		[[nodiscard]]
-		constexpr std::pair<float, float> SinCos(double angleRadians) noexcept;
+		constexpr SinCosResult<float> SinCos(double angleRadians) noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -177,64 +177,66 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ウィンドウのクライアントサイズを仮想サイズ基準で変更します。
-		/// @param size 新しいサイズ（ピクセル）
-		/// @param centerWindow ウィンドウを画面中央へ移動させるか
-		/// @return サイズ変更に成功した場合、または現在と同じサイズの場合 true。それ以外の場合は false。中央配置の成否は含みません。
-		/// @remark サイズ指定・失敗時の扱いは `ResizeVirtual(size, centerWindow)` と同じです。
-		bool Resize(Size size, CenterWindow centerWindow = CenterWindow::Yes);
-
-		/// @brief ウィンドウのクライアントサイズを仮想サイズ基準で変更します。
-		/// @param width 新しい幅（ピクセル）
-		/// @param height 新しい高さ（ピクセル）
-		/// @param centerWindow ウィンドウを画面中央へ移動させるか
-		/// @return サイズ変更に成功した場合、または現在と同じサイズの場合 true。それ以外の場合は false。中央配置の成否は含みません。
-		/// @remark サイズ指定・失敗時の扱いは `ResizeVirtual(width, height, centerWindow)` と同じです。
-		bool Resize(int32 width, int32 height, CenterWindow centerWindow = CenterWindow::Yes);
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	ResizeVirtual
-		//
-		////////////////////////////////////////////////////////////////
-
-		/// @brief ウィンドウのクライアントサイズを仮想サイズ基準で変更します。
-		/// @param size 新しいサイズ（ピクセル）
+		/// @brief ウィンドウのクライアント領域の仮想サイズ（`WindowState::virtualSize`）を変更します。
+		/// @param size DPI 倍率を除いた新しいサイズ（macOS では point 単位）
 		/// @param centerWindow ウィンドウを画面中央へ移動させるか
 		/// @return サイズ変更に成功した場合、または現在と同じサイズの場合 true。それ以外の場合は false。中央配置の成否は含みません。
 		/// @remark サイズを変更する場合はフルスクリーンを解除します。現在と同じサイズならフルスクリーンを維持します。
 		/// @remark Windows ではサイズ変更時に最小サイズの制限を適用し、下回る場合 false を返します。この判定の前に行った全画面・最大化からの復帰は取り消されません。
 		/// @throws Error 幅または高さが [1, 8192] の範囲外の場合。ウィンドウは変更されません。
-		bool ResizeVirtual(Size size, CenterWindow centerWindow = CenterWindow::Yes);
+		/// @see ResizePixels(Size, CenterWindow), ResizeToFit(Size)
+		bool Resize(Size size, CenterWindow centerWindow = CenterWindow::Yes);
 
-		/// @brief ウィンドウのクライアントサイズを仮想サイズ基準で変更します。
-		/// @param width 新しい幅（ピクセル）
-		/// @param height 新しい高さ（ピクセル）
+		/// @brief ウィンドウのクライアント領域の仮想サイズを変更します。
+		/// @param width DPI 倍率を除いた新しい幅
+		/// @param height DPI 倍率を除いた新しい高さ
 		/// @param centerWindow ウィンドウを画面中央へ移動させるか
-		/// @return サイズ変更に成功した場合、または現在と同じサイズの場合 true。それ以外の場合は false。中央配置の成否は含みません。
-		/// @remark サイズ指定・失敗時の扱いは `ResizeVirtual(Size{ width, height }, centerWindow)` と同じです。
-		bool ResizeVirtual(int32 width, int32 height, CenterWindow centerWindow = CenterWindow::Yes);
+		/// @return `Resize(Size{ width, height }, centerWindow)` の結果
+		/// @see Resize(Size, CenterWindow)
+		bool Resize(int32 width, int32 height, CenterWindow centerWindow = CenterWindow::Yes);
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	ResizeActual
+		//	ResizeToFit
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ウィンドウのクライアントサイズを実サイズ基準で変更します。
-		/// @remark 全画面の解除、サイズの範囲、Windows の最小サイズ未満の扱いは ResizeVirtual() と同じです。macOS では復帰先のモニターの倍率で point 単位に丸めます。
+		/// @brief 外枠を含めて現在のモニターのワークエリアに収まるようにウィンドウをリサイズし、中央に配置します。
+		/// @param size 希望するクライアントの仮想サイズ。収まらない場合だけ縦横比を保って縮小し、整数に丸めます。
+		/// @return サイズと配置を確認できた場合は true。モニターを取得できない場合や最小フレームバッファサイズを満たせない場合などは false。
+		/// @remark 全画面・最大化・最小化中はその状態を保ち、false を返します。配置に失敗しても実施済みのサイズ変更は取り消しません。
+		/// @remark `Scene::Configure(SceneConfig::Fixed(size)); Window::ResizeToFit(size);` でシーンの解像度を保ったまま表示できます。
+		/// @throws Error 幅または高さが [1, 8192] の範囲外の場合。ウィンドウは変更されません。
+		bool ResizeToFit(Size size);
+
+		/// @brief ウィンドウをワークエリアに収めて中央に配置します。
+		/// @param width 希望するクライアントの仮想幅
+		/// @param height 希望するクライアントの仮想高さ
+		/// @return `ResizeToFit(Size{ width, height })` の結果
+		/// @see ResizeToFit(Size)
+		bool ResizeToFit(int32 width, int32 height);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	ResizePixels
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief ウィンドウのクライアント領域のサイズを実ピクセル数（`WindowState::frameBufferSize`）で指定します。
 		/// @param size 新しいサイズ（ピクセル）
 		/// @param centerWindow ウィンドウを画面中央へ移動させるか
 		/// @return サイズ変更に成功した場合、または現在と同じサイズの場合 true。それ以外の場合は false。中央配置の成否は含みません。
-		bool ResizeActual(Size size, CenterWindow centerWindow = CenterWindow::Yes);
+		/// @remark 全画面の解除、サイズの範囲、Windows の最小サイズ未満の扱いは Resize() と同じです。macOS では復帰先のモニターの倍率で point 単位に丸めます。
+		/// @see Resize(Size, CenterWindow)
+		bool ResizePixels(Size size, CenterWindow centerWindow = CenterWindow::Yes);
 
-		/// @brief ウィンドウのクライアントサイズを実サイズ基準で変更します。
-		/// @remark 全画面の解除、サイズの範囲、Windows の最小サイズ未満の扱いは ResizeVirtual() と同じです。macOS では復帰先のモニターの倍率で point 単位に丸めます。
+		/// @brief ウィンドウのクライアント領域のサイズを実ピクセル数で指定します。
 		/// @param width 新しい幅（ピクセル）
 		/// @param height 新しい高さ（ピクセル）
 		/// @param centerWindow ウィンドウを画面中央へ移動させるか
-		/// @return サイズ変更に成功した場合、または現在と同じサイズの場合 true。それ以外の場合は false。中央配置の成否は含みません。
-		bool ResizeActual(int32 width, int32 height, CenterWindow centerWindow = CenterWindow::Yes);
+		/// @return `ResizePixels(Size{ width, height }, centerWindow)` の結果
+		/// @see ResizePixels(Size, CenterWindow)
+		bool ResizePixels(int32 width, int32 height, CenterWindow centerWindow = CenterWindow::Yes);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -243,7 +245,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief ウィンドウを手動でリサイズするときの最小サイズを実サイズ基準で設定します。
-		/// @remark Windows では Resize()、ResizeVirtual()、ResizeActual() にも適用されます。
+		/// @remark Windows では Resize()、ResizePixels() にも適用されます。
 		/// @param size 設定するサイズ（ピクセル）
 		/// @remark macOS では、指定したピクセル数を下回らないよう point 単位に切り上げます。
 		void SetMinimumFrameBufferSize(Size size);
@@ -259,6 +261,7 @@ namespace s3d
 		/// @remark Scene::GetConfig() が返す表示設定を維持します。
 		/// @remark 全画面中も表示先を変更できます。同じモード・表示先の指定、または対象モニターを取得できない場合は切り替えません。
 		/// @remark 全画面を解除すると、最初に全画面へ入る前のウィンドウ位置・サイズに戻ります。
+		/// @remark macOS では全画面のモニターを切断するとウィンドウモードに戻ります。復帰先のモニターがない場合は、主モニターの作業領域に収まるようにサイズと位置を調整します。
 		/// @param fullscreen フルスクリーンモードにする場合 true, ウィンドウモードにする場合 false
 		/// @param monitorIndex 全画面の表示先モニターのインデックス。範囲外の場合は現在のモニターを使用します。fullscreen が false の場合は使用しません。
 		void SetFullscreen(bool fullscreen, size_t monitorIndex = System::GetCurrentMonitorIndex());

@@ -169,6 +169,7 @@ TEST_CASE("EnumFormatter")
 	{
 		static constexpr std::array Cases =
 		{
+			std::pair{ MessageBoxResult::Failed, StringView{ U"Failed" } },
 			std::pair{ MessageBoxResult::Ok, StringView{ U"Ok" } },
 			std::pair{ MessageBoxResult::Cancel, StringView{ U"Cancel" } },
 			std::pair{ MessageBoxResult::Yes, StringView{ U"Yes" } },
@@ -302,6 +303,61 @@ TEST_CASE("EnumFormatter")
 			std::pair{ AudioFormat::WMA, StringView{ U"WMA" } },
 			std::pair{ AudioFormat::FLAC, StringView{ U"FLAC" } },
 			std::pair{ AudioFormat::MIDI, StringView{ U"MIDI" } },
+			std::pair{ AudioFormat::AIFF, StringView{ U"AIFF" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
+	SECTION("AIFFSaveFormat")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ AIFFSaveFormat::PCM8Mono, StringView{ U"PCM8Mono" } },
+			std::pair{ AIFFSaveFormat::PCM8Stereo, StringView{ U"PCM8Stereo" } },
+			std::pair{ AIFFSaveFormat::PCM16Mono, StringView{ U"PCM16Mono" } },
+			std::pair{ AIFFSaveFormat::PCM16Stereo, StringView{ U"PCM16Stereo" } },
+			std::pair{ AIFFSaveFormat::PCM24Mono, StringView{ U"PCM24Mono" } },
+			std::pair{ AIFFSaveFormat::PCM24Stereo, StringView{ U"PCM24Stereo" } },
+			std::pair{ AIFFSaveFormat::PCM32Mono, StringView{ U"PCM32Mono" } },
+			std::pair{ AIFFSaveFormat::PCM32Stereo, StringView{ U"PCM32Stereo" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
+	SECTION("FLACSaveFormat")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ FLACSaveFormat::PCM16Mono, StringView{ U"PCM16Mono" } },
+			std::pair{ FLACSaveFormat::PCM16Stereo, StringView{ U"PCM16Stereo" } },
+			std::pair{ FLACSaveFormat::PCM24Mono, StringView{ U"PCM24Mono" } },
+			std::pair{ FLACSaveFormat::PCM24Stereo, StringView{ U"PCM24Stereo" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
+	SECTION("OggVorbisQuality")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ OggVorbisQuality::Low, StringView{ U"Low" } },
+			std::pair{ OggVorbisQuality::Medium, StringView{ U"Medium" } },
+			std::pair{ OggVorbisQuality::High, StringView{ U"High" } },
+		};
+
+		CheckEnumFormatter(Cases);
+	}
+
+	SECTION("OpusQuality")
+	{
+		static constexpr std::array Cases =
+		{
+			std::pair{ OpusQuality::Low, StringView{ U"Low" } },
+			std::pair{ OpusQuality::Medium, StringView{ U"Medium" } },
+			std::pair{ OpusQuality::High, StringView{ U"High" } },
 		};
 
 		CheckEnumFormatter(Cases);

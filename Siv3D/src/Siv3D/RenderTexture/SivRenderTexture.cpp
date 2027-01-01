@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/RenderTexture.hpp>
+# include <Siv3D/Image.hpp>
 # include <Siv3D/Texture/ITexture.hpp>
 # include <Siv3D/Texture/TextureUtility.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>

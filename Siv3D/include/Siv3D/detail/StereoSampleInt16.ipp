@@ -33,11 +33,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr StereoSampleInt16& StereoSampleInt16::operator =(const value_type mono)
+	constexpr StereoSampleInt16& StereoSampleInt16::operator =(const value_type mono) noexcept
 	{
-		left = mono;
-		right = mono;
-		return *this;
+		return set(mono);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -62,9 +60,7 @@ namespace s3d
 
 	constexpr StereoSampleInt16& StereoSampleInt16::set(const StereoSampleInt16 sample) noexcept
 	{
-		left = sample.left;
-		right = sample.right;
-		return *this;
+		return (*this = sample);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -75,9 +71,7 @@ namespace s3d
 
 	constexpr StereoSampleInt16& StereoSampleInt16::setZero() noexcept
 	{
-		left = 0;
-		right = 0;
-		return *this;
+		return set(0);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -102,7 +96,7 @@ namespace s3d
 
 	constexpr StereoSampleFloat32 StereoSampleInt16::toFloat32() const noexcept
 	{
-		return{ Int16ToFloat32(left), Int16ToFloat32(right) };
+		return StereoSampleFloat32{ *this };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -124,7 +118,7 @@ namespace s3d
 
 	constexpr StereoSampleInt16 StereoSampleInt16::FromFloat32(const StereoSampleFloat32 sample) noexcept
 	{
-		return{ Float32ToInt16(sample.left), Float32ToInt16(sample.right) };
+		return FromFloat32(sample.left, sample.right);
 	}
 
 	////////////////////////////////////////////////////////////////

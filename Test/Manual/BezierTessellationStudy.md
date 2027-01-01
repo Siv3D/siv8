@@ -130,7 +130,7 @@ void Main()
 		}
 		const double delta = Scene::DeltaTime();
 		if (!paused) time += delta;
-		zoom = Clamp(zoom + (int(KeyUp.pressed()) - int(KeyDown.pressed())) * delta, 0.25, 2.0);
+		zoom = Clamp(zoom + (int32(KeyUp.pressed()) - int32(KeyDown.pressed())) * delta, 0.25, 2.0);
 		const int32 budget = limited ? 4 : 256;
 		{
 			const Transformer2D transform{ Mat3x2::Scale(zoom, anisotropic ? 0.4 * zoom : zoom)

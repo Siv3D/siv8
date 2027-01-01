@@ -16,6 +16,7 @@
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/Texture/TextureUtility.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
+# include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/RenderTextureOps/TextureProcessing.hpp>
 # include <Siv3D/Shader/IShader.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -105,8 +106,9 @@ namespace s3d
 		LOG_SCOPED_DEBUG("CTexture_D3D11::init()");
 
 		m_pRenderer	= static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
-		m_device	= m_pRenderer->getDevice().getDevice();
-		m_context	= m_pRenderer->getDevice().getContext();
+		const auto& device = m_pRenderer->getDevice();
+		m_device	= device.getDevice();
+		m_context	= device.getContext();
 
 		// 4x MSAA サポート状況を取得
 		m_multiSampleSupportTable = CheckMultiSampleSupport(m_device);
@@ -362,11 +364,16 @@ namespace s3d
 		}
 		// flush() ends output and SRV bindings; logical Renderer2D settings stay untouched.
 		SIV3D_ENGINE(Renderer2D)->flush();
-		const ScopeExit unbind{ [&]
+		ProfilerStat stat{};
+		const ScopeExit cleanUp{ [&]
 		{
 			m_context->OMSetRenderTargets(0, nullptr, nullptr);
 			const std::array<ID3D11ShaderResourceView*, 2> empty{};
 			m_context->PSSetShaderResources(0, 2, empty.data());
+			if (stat.drawCalls)
+			{
+				SIV3D_ENGINE(Profiler)->reportStat(stat);
+			}
 		} };
 		auto* shaders = SIV3D_ENGINE(EngineShader);
 		auto* shader = SIV3D_ENGINE(Shader);
@@ -396,8 +403,10 @@ namespace s3d
 			{
 				const D3D11_BOX box{ static_cast<UINT>(pass.sourceRect.x), static_cast<UINT>(pass.sourceRect.y), 0,
 					static_cast<UINT>(pass.sourceRect.x + pass.sourceRect.w), static_cast<UINT>(pass.sourceRect.y + pass.sourceRect.h), 1 };
-				m_context->CopySubresourceRegion(getTexture(pass.destination), 0, pass.destinationRect.x, pass.destinationRect.y, 0,
-					getTexture(pass.source), 0, &box);
+				auto* destination = getTexture(pass.destination);
+				auto* source = (pass.source == pass.destination) ? destination : getTexture(pass.source);
+				m_context->CopySubresourceRegion1(destination, 0, pass.destinationRect.x, pass.destinationRect.y, 0,
+					source, 0, &box, 0);
 				continue;
 			}
 			auto* target = getRTV(pass.destination);
@@ -424,6 +433,7 @@ namespace s3d
 			}
 			m_pRenderer->getSamplerState().setPS(0, (pass.filter == TextureFilter::Nearest) ? SamplerState::ClampNearest : SamplerState::ClampLinear);
 			m_context->Draw(3, 0);
+			stat.addDraw(3);
 		}
 	}
 

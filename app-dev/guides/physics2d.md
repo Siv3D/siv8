@@ -31,7 +31,7 @@ Siv3D の 2D 物理演算には `# include <Siv3D.hpp>` から使える [P2World
 
 [ワールド設定](../../Siv3D/include/Siv3D/Physics2D/P2WorldSettings.hpp)は既定で [120 Hz、1 更新を 2 分割](../../docs/physics2d/performance.md#更新頻度とサブステップ数)。
 描画ループの外で `auto clock = world.makeClock();` を作り、各フレームで `for (auto _ : clock.advance()) { world.step(); }` と書ける。
-[時計](../../Siv3D/include/Siv3D/Physics2D/P2StepClock.hpp)はワールドの更新頻度を引き継ぎ、1 フレームの更新回数を既定で 8 回までに制限する。
+[時計](../../Siv3D/include/Siv3D/FixedStepClock.hpp)はワールドの更新頻度を引き継ぎ、1 フレームの更新回数を既定で 8 回までに制限する。
 一定の 60 fps なら毎フレーム 2 回、120 fps なら 1 回。これより速い場合や描画間隔が揺れる場合には 0 回のフレームもある。
 
 1. **描画フレームの先頭**で入力を読む。`clock.advance()` は `Scene::DeltaTime()` を使う。半速なら `clock.advance(Scene::DeltaTime() * 0.5)`。どちらも 1 フレームにつき 1 回だけ呼ぶ。

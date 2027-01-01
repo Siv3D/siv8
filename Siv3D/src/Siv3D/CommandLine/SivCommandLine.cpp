@@ -16,7 +16,7 @@ namespace s3d
 {
 	namespace
 	{
-		int g_argc = 0;
+		int32 g_argc = 0;
 
 		char** g_argv = nullptr;
 
@@ -25,7 +25,7 @@ namespace s3d
 
 	namespace detail::init
 	{
-		void InitCommandLines(int argc, char** argv)
+		void InitCommandLines(int32 argc, char** argv)
 		{
 			g_argc = argc;
 

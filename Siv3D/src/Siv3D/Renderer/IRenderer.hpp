@@ -11,12 +11,15 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/GPUMemoryInfo.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
 
 namespace s3d
 {
 	struct SceneStyle;
 	struct SceneConfig;
+	struct LetterboxComposition;
 
 	class SIV3D_NOVTABLE ISiv3DRenderer
 	{
@@ -28,6 +31,9 @@ namespace s3d
 		virtual ~ISiv3DRenderer() = default;
 
 		virtual StringView getName() const = 0;
+
+		[[nodiscard]]
+		virtual Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept { return none; }
 
 		virtual void init() = 0;
 
@@ -53,7 +59,7 @@ namespace s3d
 
 		virtual const Size& getSceneBufferSize() const noexcept = 0;
 
-		virtual std::pair<double, RectF> getLetterboxComposition() const noexcept = 0;
+		virtual LetterboxComposition getLetterboxComposition() const noexcept = 0;
 
 		virtual void updateSceneSize() = 0;
 

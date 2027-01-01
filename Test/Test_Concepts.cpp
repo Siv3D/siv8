@@ -76,7 +76,7 @@ namespace
 
 	static_assert(not AcceptsAnyBinaryValueOperation<Byte*>);
 	static_assert(not AcceptsAnyBinaryValueOperation<const Byte*>);
-	static_assert(not AcceptsAnyBinaryValueOperation<int StructT::*>);
+	static_assert(not AcceptsAnyBinaryValueOperation<int32 StructT::*>);
 	static_assert(not AcceptsAnyBinaryValueOperation<std::nullptr_t>);
 	static_assert(not AcceptsAnyBinaryValueOperation<std::span<Byte>>);
 	static_assert(not AcceptsAnyBinaryValueOperation<std::string_view>);
@@ -110,7 +110,7 @@ static constexpr int32 F1(auto) { return 9; }
 
 TEST_CASE("Concepts.overload")
 {
-	constexpr int* p = nullptr;
+	constexpr int32* p = nullptr;
 	static_assert(F1(bool{}) == 2);
 	static_assert(F1(uint8{}) == 2);
 	static_assert(F1(int32{}) == 1);

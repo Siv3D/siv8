@@ -30,7 +30,7 @@ namespace s3d
 
 		void Print_impl::write(const StringView s) const
 		{
-			SIV3D_ENGINE(Print)->write(String{ s });
+			SIV3D_ENGINE(Print)->write(s);
 		}
 
 		void Print_impl::write(const String& s) const
@@ -51,7 +51,7 @@ namespace s3d
 
 		void Print_impl::writeln(const StringView s) const
 		{
-			SIV3D_ENGINE(Print)->writeln(String{ s });
+			SIV3D_ENGINE(Print)->writeln(s);
 		}
 
 		void Print_impl::writeln(const String& s) const

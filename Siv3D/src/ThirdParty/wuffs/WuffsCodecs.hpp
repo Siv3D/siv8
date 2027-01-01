@@ -10,19 +10,17 @@
 //-----------------------------------------------
 
 # pragma once
-# include <memory>
-# include <Siv3D/Image.hpp>
-# include <Siv3D/PredefinedYesNo.hpp>
+# include "../../Siv3D/ImageFormat/IAnimatedImageDecoder.hpp"
+# include <span>
 
-namespace s3d
+namespace s3d::detail
 {
-	class IReader;
+	[[nodiscard]]
+	std::unique_ptr<IAnimatedImageDecoder> MakeWuffsAnimatedDecoder(std::unique_ptr<IReader> reader,
+		std::span<const uint8> header, const AnimatedImageDecodeOptions& options, AnimationDecodeMode mode);
 
-	namespace detail
-	{
-		[[nodiscard]]
-		Image DecodeFirstGIFFrame(
-			std::unique_ptr<IReader> reader,
-			PremultiplyAlpha premultiplyAlpha);
-	}
+	[[nodiscard]]
+	Image DecodeFirstGIFFrame(
+		std::unique_ptr<IReader> reader,
+		PremultiplyAlpha premultiplyAlpha);
 }

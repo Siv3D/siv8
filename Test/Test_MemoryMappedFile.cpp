@@ -401,8 +401,8 @@ TEST_CASE("MemoryMappedFile.existing_and_missing_policies")
 		{
 			for (const auto missing : { Missing::Fail, Missing::Create })
 			{
-				CAPTURE(exists, static_cast<int>(existing), static_cast<int>(missing));
-				const auto path = Test::OutputPath(Format(U"mapped/policy-{}-{}-{}.bin", exists, static_cast<int>(existing), static_cast<int>(missing)));
+				CAPTURE(exists, static_cast<int32>(existing), static_cast<int32>(missing));
+				const auto path = Test::OutputPath(Format(U"mapped/policy-{}-{}-{}.bin", exists, static_cast<int32>(existing), static_cast<int32>(missing)));
 				REQUIRE(FileSystem::CreateParentDirectories(path));
 				if (exists)
 				{
@@ -498,7 +498,7 @@ TEST_CASE("MemoryMappedFile.rejects_writable_resource")
 {
 	ScopedLogSilencer silence;
 	MemoryMappedFile file;
-	CHECK_FALSE(file.open(Resource(U"engine/texture/box-shadow/64.png"), MemoryMappedFile::ExistingFilePolicy::JustOpen));
+	CHECK_FALSE(file.open(Test::BinaryResourcePath(), MemoryMappedFile::ExistingFilePolicy::JustOpen));
 	CheckClosedMapping(file);
 }
 

@@ -7,6 +7,7 @@
 
 # include <algorithm>
 # include <stdexcept>
+# include <Siv3D/Math.hpp>
 # include <Siv3D/Spline2DMeasure.hpp>
 # include <Siv3D/Bezier3/Bezier3ArcLength.hpp>
 
@@ -38,11 +39,7 @@ namespace s3d
 		}
 		if (mode == DistanceMode::Wrap)
 		{
-			distanceFromStart = std::fmod(distanceFromStart, total);
-			if (distanceFromStart < 0.0)
-			{
-				distanceFromStart += total;
-			}
+			distanceFromStart = Math::Wrap(distanceFromStart, total);
 		}
 		if (distanceFromStart <= 0.0)
 		{
@@ -64,10 +61,30 @@ namespace s3d
 		return m_spline.segments()[location.segment].pointAt(location.t);
 	}
 
+	SplineSample2D Spline2DMeasure::sampleAtDistance(const double distanceFromStart, const DistanceMode mode) const
+	{
+		const auto [index, t] = locationAtDistance(distanceFromStart, mode);
+		const Bezier3& curve = m_spline.segments()[index];
+		return{ curve.pointAt(t), curve.tangentAt(t) };
+	}
+
 	double Spline2DMeasure::distanceAt(const SplineLocation location) const
 	{
 		const Bezier3& curve = m_spline.segment(location.segment);
 		return (m_prefixLengths[location.segment] + detail::Bezier3DistanceAtT(curve, m_tables[location.segment], location.t));
+	}
+
+	Optional<SplineProjection2D> Spline2DMeasure::project(const Vec2 point) const
+	{
+		const auto hit = m_spline.computeClosestPoint(point);
+		if (not hit)
+		{
+			return none;
+		}
+
+		const auto [index, t] = hit->location;
+		const Vec2 tangent = m_spline.segments()[index].tangentAt(t);
+		return SplineProjection2D{ hit->location, hit->point, hit->distanceSq, tangent, distanceAt(hit->location) };
 	}
 
 	void Spline2DMeasure::swap(Spline2DMeasure& other) noexcept

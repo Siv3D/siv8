@@ -19,7 +19,7 @@ namespace s3d
 	{
 		template <Concept::UnsignedIntegral UnsignedInt>
 		[[nodiscard]]
-		String ItoW(const UnsignedInt value, const unsigned radix, const bool isNegative, const LetterCase letterCase)
+		String ItoW(const UnsignedInt value, const uint32 radix, const bool isNegative, const LetterCase letterCase)
 		{
 			if (radix < 2 || 36 < radix)
 			{

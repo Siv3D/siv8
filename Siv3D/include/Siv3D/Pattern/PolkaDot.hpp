@@ -19,7 +19,7 @@ namespace s3d
 	namespace Pattern
 	{
 		/// @brief 水玉を正方格子状に並べる模様です。
-		/// @remark 既定では (10, 10) に水玉の中心があります。`offset = { 0.5, 0.5 }` で原点に中心を合わせられます。
+		/// @remark 既定では (10, 10) に水玉の中心があります。`offset = { 0.5, 0.5 }` で `origin` に中心を合わせられます。
 		/// @par 種類の異なる模様を共通の配列に入れて描く例
 		/// @code
 		/// # include <Siv3D.hpp>
@@ -66,20 +66,15 @@ namespace s3d
 			/// @brief 模様の軸に沿った移動量です。水玉の中心間の距離を 1 として指定します。
 			Vec2 offset{ 0, 0 };
 
+			/// @brief 水玉の配置の基準点です。描画座標で指定します。
+			Vec2 origin{ 0, 0 };
+
 			/// @brief 水玉模様の描画パラメータに変換します。
 			/// @return 水玉の色、配置、大きさと背景色を格納した描画パラメータ
 			[[nodiscard]]
-			operator PatternParameters() const noexcept
-			{
-				return{
-					.primaryColor = primary.toFloat4(),
-					.backgroundColor = background.toFloat4(),
-					.uvTransform = Mat3x2::Rotate(-angle).scaled(1.0 / scale).translated(-offset),
-					.param0 = (static_cast<float>(radiusScale) * 0.5f * Math::Constants::Sqrt2_v<float>),
-					.param1 = 0.0f,
-					.type = PatternType::PolkaDot
-				};
-			}
+			operator PatternParameters() const noexcept;
 		};
 	}
 }
+
+# include "PolkaDot.ipp"

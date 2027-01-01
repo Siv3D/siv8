@@ -12,9 +12,9 @@
 #include "include/core/SkPoint.h"
 #include "include/core/SkScalar.h"
 #include "include/core/SkString.h"
-#include "include/private/base/SkDebug.h"
-#include "include/private/base/SkMath.h"
-#include "include/private/base/SkMutex.h"
+#include "include/private/SkDebug.h"
+#include "include/private/SkMath.h"
+#include "include/private/SkMutex.h"
 #include "src/core/SkPathPriv.h"
 #include "src/pathops/SkIntersections.h"
 #include "src/pathops/SkOpAngle.h"
@@ -28,6 +28,7 @@
 #include "src/pathops/SkPathOpsRect.h"
 #include "src/pathops/SkPathOpsTypes.h"
 
+#include <array>
 #include <cstdint>
 #include <cstring>
 
@@ -38,17 +39,6 @@ bool SkPathOpsDebug::gVerifyOp;  // set to true to compare result against region
 
 bool SkPathOpsDebug::gRunFail;  // set to true to check for success on tests known to fail
 bool SkPathOpsDebug::gVeryVerbose;  // set to true to run extensive checking tests
-
-#define FAIL_IF_COIN(cond, coin) \
-         do { if (cond) log->record(SkPathOpsDebug::kFail_Glitch, coin); } while (false)
-
-#undef FAIL_WITH_NULL_IF
-#define FAIL_WITH_NULL_IF(cond, span) \
-         do { if (cond) log->record(SkPathOpsDebug::kFail_Glitch, span); } while (false)
-
-#define RETURN_FALSE_IF(cond, span) \
-         do { if (cond) log->record(SkPathOpsDebug::kReturnFalse_Glitch, span); \
-         } while (false)
 
 #if DEBUG_SORT
 int SkPathOpsDebug::gSortCountDefault = SK_MaxS32;
@@ -415,22 +405,22 @@ void SkPathOpsDebug::CheckHealth(SkOpContourHead* contourList) {
         if (glitch.fOppEndSpan) {
             SkDebugf(" oppEndSpan=%d", glitch.fOppEndSpan->debugID());
         }
-        if (!SkScalarIsNaN(glitch.fStartT)) {
+        if (!SkIsNaN(glitch.fStartT)) {
             SkDebugf(" startT=%g", glitch.fStartT);
         }
-        if (!SkScalarIsNaN(glitch.fEndT)) {
+        if (!SkIsNaN(glitch.fEndT)) {
             SkDebugf(" endT=%g", glitch.fEndT);
         }
         if (glitch.fOppSegment) {
             SkDebugf(" segment=%d", glitch.fOppSegment->debugID());
         }
-        if (!SkScalarIsNaN(glitch.fOppStartT)) {
+        if (!SkIsNaN(glitch.fOppStartT)) {
             SkDebugf(" oppStartT=%g", glitch.fOppStartT);
         }
-        if (!SkScalarIsNaN(glitch.fOppEndT)) {
+        if (!SkIsNaN(glitch.fOppEndT)) {
             SkDebugf(" oppEndT=%g", glitch.fOppEndT);
         }
-        if (!SkScalarIsNaN(glitch.fPt.fX) || !SkScalarIsNaN(glitch.fPt.fY)) {
+        if (!SkIsNaN(glitch.fPt.fX) || !SkIsNaN(glitch.fPt.fY)) {
             SkDebugf(" pt=%g,%g", glitch.fPt.fX, glitch.fPt.fY);
         }
         DumpGlitchType(glitch.fType);
@@ -532,13 +522,13 @@ static void show_function_header(const char* functionName) {
     }
 }
 
-static const char* gOpStrs[] = {
+static auto gOpStrs = std::to_array<const char *>({
     "kDifference_SkPathOp",
     "kIntersect_SkPathOp",
     "kUnion_SkPathOp",
     "kXOR_PathOp",
     "kReverseDifference_SkPathOp",
-};
+});
 
 const char* SkPathOpsDebug::OpStr(SkPathOp op) {
     return gOpStrs[op];
@@ -2854,12 +2844,12 @@ static void showPathContours(const SkPath& path, const char* pathName) {
     }
 }
 
-static const char* gFillTypeStr[] = {
+static auto gFillTypeStr = std::to_array<const char *>({
     "kWinding",
     "kEvenOdd",
     "kInverseWinding",
     "kInverseEvenOdd"
-};
+});
 
 void SkPathOpsDebug::ShowOnePath(const SkPath& path, const char* name, bool includeDeclaration) {
 #define SUPPORT_RECT_CONTOUR_DETECTION 0
@@ -3016,7 +3006,7 @@ static int debug_paths_draw_the_same(const SkPath& one, const SkPath& two, SkBit
 }
 
 void ReportOpFail(const SkPath& one, const SkPath& two, SkPathOp op) {
-    SkDebugf("// Op did not expect failure\n");
+    SkDEBUGF("// Op did not expect failure\n");
     DumpOp(stderr, one, two, op, "opTest");
     fflush(stderr);
 }
@@ -3056,7 +3046,7 @@ void VerifyOp(const SkPath& one, const SkPath& two, SkPathOp op,
 }
 
 void ReportSimplifyFail(const SkPath& path) {
-    SkDebugf("// Simplify did not expect failure\n");
+    SkDEBUGF("// Simplify did not expect failure\n");
     DumpSimplify(stderr, path, "simplifyTest");
     fflush(stderr);
 }

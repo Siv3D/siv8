@@ -34,6 +34,8 @@ TEST_CASE("Mesh3DBuilder::placement validation precedes generation")
 	size_t calls = 0;
 	checkFailure(builder.addHeightField(Size{ 2, 2 }, SizeF{ 1, 1 },
 		[&](Point) { ++calls; return 0.0; }, projective), Mesh3DErrorCode::InvalidArgument);
+	checkFailure(builder.addHeightField(Size{ 2, 2 }, SizeF{ 1, 1 },
+		[&](Point) { ++calls; return HeightFieldSample{}; }, projective), Mesh3DErrorCode::InvalidArgument);
 	CHECK(calls == 0);
 
 	// The default affine tolerance permits rounding from operations such as Mesh3DPlacement::Align().
@@ -113,8 +115,10 @@ TEST_CASE("Mesh3DBuilder::addMesh")
 
 TEST_CASE("Mesh3DBuilder::addHeightField")
 {
-	static_assert(requires
+	static_assert(requires (Mesh3DBuilder& builder)
 	{
+		builder.addHeightField({ 2, 2 }, SizeF{ 1, 1 });
+		builder.addHeightField({ 2, 2 }, SizeF{ 1, 1 }, Vec3::Zero());
 		static_cast<Mesh3DAddResult (Mesh3DBuilder::*)(
 			const Grid<float>&, SizeF, const HeightFieldOptions&)>(&Mesh3DBuilder::addHeightField);
 		static_cast<Mesh3DAddResult (Mesh3DBuilder::*)(
@@ -211,6 +215,48 @@ TEST_CASE("Mesh3DBuilder::addHeightField")
 		};
 		REQUIRE(builder.addHeightField(heights.size(), sizeXZ, sample, placement, options));
 		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), Mesh3D::HeightField(heights, sizeXZ, options).transformed(transform));
+	}
+
+	SECTION("Supplied gradients use the same placement and append rules")
+	{
+		const Grid<HeightFieldSample> samples(2, 2, HeightFieldSample{ 3, { 1, -2 } });
+		const Mesh3D source = Mesh3D::HeightField(samples, sizeXZ, options);
+		Mesh3DBuilder builder;
+		Mesh3DPlacement placement{ transform };
+		const auto sample = [&](Point p)
+		{
+			placement = Vec3::Zero();
+			return samples[p];
+		};
+		REQUIRE(builder.addHeightField(samples, sizeXZ, options));
+		REQUIRE(builder.addHeightField(samples, sizeXZ, transform, options));
+		REQUIRE(builder.addHeightField(samples.size(), sizeXZ, sample, placement, options));
+		Mesh3D expected = source;
+		REQUIRE(expected.append(source, transform));
+		REQUIRE(expected.append(source, transform));
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), expected);
+	}
+
+	SECTION("Invalid gradients stop sampling and preserve earlier geometry")
+	{
+		Mesh3DBuilder builder;
+		REQUIRE(builder.addBox());
+		const Mesh3D expected = builder.getMesh();
+		Grid<HeightFieldSample> samples(3, 2, HeightFieldSample{});
+		samples[1][0].gradient.y = std::numeric_limits<float>::infinity();
+		const auto result = builder.addHeightField(samples, sizeXZ);
+		REQUIRE_FALSE(result);
+		CHECK(result.error().code == Mesh3DErrorCode::NumericRange);
+		Array<Point> calls;
+		const auto generated = builder.addHeightField(samples.size(), sizeXZ, [&](Point p)
+		{
+			calls.push_back(p);
+			return samples[p];
+		});
+		REQUIRE_FALSE(generated);
+		CHECK(generated.error().code == Mesh3DErrorCode::NumericRange);
+		CHECK((calls == Array<Point>{ { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 1 } }));
+		Mesh3DTest::CheckMeshDataEqual(builder.getMesh(), expected);
 	}
 
 	SECTION("Failure leaves existing content unchanged")

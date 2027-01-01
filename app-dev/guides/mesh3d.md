@@ -25,6 +25,77 @@ Mesh3D mesh = Mesh3D::Box().scaled(1.25).translated(offset);
 mesh.scale(Vec3{ 2.0, 1.0, 0.5 }).translate(Vec3{ 0.0, 0.1, 0.0 });
 ```
 
+## Height fields
+
+Use `Mesh3D::HeightField(heights, sizeXZ)` with a `Grid<float>` for an
+existing elevation map. For a procedural surface, a callable can return a
+height for each column and row. For example, this creates a 64 × 32 terrain
+with one unit between neighboring vertices.
+
+```cpp
+const PerlinNoiseF noise{ 42 };
+const Mesh3D hill = Mesh3D::HeightField(Size{ 65, 33 }, SizeF{ 64, 32 },
+    [&](Point p) { return 8.0f * noise.noise0_1(Float2{ p } / 32.0f); });
+```
+
+For adjacent tiles, supply the height derivatives too. The normal at a
+shared vertex can then be computed from that point alone. Return a
+`HeightFieldSample` from the callable or fill a reusable grid in one batch.
+Multiply the noise gradient by the change in input coordinates per grid
+step and the height multiplier. The mesh accounts for the physical spacing
+and the direction of its Z axis.
+
+```cpp
+const PerlinNoiseF noise{ 42 };
+constexpr float step = 1.0f / 32, amplitude = 8.0f;
+Grid<HeightFieldSample> samples{ Size{ 65, 33 } };
+noise.batchNoise0_1WithGradient(samples.begin(), samples.size(),
+    0, 0, step, step, [](const auto& s)
+    {
+        return HeightFieldSample{ s.value * amplitude, s.gradient * (step * amplitude) };
+    });
+const Mesh3D hill = Mesh3D::HeightField(samples, SizeF{ 64, 32 });
+```
+
+Start the next tile at the last column of this one, here `64 * step`.
+Use the same input coordinates at the shared vertices. With different
+resolutions, adjust the step for each tile. Matching normals at coincident
+vertices still leaves any gaps from unmatched geometry to the caller.
+See [lighting across terrain tiles](../../Test/Manual/Mesh3DHeightField.md)
+for a comparison using the generated meshes.
+
+## Extruded text
+
+Use [Font](../../Siv3D/include/Siv3D/Font.hpp) for a single glyph. Its origin
+is the pen position on the baseline. Keep the polygon if the depth changes,
+or keep the finished mesh if only its placement changes.
+
+```cpp
+const Font font{ 128, Typeface::Bold };
+const auto glyph = font.generateMeshGlyph(U'海', 20);
+const auto letter = font.generatePolygonGlyph(U'B');
+const auto smooth = letter.toMeshGlyph(22);
+const auto hard = letter.toMeshGlyph(22, { .smoothingAngle = 0.0 });
+```
+
+Use `generateMeshGlyphs(text, depth)` for independent meshes. To keep the
+positions of a horizontal label in one mesh, collect its placed polygons
+before extruding them. The resulting mesh uses the label's top left as its
+origin. Overlapping letters remain separate solids.
+
+```cpp
+PolygonGlyph title;
+for (auto& polygons : font(U"Siv3D 8").renderPolygons())
+{
+    title.polygons.append(std::move(polygons));
+}
+const Mesh3D mesh = title.toMeshGlyph(24).mesh;
+```
+
+The text reads from the −Z side with +Y up. In the [OBJ preview](../../docs/mesh3d/preview.md)
+use `--view back` to look at this side. The [glyph example](../../Test/Manual/Glyph.md)
+compares the front face to the original glyph and shows the side walls.
+
 ## Existing API inventory
 
 - `Circle::outer()` already produces a circular point array.

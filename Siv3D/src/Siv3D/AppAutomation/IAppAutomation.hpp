@@ -10,9 +10,12 @@
 //-----------------------------------------------
 
 # pragma once
+# include <array>
+# include <bitset>
 # include <memory>
 # include <string>
 # include <Siv3D/Common.hpp>
+# include <Siv3D/PointsAndVectors.hpp>
 
 namespace s3d
 {
@@ -22,6 +25,19 @@ namespace s3d
 	{
 		Continue,
 		Stop,
+	};
+
+	// State sampled by the three input devices at the start of a replay frame.
+	struct AutomationInput
+	{
+		std::bitset<256> keys;
+		std::bitset<3> buttons;
+		Vec2 cursor{ 0, 0 };
+		double wheel = 0;
+		int32 frame = 0;
+		int32 fixedFPS = 0;
+		std::array<int32, 256> keyDownFrame{};
+		std::array<int32, 3> buttonDownFrame{};
 	};
 
 	class SIV3D_NOVTABLE ISiv3DAppAutomation
@@ -38,6 +54,16 @@ namespace s3d
 		// アプリの画面取得後、次の Scene 更新より前に呼ぶ。
 		[[nodiscard]]
 		virtual AutomationAction onFrameBoundary(ScreenCaptureResult appCapture, bool exitAfterFrame) = 0;
+
+		[[nodiscard]]
+		const AutomationInput* getInput() const noexcept
+		{
+			return m_input;
+		}
+
+	protected:
+
+		const AutomationInput* m_input = nullptr;
 	};
 
 	// 動画を指定した実行ツールだけが、プラットフォーム別の実装をリンクする。

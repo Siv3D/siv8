@@ -4,9 +4,13 @@
 |---|---|---|
 | ゲームを止めてメニューだけ動かす | [Scene](../../Siv3D/include/Siv3D/Scene.hpp) | [ポーズとスロー](#ポーズとスロー) |
 | ゲームを一瞬止めて自動で再開する | [時計の選び方](#時計の選び方) | [ヒットストップ](#ヒットストップを自動で解除する) |
+| 入力を画面に早く反映する | [EngineOption::FramePacing](../../Siv3D/include/Siv3D/EngineOption.hpp) | [入力の反応と表示間隔](#入力の反応と表示間隔) |
+| 描画より細かい刻みでゲームを進める | [FixedStepClock](#固定刻みで更新する) | [航路とスロー再生](../../Test/Manual/CoastalRoute.md) |
 | 同じフレーム内で処理時間を測る | [RealtimeStopwatch](../../Siv3D/include/Siv3D/Stopwatch.hpp) | [ソートの所要時間](#処理時間を測る) |
 | 一度だけ広がる波紋、長さが変わる字幕 | [Timing](../../Siv3D/include/Siv3D/Timing.hpp) で進捗やフェードを求める | [波紋・字幕](../../Test/Manual/Timing.md) |
 | 途中で止まる太陽と変わり続ける空 | [KeyframeTrack](../../Siv3D/include/Siv3D/KeyframeTrack.hpp) で位置や色の変化を時刻ごとに指定する | [昼夜](../../Test/Manual/KeyframeTrack.md) |
+| 歩行や爆発の絵を切り替える | [スプライトシートの連番再生](#スプライトシートの連番再生) | [炎のループと寿命に沿った再生](../../Test/Manual/ImageProcessing.md) |
+| 連番画像を 1 つのファイルにまとめる | [アニメーション画像の保存と変換](#アニメーション画像の保存と変換) | [シートから GIF を作る](../../docs/image/README.md#アニメーション-gif-の出力) |
 | ホバーやドアの途中反転 | [Transition](../../Siv3D/include/Siv3D/Transition.hpp) で今の進捗から引き返す | [ドア・ホバー](../../Test/Manual/TransitionAndSmooth.md) |
 | カーソルや HP の追従 | [Smooth](../../Siv3D/include/Siv3D/Smooth.hpp) で速度を引き継いで目標に近づく | [カーソル・HP](../../Test/Manual/TransitionAndSmooth.md) |
 
@@ -60,7 +64,15 @@ void Main()
 シーンを半速にしていれば `Stopwatch` は 1/120 秒進み、`RealtimeStopwatch` は実際にかかった時間を示す。
 
 すぐに計測を始めるには `StartImmediately::Yes` を指定する。`Stopwatch{}` と `Timer{ 1s }` は未開始、`Stopwatch{ 1s }` は 1 秒で一時停止した状態になる。
-3 種類のストップウォッチには個別に `setSpeed()` を使える。タイマーの満了は `reachedZero()` で判定する。
+3 種類のストップウォッチには個別に `setSpeed()` を使える。
+
+指定した時間が経ったかどうかは `Timer` の `reachedZero()` で判定する。
+例えば 120 Hz の固定刻みで、`Timer timer{ (120_Hz).period() }` と `Stopwatch sw` の `start()` を同じフレームで呼ぶ。
+等速なら 1 フレーム後に `timer.reachedZero()` は `true` になる。設定時間も経過時間も 8,333,333 ns に丸められるためだ。
+`sw >= (120_Hz).period()` は、これよりわずかに長い 1/120 秒と比較するので、`true` になるのは 2 フレーム後。
+
+一定の周期で処理を繰り返すには [FixedStepClock](#固定刻みで更新する) を使う。
+満了のたびに `restart()` すると、周期を超えた分の時間が失われる。`FixedStepClock` はその端数を次のフレームに持ち越す。
 
 ### ヒットストップを自動で解除する
 
@@ -127,6 +139,65 @@ void Main()
 ゲームでは毎フレーム満了を確認する。通信などで実時間の期限を設ける場合は `RealtimeTimer` を使う。
 v0.6 の計測コードを移すときは[時計の移行時の注意](../../docs/time/clocks.md#移行時の注意)を参照。
 
+## 入力の反応と表示間隔
+
+Windows 版と macOS 版では、指定を省くと `Smooth` になり、一時的に処理が重くなっても表示間隔の安定を優先する。
+照準やペン先の動きを画面に早く反映したいときは、`Main()` の外で `LowLatency` を指定する。
+
+```cpp
+# include <Siv3D.hpp>
+
+SIV3D_SET(EngineOption::FramePacing::LowLatency);
+
+void Main()
+{
+	while (System::Update())
+	{
+		Circle{ Cursor::PosF(), 24 }.drawFrame(2);
+	}
+}
+```
+
+VSync を有効にしたままカーソルを左右に動かし、カーソルの先端と円の中心のずれを見る。
+`SIV3D_SET` の行を外すか、`SIV3D_SET(EngineOption::FramePacing::Smooth);` に変えて再ビルドし、同じ動きで比べる。
+`LowLatency` では急な負荷で表示間隔が乱れることがある。VSync が有効なときは、負荷が続くと表示の安定を優先し、余裕が戻ると再び遅延を抑える。
+ゲームの更新間隔を一定にするには、次の `FixedStepClock` を使う。
+
+## 固定刻みで更新する
+
+移動や衝突判定を毎秒 120 回にそろえるには [FixedStepClock](../../Siv3D/include/Siv3D/FixedStepClock.hpp) をループの外で作る。
+物理ワールドなしでも使える。描画ごとに 1 回 `advance()` し、前後の状態を保持する。
+
+```cpp
+# include <Siv3D.hpp>
+
+void Main()
+{
+	FixedStepClock clock{ 120_Hz };
+	Vec2 previous{ 100, 200 }, current = previous;
+	while (System::Update())
+	{
+		const auto frame = clock.advance();
+		for (int32 i = 0; i < frame.count; ++i)
+		{
+			previous = current;
+			current = Math::MoveTowards(current, Cursor::PosF(), 360.0 / 120);
+		}
+		Circle{ previous.lerp(current, frame.alpha), 16 }.draw();
+	}
+}
+```
+
+描画は 1 ステップ分遅れる。瞬間移動時は前後を同じ座標にし、再スタート時は `clock.reset()` で端数も消す。
+入力を一度だけ反映する場合は[更新回数が 0 のフレーム](physics2d.md#入力と固定更新を合わせる)に注意する。
+
+スロー再生には `clock.advance(Scene::DeltaTime() * 0.2)` のように渡す秒数を変える。
+1 回の更新で動かす距離はそのままにする。既定の上限は 8 回で、超過分は `frame.droppedTime` 秒として返る。
+例えば 120 Hz の更新を 10 fps で収録するときは `FixedStepClock clock{ 120_Hz, 12 };` で 12 回分を確保する。
+
+以前の `P2StepClock` と `P2StepFrame` は `FixedStepClock` と `FixedStepFrame` に変わった。
+個別にインクルードする場合は `<Siv3D/FixedStepClock.hpp>` を使う。`auto clock = world.makeClock();` の変更は不要。
+
 ## 描画速度に左右されずに収録する
 
 撮影番号が分かっている場合は、[run.py で指定したコマを撮影](../README.md#指定したコマを撮影して終了する)できる。
@@ -149,7 +220,35 @@ if ((Scene::FrameCount() - 1) == 60)
 ```
 
 次の `System::Update()` が描画と画像取得を済ませて false を返すまで、`break` や `return` を使わない。
-固定刻みはシーンとアプリの時計の両方に効く。キーの押下時間、乱数、`RealtimeStopwatch` や `RealtimeTimer` の実時間は固定しない。
+コマ数をアプリ側で数えるなら `for (size_t i = 0; System::Update() && i < count; ++i)` の順にする。
+`i < count` を先に判定すると、最終コマを描いた直後にループを抜け、最後の画像が保存されないことがある。
+固定刻みはシーンとアプリの時計の両方に効く。`RealtimeStopwatch` や `RealtimeTimer` は実時間で進む。
+実行ツールでキーの押下時間も揃えるには [`--input`](../README.md#キーとマウスの操作を再生する)、既定の乱数列も揃えるには [`--seed`](../README.md#乱数シードを固定する) を併用する。
+
+## アニメーション画像の保存と変換
+
+描いたコマが `Image` や `ImageView` として手元にあれば、生成しながら 1 枚ずつ保存できる。
+例えば 60 fps で 3 秒のループなら、0～179 番の絵を `writer.writeFrame(frame, (60_Hz).period())`
+で渡す。180 番は次の周の先頭なので含めない。書き込みのたびに戻り値を調べ、最後に `close()` の成功を確認する。
+
+| 残したいもの | 逐次出力 | 選び方 |
+|---|---|---|
+| ドット絵や色数の少ないゲーム画面 | [AnimatedGIFWriter](../../docs/image/README.md#アニメーション-gif-の出力) | 透明と不透明の 2 段階。固定背景には共通パレットと Ordered を使う |
+| 半透明の輪郭や 1/60 秒の表示時間 | [AnimatedPNGWriter](../../docs/image/README.md#apng-の出力) | RGBA を可逆で保存し、表示時間を分数で記録する |
+| 部分的に動く UI や写真の連番 | [AnimatedWebPWriter](../../docs/image/README.md#アニメーション-webp-の出力) | 局所的な変化には差分を使う既定の可逆、写真には `{ .lossyQuality = 90 }` を試す |
+
+GIF で全コマを保持せずに背景の色を揃えるには、代表的な数コマの `ImageView` を
+[ImageProcessing::BuildPalette()](../../docs/image/README.md#減色と共通パレット) に渡す。
+得られた配色を [AnimatedGIFWriterOptions](../../Siv3D/include/Siv3D/AnimatedGIFOptions.hpp) の
+`palette` に指定して開く。既定では透明色を 1 色予約するので、代表色は最大 255 色にする。
+
+保存後の枚数と 1 周分の時間は [GetAnimatedImageInfo()](../../Siv3D/include/Siv3D/AnimatedImageDecoder.hpp) で確認できる。
+`Image{ path }` で読むと先頭の絵だけになる。全コマをまとめて編集するなら
+`DecodeAnimatedImage()`、順番に変換するなら [AnimatedImageReader](../../Siv3D/include/Siv3D/AnimatedImageReader.hpp)
+を使う。[GIF から APNG への変換例](../../docs/image/README.md#apng-の出力) のように
+読み取った `AnimatedImageFrame` をそのまま渡すと、コマごとに異なる表示時間も出力に反映できる。
+APNG や可逆 WebP で完全透明な画素の RGB まで残すには、読み込みを `.premultiplyAlpha = PremultiplyAlpha::No`、
+書き込みを `.premultiplied = IsAlphaPremultiplied::No` に揃える。
 
 ## 同じ時刻で複数の動きを合わせる
 
@@ -159,7 +258,7 @@ if ((Scene::FrameCount() - 1) == 60)
 ```cpp
 void DrawRipples(Duration t)
 {
-	for (int i : step(3))
+	for (int32 i : step(3))
 	{
 		const auto elapsed = t - i * 100ms;
 		const double alpha = Timing::FadeInOut(elapsed, 800ms, 50ms, 600ms);
@@ -177,12 +276,40 @@ void DrawRipples(Duration t)
 表示時間が変わる字幕には `Timing::FadeInOut` が使いやすい。例えば 8 フレームの字幕に前後 6 フレームずつのフェードを付けると、
 フェードインが終わる前にフェードアウトが始まる。キーの順序を組み直すことなく両方を反映できる。
 
+## スプライトシートの連番再生
+
+[SpriteSheet](../../Siv3D/include/Siv3D/SpriteSheet.hpp) は等寸のコマを左上から横に数える。
+[素材の作例](../../Test/Manual/ImageProcessing.md) では 0～3 が静止画、4～15 が炎。
+画像 `atlas` と配置 `Sheet` から、ループの外で描画用のシートと連番を用意する。
+
+```cpp
+const SpriteSheet sheet{ atlas, Sheet };
+const auto flame = sheet.clip(4, 12);
+```
+
+- 星は `sheet[0].drawAt(pos);`、炎は `flame.loopedAt(Scene::Time(), 12_Hz).drawAt(pos);` と描く。
+  12 Hz は毎秒 12 コマ。複数のキャラクターの歩行を別々に始めるなら、各自の歩き始めからの経過時間を渡す。
+- 停止と再開には [Stopwatch](#時計の選び方) の `elapsed()` を渡す。コマ送りは `flame[i]`。
+  同じコマを本体と発光に使うなら、一度取り出した部分テクスチャを両方の描画に使う。
+- 500 ms の爆発なら `blast.atProgress(Timing::Progress(t, 500ms)).drawAt(pos);`。
+  最後のコマを残すか消すかは呼び出し側で決める。
+- [粒子ごとの連番](procedural-image.md#粒子ごとに絵柄を選ぶ)は `particles.draw(flame, ParticleFrame2D::OverLife())` で各自の寿命に合わせ、
+  `particles.draw(flame, ParticleFrame2D::Loop(12_Hz))` で生まれた時点から繰り返す。
+
+外部の横 8 枚・縦 2 枚、各 32×48 px、余白なしの画像なら
+`SpriteSheet actor{ Image{ U"actor.png" }, { { 32, 48 }, 8, 2 } };`。
+例えば `actor.clip(6, 4)` は上段の末尾 2 枚と下段の先頭 2 枚をつなぐ。
+読み込みや寸法を `if (actor)` で確認してから使う。ドット絵を整数倍に拡大するときは
+`ScopedRenderStates2D sampler{ SamplerState::ClampNearest };` の範囲で左上を整数座標に合わせる。
+回転や縮小を伴う場合は [余白とミップマップ](../../docs/image/README.md#スプライトシートの縮小と余白) を用意する。
+
 ## 入力で目標が変わるとき
 
 - ドアの開閉で同じ曲線を引き返すには、`Transition` の進捗に往復とも同じイージングを使う。
 - `SmoothDouble` で動かす HP ゲージが回復直後に下がるのを避けるには、目標の変更時だけ `hp.clearTarget().setTarget(next)` で速度を消す。
 - 毎回 200 ms で到着させるなら、変更時の表示値と時刻を記録して `Timing::Progress(t - start, 200ms)` で補間する。`Smooth` の 200 ms は追従の滑らかさを決める時間。
-- 一定速なら [Math::MoveTowards](../../Siv3D/include/Siv3D/Interpolation.hpp) に 1 更新の最大移動量を渡す。
+- カメラが目標へ毎秒 360 の速さで移動する場合は [Math::MoveTowards](../../Siv3D/include/Siv3D/Interpolation.hpp) に 1 更新の最大移動量を渡す。`eye = Math::MoveTowards(eye, target, 360.0 * dt);`
+- 遠いほど速く、近づくほどゆっくり追うなら `eye = Math::Damp(eye, target, rate, dt);`。目標が静止しているとき、`dt` 秒後の残りの距離は `exp(-rate * dt)` 倍。0.15 秒で半分にしたいなら `rate = Math::Ln2 / 0.15` を一度求めて使う。
 
 ## 衝突で演出を発生させる
 

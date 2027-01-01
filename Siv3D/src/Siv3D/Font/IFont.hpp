@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Font.hpp>
@@ -21,11 +22,27 @@ struct FT_MM_Var_;
 
 namespace s3d
 {
+	struct DrawableText;
 	struct FontOptions;
 	struct FontFaceInfo;
 	struct ITextEffect;
-	struct TextLayoutResult;
+	struct RectF;
+	struct TextSpan;
+	struct TextLineOptions;
+	struct TextLayoutLine;
+	struct TextLineRun;
+	struct TextLineGlyph;
+	class TextLine;
+	class TextLayout;
 	class PixelShader;
+
+	struct TextLineDrawOptions
+	{
+		const TextStyle* style = nullptr;
+		const PixelShader* msdfShader = nullptr; // Print 用
+		ReadingDirection direction = ReadingDirection::LeftToRight;
+		size_t visibleGlyphCount = std::dynamic_extent;
+	};
 
 	class SIV3D_NOVTABLE ISiv3DFont
 	{
@@ -90,11 +107,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	addFallbackFont
+		//	addFallback
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual void addFallback(Font::IDType handleID, const Font& font) = 0;
+		[[nodiscard]]
+		virtual bool addFallback(Font::IDType handleID, const Font& font) = 0;
+
+		[[nodiscard]]
+		virtual const Font& getFallbackFont(Font::IDType handleID, uint32 fontIndex) = 0;
+
+		[[nodiscard]]
+		virtual Font getGlyphFont(Font::IDType handleID, uint32 fontIndex) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -185,7 +209,20 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual Array<ResolvedGlyph> getResolvedGlyphs(Font::IDType handleID, StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures) = 0;
+		virtual Array<ResolvedGlyph> getResolvedGlyphs(const Font& font, StringView s, GlyphOptions options, EnableFontFallback enableFontFallback) = 0;
+
+		[[nodiscard]]
+		virtual bool layoutTextLine(TextLine& line, const Font& font, std::span<const TextSpan> spans, const TextLineOptions& options,
+			bool multiline, Array<Vec2>* runExtents = nullptr) = 0;
+
+		[[nodiscard]]
+		virtual bool prepareTextRuns(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs) = 0;
+
+		virtual bool drawTextLines(std::span<const TextLineRun> runs, std::span<const TextLineGlyph> glyphs,
+			std::span<const TextLayoutLine> lines, Vec2 pos, const ColorF& color, const TextLineDrawOptions& options = {}) = 0;
+
+		[[nodiscard]]
+		virtual bool drawStyledText(const TextLayout& layout, Vec2 pos, const TextStyle& style, const ITextEffect& effect) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -203,7 +240,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual Array<OutlineGlyph> generateOutlineGlyphs(Font::IDType handleID, StringView s, CloseRing closeRing, EnableLigatures enableLigatures, ReadingDirection readingDirection) = 0;
+		virtual Array<OutlineGlyph> generateOutlineGlyphs(const Font& font, StringView s, CloseRing closeRing, GlyphOptions options) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -221,7 +258,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		virtual Array<PolygonGlyph> generatePolygonGlyphs(Font::IDType handleID, StringView s, EnableLigatures enableLigatures, ReadingDirection readingDirection) = 0;
+		virtual Array<PolygonGlyph> generatePolygonGlyphs(const Font& font, StringView s, GlyphOptions options) = 0;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	generateMeshGlyphs
+		//
+		////////////////////////////////////////////////////////////////
+
+		[[nodiscard]]
+		virtual Array<MeshGlyph> generateMeshGlyphs(const Font& font, StringView s, double depth, GlyphOptions options) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -247,7 +293,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual bool preload(Font::IDType handleID, const Array<ResolvedGlyph>& resolvedGlyphs, ReadingDirection readingDirection) = 0;
+		virtual bool preload(const Font& font, StringView text, GlyphOptions options) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -263,7 +309,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual Glyph getGlyphByGlyphIndex(Font::IDType handleID, GlyphIndex glyphIndex, ReadingDirection readingDirection) = 0;
+		virtual Glyph getGlyphByGlyphIndex(Font::IDType handleID, GlyphIndex glyphIndex, ReadingDirection readingDirection, char32 codePoint = U'\0') = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -283,75 +329,15 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	xAdvanceFallback
+		//	DrawableText
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual double xAdvanceFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, double fontSize) = 0;
+		virtual void resolveDrawableText(const DrawableText& label, EnableLigatures ligatures) = 0;
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	region
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF region(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	draw
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF draw(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	regionBase
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF regionBase(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawBase
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual RectF drawBase(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	regionBaseFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual std::pair<double, double> regionBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawBaseFallback
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual std::pair<double, double> drawBaseFallback(Font::IDType handleID, const ResolvedGlyph& resolvedGlyph, const Vec2& pos, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, int32 index, int32 totalGlyphCount, ReadingDirection readingDirection, int32 mainMSDFBaseSize = 0) = 0;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	fitsRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual TextLayoutResult fitsRect(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, double fontSize, const TextStyle& textStyle, ReadingDirection readingDirection) = 0;
-		
-		////////////////////////////////////////////////////////////////
-		//
-		//	drawRect
-		//
-		////////////////////////////////////////////////////////////////
-
-		virtual TextLayoutResult drawRect(Font::IDType handleID, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, const RectF& rect, double fontSize, const TextStyle& textStyle, const ITextEffect& textEffect, ReadingDirection readingDirection) = 0;
+		[[nodiscard]]
+		virtual RectF processDrawableText(const DrawableText& label, Vec2 pos, double size, const TextStyle& style,
+			const ITextEffect* effect, bool useBasePos) = 0;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -367,8 +353,6 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		virtual bool newFace(FilePathView path, uint32 faceIndex, FT_Face& face) = 0;
-		
 		virtual bool newFace(const void* data, size_t size_bytes, uint32 faceIndex, FT_Face& face) = 0;
 
 		////////////////////////////////////////////////////////////////
@@ -378,5 +362,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		virtual void done_MM_Var(FT_MM_Var_* amaster) = 0;
+
+		// 合字を形成した書体から、字形原点を基準とする進行方向のキャレット位置を表示サイズで取得する。
+		[[nodiscard]]
+		virtual bool getLigatureCarets(Font::IDType handleID, GlyphIndex glyphIndex, double size, ReadingDirection direction,
+			std::span<double> positions) = 0;
 	};
 }

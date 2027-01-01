@@ -4,7 +4,7 @@
 
 # include "ImageDrawingTestHelper.hpp"
 # include <functional>
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 
 using namespace s3d::ImageDrawingTest;
 
@@ -251,7 +251,7 @@ TEST_CASE("ImageShapeExtensions.arc_caps_and_reversal", "[Image][Geometry2D]")
 			for (const LineCap endCap : {LineCap::Flat, LineCap::Round, LineCap::Square})
 				for (const double angle : { 0.0, 0.4, 4.7, -3.6, Math::TwoPi, -9.0 })
 				{
-					INFO("sweep=" << angle << " caps=" << static_cast<int>(startCap) << "," << static_cast<int>(endCap));
+					INFO("sweep=" << angle << " caps=" << static_cast<int32>(startCap) << "," << static_cast<int32>(endCap));
 					Image a = Background({83,67}), b = a, c = a;
 					circle.paintArc(a, startCap, endCap, 0.63, angle, 4, 3, ink, aa);
 					circular.paintArc(b, startCap, endCap, 0.63, angle, 4, 3, ink, aa);
@@ -406,8 +406,8 @@ TEST_CASE("ImageShapeExtensions.arrow_fallback_and_short_heads", "[Image][Geomet
 {
 	const Bezier2 curve{{10,50},{10,5},{75,50}};
 	const LineString elbow{{10,20},{60,20},{60,27.5}};
-	const auto straight = [](Vec2 a, Vec2 b) { return Bezier3::FromHermite(a,b-a,b,b-a); };
-	const auto spline = Spline2D::FromBezierSegments(Array<Bezier3>{straight(elbow[0],elbow[1]),straight(elbow[1],elbow[2])});
+	const auto spline = Spline2D::FromBezierSegments(Array<Bezier3>{
+		Bezier3::FromLine(elbow[0], elbow[1]), Bezier3::FromLine(elbow[1], elbow[2]) });
 	const auto check = [&](const auto& shape, double headLength)
 	{
 		for (const auto aa : {EnableAntialiasing::No,EnableAntialiasing::Yes})

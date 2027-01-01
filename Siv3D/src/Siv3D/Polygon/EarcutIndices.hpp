@@ -16,6 +16,7 @@
 # include <Siv3D/Array.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
 # include <Siv3D/Vertex2D.hpp>
+# include "TriangleFan.hpp"
 # include <ThirdParty/Earcut/earcut.hpp>
 
 // Earcut s3d::Vec2 adapter
@@ -72,6 +73,12 @@ namespace s3d::detail
 	[[nodiscard]]
 	std::vector<Vertex2D::IndexType> MakeTriangleIndices(const std::span<const Vec2> outer, const Array<InnerRing>& holes)
 	{
+		// Earcut は頂点を登録する時点で添字を IndexType に変換する。
+		if (not FitsPolygonVertexLimit(outer.size(), holes))
+		{
+			return {};
+		}
+
 		const EarcutRings<InnerRing> polygon{ outer, holes };
 		auto indices = mapbox::earcut<Vertex2D::IndexType>(polygon);
 

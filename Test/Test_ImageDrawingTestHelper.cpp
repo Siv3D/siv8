@@ -159,4 +159,22 @@ TEST_CASE("ImageDrawingTestHelper.ImageEqualsRGBTolerance")
 	CHECK(matcher.match(expected));
 	const Image empty;
 	CHECK(ImageEquals(empty, 1).match(empty));
+
+	// A one-step total permits one RGB channel in one pixel, with exact alpha.
+	ImageEquals singleStep{ expected, 1, 1 };
+	actual = expected;
+	CHECK(singleStep.match(actual));
+	actual[0][0].b += 1;
+	CHECK(singleStep.match(actual));
+	CHECK_FALSE(ImageEquals(expected, 1, 0).match(actual));
+	actual[1][1].r -= 1;
+	CHECK_FALSE(singleStep.match(actual));
+	CHECK(singleStep.describe().find("total difference limit 1") != std::string::npos);
+	for (const Color rejected : { Color{ 9, 21, 30, 40 }, Color{ 10, 20, 32, 40 }, Color{ 10, 20, 30, 41 } })
+	{
+		actual = expected;
+		actual[0][0] = rejected;
+		CHECK_FALSE(singleStep.match(actual));
+	}
+	CHECK_FALSE(singleStep.match(Image{ 1, 4, Color{ 10, 20, 30, 40 } }));
 }

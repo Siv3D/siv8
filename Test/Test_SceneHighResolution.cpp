@@ -61,11 +61,13 @@ TEST_CASE("SceneHighResolution.size_and_presentation")
 		SceneMisc::RenderState state;
 		state.sceneSize = c.logical;
 		state.windowFrameBufferSize = c.framebuffer;
-		const auto [scale, rect] = state.composition();
+		const auto original = state.composition();
 		CHECK(state.renderResolution() == c.logical);
 		state.config.resolutionMode = SceneResolutionMode::Display;
 		CHECK(state.renderResolution() == c.render);
-		CHECK(state.composition() == std::pair{ scale, rect });
+		const auto [scale, rect] = state.composition();
+		CHECK(scale == original.scale);
+		CHECK(rect == original.viewRect);
 		CHECK(rect.center().epsilonEquals(c.framebuffer * 0.5, 1e-9));
 		CHECK((rect.center() - rect.pos).epsilonEquals(c.logical * (scale * 0.5), 1e-9));
 		CHECK((rect.size / scale).epsilonEquals(Vec2{ c.logical }, 1e-9));
@@ -526,17 +528,18 @@ TEST_CASE("SceneHighResolution.window_resize_immediate_and_next_frame")
 				config.resolutionMode = (enabled ? SceneResolutionMode::Display : SceneResolutionMode::SceneSize);
 				Scene::Configure(config);
 			}
-			for (const bool actual : { false, true })
+			for (const bool pixels : { false, true })
 			{
 				INFO(static_cast<int32>(mode));
 				INFO(enabled);
-				INFO(actual);
-				REQUIRE((actual ? Window::ResizeActual(720, 540, CenterWindow::No)
+				INFO(pixels);
+				REQUIRE((pixels ? Window::ResizePixels(720, 540, CenterWindow::No)
 					: Window::Resize(640, 480, CenterWindow::No)));
 				const auto check = [&]
 				{
 					const auto& window = Window::GetState();
-					if (not actual) { CHECK(window.virtualSize == Size{ 640, 480 }); }
+					if (pixels) { CHECK(window.frameBufferSize == Size{ 720, 540 }); }
+					else { CHECK(window.virtualSize == Size{ 640, 480 }); }
 					const Size expected = (mode == SceneSizeMode::Fixed) ? Size{ 400, 300 }
 						: ((mode == SceneSizeMode::Window) ? window.virtualSize : window.frameBufferSize);
 					CHECK(Scene::Size() == expected);

@@ -31,6 +31,10 @@ namespace s3d
 		[[nodiscard]]
 		MutableImageView() = default;
 
+		/// @brief 左辺値の画像全体を参照します。空の画像からは空のビューを作ります。
+		[[nodiscard]]
+		MutableImageView(Image& image SIV3D_LIFETIMEBOUND) noexcept;
+
 		/// @brief 幅（ピクセル）を返します。
 		[[nodiscard]]
 		int32 width() const noexcept;

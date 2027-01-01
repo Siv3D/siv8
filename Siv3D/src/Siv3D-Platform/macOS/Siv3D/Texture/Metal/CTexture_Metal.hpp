@@ -54,6 +54,12 @@ namespace s3d
 		[[nodiscard]]
 		Texture::IDType createMSRender(const Size& size, const TextureFormat& format, TextureDesc desc, const ColorF& color, uint32 sampleCount) override;
 
+		[[nodiscard]]
+		bool canCopyWithin(const bool overlaps) const noexcept override
+		{
+			return (not overlaps);
+		}
+
 		void processRenderTextures(std::span<const detail::TextureProcessingPass> passes) override;
 
 		void resolveMSRT(Texture::IDType handleID) override;

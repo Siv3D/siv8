@@ -483,7 +483,7 @@ namespace s3d
 
 			if ((aw < 0.0) || (ah < 0.0) || (bw < 0.0) || (bh < 0.0))
 			{
-				assert((0.0 <= aw) && (0.0 <= ah) && (0.0 <= bw) && (0.0 <= bh));
+				SIV3D_ASSERT((0.0 <= aw) && (0.0 <= ah) && (0.0 <= bw) && (0.0 <= bh));
 				return false;
 			}
 

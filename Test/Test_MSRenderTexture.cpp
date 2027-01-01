@@ -9,7 +9,7 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # if SIV3D_PLATFORM(WINDOWS)
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # include <Siv3D/Texture/D3D11/CTexture_D3D11.hpp>
 # else
 # include <Siv3D/Renderer/Metal/CRenderer_Metal.hpp>
@@ -28,10 +28,12 @@ namespace s3d
 
 	namespace
 	{
-		bool Supports(const TextureFormat& format, const MSAASampleCount samples, const bool mips)
+		Optional<bool> QuerySupport(const TextureFormat& format, const MSAASampleCount samples, const bool mips)
 		{
 		# if SIV3D_PLATFORM(WINDOWS)
-			auto* device = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice().getDevice();
+			auto* renderer = Test::GetD3D11Renderer();
+			if (not renderer) { return none; }
+			auto* device = renderer->getDevice().getDevice();
 			UINT levels = 0, flags = 0;
 			const auto nativeFormat = static_cast<DXGI_FORMAT>(format.DXGIFormat());
 			const UINT required = D3D11_FORMAT_SUPPORT_TEXTURE2D | D3D11_FORMAT_SUPPORT_SHADER_SAMPLE
@@ -48,6 +50,73 @@ namespace s3d
 		# endif
 		}
 
+		bool ExpectSupport(const TextureFormat& format, const MSAASampleCount samples, const bool mips)
+		{
+			// Without an independent probe, exercise the positive case. Creation failure never proves lack of support.
+			return QuerySupport(format, samples, mips).value_or(true);
+		}
+
+	# if SIV3D_PLATFORM(WINDOWS)
+		CTexture_D3D11* GetNativeTextures()
+		{
+			if (not Test::GetD3D11Renderer()) { return nullptr; }
+			auto* manager = dynamic_cast<CTexture_D3D11*>(SIV3D_ENGINE(Texture));
+			REQUIRE(manager);
+			return manager;
+		}
+	# endif
+
+		void CheckNativeAttachment(const MSRenderTexture& texture, const MSAASampleCount samples)
+		{
+		# if SIV3D_PLATFORM(WINDOWS)
+			auto* manager = GetNativeTextures();
+			if (not manager) { return; }
+			auto* rtv = manager->getRTV(texture.id());
+			REQUIRE(rtv);
+			D3D11_RENDER_TARGET_VIEW_DESC view{};
+			rtv->GetDesc(&view);
+			CHECK(view.ViewDimension == D3D11_RTV_DIMENSION_TEXTURE2DMS);
+			ComPtr<ID3D11Resource> resource;
+			rtv->GetResource(&resource);
+			ComPtr<ID3D11Texture2D> attachment;
+			REQUIRE(SUCCEEDED(resource.As(&attachment)));
+			D3D11_TEXTURE2D_DESC desc{};
+			attachment->GetDesc(&desc);
+			CHECK(desc.SampleDesc.Count == FromEnum(samples));
+			CHECK(desc.SampleDesc.Quality == 0);
+			CHECK(attachment.Get() != manager->getTexture(texture.id()));
+		# else
+			auto* manager = static_cast<CTexture_Metal*>(SIV3D_ENGINE(Texture));
+			auto* attachment = manager->getRenderTargetTexture(texture.id());
+			CHECK(attachment->textureType() == MTL::TextureType2DMultisample);
+			CHECK(attachment->sampleCount() == FromEnum(samples));
+			CHECK(attachment != manager->getTexture(texture.id()));
+		# endif
+		}
+
+		// The Texture view always exposes the resolved, single-sample native image.
+		void CheckNativeSampledTexture(const Texture& sampled)
+		{
+		# if SIV3D_PLATFORM(WINDOWS)
+			auto* manager = GetNativeTextures();
+			if (not manager) { return; }
+			auto* resolved = manager->getTexture(sampled.id());
+			REQUIRE(resolved);
+			D3D11_TEXTURE2D_DESC native{};
+			resolved->GetDesc(&native);
+			CHECK(native.SampleDesc.Count == 1);
+			auto* view = *manager->getSRVPtr(sampled.id());
+			REQUIRE(view);
+			D3D11_SHADER_RESOURCE_VIEW_DESC srv{};
+			view->GetDesc(&srv);
+			CHECK(srv.ViewDimension == D3D11_SRV_DIMENSION_TEXTURE2D);
+		# else
+			auto* native = static_cast<CTexture_Metal*>(SIV3D_ENGINE(Texture))->getTexture(sampled.id());
+			CHECK(native->sampleCount() == 1);
+			CHECK(native->textureType() == MTL::TextureType2D);
+		# endif
+		}
+
 		template <class TextureType>
 		Array<Byte> ReadBytes(const TextureType& texture, const uint32 level = 0)
 		{
@@ -60,7 +129,7 @@ namespace s3d
 		template <class Pixel>
 		void CheckTypedRead(const TextureFormat& format)
 		{
-			if (not Supports(format, MSAASampleCount::X4MSAA, false)) { return; }
+			if (not ExpectSupport(format, MSAASampleCount::X4MSAA, false)) { return; }
 			const MSRenderTexture texture{ Size{ 7, 3 }, ColorF{ 1.0, 1.0 }, format };
 			REQUIRE(texture);
 			Grid<Pixel> pixels;
@@ -112,7 +181,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 				const TextureFormat format{ static_cast<TexturePixelFormat>(i) };
 				CAPTURE(samples, format);
 				const MSRenderTexture second{ first.size(), ColorF{ 0, 0 }, samples, format };
-				if (not Supports(format, samples, false)) { CHECK_FALSE(second); continue; }
+				if (not ExpectSupport(format, samples, false)) { CHECK_FALSE(second); continue; }
 				REQUIRE(second);
 				const RenderTexture white{ first.size(), Palette::White, format };
 				{
@@ -122,30 +191,8 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 				}
 				first.resolve(); second.resolve();
 				CHECK(ReadBytes(second) == ReadBytes(white));
-				for (const auto& texture : { first, second })
-				{
-				# if SIV3D_PLATFORM(WINDOWS)
-					auto* manager = static_cast<CTexture_D3D11*>(SIV3D_ENGINE(Texture));
-					D3D11_RENDER_TARGET_VIEW_DESC view{};
-					manager->getRTV(texture.id())->GetDesc(&view);
-					CHECK(view.ViewDimension == D3D11_RTV_DIMENSION_TEXTURE2DMS);
-					ComPtr<ID3D11Resource> resource;
-					manager->getRTV(texture.id())->GetResource(&resource);
-					ComPtr<ID3D11Texture2D> attachment;
-					REQUIRE(SUCCEEDED(resource.As(&attachment)));
-					D3D11_TEXTURE2D_DESC desc{};
-					attachment->GetDesc(&desc);
-					CHECK(desc.SampleDesc.Count == FromEnum(samples));
-					CHECK(desc.SampleDesc.Quality == 0);
-					CHECK(attachment.Get() != manager->getTexture(texture.id()));
-				# else
-					auto* manager = static_cast<CTexture_Metal*>(SIV3D_ENGINE(Texture));
-					auto* attachment = manager->getRenderTargetTexture(texture.id());
-					CHECK(attachment->textureType() == MTL::TextureType2DMultisample);
-					CHECK(attachment->sampleCount() == FromEnum(samples));
-					CHECK(attachment != manager->getTexture(texture.id()));
-				# endif
-				}
+				CheckNativeAttachment(first, samples);
+				CheckNativeAttachment(second, samples);
 			}
 		}
 	}
@@ -162,7 +209,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 					CAPTURE(samples, format, mips);
 					const auto desc = mips ? TextureDesc::Mipmap : TextureDesc::NoMipmap;
 					const MSRenderTexture texture{ Size{ 7, 5 }, samples, format, desc };
-					if (not Supports(format, samples, mips))
+					if (not ExpectSupport(format, samples, mips))
 					{
 						CHECK_FALSE(texture);
 						continue;
@@ -258,7 +305,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 			{
 				CAPTURE(samples);
 				const MSRenderTexture ms{ rt.size(), ColorF{ 0.25, 0.5, 0.75, 1.0 }, samples, format };
-				if (not Supports(format, samples, false)) { CHECK_FALSE(ms); continue; }
+				if (not ExpectSupport(format, samples, false)) { CHECK_FALSE(ms); continue; }
 				REQUIRE(ms);
 				checkTypes(ms);
 			}
@@ -401,20 +448,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 		CHECK(alias.getMSAASampleCount() == MSAASampleCount::X4MSAA);
 		REQUIRE(alias.readAsImage(pixels));
 		CHECK(pixels == Image{ 1, 1, Palette::Green });
-		// The Texture view always exposes the resolved, single-sample native image.
-	# if SIV3D_PLATFORM(WINDOWS)
-		auto* manager = static_cast<CTexture_D3D11*>(SIV3D_ENGINE(Texture));
-		D3D11_TEXTURE2D_DESC native{};
-		manager->getTexture(sampled.id())->GetDesc(&native);
-		CHECK(native.SampleDesc.Count == 1);
-		D3D11_SHADER_RESOURCE_VIEW_DESC srv{};
-		(*manager->getSRVPtr(sampled.id()))->GetDesc(&srv);
-		CHECK(srv.ViewDimension == D3D11_SRV_DIMENSION_TEXTURE2D);
-	# else
-		auto* native = static_cast<CTexture_Metal*>(SIV3D_ENGINE(Texture))->getTexture(sampled.id());
-		CHECK(native->sampleCount() == 1);
-		CHECK(native->textureType() == MTL::TextureType2D);
-	# endif
+		CheckNativeSampledTexture(sampled);
 	}
 
 	TEST_CASE("MSRenderTexture.target_formats_samples_and_explicit_resolve")
@@ -427,7 +461,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 				const TextureFormat format{ static_cast<TexturePixelFormat>(i) };
 				CAPTURE(samples, format);
 				const MSRenderTexture texture{ Size{ 13, 7 }, samples, format };
-				if (not Supports(format, samples, false)) { CHECK_FALSE(texture); continue; }
+				if (not ExpectSupport(format, samples, false)) { CHECK_FALSE(texture); continue; }
 				REQUIRE(texture);
 				{
 					const ScopedRenderTarget2D target{ texture };
@@ -450,7 +484,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 		{
 			CAPTURE(samples);
 			const MSRenderTexture texture{ Size{ 16, 16 }, Palette::Black, samples };
-			if (not Supports(TextureFormat::R8G8B8A8_Unorm, samples, false)) { CHECK_FALSE(texture); continue; }
+			if (not ExpectSupport(TextureFormat::R8G8B8A8_Unorm, samples, false)) { CHECK_FALSE(texture); continue; }
 			REQUIRE(texture);
 			{
 				const ScopedRenderTarget2D target{ texture };
@@ -465,25 +499,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 			}));
 			CHECK(pixels[15][15] == Palette::Black);
 			CHECK(pixels[4][4] == Palette::White);
-		# if SIV3D_PLATFORM(WINDOWS)
-			auto* manager = static_cast<CTexture_D3D11*>(SIV3D_ENGINE(Texture));
-			D3D11_RENDER_TARGET_VIEW_DESC view{};
-			manager->getRTV(texture.id())->GetDesc(&view);
-			CHECK(view.ViewDimension == D3D11_RTV_DIMENSION_TEXTURE2DMS);
-			ComPtr<ID3D11Resource> resource;
-			manager->getRTV(texture.id())->GetResource(&resource);
-			ComPtr<ID3D11Texture2D> attachment;
-			REQUIRE(SUCCEEDED(resource.As(&attachment)));
-			D3D11_TEXTURE2D_DESC desc{};
-			attachment->GetDesc(&desc);
-			CHECK(desc.SampleDesc.Count == FromEnum(samples));
-			CHECK(attachment.Get() != manager->getTexture(texture.id()));
-		# else
-			auto* manager = static_cast<CTexture_Metal*>(SIV3D_ENGINE(Texture));
-			auto* attachment = manager->getRenderTargetTexture(texture.id());
-			CHECK(attachment->sampleCount() == FromEnum(samples));
-			CHECK(attachment != manager->getTexture(texture.id()));
-		# endif
+			CheckNativeAttachment(texture, samples);
 		}
 	}
 
@@ -627,7 +643,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 			for (const TextureFormat format : { TextureFormat::R8G8B8A8_Unorm_SRGB, TextureFormat::R16G16B16A16_Float })
 			{
 				CAPTURE(samples, format);
-				if (not Supports(format, samples, false)) { continue; }
+				if (not ExpectSupport(format, samples, false)) { continue; }
 				const MSRenderTexture ms{ Size{ 8, 4 }, samples, format };
 				const RenderTexture single{ ms.size(), format };
 				const ColorF color = (format.isSRGB() ? ColorF{ 0.125, 0.25, 0.5, 1.0 } : ColorF{ 2.0, 0.5, 4.0, 1.0 });
@@ -688,7 +704,7 @@ Output PS() { Output o; o.a = float4(1, 1, 1, 1); o.b = o.a; return o; }
 			for (const auto samples : { MSAASampleCount::X2MSAA, MSAASampleCount::X4MSAA })
 			{
 				CAPTURE(sceneCount, samples);
-				if (not Supports(TextureFormat::R8G8B8A8_Unorm, samples, false)) { continue; }
+				if (not ExpectSupport(TextureFormat::R8G8B8A8_Unorm, samples, false)) { continue; }
 				REQUIRE(System::Update());
 				const MSRenderTexture texture{ Size{ 16, 8 }, Palette::Black, samples };
 				Image pixels;

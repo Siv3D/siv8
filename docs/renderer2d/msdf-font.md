@@ -95,8 +95,9 @@ Increasing padding alone cannot extend the encoded distance.
 
 Choose padding when constructing each [Font](../../Siv3D/include/Siv3D/Font.hpp),
 including fallbacks. [GlyphCacheManager](../../Siv3D/src/Siv3D/Font/GlyphCache/GlyphCacheManager.cpp)
-retains existing glyphs when the setting changes. Padding also affects atlas
-area and can shift the bounds used by `drawAt()`. Use a fixed `drawBase()`
+retains existing glyphs when the setting changes. Padding affects atlas area.
+[`drawAt()` centers the layout](text-layout.md#横書きの計測と描画), which excludes
+texture padding. Use a fixed `drawBase()`
 origin and identical cache insertion order for pixel comparisons. A change in
 atlas coordinates can introduce small differences even with identical RGB.
 Padding cannot prevent adjacent letters from covering each other at very
@@ -125,9 +126,10 @@ large widths. Check character spacing separately.
   fade to a hard shadow and plain text respectively.
 - `Print` uses `sqrt`-alpha grayscale composition and ignores style colors
   and `ColorAdd`.
-- [CFont.cpp](../../Siv3D/src/Siv3D/Font/CFont.cpp) scopes the scaled parameters
-  to the fallback glyph when MSDF base sizes differ. A shader binding alone
-  cannot restore them, even if both fonts use the same pixel shader.
+- [DrawableTextDrawing](../../Siv3D/src/Siv3D/Font/TextLineDrawing.cpp) updates
+  the scaled parameters when a fallback changes the MSDF base size and restores
+  the outer parameters after a nested draw. Two fonts can use the same pixel
+  shader and still need different parameters.
 - All outline shaders assign the fill its full coverage and the outline
   only the remaining coverage. Multiplying both by outer coverage would
   darken antialiased edges at zero width. The VS applies `ColorMul` to the
@@ -138,7 +140,9 @@ large widths. Check character spacing separately.
 
 - [src/ThirdParty/msdfgen](../../Siv3D/src/ThirdParty/msdfgen) bundles upstream
   `core/`, `msdfgen.h`, and `ext/resolve-shape-geometry.{h,cpp}` (`SkPathBuilder`
-  adapter registered in both platform projects; FreeType owns outline loading).
+  adapter registered in both platform projects). FreeType loads the outline.
+  The [Skia PathOps subset](../development/third-party.md#skia) resolves
+  intersecting contours before MSDF generation.
   On updates, preserve local Skia include paths, `[[maybe_unused]]` attributes
   in `MSDFErrorCorrection.cpp`, `edge-segments.cpp`, and `edge-selectors.cpp`,
   and static/C++11/Skia settings in `msdfgen-config.h`, updating `ThirdParty.md`

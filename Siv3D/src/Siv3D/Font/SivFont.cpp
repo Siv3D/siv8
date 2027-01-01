@@ -10,7 +10,9 @@
 //-----------------------------------------------
 
 # include <Siv3D/Font.hpp>
+# include <Siv3D/Mesh3DBuilder.hpp>
 # include <Siv3D/DrawableText.hpp>
+# include <Siv3D/DrawableRichText.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/Font/IFont.hpp>
 # include <Siv3D/Font/FontFace.hpp>
@@ -123,19 +125,17 @@ namespace s3d
 
 	bool Font::addFallback(const Font& font) const
 	{
-		if (not font)
+		if (isEmpty() || (not font))
 		{
 			LOG_FAIL("Font::addFallback(): Empty font");
 			return false;
 		}
 
-		if (font.id() == id())
+		if (not SIV3D_ENGINE(Font)->addFallback(id(), font))
 		{
-			LOG_FAIL("Font::addFallback(): Cannot add self as fallback");
+			LOG_FAIL("Font::addFallback(): Duplicate or cyclic fallback");
 			return false;
 		}
-
-		SIV3D_ENGINE(Font)->addFallback(m_handle->id(), font);
 
 		return true;
 	}
@@ -270,6 +270,23 @@ namespace s3d
 	double Font::descender() const
 	{
 		return SIV3D_ENGINE(Font)->getInfo(m_handle->id()).descender;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	capHeight
+	//
+	////////////////////////////////////////////////////////////////
+
+	double Font::capHeight() const
+	{
+		return SIV3D_ENGINE(Font)->getInfo(m_handle->id()).capHeight;
+	}
+
+	double Font::capHeight(const double size) const
+	{
+		const auto& info = SIV3D_ENGINE(Font)->getInfo(m_handle->id());
+		return (info.capHeight * (size / info.baseSize));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -447,6 +464,10 @@ namespace s3d
 
 	double Font::getXAdvance(const StringView ch, const ReadingDirection readingDirection) const
 	{
+		if (ch.isEmpty())
+		{
+			return 0.0;
+		}
 		const GlyphIndex glyphIndex = SIV3D_ENGINE(Font)->getGlyphIndex(m_handle->id(), ch, readingDirection);
 		return getXAdvanceByGlyphIndex(glyphIndex);
 	}
@@ -496,9 +517,20 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	[[nodiscard]]
-	Array<ResolvedGlyph> Font::getResolvedGlyphs(const StringView s, const ReadingDirection readingDirection, const EnableFontFallback enableFontFallback, const EnableLigatures enableLigatures) const
+	Array<ResolvedGlyph> Font::getResolvedGlyphs(const StringView s, const GlyphOptions options, const EnableFontFallback enableFontFallback) const
 	{
-		return SIV3D_ENGINE(Font)->getResolvedGlyphs(m_handle->id(), s, readingDirection, enableFontFallback, enableLigatures);
+		return SIV3D_ENGINE(Font)->getResolvedGlyphs(*this, s, options, enableFontFallback);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getGlyphFont
+	//
+	////////////////////////////////////////////////////////////////
+
+	Font Font::getGlyphFont(const ResolvedGlyph& glyph) const
+	{
+		return (glyph.fontIndex ? SIV3D_ENGINE(Font)->getGlyphFont(id(), glyph.fontIndex) : *this);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -536,9 +568,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<OutlineGlyph> Font::generateOutlineGlyphs(const StringView s, const CloseRing closeRing, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	Array<OutlineGlyph> Font::generateOutlineGlyphs(const StringView s, const CloseRing closeRing, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->generateOutlineGlyphs(m_handle->id(), s, closeRing, enableLigatures, readingDirection);
+		return SIV3D_ENGINE(Font)->generateOutlineGlyphs(*this, s, closeRing, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -576,9 +608,93 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<PolygonGlyph> Font::generatePolygonGlyphs(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	Array<PolygonGlyph> Font::generatePolygonGlyphs(const StringView s, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->generatePolygonGlyphs(m_handle->id(), s, enableLigatures, readingDirection);
+		return SIV3D_ENGINE(Font)->generatePolygonGlyphs(*this, s, options);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	toMeshGlyph
+	//
+	////////////////////////////////////////////////////////////////
+
+	MeshGlyph PolygonGlyph::toMeshGlyph(const double depth, const ExtrudeOptions& options) const
+	{
+		MeshGlyph glyph{ *this, {} };
+		if (polygons.isEmpty() || (depth <= 0.0))
+		{
+			return glyph;
+		}
+
+		Mesh3DBuilder builder;
+		for (const auto& polygon : polygons)
+		{
+			if (not builder.addExtrude(polygon, depth, options))
+			{
+				return glyph;
+			}
+		}
+
+		glyph.mesh = builder.obtainMesh();
+		const Float2 base = getBase();
+		const RectF bounds = polygons.boundingRect();
+		const bool multiple = (1 < polygons.size());
+		for (auto& vertex : glyph.mesh.vertices)
+		{
+			// 離れた部品の端面でも字形全体で 1 枚のテクスチャを使う。
+			if (multiple && (vertex.normal.y != 0.0f))
+			{
+				const float u = static_cast<float>((vertex.pos.x - bounds.x) / bounds.w);
+				const float v = static_cast<float>((-vertex.pos.z - bounds.y) / bounds.h);
+				vertex.tex = Float2{ u, ((0.0f < vertex.normal.y) ? v : (1.0f - v)) };
+			}
+
+			// 押し出しの上面 (+Y) を正面 (−Z) に向け、字形の原点をペン位置に合わせる。
+			vertex.pos = Float3{ (vertex.pos.x + base.x), (vertex.pos.z - base.y), -vertex.pos.y };
+			vertex.normal = Float3{ vertex.normal.x, vertex.normal.z, -vertex.normal.y };
+			vertex.tangent = Float4{ vertex.tangent.x, vertex.tangent.z, -vertex.tangent.y, vertex.tangent.w };
+		}
+
+		return glyph;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyph
+	//
+	////////////////////////////////////////////////////////////////
+
+	MeshGlyph Font::generateMeshGlyph(const char32 codePoint, const double depth, const ReadingDirection readingDirection) const
+	{
+		return generatePolygonGlyph(codePoint, readingDirection).toMeshGlyph(depth);
+	}
+
+	MeshGlyph Font::generateMeshGlyph(const StringView ch, const double depth, const ReadingDirection readingDirection) const
+	{
+		return generatePolygonGlyph(ch, readingDirection).toMeshGlyph(depth);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyphByGlyphIndex
+	//
+	////////////////////////////////////////////////////////////////
+
+	MeshGlyph Font::generateMeshGlyphByGlyphIndex(const GlyphIndex glyphIndex, const double depth, const ReadingDirection readingDirection) const
+	{
+		return generatePolygonGlyphByGlyphIndex(glyphIndex, readingDirection).toMeshGlyph(depth);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	generateMeshGlyphs
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<MeshGlyph> Font::generateMeshGlyphs(const StringView s, const double depth, const GlyphOptions options) const
+	{
+		return SIV3D_ENGINE(Font)->generateMeshGlyphs(*this, s, depth, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -645,9 +761,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool Font::preload(const StringView chars, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	bool Font::preload(const StringView chars, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->preload(m_handle->id(), getResolvedGlyphs(chars, readingDirection, EnableFontFallback::No, enableLigatures), readingDirection);
+		return SIV3D_ENGINE(Font)->preload(*this, chars, options);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -671,14 +787,14 @@ namespace s3d
 	{
 		const auto handleID = m_handle->id();
 		const GlyphIndex glyphIndex = SIV3D_ENGINE(Font)->getGlyphIndex(handleID, codePoint, readingDirection);
-		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection);
+		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection, codePoint);
 	}
 
 	Glyph Font::getGlyph(const StringView ch, const ReadingDirection readingDirection) const
 	{
 		const auto handleID = m_handle->id();
 		const GlyphIndex glyphIndex = SIV3D_ENGINE(Font)->getGlyphIndex(handleID, ch, readingDirection);
-		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection);
+		return SIV3D_ENGINE(Font)->getGlyphByGlyphIndex(handleID, glyphIndex, readingDirection, (ch.isEmpty() ? U'\0' : ch.front()));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -698,9 +814,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Array<Glyph> Font::getGlyphs(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	Array<Glyph> Font::getGlyphs(const StringView s, const GlyphOptions options) const
 	{
-		return SIV3D_ENGINE(Font)->getGlyphs(m_handle->id(), s, getResolvedGlyphs(s, readingDirection, EnableFontFallback::Yes, enableLigatures), readingDirection);
+		return SIV3D_ENGINE(Font)->getGlyphs(m_handle->id(), s, getResolvedGlyphs(s, options), options.direction);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -738,6 +854,16 @@ namespace s3d
 	DrawableText Font::operator ()(const ReadingDirection readingDirection, String&& text) const
 	{
 		return{ *this, std::move(text), readingDirection };
+	}
+
+	DrawableRichText Font::operator ()(const RichText& text) const
+	{
+		return{ *this, text };
+	}
+
+	DrawableRichText Font::operator ()(RichText&& text) const
+	{
+		return{ *this, std::move(text) };
 	}
 
 	////////////////////////////////////////////////////////////////

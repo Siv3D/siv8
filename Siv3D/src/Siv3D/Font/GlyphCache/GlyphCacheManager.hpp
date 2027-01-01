@@ -12,10 +12,11 @@
 # pragma once
 # include <Siv3D/Common.hpp>
 # include <Siv3D/HashMap.hpp>
-# include <Siv3D/GlyphInfo.hpp>
+# include <Siv3D/Glyph.hpp>
 # include <Siv3D/Image.hpp>
 # include <Siv3D/DynamicTexture.hpp>
-# include "GlyphCacheCommon.hpp"
+# include <Siv3D/ReadingDirection.hpp>
+# include <Siv3D/Rect.hpp>
 
 namespace s3d
 {
@@ -34,13 +35,14 @@ namespace s3d
 		int16 textureRegionWidth = 0;
 
 		int16 textureRegionHeight = 0;
-	};
 
-	struct PenPosInfo
-	{
-		Float2 penPos;
-
-		Float2 drawPos;
+		[[nodiscard]]
+		FloatRect uvRect(Vec2 invSize) const noexcept
+		{
+			const int32 x = textureRegionLeft;
+			const int32 y = textureRegionTop;
+			return{ (x * invSize.x), (y * invSize.y), ((x + textureRegionWidth) * invSize.x), ((y + textureRegionHeight) * invSize.y) };
+		}
 	};
 
 	class GlyphCacheManager
@@ -49,25 +51,23 @@ namespace s3d
 
 		GlyphCacheManager() = default;
 
-		explicit GlyphCacheManager(int32 bufferThickness);
-
 		void setBufferThickness(int32 bufferThickness) noexcept;
 
 		int32 getBufferThickness() const noexcept;
 
 		const GlyphCache& get(GlyphIndex glyphIndex, ReadingDirection readingDirection) const;
 
-		bool isEmpty() const noexcept;
-
 		const Texture& getTexture() const noexcept;
 
-		bool cacheBitmapGlyph(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		// 返したポインタは、次に同じ書体へ別のグリフを追加するまで有効。
+		[[nodiscard]]
+		const GlyphCache* cache(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
-		bool cacheMSDFGlyph(FontData& font, GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		[[nodiscard]]
+		Glyph getGlyph(const GlyphCache& glyph, char32 codePoint = U'\0') const;
 
-		void updateTexture();
-
-		Array<double> getXAdvances(FontData& font, StringView s, const Array<ResolvedGlyph>& resolvedGlyphs, double fontSize, ReadingDirection readingDirection);
+		[[nodiscard]]
+		bool updateTexture();
 
 	private:
 
@@ -81,16 +81,19 @@ namespace s3d
 
 		Image m_image;
 
-		int32 m_bufferThickness = 2;
+		int32 m_bufferThickness = 0;
 
-		int32 m_padding = 1;
+		static constexpr int32 Padding = 1;
 
-		Point m_penPos{ 0, m_padding };
+		Point m_penPos{ 0, Padding };
 
 		int32 m_currentMaxHeight = 0;
 
-		bool m_isDirty = false;
+		Rect m_dirty{ 0, 0 };
 
-		bool cacheGlyph(InternalGlyphIndex internalGlyphIndex, const Image& glyphImage, const GlyphInfo& glyphInfo);
+		Vec2 m_invSize{ 0, 0 };
+
+		[[nodiscard]]
+		const GlyphCache* cacheGlyph(int32 baseSize, const Image& glyphImage, const GlyphInfo& glyphInfo);
 	};
 }

@@ -45,20 +45,20 @@ namespace
 		// Different triangulations can round an edge across an MSAA sample.
 		// Differences above 1/255 must be
 		// confined to a one-pixel boundary neighborhood in both images.
-		for (int y = 1; y + 1 < actual.height(); ++y)
-			for (int x = 1; x + 1 < actual.width(); ++x)
+		for (int32 y = 1; y + 1 < actual.height(); ++y)
+			for (int32 x = 1; x + 1 < actual.width(); ++x)
 			{
-				if (Abs(static_cast<int>(actual[y][x].r) - expected[y][x].r) <= 1) continue;
-				int amin = 255, amax = 0, emin = 255, emax = 0;
-				for (int dy = -1; dy <= 1; ++dy)
-					for (int dx = -1; dx <= 1; ++dx)
+				if (Abs(static_cast<int32>(actual[y][x].r) - expected[y][x].r) <= 1) continue;
+				int32 amin = 255, amax = 0, emin = 255, emax = 0;
+				for (int32 dy = -1; dy <= 1; ++dy)
+					for (int32 dx = -1; dx <= 1; ++dx)
 					{
-						amin = Min(amin, static_cast<int>(actual[y + dy][x + dx].r));
-						amax = Max(amax, static_cast<int>(actual[y + dy][x + dx].r));
-						emin = Min(emin, static_cast<int>(expected[y + dy][x + dx].r));
-						emax = Max(emax, static_cast<int>(expected[y + dy][x + dx].r));
+						amin = Min(amin, static_cast<int32>(actual[y + dy][x + dx].r));
+						amax = Max(amax, static_cast<int32>(actual[y + dy][x + dx].r));
+						emin = Min(emin, static_cast<int32>(expected[y + dy][x + dx].r));
+						emax = Max(emax, static_cast<int32>(expected[y + dy][x + dx].r));
 					}
-				CAPTURE(x, y, static_cast<int>(actual[y][x].r), static_cast<int>(expected[y][x].r), amin, amax, emin, emax);
+				CAPTURE(x, y, static_cast<int32>(actual[y][x].r), static_cast<int32>(expected[y][x].r), amin, amax, emin, emax);
 				CHECK(amin < amax);
 				CHECK(emin < emax);
 				CHECK((emin <= actual[y][x].r && actual[y][x].r <= emax));
@@ -81,7 +81,7 @@ TEST_CASE("Renderer2D.join_style_reference_pixels")
 		for (const auto style : { JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter })
 			for (const double width : { 12.0, 160.0 })
 			{
-				CAPTURE(shape.size(), static_cast<int>(style), width);
+				CAPTURE(shape.size(), static_cast<int32>(style), width);
 				const auto expected = CaptureJoin([&] { DrawClosedLineStringFallback(shape, style, width, ColorF{1, 0.5}); });
 				const auto actual = CaptureJoin([&] { DrawFrame(shape, width, ColorF{1, 0.5}, style); });
 				CheckBoundaryPixels(actual, expected);
@@ -93,15 +93,15 @@ TEST_CASE("Renderer2D.join_style_transparency_and_winding")
 	const Array<Vec2> shape{ {80,60}, {240,60}, {240,220}, {80,220} };
 	for (const auto style : { JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter })
 	{
-		CAPTURE(static_cast<int>(style));
+		CAPTURE(static_cast<int32>(style));
 		const auto image = CaptureJoin([&] { DrawFrame(shape, 20, ColorF{1, 0.5}, style); });
 		const auto reversed = CaptureJoin([&] { DrawFrame(shape.reversed(), 20, ColorF{1, 0.5}, style); });
 		CHECK(image == reversed);
 		CHECK(image[140][160] == Palette::Black);
 		const auto solid = image[60][160];
 		CHECK(solid.r > 0);
-		for (int y = 40; y < 240; ++y)
-			for (int x = 60; x < 260; ++x)
+		for (int32 y = 40; y < 240; ++y)
+			for (int32 x = 60; x < 260; ++x)
 				CHECK(image[y][x].r <= solid.r + 1); // overlap would raise opacity from .5 to .75
 	}
 }
@@ -210,7 +210,7 @@ TEST_CASE("Renderer2D.join_style_mesh_topology")
 			for (const double width : {0.25, 4.0, 12.0})
 				for (const auto style : {JoinStyle::Miter, JoinStyle::Bevel, JoinStyle::Round})
 				{
-					CAPTURE(shape.size(), reverse, width, static_cast<int>(style));
+					CAPTURE(shape.size(), reverse, width, static_cast<int32>(style));
 					const auto mesh = BuildJoin(reverse ? shape.reversed() : shape, width, style);
 					const double area = CheckMesh(mesh);
 					double perimeter = 0;
@@ -352,11 +352,11 @@ TEST_CASE("Renderer2D.join_style_pattern_batch")
 	const Pattern::PolkaDot pattern{ .primary = ColorF{1, 0, 0, 0.5}, .background = ColorF{0, 0, 1, 0.5} };
 	for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
 	{
-		CAPTURE(static_cast<int>(style));
+		CAPTURE(static_cast<int32>(style));
 		const auto normal = CaptureJoin([&] { DrawFrame(square, 20, pattern, style); });
 		const auto batch = CaptureJoin([&]
 		{
-			for (int i = 0; i < 16382; ++i) RectF{-10,-10,1,1}.draw();
+			for (int32 i = 0; i < 16382; ++i) RectF{-10,-10,1,1}.draw();
 			DrawFrame(square, 20, pattern, style);
 		});
 		CHECK(normal == batch);
@@ -391,7 +391,7 @@ TEST_CASE("Renderer2D.join_style_default_bevel_and_single_composite")
 	};
 	const ColorF ink{1, 0.5};
 	const auto reference = CaptureJoin([&] { Rect{0,0,32,32}.draw(ink); });
-	const int single = reference[16][16].r;
+	const int32 single = reference[16][16].r;
 	const Pattern::PolkaDot pattern{ .primary = ColorF{1,0,0,0.5}, .background = ColorF{0,0,1,0.5} };
 	for (const auto& points : shapes)
 		for (const double width : {1.0, 20.0, 220.0})
@@ -402,8 +402,8 @@ TEST_CASE("Renderer2D.join_style_default_bevel_and_single_composite")
 				const auto expected = CaptureJoin([&] { shape.drawFrame(width, fill, JoinStyle::Bevel); });
 				const auto omitted = CaptureJoin([&] { shape.drawFrame(width, fill); });
 				CHECK(omitted == expected);
-				int maximum = 0;
-				for (const Color pixel : omitted) maximum = std::max({maximum, int(pixel.r), int(pixel.g), int(pixel.b)});
+				int32 maximum = 0;
+				for (const Color pixel : omitted) maximum = std::max({maximum, int32(pixel.r), int32(pixel.g), int32(pixel.b)});
 				CHECK(maximum <= single + 1);
 			};
 			if (points.size() == 3)
@@ -436,7 +436,7 @@ TEST_CASE("Renderer2D.join_style_common_convex_frames")
 	// double rounding can change which side of the strict topology check is used.
 	const double limits[]{2*h/3, 120, 120, 120, 12000/std::sqrt(13600.0)};
 	for (size_t i = 0; i < shapes.size(); ++i)
-		for (int degrees = 0; degrees < 360; degrees += 15)
+		for (int32 degrees = 0; degrees < 360; degrees += 15)
 			for (const bool reverse : {false, true})
 			{
 				auto points = shapes[i].map([&](const Vec2 p) { return p.rotated(Math::ToRadians(degrees)) + Vec2{320,240}; });
@@ -453,16 +453,64 @@ TEST_CASE("Renderer2D.join_style_common_convex_frames")
 				}
 				CHECK(BuildJoin(points, limits[i] * 0.999, JoinStyle::Bevel).count.has_value());
 				const auto collapsed = BuildJoin(points, limits[i] * 1.001, JoinStyle::Bevel);
-				CHECK_FALSE(collapsed.count.has_value());
-				CHECK(collapsed.requests == 0);
+				if (points.size() == 3)
+				{
+					CheckMesh(collapsed);
+					CHECK(collapsed.vertices.size() == 3);
+				}
+				else
+				{
+					CHECK_FALSE(collapsed.count.has_value());
+					CHECK(collapsed.requests == 0);
+				}
 			}
+}
+
+TEST_CASE("Renderer2D.join_style_triangle_inradius")
+{
+	// The 30-40-50 triangle has area 600 and inradius 10. At inner width 9
+	// its hole still has area 6, regardless of the outer join.
+	constexpr Vec2 shape[]{{0,0}, {40,0}, {0,30}};
+	for (size_t start = 0; start < 3; ++start)
+		for (const bool reverse : {false, true})
+			for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
+			{
+				CAPTURE(start, reverse, style);
+				Array<Vec2> points{shape[start], shape[(start + 1) % 3], shape[(start + 2) % 3]};
+				if (reverse) points.reverse();
+				const auto ring = BuildJoin(points, Vec2{9, 5}, style);
+				const auto filled = BuildJoin(points, Vec2{10, 5}, style);
+				const auto wide = BuildJoin(points, Vec2{100, 5}, style);
+				const double ringArea = CheckMesh(ring);
+				const double area = CheckMesh(filled);
+				const double wideArea = CheckMesh(wide);
+				CHECK(ringArea == Catch::Approx(area - 6).margin(0.0001));
+				CHECK(wideArea == Catch::Approx(area).margin(0.0001));
+				CHECK(ring.vertices.size() == filled.vertices.size() + 3);
+				CHECK(filled.indices.size() == (filled.vertices.size() - 2) * 3);
+				if (style == JoinStyle::Miter) CHECK(area == Catch::Approx(1350));
+
+				const auto innerOnly = BuildJoin(points, Vec2{10, 0}, style);
+				const double innerOnlyArea = CheckMesh(innerOnly);
+				CHECK(innerOnlyArea == Catch::Approx(600));
+				CHECK(innerOnly.vertices.size() == 3);
+			}
+
+	const Array<Vec2> points{shape[0], shape[1], shape[2]};
+	for (const double width : {0.0, -12.0})
+		for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
+			CHECK_FALSE(BuildJoin(points, width, style).count.has_value());
+	const auto failed = BuildJoin(points, 20, JoinStyle::Round, 1, true);
+	REQUIRE(failed.count.has_value());
+	CHECK(*failed.count == 0);
+	CHECK(failed.requests == 1);
 }
 
 TEST_CASE("Renderer2D.join_style_equilateral_threshold")
 {
 	const double h = (100 * std::sqrt(3.0));
 	const Array<Vec2> triangle{{-100,-h/3}, {100,-h/3}, {0,2*h/3}};
-	for (const int degrees : {0, 30, 90, 165})
+	for (const int32 degrees : {0, 30, 90, 165})
 		for (const double width : {20.0, 180.0})
 		{
 			const auto points = triangle.map([&](const Vec2 p) { return p.rotated(Math::ToRadians(degrees)) + Vec2{320,240}; });
@@ -487,7 +535,7 @@ TEST_CASE("Renderer2D.join_style_deterministic_topologies")
 		for (const double width : {0.5, 12.0, 160.0})
 			for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
 			{
-				CAPTURE(i, width, static_cast<int>(style));
+				CAPTURE(i, width, static_cast<int32>(style));
 				const auto mesh = BuildJoin(points, width, style);
 				if (mesh.count)
 				{
@@ -495,9 +543,18 @@ TEST_CASE("Renderer2D.join_style_deterministic_topologies")
 					const double area = CheckMesh(mesh);
 					if (style == JoinStyle::Miter)
 					{
-						double perimeter = 0;
-						for (size_t k = 0; k < points.size(); ++k) perimeter += points[k].distanceFrom(points[(k + 1) % points.size()]);
-						CHECK(area == Catch::Approx(perimeter * width).epsilon(0.0002));
+						if (points.size() == 3)
+						{
+							const Triangle tri{points[0], points[1], points[2]};
+							const double ratio = (width * 0.5 / tri.inradius());
+							const double outer = (1.0 + ratio), inner = Max(1.0 - ratio, 0.0);
+							CHECK(area == Catch::Approx(tri.area() * (outer * outer - inner * inner)).epsilon(0.0002));
+						}
+						else
+						{
+							const Quad quad{points[0], points[1], points[2], points[3]};
+							CHECK(area == Catch::Approx(quad.perimeter() * width).epsilon(0.0002));
+						}
 					}
 				}
 				else
@@ -519,7 +576,6 @@ TEST_CASE("Renderer2D.join_style_fallback_matches_reference")
 		{{80,100}, {240,100}, {240,100}, {80,200}},
 		{{80,100}, {240,100}, {160,100}},
 		{{80,100}, {80,100}, {80,100}},
-		{{80,60}, {240,80}, {130,210}},
 	};
 	for (const auto& shape : shapes)
 		for (const double width : {-12.0, 0.0, 180.0})
@@ -546,14 +602,14 @@ TEST_CASE("Renderer2D.join_style_crossed_quad_two_holes")
 	});
 	REQUIRE(image.width() >= 540);
 	REQUIRE(image.height() >= 240);
-	const int single = image[16][16].r;
+	const int32 single = image[16][16].r;
 	REQUIRE(single > 0);
-	for (const int x : {160, 440})
+	for (const int32 x : {160, 440})
 	{
 		CAPTURE(x);
 		CHECK(image[90][x] == Palette::Black);
 		CHECK(image[190][x] == Palette::Black);
-		for (const int y : {60, 140, 220})
+		for (const int32 y : {60, 140, 220})
 		{
 			CAPTURE(y);
 			CHECK(Abs(image[y][x].r - single) <= 1);
@@ -563,31 +619,30 @@ TEST_CASE("Renderer2D.join_style_crossed_quad_two_holes")
 
 TEST_CASE("Renderer2D.join_style_round_transition")
 {
-	// Both the whole inset and a single short inset edge can terminate the mesh path.
+	// The square loses its entire inset, the trapezoid loses its short edge,
+	// and the triangle switches from a ring to a filled fan at its inradius.
 	// These widths avoid unrelated arc-quality step thresholds.
 	const Array<Array<Vec2>> shapes{
 		{{-10.5,-10.5}, {10.5,-10.5}, {10.5,10.5}, {-10.5,10.5}},
 		{{-30,-20}, {30,-20}, {30,-10}, {-30,20}},
 		{{-16,-12}, {16,-12}, {0,20}},
 	};
+	const double limits[]{21.0, 10.0 * (std::sqrt(5.0) - 1.0), 64.0 / (1.0 + std::sqrt(5.0))};
 	for (size_t i = 0; i < shapes.size(); ++i)
 	{
 		const auto& shape = shapes[i];
-		double low = 0.1, high = 100;
-		for (int k = 0; k < 40; ++k)
-		{
-			const double mid = (low + high) * 0.5;
-			if (BuildJoin(shape, mid, JoinStyle::Round).count) low = mid;
-			else high = mid;
-		}
 		for (const float scale : {1.0f, 4.0f, 8.0f})
 			for (const bool reverse : {false, true})
 			{
-				CAPTURE(i, scale, reverse, low, high);
+				CAPTURE(i, scale, reverse, limits[i]);
 				const auto points = reverse ? shape.reversed() : shape;
-				const double beforeWidth = low - 0.001, afterWidth = high + 0.001;
-				REQUIRE(BuildJoin(points, beforeWidth, JoinStyle::Round, scale).count.has_value());
-				REQUIRE_FALSE(BuildJoin(points, afterWidth, JoinStyle::Round, scale).count.has_value());
+				const double beforeWidth = limits[i] - 0.001, afterWidth = limits[i] + 0.001;
+				const auto ring = BuildJoin(points, beforeWidth, JoinStyle::Round, scale);
+				REQUIRE(ring.count.has_value());
+				CHECK(ring.indices.size() == ring.vertices.size() * 3);
+				const auto collapsed = BuildJoin(points, afterWidth, JoinStyle::Round, scale);
+				REQUIRE(collapsed.count.has_value() == (shape.size() == 3));
+				if (collapsed.count) CHECK(collapsed.indices.size() == (collapsed.vertices.size() - 2) * 3);
 				const auto capture = [&](const double width)
 				{
 					return CaptureJoin([&]
@@ -598,8 +653,8 @@ TEST_CASE("Renderer2D.join_style_round_transition")
 				};
 				const auto before = capture(beforeWidth), after = capture(afterWidth);
 				size_t receding = 0;
-				for (int y = 0; y < before.height(); ++y)
-					for (int x = 0; x < before.width(); ++x)
+				for (int32 y = 0; y < before.height(); ++y)
+					for (int32 x = 0; x < before.width(); ++x)
 						if (before[y][x].r > after[y][x].r + 1) ++receding;
 				CHECK(receding == 0);
 			}
@@ -670,7 +725,7 @@ TEST_CASE("Renderer2D.join_style_wide_bevel_regression")
 		}
 }
 
-TEST_CASE("Renderer2D.join_style_round_fallback_scaling")
+TEST_CASE("Renderer2D.join_style_round_wide_scaling")
 {
 	const Array<Array<Vec2>> shapes{
 		{{80,60}, {240,80}, {150,110}, {100,210}}, // concave
@@ -681,7 +736,7 @@ TEST_CASE("Renderer2D.join_style_round_fallback_scaling")
 		for (const bool reverse : {false, true})
 		{
 			const auto points = reverse ? shape.reversed() : shape;
-			REQUIRE_FALSE(BuildJoin(points, 180, JoinStyle::Round).count.has_value());
+			REQUIRE(BuildJoin(points, 180, JoinStyle::Round).count.has_value() == (points.size() == 3));
 			const auto direct = CaptureJoin([&] { DrawFrame(points, 180, ColorF{1,0.5}, JoinStyle::Round); });
 			const auto scaled = CaptureJoin([&]
 			{
@@ -703,17 +758,17 @@ namespace
 	{
 		size_t interiorErrors = 0;
 		uint32 maximum = 0;
-		for (int y = 0; y < expected.height(); ++y)
-			for (int x = 0; x < expected.width(); ++x)
+		for (int32 y = 0; y < expected.height(); ++y)
+			for (int32 x = 0; x < expected.width(); ++x)
 			{
 				const uint32 red = actual[origin.y + y][origin.x + x].r;
 				maximum = Max(maximum, red);
 				if (!x || !y || x + 1 == expected.width() || y + 1 == expected.height()) continue;
-				const int value = expected[y][x].r;
-				if (Abs(int(red) - value) <= 1 || (value != 0 && value != int(single))) continue;
+				const int32 value = expected[y][x].r;
+				if (Abs(int32(red) - value) <= 1 || (value != 0 && value != int32(single))) continue;
 				bool uniform = true;
-				for (int dy = -1; dy <= 1; ++dy)
-					for (int dx = -1; dx <= 1; ++dx) uniform &= (expected[y + dy][x + dx].r == value);
+				for (int32 dy = -1; dy <= 1; ++dy)
+					for (int32 dx = -1; dx <= 1; ++dx) uniform &= (expected[y + dy][x + dx].r == value);
 				interiorErrors += uniform;
 			}
 		CHECK(interiorErrors == 0);
@@ -728,7 +783,7 @@ TEST_CASE("Renderer2D.join_style_concave_quad_hole")
 	constexpr Quad shape = ConcaveGalleryQuad;
 	constexpr Size tile{200, 140}; // Includes the full 10-pixel outward miter.
 	constexpr Point center{88, 66};
-	const auto origin = [&](int cell) { return Point{(cell % 4) * tile.x, (cell / 4) * tile.y}; };
+	const auto origin = [&](int32 cell) { return Point{(cell % 4) * tile.x, (cell / 4) * tile.y}; };
 	const ColorF ink{1, 0.5};
 	// Both pattern colors have identical red coverage even where the dots blend.
 	const PatternParameters dots = Pattern::PolkaDot{.primary = ink, .background = ColorF{1, 0, 0, 0.5}};
@@ -755,11 +810,11 @@ TEST_CASE("Renderer2D.join_style_concave_quad_hole")
 				{
 					// Columns vary the starting corner. Rows cover both windings
 					// with and without a compensated input translation.
-					for (int cell = 0; cell < 16; ++cell)
+					for (int32 cell = 0; cell < 16; ++cell)
 					{
 						const Point shift = (cell < 8 ? Point{0, 0} : Point{100, 100});
-						const int step = ((cell / 4) % 2 == 0 ? 1 : -1);
-						const auto p = [&](int i) { return shape.vertexAtIndex((cell + i * step) % 4) + shift; };
+						const int32 step = ((cell / 4) % 2 == 0 ? 1 : -1);
+						const auto p = [&](int32 i) { return shape.vertexAtIndex((cell + i * step) % 4) + shift; };
 						const Quad q{p(0), p(1), p(2), p(3)};
 						const Transformer2D transform{Mat3x2::Translate(origin(cell) + center - shift)};
 						const auto draw = [&](const auto& fill)
@@ -776,7 +831,7 @@ TEST_CASE("Renderer2D.join_style_concave_quad_hole")
 						else draw(ink);
 					}
 				});
-				for (int cell = 0; cell < 16; ++cell)
+				for (int32 cell = 0; cell < 16; ++cell)
 				{
 					CAPTURE(cell);
 					const Point at = origin(cell) + center;
@@ -788,8 +843,8 @@ TEST_CASE("Renderer2D.join_style_concave_quad_hole")
 						CAPTURE(edge);
 						const Point mid = (at + shape.sideAtIndex(edge).center()).asPoint();
 						bool covered = false;
-						for (int y = mid.y - 1; y <= mid.y + 1; ++y)
-							for (int x = mid.x - 1; x <= mid.x + 1; ++x) covered |= (actual[y][x].r != 0);
+						for (int32 y = mid.y - 1; y <= mid.y + 1; ++y)
+							for (int32 x = mid.x - 1; x <= mid.x + 1; ++x) covered |= (actual[y][x].r != 0);
 						CHECK(covered);
 					}
 					CheckFrameRegions(actual, expected, single, origin(cell));
@@ -808,17 +863,17 @@ TEST_CASE("Renderer2D.join_style_thin_concave_quad")
 		CAPTURE(style);
 		const auto image = CaptureJoin([&]
 		{
-			for (int i = 0; i < 8; ++i)
+			for (int32 i = 0; i < 8; ++i)
 			{
 				const Transformer2D transform{Mat3x2::Translate(140, 20 + 20 * i)};
-				const auto p = [&](int k) { return points[(i + ((i < 4) ? k : -k)) % 4]; };
+				const auto p = [&](int32 k) { return points[(i + ((i < 4) ? k : -k)) % 4]; };
 				Quad{p(0), p(1), p(2), p(3)}.drawFrame(8, ColorF{1, 0.5}, style);
 			}
 		});
-		for (int i = 0; i < 8; ++i)
+		for (int32 i = 0; i < 8; ++i)
 		{
 			CAPTURE(i);
-			const int y = 20 + 20 * i;
+			const int32 y = 20 + 20 * i;
 			CHECK(image[y][60].r == Catch::Approx(128).margin(1));
 			CHECK(image[y][220].r == Catch::Approx(128).margin(1));
 			CHECK(image[y + 6][140] == Palette::Black);
@@ -860,6 +915,36 @@ TEST_CASE("Renderer2D.join_style_inner_outer_regions")
 			}
 }
 
+TEST_CASE("Renderer2D.join_style_crossed_frame_seam")
+{
+	const Array<Vec2> points{ { 80, 60 }, { 240, 210 }, { 80, 210 }, { 240, 60 } };
+	const ColorF ink{ 1, 0.5 };
+	for (const Vec2 widths : { Vec2{ 160, 8 }, Vec2{ 8, 160 }, Vec2{ 160, 160 } })
+	{
+		const auto capture = [&](const Array<Vec2>& p)
+		{
+			return CaptureJoin([&] { DrawSmallPolygonFrameFallback(p, JoinStyle::Bevel, widths.x, widths.y, ink); });
+		};
+		const auto reference = capture(points);
+		CHECK(reference[135][160].r > 0);
+		auto path = points.reversed();
+		for (int32 i = 0; i < 4; ++i)
+		{
+			CAPTURE(widths, i);
+			CheckBoundaryPixels(capture(path), reference);
+			std::rotate(path.begin(), (path.begin() + 1), path.end());
+		}
+	}
+
+	// A rotated crossing whose broad stroke used to lose its exterior ring.
+	const Array<Vec2> rotated{
+		{ 80, 60 }, { 130.95492183516336, 147.22126432523226 },
+		{ 58.551561602811482, 122.29078810227469 }, { 152.40336023235187, 84.93047622295758 }
+	};
+	const auto wide = CaptureJoin([&] { DrawClosedLineStringFallback(rotated, JoinStyle::Bevel, 320, ink); });
+	CHECK(wide[104][105].r > 0);
+}
+
 TEST_CASE("Renderer2D.join_style_inner_outer_common_meshes")
 {
 	const double h = (100 * std::sqrt(3.0));
@@ -871,7 +956,7 @@ TEST_CASE("Renderer2D.join_style_inner_outer_common_meshes")
 		{{0, -60}, {100, 0}, {0, 60}, {-100, 0}},
 	};
 	for (size_t i = 0; i < shapes.size(); ++i)
-		for (int degrees = 0; degrees < 360; degrees += 15)
+		for (int32 degrees = 0; degrees < 360; degrees += 15)
 			for (const bool reverse : {false, true})
 				for (const Vec2 widths : {Vec2{0, 20}, Vec2{20, 0}, Vec2{4, 16}, Vec2{16, 4}, Vec2{40, 200}})
 					for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
@@ -904,7 +989,7 @@ TEST_CASE("Renderer2D.join_style_inner_outer_defaults_patterns_and_no_ops")
 			CHECK(omitted == explicitPattern);
 			const auto rollover = CaptureJoin([&]
 			{
-				for (int i = 0; i < 16382; ++i) RectF{-10, -10, 1, 1}.draw();
+				for (int32 i = 0; i < 16382; ++i) RectF{-10, -10, 1, 1}.draw();
 				shape.drawFrame(widths.x, widths.y, pattern);
 			});
 			CHECK(rollover == omitted);

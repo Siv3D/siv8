@@ -10,11 +10,34 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-
+# include "ThirdParty/nanobench/nanobench.h"
 # include <limits>
+# include <thread>
 
 static_assert(PointerSize == sizeof(void*));
 static_assert(MinAlignment == __STDCPP_DEFAULT_NEW_ALIGNMENT__);
+
+# if SIV3D_USE_MIMALLOC
+
+TEST_CASE("Memory.mimalloc_new_on_fresh_thread")
+{
+	CHECK(::mi_version() == MI_MALLOC_VERSION);
+
+	// A small throwing new must work before any other allocation on this thread.
+	void* p = nullptr;
+	std::thread worker{ [&] { p = ::operator new(32); } };
+	worker.join();
+	CHECK(::mi_any_heap_contains(p));
+	::operator delete(p, 32);
+
+	constexpr std::align_val_t alignment{ 64 };
+	void* aligned = ::operator new(128, alignment);
+	CHECK(::mi_any_heap_contains(aligned));
+	CHECK(IsAligned(aligned, 64));
+	::operator delete(aligned, 128, alignment);
+}
+
+# endif
 
 TEST_CASE("Memory.allocate_resize_and_free")
 {
@@ -83,10 +106,10 @@ TEST_CASE("Memory.aligned_object_lifetime")
 	SIV3D_DISABLE_MSVC_WARNINGS_PUSH(4324)
 	struct alignas(64) Object
 	{
-		int& destroyed;
-		std::unique_ptr<int> value;
+		int32& destroyed;
+		std::unique_ptr<int32> value;
 
-		Object(int& count, std::unique_ptr<int> v)
+		Object(int32& count, std::unique_ptr<int32> v)
 			: destroyed{ count }, value{ std::move(v) }
 		{
 			if (not value)
@@ -99,8 +122,8 @@ TEST_CASE("Memory.aligned_object_lifetime")
 	};
 	SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
-	int destroyed = 0;
-	auto* p = AlignedNew<Object>(destroyed, std::make_unique<int>(42));
+	int32 destroyed = 0;
+	auto* p = AlignedNew<Object>(destroyed, std::make_unique<int32>(42));
 	CHECK(IsAligned(p, alignof(Object)));
 	CHECK(*p->value == 42);
 	CHECK(destroyed == 0);
@@ -152,10 +175,10 @@ TEST_CASE("AlignedAllocator.array_growth_and_move")
 	}
 }
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("Memory.Benchmark")
+TEST_CASE("Memory.Benchmark", "[.benchmark]")
 {
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 	const ScopedLogSilencer logSilencer;
 
 	{
@@ -227,13 +250,13 @@ TEST_CASE("Memory.Benchmark")
 	}
 
 	{
-		std::vector<int*> v(1024);
+		std::vector<int32*> v(1024);
 
-		Bench{}.title("vector<int*>").run("1024 * 1024", [&]()
+		Bench{}.title("vector<int32*>").run("1024 * 1024", [&]()
 			{
 				for (auto& s : v)
 				{
-					s = new int[1024];
+					s = new int32[1024];
 					doNotOptimizeAway(s);
 				}
 
@@ -247,13 +270,13 @@ TEST_CASE("Memory.Benchmark")
 	}
 
 	{
-		std::vector<int*> v(8192);
+		std::vector<int32*> v(8192);
 
-		Bench{}.title("vector<int*>").run("8192 * 256", [&]()
+		Bench{}.title("vector<int32*>").run("8192 * 256", [&]()
 			{
 				for (auto& s : v)
 				{
-					s = new int[256];
+					s = new int32[256];
 					doNotOptimizeAway(s);
 				}
 
@@ -266,5 +289,3 @@ TEST_CASE("Memory.Benchmark")
 			});
 	}
 }
-
-# endif

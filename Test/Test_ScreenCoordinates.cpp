@@ -214,6 +214,17 @@ namespace s3d
 					const Vec2 expectedScreen = (state.bounds.pos + Point{ 0, state.titleBarHeight }) + expectedRaw / state.scaling;
 					CHECK(Vec2{ Cursor::ScreenPos() }.epsilonEquals(expectedScreen, 1.0));
 					CHECK(Cursor::ScreenDelta() == (Cursor::ScreenPos() - Cursor::ScreenPreviousPos()));
+					if ((mode == SceneSizeMode::Window) && highResolution)
+					{
+						// Target x = 60.75 pt and the last half-point inside the bottom edge.
+						// Truncating x misses by 1.5 backing pixels at 2x.
+						const Transformer2D fractional{ Mat3x2::Translate(0.75, 0.5), TransformCursor::Yes, Transformer2D::Target::SetCamera };
+						Cursor::SetPos(40, (state.virtualSize.y - 11));
+						Test::UpdateWithPause();
+						const Point nearest{ 61, (state.virtualSize.y - 1) };
+						CHECK(Cursor::ScreenPos() == (state.bounds.pos + Point{ 0, state.titleBarHeight } + nearest));
+						CHECK(Cursor::PosRaw() == Math::Round(nearest * state.scaling).asPoint());
+					}
 				}
 			}
 
@@ -357,8 +368,6 @@ namespace s3d
 		Window::SetMinimumFrameBufferSize({ 1, 1 });
 		const auto monitors = System::EnumerateMonitors();
 		REQUIRE_FALSE(monitors.isEmpty());
-		using ResizeFunction = bool (*)(Size, CenterWindow);
-		const ResizeFunction resize[] = { Window::Resize, Window::ResizeVirtual, Window::ResizeActual };
 		for (const auto style : { WindowStyle::Fixed, WindowStyle::Sizable, WindowStyle::Frameless })
 		{
 			Window::SetStyle(style);
@@ -370,12 +379,14 @@ namespace s3d
 				const Point native = NativeWindowRect().pos;
 				for (int32 repeat = 0; repeat < 4; ++repeat)
 				{
-					for (int32 api = 0; api < 3; ++api)
+					const Size base{ 500 + 13 * (repeat % 2), 350 + 7 * (repeat % 2) };
+					for (const auto unit : { Test::WindowSizeUnit::Virtual, Test::WindowSizeUnit::FrameBuffer })
 					{
-						CAPTURE(repeat, api);
-						const Size requested{ 500 + 13 * (repeat % 2) + api, 350 + 7 * (repeat % 2) + api };
-						REQUIRE(resize[api](requested, CenterWindow::No));
-						CHECK((api == 2 ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
+						CAPTURE(repeat, unit);
+						const bool pixels = (unit == Test::WindowSizeUnit::FrameBuffer);
+						const Size requested = (pixels ? (base + Size{ 1, 1 }) : base);
+						REQUIRE(Test::ResizeWindow(requested, unit));
+						CHECK((pixels ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
 						CHECK(NativeWindowRect().pos == native);
 						CheckVisibleFrame(visible);
 					}

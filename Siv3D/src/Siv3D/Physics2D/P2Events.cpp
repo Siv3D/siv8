@@ -209,7 +209,12 @@ namespace s3d
 		};
 		const auto sensorEvent = [this](const auto& event)
 		{
-			return P2SensorEvent{ info(event.sensorShapeId), info(event.visitorShapeId) };
+			const auto sensor = info(event.sensorShapeId);
+			if (valid(sensor.shape))
+			{
+				shapes.data[P2IDAccess::Index(sensor.shape)].lastSensorEventStep = static_cast<uint32>(updates);
+			}
+			return P2SensorEvent{ sensor, info(event.visitorShapeId) };
 		};
 
 		ConvertArray(contactBegins, contacts.beginEvents, contacts.beginCount, contactEvent);

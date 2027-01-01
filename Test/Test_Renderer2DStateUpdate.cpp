@@ -218,6 +218,73 @@ TEST_CASE("Renderer2D.state_update_coalescing")
 	}
 }
 
+TEST_CASE("Renderer2D.state_update_order_and_reset")
+{
+	CommandManager manager;
+	const auto& commands = manager.getCommands();
+	const size_t first = commands.size();
+	const Float4 color{ 0.5f, 0.25f, 1.0f, 1.0f };
+	const Mat3x2 local = Mat3x2::Translate(3, 4);
+	const Rect viewport{ 2, 3, 40, 60 };
+	manager.pushDraw(3);
+	manager.pushLocalTransform(local);
+	manager.pushEnginePS(PixelShader::IDType{ 1 });
+	manager.pushViewport(viewport);
+	manager.pushPSSamplerState(SamplerState::ClampNearest, 1);
+	manager.pushVSSamplerState(SamplerState::RepeatNearest, 7);
+	manager.pushBlendState(BlendState::Additive);
+	manager.pushColorMul(color);
+	manager.pushDraw(6);
+	manager.flush();
+
+	constexpr CommandType expected[] = { CommandType::Draw, CommandType::ColorMul, CommandType::BlendState,
+		CommandType::VSSamplerState7, CommandType::PSSamplerState1, CommandType::Viewport,
+		CommandType::SetPS, CommandType::Transform, CommandType::Draw };
+	REQUIRE(commands.size() == (first + std::size(expected)));
+	for (size_t i = 0; i < std::size(expected); ++i)
+	{
+		CAPTURE(i);
+		CHECK(commands[first + i].type == expected[i]);
+	}
+
+	// Discard unrecorded changes to the color, sampler and viewport.
+	manager.pushColorMul({ 1, 1, 1, 1 });
+	manager.pushPSSamplerState(SamplerState::RepeatLinear, 1);
+	manager.pushViewport(none);
+	manager.reset();
+	REQUIRE(commands.size() == first);
+	CHECK(manager.getColorMul(0) == color);
+	CHECK(manager.getCurrentColorMul() == color);
+	CHECK(manager.getCurrentBlendState() == BlendState{ BlendState::Additive });
+	CHECK(manager.getVSSamplerState(7, 0) == SamplerState{ SamplerState::RepeatNearest });
+	CHECK(manager.getCurrentPSSamplerState(1) == SamplerState{ SamplerState::ClampNearest });
+	CHECK(manager.getCurrentViewport() == viewport);
+	CHECK(manager.getCombinedTransform(0) == Mat3x3{ local });
+	manager.flush();
+	CHECK(commands.size() == first);
+}
+
+TEST_CASE("Renderer2D.state_update_sampler_ranges")
+{
+	BatchStateTracker<CommandType> tracker;
+	const auto vs = [&] { return tracker.hasAny<Graphics::TextureSlotCount>(CommandType::VSSamplerState0); };
+	const auto ps = [&] { return tracker.hasAny<Graphics::TextureSlotCount>(CommandType::PSSamplerState0); };
+	tracker.set(CommandType::RasterizerState);
+	tracker.set(CommandType::ScissorRect);
+	CHECK_FALSE(vs());
+	CHECK_FALSE(ps());
+	tracker.set(CommandType::VSSamplerState7);
+	CHECK(vs());
+	CHECK_FALSE(ps());
+	tracker.set(CommandType::PSSamplerState0);
+	tracker.clear(CommandType::VSSamplerState7);
+	CHECK_FALSE(vs());
+	CHECK(ps());
+	tracker.set(CommandType::PSSamplerState7);
+	tracker.clear(CommandType::PSSamplerState0);
+	CHECK(ps());
+}
+
 TEST_CASE("Renderer2D.state_update_independent_sampler_slots")
 {
 	CommandManager manager;

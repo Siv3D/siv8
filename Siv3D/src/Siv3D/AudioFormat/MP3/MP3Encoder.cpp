@@ -10,11 +10,10 @@
 //-----------------------------------------------
 
 # include <Siv3D/AudioFormat/MP3Encoder.hpp>
-# include <Siv3D/BinaryFileWriter.hpp>
+# include <Siv3D/FileSystem/AtomicFileWriter.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/MediaTranscoder/IMediaTranscoder.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/EngineLog.hpp>
 
 namespace s3d
 {
@@ -65,22 +64,13 @@ namespace s3d
 
 	bool MP3Encoder::save(const Wave& wave, const FilePathView path, const MP3Quality quality) const
 	{
-		if (not wave)
+		if ((not wave) || (MP3Quality::High < quality) || (not availableSampleRates().contains(wave.sampleRate())))
 		{
-			LOG_FAIL("❌ MP3Encoder::save(): wave is empty");
 			return false;
 		}
 
-		BinaryFileWriter writer{ path };
-		if (not writer)
-		{
-			LOG_FAIL(fmt::format("❌ MP3Encoder::save(): Failed to open the file: {}", path.toUTF8()));
-			return false;
-		}
-
-		const bool encoded = encode(wave, writer, quality);
-		const bool closed = writer.close();
-		return (encoded && closed);
+		detail::AtomicFileWriter writer;
+		return (writer.open(path, true) && encode(wave, writer, quality) && (0 < writer.size()) && writer.commit());
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -96,7 +86,7 @@ namespace s3d
 
 	bool MP3Encoder::encode(const Wave& wave, IWriter& writer, const MP3Quality quality) const
 	{
-		if ((not wave) || (not writer.isOpen()))
+		if ((not wave) || (MP3Quality::High < quality) || (not writer.isOpen()))
 		{
 			return false;
 		}

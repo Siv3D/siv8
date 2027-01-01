@@ -34,5 +34,7 @@ namespace s3d
 		virtual Image render(GlyphIndex glyphIndex, int32 size) = 0;
 
 		virtual Image renderSilhouette(GlyphIndex glyphIndex, int32 size) = 0;
+
+		virtual Array<Image> renderBatch(std::span<const StringView> emojis, int32 size, bool silhouette) = 0;
 	};
 }

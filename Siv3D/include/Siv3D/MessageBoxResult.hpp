@@ -19,10 +19,13 @@ namespace s3d
 	/// @brief メッセージボックスの結果
 	enum class MessageBoxResult : uint8
 	{
-		/// @brief [OK] が押された
+		/// @brief 表示できなかった、または中断などで有効な応答を得られなかった
+		Failed = 0,
+
+		/// @brief [OK] が選ばれた、または [OK] だけのメッセージボックスが正常に閉じられた
 		Ok,
 
-		/// @brief [キャンセル] が押されたか、メッセージボックスが閉じられた
+		/// @brief [キャンセル] が選ばれた、または [OK] / [キャンセル] の確認が取り消された
 		Cancel,
 
 		/// @brief [はい] が押された

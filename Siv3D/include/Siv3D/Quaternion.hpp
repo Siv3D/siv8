@@ -395,8 +395,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 逆クォータニオンを返します。
-		/// @return 逆クォータニオン
-		/// @remark 長さの二乗が DirectXMath の `g_XMEpsilon` 以下の場合、すべての成分が 0 のクォータニオンを返します。
+		/// @return 逆クォータニオン。長さの二乗が `std::numeric_limits<float>::epsilon()` 以下の場合は、すべての成分が 0 のクォータニオン
 		[[nodiscard]]
 		Quaternion SIV3D_VECTOR_CALL inverse() const noexcept;
 

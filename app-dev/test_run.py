@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression checks for run.py. Integration cases need a desktop and the host C++ toolchain."""
 
+import io
 import json
 from pathlib import Path
 import platform
@@ -31,7 +32,7 @@ ASSERTIONS = """# include <Siv3D.hpp>
 // Report failed assertions in run.log without waiting for a dialog.
 namespace
 {
-    const int errorMode = _set_error_mode(_OUT_TO_STDERR);
+    const int32 errorMode = _set_error_mode(_OUT_TO_STDERR);
     const auto abortBehavior = _set_abort_behavior(0, _CALL_REPORTFAULT);
 }
 # endif
@@ -41,19 +42,46 @@ namespace
 class FramePlanTests(unittest.TestCase):
     def test_normalization_and_limits(self):
         self.assertIsNone(run.frame_plan(None, None, None))
-        self.assertEqual(run.frame_plan("1", None, None), {"version": 1, "frames": 1, "capture": []})
+        self.assertEqual(run.frame_plan("1", None, None), {"version": run.AUTOMATION_VERSION, "frames": 1, "capture": []})
         self.assertEqual(run.frame_plan(None, "60", "76,60,0,60"),
-                         {"version": 1, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76]})
+                         {"version": run.AUTOMATION_VERSION, "frames": 77, "fixedFPS": 60, "capture": [0, 60, 76]})
         self.assertEqual(run.frame_plan("8", None, "0,1")["frames"], 8)
         self.assertEqual(run.frame_plan(None, "2147483647", "2147483646")["frames"], 2147483647)
+
+    def test_seed_plan_and_limits(self):
+        for value in (0, 1, 2**53 + 1, 2**64 - 1):
+            with self.subTest(value=value):
+                self.assertEqual(run.frame_plan("2", None, None, seed=str(value)),
+                                 {"version": run.AUTOMATION_VERSION, "frames": 2, "capture": [], "seed": value})
+        self.assertEqual(run.frame_plan(None, "30", "0,4", seed="0007"),
+                         {"version": run.AUTOMATION_VERSION, "frames": 5, "capture": [0, 4], "fixedFPS": 30, "seed": 7})
+        for invalid in ("", "-1", "+1", "0x20", "1_000", "1.0", "1e3", str(2**64)):
+            with self.subTest(seed=invalid), self.assertRaisesRegex(ValueError, "--seed"):
+                run.frame_plan("2", None, None, seed=invalid)
+
+    def test_verify_seed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder)
+            record = directory / "result.json"
+            plan = run.frame_plan("1", None, None, seed="0")
+            result = {"version": run.AUTOMATION_VERSION, "completedFrames": 1, "captures": []}
+            record.write_text(json.dumps(result | {"seed": 0}))
+            run.verify_result(directory, plan)
+            for change in ({}, {"seed": None}, {"seed": False}, {"seed": 0.0}, {"seed": 1}, {"seed": "0"}):
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, "seed"):
+                    record.write_text(json.dumps(result | change))
+                    run.verify_result(directory, plan)
+            record.write_text(json.dumps(result | {"seed": 0}))
+            with self.assertRaisesRegex(ValueError, "seed"):
+                run.verify_result(directory, run.frame_plan("1", None, None))
 
     def test_recording_duration_and_range(self):
         for duration in ("15s", "900f"):
             self.assertEqual(run.frame_plan(None, None, None, record=duration),
-                             {"version": 2, "frames": 900, "capture": [], "fixedFPS": 60,
+                             {"version": run.AUTOMATION_VERSION, "frames": 900, "capture": [], "fixedFPS": 60,
                               "record": {"format": "mp4", "start": 0, "count": 900}})
         plan = run.frame_plan(None, "100", "77,7,7", record="0.55s", record_format="png", start_frame="5")
-        self.assertEqual(plan, {"version": 2, "frames": 78, "capture": [7, 77], "fixedFPS": 100,
+        self.assertEqual(plan, {"version": run.AUTOMATION_VERSION, "frames": 78, "capture": [7, 77], "fixedFPS": 100,
                                 "record": {"format": "png", "start": 5, "count": 55}})
         self.assertEqual(run.recording_frames("0.10000000000000000000000000001s", 10), 2)
         self.assertEqual(run.recording_frames("0.00001s", 60), 1)
@@ -65,17 +93,82 @@ class FramePlanTests(unittest.TestCase):
             with self.subTest(duration=duration), self.assertRaises(ValueError):
                 run.recording_frames(duration, 60)
 
-    def test_old_engine_cache(self):
+    def test_input_plan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "操作.json"
+            updates = [{"frame": 0, "keys": ["Space", "D", "1", "Equal_US"], "cursor": [12.5, -32767]},
+                       {"frame": 2, "buttons": ["Left", "Right", "Middle"], "wheel": -0.75},
+                       {"frame": 3, "buttons": [], "keys": []}]
+            path.write_text(json.dumps(updates), encoding="utf-8")
+            plan = run.frame_plan(None, "30", "0,3", input_path=path)
+            self.assertEqual(plan, {"version": run.AUTOMATION_VERSION, "frames": 4, "fixedFPS": 30, "capture": [0, 3],
+                                    "input": [updates[0] | {"keys": [32, 68, 49, 187]},
+                                              updates[1] | {"buttons": [0, 1, 2]}, updates[2]]})
+            recorded = run.frame_plan(None, None, None, record="2f", start_frame="2", input_path=path)
+            self.assertEqual(recorded["version"], run.AUTOMATION_VERSION)
+            self.assertEqual(recorded["fixedFPS"], 60)
+            self.assertEqual(recorded["input"], plan["input"])
+            self.assertEqual(recorded["record"]["start"], 2)
+            seeded = run.frame_plan(None, None, None, record="2f", start_frame="2", input_path=path, seed="42")
+            self.assertEqual(seeded, recorded | {"seed": 42})
+
+    def test_invalid_input_updates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "keys.json"
+            for payload in ("[", "{}", "[]", "[0]", '[{"frame":0}]', '[{"keys":[],"wheel":0}]',
+                            '[{"frame":0,"keys":[],"keys":["Z"]}]', '[{"frame":false,"wheel":1}]',
+                            '[{"frame":1.0,"wheel":1}]', '[{"frame":-1,"wheel":1}]',
+                            '[{"frame":2,"wheel":1}]', '[{"frame":1,"wheel":1},{"frame":1,"wheel":1}]',
+                            '[{"frame":1,"wheel":1},{"frame":0,"wheel":1}]'):
+                with self.subTest(payload=payload), self.assertRaisesRegex(ValueError, "--input"):
+                    path.write_text(payload)
+                    run.frame_plan("2", "60", None, input_path=path)
+            for field in ({"key": []}, {"keys": "D"}, {"keys": [1]}, {"keys": ["NotAKey"]},
+                          {"keys": ["A", "A"]}, {"keys": ["Colon_JIS", "Semicolon_US"]},
+                          {"buttons": ["Left", "Left"]}, {"buttons": ["L"]}, {"buttons": None},
+                          {"cursor": [0]}, {"cursor": "xy"}, {"cursor": [True, 2]},
+                          {"cursor": [32768, 0]}, {"wheel": -32768}, {"wheel": True},
+                          {"wheel": float("inf")}, {"cursor": [0, float("nan")]}):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "--input"):
+                    path.write_text(json.dumps([{"frame": 0, **field}]))
+                    run.frame_plan("2", "60", None, input_path=path)
+
+    def test_input_focus_warning(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder)
+            path = output / "input.json"
+            path.write_text('[{"frame":0,"keys":["A"]}]')
+            plan = run.frame_plan("2", "60", None, input_path=path)
+            directory = output / "siv8-capture"
+            record = directory / "result.json"
+            result = {"version": run.AUTOMATION_VERSION, "completedFrames": 2, "captures": []}
+
+            def launch(*args):
+                record.write_text(json.dumps(result | {"firstUnfocusedFrame": 0}))
+                return 0
+
+            with mock.patch.object(run, "launch", launch), mock.patch("sys.stdout"), \
+                    mock.patch("sys.stderr", new_callable=io.StringIO) as warnings:
+                self.assertEqual(run.launch_with_plan(None, output, [], None, plan), 0)
+            self.assertIn("unfocused at frame 0", warnings.getvalue())
+            record.write_text(json.dumps(result))
+            self.assertIsNone(run.verify_result(directory, plan))
+            for frame in (-1, 2, False, None):
+                record.write_text(json.dumps(result | {"firstUnfocusedFrame": frame}))
+                with self.subTest(frame=frame), self.assertRaisesRegex(ValueError, "firstUnfocusedFrame"):
+                    run.verify_result(directory, plan)
+
+    def test_engine_cache_requires_matching_marker(self):
         with tempfile.TemporaryDirectory() as folder:
             products = Path(folder)
             ready = products / "engine.ready"
             library = products / "libSiv3D.a"
             library.touch()
-            for old in (b"", b"1\n"):
-                ready.write_bytes(old)
+            for marker in (b"", f"{run.AUTOMATION_VERSION - 1}\n".encode()):
+                ready.write_bytes(marker)
                 with self.assertRaisesRegex(run.BuildError, "without --reuse-engine"):
                     run.check_engine_cache(ready, products, [library])
-            ready.write_bytes(run.ENGINE_CACHE_VERSION)
+            ready.write_bytes(run.ENGINE_CACHE_MARKER)
             run.check_engine_cache(ready, products, [library])
 
     def test_windows_engine_cache(self):
@@ -133,7 +226,7 @@ class FramePlanTests(unittest.TestCase):
         plan = run.frame_plan(None, None, "2", record="3f", start_frame="1", record_format="png")
         entry = {"frame": 2, "appTime": 2 / 60, "sceneTime": 0, "width": 480, "height": 320,
                  "file": "frame-000002.png"}
-        result = {"version": 2, "completedFrames": 4, "captures": [entry],
+        result = {"version": run.AUTOMATION_VERSION, "completedFrames": 4, "captures": [entry],
                   "record": dict(plan["record"], fps=60, width=480, height=320)}
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
@@ -156,7 +249,7 @@ class FramePlanTests(unittest.TestCase):
     def test_verify_mp4_and_record_metadata(self):
         plan = run.frame_plan(None, None, None, record="1f")
         recording = dict(plan["record"], fps=60, width=320, height=240, file="recording.mp4", timing={})
-        result = {"version": 2, "completedFrames": 1, "captures": [], "record": recording}
+        result = {"version": run.AUTOMATION_VERSION, "completedFrames": 1, "captures": [], "record": recording}
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
             record = directory / "result.json"
@@ -178,7 +271,7 @@ class FramePlanTests(unittest.TestCase):
         plan = run.frame_plan(None, None, "1000000")
         entry = {"frame": 1000000, "appTime": 1.0, "sceneTime": 0, "width": 480, "height": 320,
                  "file": "frame-1000000.png"}
-        result = {"version": 1, "completedFrames": 1000001, "captures": [entry]}
+        result = {"version": run.AUTOMATION_VERSION, "completedFrames": 1000001, "captures": [entry]}
         with tempfile.TemporaryDirectory() as folder:
             directory = Path(folder)
             record = directory / "result.json"
@@ -192,7 +285,8 @@ class FramePlanTests(unittest.TestCase):
                 run.verify_result(directory, plan)
             png.write_bytes(image)
             run.verify_result(directory, plan)
-            for change in ({"version": True}, {"completedFrames": 1}, {"captures": []},
+            for change in ({"version": run.AUTOMATION_VERSION - 1}, {"version": float(run.AUTOMATION_VERSION)},
+                           {"completedFrames": 1}, {"captures": []},
                            {"captures": [dict(entry, frame=0)]}, {"captures": [dict(entry, width=1)]},
                            {"captures": [dict(entry, appTime=None)]}):
                 with self.subTest(change=change), self.assertRaises(ValueError):
@@ -263,7 +357,12 @@ class RunnerTests(unittest.TestCase):
 
     def test_invalid_frame_options_before_build(self):
         (self.root / "Main.cpp").write_text("void Main() {}")
+        (self.root / "input.json").write_text('[{"frame":0,"keys":["Z"]}]')
         for args in (("--frames", "0"), ("--frames", "2147483648"), ("--fixed-fps", "60"),
+                     ("--seed", "0"), ("--seed", str(2**64), "--frames", "1"),
+                     ("--input", "input.json", "--fixed-fps", "60"),
+                     ("--input", "input.json", "--frames", "3"),
+                     ("--input", "missing.json", "--fixed-fps", "60", "--frames", "3"),
                      ("--frames", "1", "--fixed-fps", "0"), ("--frames", "1", "--fixed-fps", "1.5"),
                      ("--frames", "1", "--fixed-fps", "2147483648"), ("--capture", ""),
                      ("--capture", "0,,2"), ("--capture", "-1"), ("--capture", "2147483647"),
@@ -295,6 +394,47 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("Link failed", summary)
         self.assertIn("MissingRoutine", summary)
         self.assertFalse((self.output / APP).exists())
+
+    @unittest.skipUnless(sys.platform == "darwin", "macOS SDK uses one Release library")
+    def test_macos_release_library(self):
+        source = """#include <Siv3D.hpp>
+#include <cassert>
+static_assert(SIV3D_LIBRARY_BUILD_DEBUG == 0);
+void Main()
+{
+    int32 appChecks = 0, engineChecks = 0;
+    assert(++appChecks == 1);
+    SIV3D_ASSERT(++engineChecks == 1);
+    if ((appChecks != SIV3D_BUILD(DEBUG)) || (engineChecks != 0))
+    {
+        System::Exit(2);
+        return;
+    }
+
+    const auto throws = [](const auto input)
+    {
+        const auto caller = std::source_location::current();
+        try { (void)ParseInt<uint16>(input, 10, caller); }
+        catch (const ParseError& error)
+        {
+            return std::string_view{ error.location().file_name() } != caller.file_name();
+        }
+        return false;
+    };
+    if ((ParseInt<uint16>("42") != 42) || (Parse<int16>(U"-7") != -7)
+        || !throws("bad") || !throws(U""))
+    {
+        System::Exit(1);
+    }
+}
+"""
+        for mode, define, args in (("RELEASE", "NDEBUG", ()), ("DEBUG", "DEBUG", ("--reuse-engine",))):
+            with self.subTest(mode=mode):
+                self.output = self.root / mode
+                (self.root / "Main.cpp").write_text(
+                    f"#define {define} 1\n" + source + f"static_assert(SIV3D_BUILD({mode}));\n",
+                    encoding="utf-8")
+                self.invoke("Main.cpp", "--no-pch", "--timeout", "15", *args)
 
     @unittest.skipUnless(WINDOWS, "WinMain and signed Windows exit status")
     def test_signed_exit_without_umbrella_header(self):
@@ -332,7 +472,7 @@ class RunnerTests(unittest.TestCase):
 void Main()
 {
     assert(not Scene::GetFixedDeltaTime());
-    int count = 0;
+    int32 count = 0;
     while (System::Update())
     {
         if (System::GetCommandLineArgs().contains(U"early")) { return; }
@@ -347,7 +487,7 @@ void Main()
         directory = self.output / "siv8-capture"
         self.assertEqual(list(directory.iterdir()), [directory / "result.json"])
         self.assertEqual(json.loads((directory / "result.json").read_bytes()),
-                         {"version": 1, "completedFrames": 1, "captures": []})
+                         {"version": run.AUTOMATION_VERSION, "completedFrames": 1, "captures": []})
 
         self.output = self.root / "early"
         summary = self.invoke("Main.cpp", "--reuse-engine", "--capture", "0", "--timeout", "15",
@@ -396,7 +536,7 @@ void Main()
     assert(Scene::GetFixedDeltaTime() == (60_Hz).period());
     while (System::Update())
     {
-        const int i = (Scene::FrameCount() - 1);
+        const int32 i = (Scene::FrameCount() - 1);
         if (i == 2) { Scene::Configure(SceneConfig::Fixed({ 128, 72 })); }
         if (i == 3) { ScreenCapture::RequestCurrentFrame(); }
         if (i == 5) { Scene::Configure(SceneConfig::Fixed({ 80, 60 })); }
@@ -518,7 +658,7 @@ void Main()
     Scene::Configure(SceneConfig::Fixed({ 320, 240 }));
     while (System::Update())
     {
-        const int i = (Scene::FrameCount() - 1);
+        const int32 i = (Scene::FrameCount() - 1);
         Scene::Rect().draw((i % 2) ? Palette::Red : Palette::Blue);
         if ((i == 3) && System::GetCommandLineArgs().contains(U"delay")) { System::Sleep(5000); }
         if (i == 4) { System::Exit(23); }
@@ -546,7 +686,7 @@ void Main()
     Scene::Configure(SceneConfig::Fixed({ 320, 240 }));
     while (System::Update())
     {
-        const int i = (Scene::FrameCount() - 1);
+        const int32 i = (Scene::FrameCount() - 1);
         if (i == 77)
         {
             assert(FileSystem::IsFile(U"siv8-capture/recording.tmp.mp4"));
@@ -587,6 +727,104 @@ void Main()
                 if "recording.mp4" in saved:
                     self.assert_mp4(directory, 17, 60)
 
+    def test_seed_at_main_and_relaunch(self):
+        source = ASSERTIONS + """
+void Main()
+{
+    const auto& args = System::GetCommandLineArgs();
+    if (args.contains(U"relaunch"))
+    {
+        assert(not Scene::GetFixedDeltaTime());
+        for (int32 i = 0; i < 4; ++i) { assert(System::Update()); }
+        return;
+    }
+    const bool replay = args.contains(U"replay");
+    DefaultRNG expected{ replay ? uint64{ 0 } : UINT64_MAX };
+    assert(GetDefaultRNG() == expected);
+    assert(Random() == Random(expected));
+    Scene::Configure(SceneConfig::Fixed({ 128, 72 }));
+    int32 frame = 0;
+    while (System::Update())
+    {
+        assert(Random(1, 6) == Random(1, 6, expected));
+        assert(GetDefaultRNG() == expected);
+        if (replay) { assert(KeySpace.down() == (frame == 0)); }
+        ++frame;
+    }
+    assert(frame == 3);
+}
+"""
+        (self.root / "Main.cpp").write_text(source)
+        maximum = str(2**64 - 1)
+        self.invoke("Main.cpp", "--seed", maximum, "--frames", "3", "--timeout", "15")
+        binary = self.output / BINARY
+        directory = self.output / "siv8-capture"
+        directory.rename(self.root / "first")
+        same = run.frame_plan("3", None, None, seed=maximum)
+        self.assertEqual(run.launch_with_plan(binary, self.output, [], 15, same), 0)
+
+        directory.rename(self.root / "second")
+        path = self.root / "input.json"
+        path.write_text('[{"frame":0,"keys":["Space"]}]')
+        replay = run.frame_plan(None, None, None, seed="0", input_path=path, record="3f", record_format="png")
+        self.assertEqual(run.launch_with_plan(binary, self.output, ["replay"], 15, replay), 0)
+        again = subprocess.run([binary, "relaunch"], cwd=self.output, capture_output=True, timeout=15)
+        self.assertEqual(again.returncode, 0, again.stderr.decode("utf-8", "replace"))
+
+    def test_input_playback(self):
+        source = ASSERTIONS + """
+void Main()
+{
+    if (System::GetCommandLineArgs().contains(U"relaunch"))
+    {
+        assert(not Scene::GetFixedDeltaTime());
+        for (int32 i = 0; i < 5; ++i) { assert(System::Update()); }
+        return;
+    }
+    constexpr Size canvas{ 640, 360 };
+    Scene::Configure(SceneConfig::Fixed(canvas));
+    assert(Window::Resize(360, 220));
+    int32 frame = 0;
+    while (System::Update())
+    {
+        assert(frame < 4);
+        assert(KeySpace.down() == (frame == 0));
+        assert(KeySpace.pressed() == (frame < 3));
+        assert(KeySpace.up() == (frame == 3));
+        assert(KeySpace.pressedDuration() == Duration{ frame / 64.0 });
+        assert(KeyZ.down() == (frame == 3));
+        assert(Keyboard::GetAllInputs().contains(KeySpace));
+        assert(MouseL.down() == (frame == 0));
+        assert(MouseL.pressed() == (frame < 3));
+        assert(MouseL.up() == (frame == 3));
+        assert(MouseL.pressedDuration() == Duration{ frame / 64.0 });
+        assert(Mouse::GetAllInputs().contains(MouseL));
+        assert(Mouse::Wheel() == ((frame == 0) ? -2.5 : 0.0));
+        const Vec2 start{ 15.25, 16.5 }, end{ 145.5, 68.25 };
+        assert(Cursor::PosF().distanceFrom((frame < 2) ? start : end) < 1e-5);
+        assert(Cursor::DeltaF().distanceFrom((frame == 2) ? (end - start) : Vec2{ 0, 0 }) < 1e-5);
+        if (MouseL.down()) { Scene::Rect().draw(Palette::Red); }
+        else if (MouseL.pressed()) { Scene::Rect().draw(Palette::Lime); }
+        else if (KeyZ.down()) { Scene::Rect().draw(Palette::Blue); }
+        ++frame;
+    }
+    assert(frame == 4);
+    assert((Image{ U"siv8-capture/frame-000000.png" } == Image{ canvas, Palette::Red }));
+    assert((Image{ U"siv8-capture/frame-000002.png" } == Image{ canvas, Palette::Lime }));
+    assert((Image{ U"siv8-capture/frame-000003.png" } == Image{ canvas, Palette::Blue }));
+}
+"""
+        (self.root / "Main.cpp").write_text(source)
+        updates = [{"frame": 0, "keys": ["Space"], "buttons": ["Left"], "cursor": [15.25, 16.5], "wheel": -2.5},
+                   {"frame": 2, "cursor": [145.5, 68.25]},
+                   {"frame": 3, "keys": ["Z"], "buttons": []}]
+        (self.root / "操作.json").write_text(json.dumps(updates))
+        self.invoke("Main.cpp", "--input", "操作.json", "--fixed-fps", "64", "--capture", "0,3",
+                    "--record", "2f", "--start-frame", "2", "--format", "png", "--timeout", "15")
+        again = subprocess.run([self.output / BINARY, "relaunch"], cwd=self.output,
+                               capture_output=True, timeout=15)
+        self.assertEqual(again.returncode, 0, again.stderr.decode("utf-8", "replace"))
+
     def test_capture_colors_clocks_and_relaunch(self):
         source = ASSERTIONS + """
 void Main()
@@ -595,7 +833,7 @@ void Main()
     if (args.contains(U"relaunch"))
     {
         assert(not Scene::GetFixedDeltaTime());
-        for (int i = 0; i < 5; ++i) { assert(System::Update()); }
+        for (int32 i = 0; i < 5; ++i) { assert(System::Update()); }
         return;
     }
     assert(args.size() == 5);
@@ -613,7 +851,7 @@ void Main()
     constexpr Color colors[]{ Palette::Red, Palette::Lime, Palette::Blue, Palette::Magenta };
     Scene::Configure(SceneConfig::Fixed(small));
     Scene::Rect().draw(Palette::Black); // Preparation, outside frame 0
-    int i = 0;
+    int32 i = 0;
     while (System::Update())
     {
         assert((i < 4) && (Scene::FrameCount() == (i + 1)));
@@ -662,7 +900,7 @@ void Main()
         self.assertEqual(again.returncode, 0, again.stderr.decode("utf-8", "replace"))
 
     def test_run_selected_markdown_program(self):
-        (self.root / "local.hpp").write_text("constexpr int Width = 320;\n")
+        (self.root / "local.hpp").write_text("constexpr int32 Width = 320;\n")
         source = self.root / "複数 作例.md"
         target = "windows" if WINDOWS else "macos"
         source.write_text(FIRST + f"```c++ {target}" + """

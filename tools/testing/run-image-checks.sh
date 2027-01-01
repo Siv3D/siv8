@@ -25,7 +25,7 @@ flags=(-arch "${architecture}" -std=c++23 -g -O1 -fno-omit-frame-pointer -fsanit
 if [[ "${architecture}" == x86_64 ]]; then
 	flags+=(-msse4.2)
 fi
-xcrun clang++ "${flags[@]}" -DSIV3D_IMAGE_ALLOCATION_TEST \
+xcrun clang++ "${flags[@]}" -DSIV3D_LIBRARY_BUILD_DEBUG=1 -DSIV3D_IMAGE_ALLOCATION_TEST \
 	-I "${repo_dir}/Siv3D/include" -I "${repo_dir}/Siv3D/include/ThirdParty" \
 	"${repo_dir}/Test/ThirdParty/Catch2/catch_amalgamated.cpp" \
 	"${repo_dir}/Test/Test_Image.cpp" \

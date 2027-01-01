@@ -15,11 +15,11 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "PredefinedNamedParameter.hpp"
 
 namespace s3d
 {
-	struct PatternParameters;
 	enum class LinePattern : uint8;
 
 	////////////////////////////////////////////////////////////////
@@ -1877,9 +1877,9 @@ namespace s3d
 		const RectF& draw(Arg::topRight_<ColorF> topRightColor, Arg::bottomLeft_<ColorF> bottomLeftColor) const;
 
 		/// @brief 長方形を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RectF& draw(const PatternParameters& pattern) const;
+		const RectF& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1894,8 +1894,8 @@ namespace s3d
 		/// @param br 右下の角の半径
 		/// @param bl 左下の角の半径
 		/// @param color 色
+		/// @pre drawRounded() と drawRoundedFrame() では、座標・寸法・半径・太さと調整後の輪郭が有限で、描画座標が float に収まること。
 		/// @remark 負の半径は 0 とし、隣接する半径の和が辺を超える場合は全半径を同じ比率で縮小します。幅または高さが 0 以下なら描きません。
-		/// @pre 座標、寸法、半径と調整後の輪郭は有限で、描画座標は float で表現可能であること。
 		/// @return *this
 		const RectF& drawRounded(double tl, double tr, double br, double bl, const ColorF& color = Palette::White) const;
 
@@ -1925,9 +1925,8 @@ namespace s3d
 		/// @param innerThickness 基準の輪郭から内側方向への枠の太さ
 		/// @param outerThickness 基準の輪郭から外側方向への枠の太さ
 		/// @param color 色
-		/// @remark 半径は drawRounded() の規則で調整し、内外の太さに応じて増減します。内側に面積が残らなければ外形を塗りつぶします。
+		/// @remark 入力条件と半径の調整は drawRounded() と共通です。調整後の半径を内外の太さに応じて増減します。内側に面積が残らなければ外形を塗りつぶします。
 		/// @remark 基準の幅・高さが 0 以下、いずれかの太さが負、または両方の太さが 0 なら描きません。
-		/// @pre 座標、寸法、半径、太さと調整後の輪郭は有限で、描画座標は float で表現可能であること。
 		/// @return *this
 		const RectF& drawRoundedFrame(double tl, double tr, double br, double bl, double innerThickness, double outerThickness, const ColorF& color = Palette::White) const;
 
@@ -1997,16 +1996,16 @@ namespace s3d
 
 		/// @brief 長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RectF& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const RectF& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 長方形の枠を描きます。
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const RectF& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern) const;
+		const RectF& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush) const;
 
 		/// @brief 長方形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
@@ -2050,17 +2049,49 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 長方形の影を描きます。
-		/// @param offset 影の位置のオフセット（ピクセル）
-		/// @param blur ぼかしの大きさ（ピクセル）
-		/// @param spread 影の膨張（ピクセル）
+		/// @brief 長方形の影だけを描きます。
+		/// @param offset 本体から影をずらす量（ピクセル）
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。負の値で縮めます。
 		/// @param color 影の色
-		/// @param fill 影の内部を塗りつぶすか
+		/// @param fill 影の中央部を塗りつぶすか
 		/// @return *this
 		/// @anchor shadow_skip_fill
-		/// @remark 影の中央部が不透明なパネルで隠れる場合は、`fill` を false にすると、その部分の描画を省けます。
-		/// `offset` や `spread` が大きく、中央部もパネルの外に見える場合は true を使います。
+		/// @remark `Circle`, `Rect`, `RectF`, `RoundRect`, `Line` ともに、`offset`, `blur`, `spread` は本体と同じ変換前の描画座標で指定します。
+		/// `spread` を適用した結果、影の幅か高さが 0 以下なら描きません。
+		/// @remark ぼかしは輪郭の内外に約 `blur / 2` ずつ広がります（ガウスぼかしの標準偏差の目安は `blur / 6`）。
+		/// 小さな円や細い長方形では、ぼかしが中央まで届いて影全体が薄くなります。
+		/// @remark `fill = false` は中央部の描画を省く指定です。影をずらした後も不透明な本体で中央部を完全に隠せる場合に使います。
+		/// ぼかしが中央まで届くと省ける部分がない場合があります。`blur <= 0` で `fill = false` なら何も描きません。
+		/// @code
+		/// const RoundRect card{ 40, 40, 160, 80, 16 };
+		/// card.drawShadow({ 0, 4 }, 24, 0, ColorF{ 0.0, 0.25 }).draw(Palette::White);
+		/// @endcode
 		const RectF& drawShadow(const Vec2& offset, double blur, double spread = 0.0, const ColorF& color = ColorF{ 0.0, 0.5 }, bool fill = true) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawGlow
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 長方形の光彩だけを加算描画します。
+		/// @param blur 輪郭の内外を合わせたぼかしの幅（ピクセル）。0 以下ならぼかしません。
+		/// @param color 光の色
+		/// @param intensity 光の強度。0 以下なら描きません。
+		/// @param spread 各辺を外側に広げる量（ピクセル）。負の値で縮めます。
+		/// @return `*this`
+		/// @anchor shape_glow
+		/// @remark `Circle`, `Rect`, `RectF`, `RoundRect`, `Line` ともに、`blur` と `spread` は各図形の drawShadow() と同じです。
+		/// 標準の 2D 描画では、図形の内側も含めて `color.a * intensity` に応じた光を加算し、描画先のアルファを保ちます。
+		/// 光が重なるほど明るくなります。不透明な本体の色を保つには、光彩の後に本体を描きます。
+		/// @remark 多数の図形ですべての本体を光より手前に描ける場合、光彩をまとめて描いてから本体をまとめて描くと描画回数を減らせます。
+		/// @code
+		/// const RectF bar{ 40, 40, 160, 6 };
+		/// bar.drawGlow(24, Palette::Cyan, 1.5).draw(Palette::White);
+		/// @endcode
+		/// @see @ref shadow_skip_fill "ぼかし幅と輪郭の広げ方"
+		const RectF& drawGlow(double blur, const ColorF& color, double intensity = 1.0, double spread = 0.0) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -14,19 +14,18 @@
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Mat3x3.hpp>
-# include <Siv3D/LineStyle.hpp>
-# include <Siv3D/FloatQuad.hpp>
-# include <Siv3D/Pattern/PatternParameters.hpp>
-# include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
-# include <Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineShader/IEngineShader.hpp>
-# include <Siv3D/ConstantBuffer/D3D11/ConstantBuffer_D3D11.hpp>
+# include <Siv3D/Renderer2D/Renderer2DCommon.hpp>
+# include <Siv3D/Renderer/D3D11/D3D11Diagnostics.hpp>
 # include <Siv3D/Texture/D3D11/CTexture_D3D11.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/FmtOptional.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <bit>
+# include <cstring>
+# include <span>
 
 /*
 #	define LOG_COMMAND(...) LOG_TRACE(__VA_ARGS__)
@@ -50,6 +49,329 @@ namespace s3d
 				.MaxDepth	= D3D11_MAX_DEPTH,
 			};
 		}
+
+		constexpr uint32 ConstantSize = 16;
+		constexpr uint32 ConstantRange = 16; // SetConstantBuffers1 offsets and sizes count 16-byte constants.
+		constexpr uint32 ConstantAlignment = (ConstantRange * ConstantSize);
+		constexpr uint32 ConstantPageSize = (D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * ConstantSize);
+		constexpr uint32 StandardSetSize = (3 * ConstantAlignment);
+
+		[[nodiscard]]
+		static ComPtr<ID3D11Buffer> CreateConstantPage(ID3D11Device* device, const uint32 size)
+		{
+			const D3D11_BUFFER_DESC desc{
+				.ByteWidth = size,
+				.Usage = D3D11_USAGE_DYNAMIC,
+				.BindFlags = D3D11_BIND_CONSTANT_BUFFER,
+				.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE,
+			};
+			ComPtr<ID3D11Buffer> buffer;
+			if (const HRESULT hr = device->CreateBuffer(&desc, nullptr, &buffer); FAILED(hr))
+			{
+				throw InternalEngineError{ fmt::format("CreateBuffer() failed for 2D constants: HRESULT={}",
+					D3D11Diagnostics::FormatHRESULT(hr)) };
+			}
+			return buffer;
+		}
+
+		[[nodiscard]]
+		static std::byte* MapConstantPage(ID3D11DeviceContext1* context, ID3D11Buffer* page)
+		{
+			D3D11_MAPPED_SUBRESOURCE mapped{};
+			if (const HRESULT hr = context->Map(page, 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped); FAILED(hr))
+			{
+				throw InternalEngineError{ fmt::format("Map() failed for 2D constants: HRESULT={}",
+					D3D11Diagnostics::FormatHRESULT(hr)) };
+			}
+			if (not mapped.pData)
+			{
+				context->Unmap(page, 0);
+				throw InternalEngineError{ "Map() returned no storage for 2D constants" };
+			}
+
+			return static_cast<std::byte*>(mapped.pData);
+		}
+
+		// One replay owns the bindings. The renderer keeps the native pages for subsequent flushes.
+		struct CustomConstantBatch
+		{
+			ID3D11Device* device;
+			ID3D11DeviceContext1* context;
+			std::span<ComPtr<ID3D11Buffer>> pages;
+			const ConstantBuffer2DCommands& commands;
+
+			std::array<std::array<uint32, Graphics::ConstantBufferSlotCount>, 2> boundPages{};
+			ID3D11Buffer* page = nullptr;
+			uint32 pageBit = 0;
+			uint32 offset = ConstantPageSize;
+
+			[[nodiscard]]
+			static constexpr uint32 AlignedSize(const size_t size) noexcept
+			{
+				return ((static_cast<uint32>(size) + ConstantAlignment - 1) & ~(ConstantAlignment - 1));
+			}
+
+			void uploadPage(const uint32 first)
+			{
+				// DISCARD invalidates the entire buffer, including values still used by other slots.
+				static_assert((2 * Graphics::ConstantBufferSlotCount) < 32);
+				uint32 used = 0;
+				for (const auto& stage : boundPages)
+				{
+					for (const uint32 bit : stage)
+					{
+						used |= bit;
+					}
+				}
+
+				const uint32 index = std::countr_one(used);
+				auto& buffer = pages[index];
+				if (not buffer)
+				{
+					buffer = CreateConstantPage(device, ConstantPageSize);
+				}
+				page = buffer.Get();
+				std::byte* destination = MapConstantPage(context, page);
+				pageBit = (1u << index);
+				offset = 0;
+				writePage(destination, first);
+				context->Unmap(page, 0);
+			}
+
+			// SetConstantBuffer indices follow the finalized snapshots in order. A clear consumes no space.
+			void writePage(std::byte* destination, const uint32 first) const noexcept
+			{
+				uint32 written = 0;
+				for (uint32 i = first; i < commands.size(); ++i)
+				{
+					const auto& cb = commands.get(i);
+					if (not cb.size)
+					{
+						continue;
+					}
+					const uint32 size = AlignedSize(cb.size);
+					if (ConstantPageSize < (written + size))
+					{
+						break;
+					}
+					std::memcpy((destination + written), commands.data(cb), cb.size);
+					written += size;
+				}
+			}
+
+			void bind(const uint32 index)
+			{
+				const auto& cb = commands.get(index);
+				auto& binding = boundPages[FromEnum(cb.stage)][cb.slot];
+				ID3D11Buffer* buffer = nullptr;
+				uint32 first = 0, count = 0;
+				if (cb.size)
+				{
+					const uint32 size = AlignedSize(cb.size);
+					if (ConstantPageSize < (offset + size))
+					{
+						uploadPage(index);
+					}
+					buffer = page;
+					binding = pageBit;
+					first = (offset / ConstantSize);
+					count = (size / ConstantSize);
+					offset += size;
+				}
+				else
+				{
+					binding = 0;
+				}
+
+				if (cb.stage == ShaderStage::Vertex)
+				{
+					context->VSSetConstantBuffers1(cb.slot, 1, &buffer, &first, &count);
+				}
+				else
+				{
+					context->PSSetConstantBuffers1(cb.slot, 1, &buffer, &first, &count);
+				}
+			}
+		};
+
+		struct StandardConstantBatch
+		{
+			using Command = D3D11Renderer2DCommand;
+			using Type = D3D11Renderer2DCommandType;
+
+			static constexpr uint8 VS = 1, PS = 2, Effect = 4;
+			static constexpr uint8 All = (VS | PS | Effect);
+			static constexpr uint32 Capacity = (ConstantPageSize / ConstantAlignment);
+			static constexpr uint32 DirectUpdateLimit = 16;
+
+			ID3D11Device* device;
+			ID3D11DeviceContext1* context;
+			ID3D11Buffer* initial;
+			ComPtr<ID3D11Buffer>& page;
+			const D3D11Renderer2DCommandManager& commands;
+			const Size targetSize;
+			const Float2 sceneScale;
+
+			VSConstants2D vs;
+			PSConstants2D ps;
+			PSEffectConstants2D effect;
+
+			Mat3x3 transform = Mat3x3::Identity();
+			Mat3x2 screen = Mat3x2::Screen(targetSize);
+
+			bool pending = false;
+			uint32 directUpdates = 0;
+			uint32 nextMask = 0, maskCount = 0;
+			uint32 firstConstant = 0;
+			std::array<uint8, Capacity> masks;
+
+			// Both direct replay and lookahead resolve state against this execution's render target.
+			uint8 apply(const Command& command) noexcept
+			{
+				switch (command.type)
+				{
+				case Type::ColorMul:
+					{
+						const Float4 color = commands.getColorMul(command.index);
+						vs.colorMul = color;
+						ps.patternBackgroundColorMul = color;
+						return (VS | PS);
+					}
+				case Type::ColorAdd:
+					ps.colorAdd.set(commands.getColorAdd(command.index), 0.0f);
+					return PS;
+				case Type::PatternParameters:
+					effect.setPattern(commands.getPatternParameter(command.index));
+					return Effect;
+				case Type::SDFParams:
+					ps.setSDFParameters(commands.getSDFParameters(command.index));
+					return PS;
+				case Type::Viewport:
+					{
+						const auto& viewport = commands.getViewport(command.index);
+						screen = Mat3x2::Screen(viewport ? viewport->size : targetSize);
+						vs.setTransform(transform * Mat3x3{ screen });
+						return VS;
+					}
+				case Type::Transform:
+					transform = commands.getCombinedTransform(command.index);
+					// Use the scene scale at execution, including for pending draws.
+					if (sceneScale != Float2{ 1.0f, 1.0f })
+					{
+						transform = (transform * Mat3x3{ Mat3x2::Scale(sceneScale) });
+					}
+					vs.setTransform(transform * Mat3x3{ screen });
+					return VS;
+				default:
+					return 0;
+				}
+			}
+
+			void change(const Command& command) noexcept
+			{
+				// While masks remain, the CPU state already contains the lookahead changes.
+				pending = true;
+				if (nextMask == maskCount)
+				{
+					apply(command);
+				}
+			}
+
+			void write(std::byte*& destination, const uint8 dirty) const noexcept
+			{
+				static_assert((sizeof(VSConstants2D) <= ConstantAlignment) && (sizeof(PSConstants2D) <= ConstantAlignment)
+					&& (sizeof(PSEffectConstants2D) <= ConstantAlignment));
+				if (dirty & VS)
+				{
+					std::memcpy(destination, &vs, sizeof(VSConstants2D));
+					destination += ConstantAlignment;
+				}
+				if (dirty & PS)
+				{
+					std::memcpy(destination, &ps, sizeof(PSConstants2D));
+					destination += ConstantAlignment;
+				}
+				if (dirty & Effect)
+				{
+					std::memcpy(destination, &effect, sizeof(PSEffectConstants2D));
+					destination += ConstantAlignment;
+				}
+			}
+
+			// One mask per draw with changes. Never split a draw across two discards.
+			void writePage(std::byte* destination, const Command* draw, const Command* end) noexcept
+			{
+				const auto* lastStart = (destination + (ConstantPageSize - StandardSetSize));
+				nextMask = maskCount = firstConstant = 0;
+				// DISCARD also invalidates unchanged slots. Restore all three at each page boundary.
+				uint8 dirty = All;
+				for (auto* it = draw; it != end; ++it)
+				{
+					if ((it->type != Type::Draw) && (it->type != Type::DrawProcedural))
+					{
+						dirty |= apply(*it);
+						continue;
+					}
+					if (not dirty)
+					{
+						continue;
+					}
+
+					masks[maskCount++] = dirty;
+					write(destination, dirty);
+					if (lastStart < destination)
+					{
+						break;
+					}
+					dirty = 0;
+				}
+			}
+
+			void bind(const Command& draw)
+			{
+				pending = false;
+
+				// Short runs reuse the three ranges bound at flush entry, without lookahead or rebinding.
+				if (directUpdates < DirectUpdateLimit)
+				{
+					++directUpdates;
+					std::byte* destination = MapConstantPage(context, initial);
+					write(destination, All);
+					context->Unmap(initial, 0);
+					return;
+				}
+
+				if (nextMask == maskCount)
+				{
+					if (not page)
+					{
+						page = CreateConstantPage(device, ConstantPageSize);
+					}
+					const auto& list = commands.getCommands();
+					std::byte* destination = MapConstantPage(context, page.Get());
+					writePage(destination, &draw, (list.data() + list.size()));
+					context->Unmap(page.Get(), 0);
+				}
+
+				const uint8 mask = masks[nextMask++];
+				ID3D11Buffer* buffers[] = { page.Get(), page.Get() };
+				constexpr uint32 sizes[] = { ConstantRange, ConstantRange };
+				if (mask & VS)
+				{
+					context->VSSetConstantBuffers1(0, 1, buffers, &firstConstant, sizes);
+					firstConstant += ConstantRange;
+				}
+				if (mask & (PS | Effect))
+				{
+					// PS b0 and b1 are contiguous when both change.
+					const uint32 slot = ((mask & PS) ? 0 : 1);
+					const uint32 ranges = (((mask & (PS | Effect)) == (PS | Effect)) ? 2 : 1);
+					const uint32 offsets[] = { firstConstant, (firstConstant + ConstantRange) };
+					context->PSSetConstantBuffers1(slot, ranges, buffers, offsets, sizes);
+					firstConstant += (ranges * ConstantRange);
+				}
+			}
+		};
 	}
 
 	struct CommandState
@@ -59,10 +381,6 @@ namespace s3d
 		RasterizerState rasterizerState = RasterizerState::Default2D;
 		
 		Optional<Rect> scissorRect;
-
-		Mat3x3 transform = Mat3x3::Identity();
-
-		Mat3x2 screenMat = Mat3x2::Identity();
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -125,1037 +443,10 @@ namespace s3d
 			}
 		}
 
+		m_initialConstants = CreateConstantPage(m_device, StandardSetSize);
 		m_engineShader.init(*SIV3D_ENGINE(EngineShader));
 
-		m_shadowTexture = CreateShadowTexture();
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addProceduralVertices
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addProceduralVertices(const uint32 vertexCount)
-	{
-		Renderer2DDrawSubmission::SubmitProcedural(m_commandManager, m_engineShader, m_currentCustomShader, vertexCount);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addLine
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addLine(const LineCap startCap, const LineCap endCap, const Float2& start, const Float2& end, float thickness, const Float4(&colors)[2])
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLine(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, start, end, thickness, colors, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addLine(const LineStyle& style, const Float2& start, const Float2& end, float thickness, const Float4(&colors)[2])
-	{
-		Renderer2DDrawSubmission::AddStyledLine(m_commandManager, m_engineShader, m_currentCustomShader,
-			std::bind_front(&CRenderer2D_D3D11::createBuffer, this), style, start, end, thickness, colors);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundDot
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundDot(const Float2& start, const Float2& end, const float thickness, const Float2& uRange, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundDot(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), start, end, thickness, uRange, color))
-		{
-			Renderer2DDrawSubmission::SubmitStyledLine(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, LineStyle::RoundDotFlat);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addArrow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addArrow(LineCap startCap, const Float2& start, const Float2& end, float thickness, const Float2& headSize, const Float4(&colors)[2])
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildArrow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, start, end, thickness, headSize, colors, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTriangle
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTriangle(const Float2(&points)[3], const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildTriangle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), points, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTriangle(const Float2(&points)[3], const Float4(&colors)[3])
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildTriangle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), points, colors))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTriangle(const Float2(&points)[3], const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildTriangle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), points, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRect(const FloatRect& rect, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRect(const FloatRect& rect, const Float4(&colors)[4])
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, colors))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRect(const FloatRect& rect, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRectFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRectFrame(const FloatRect& innerRect, const float thickness, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRectFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), innerRect, thickness, colorType, color0, color1))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRectFrame(const FloatRect& innerRect, const float thickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRectFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), innerRect, thickness, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRectDashedFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRectDashedFrame(const FloatRect& innerRect, const float offset, const float thickness, const float dashRatio, const uint32 dashCount, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRectDashedFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), innerRect, offset, thickness, dashRatio, dashCount, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addQuad
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addQuad(const FloatQuad& quad, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildQuad(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), quad, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addQuad(const FloatQuad& quad, const Float4(&colors)[4])
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildQuad(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), quad, colors))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addQuad(const FloatQuad& quad, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildQuad(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), quad, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircle
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircle(const Float2& center, const float r, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCircle(const Float2& center, const float r, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleFrame(const Float2& center, const float rInner, const float thickness, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, rInner, thickness, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCircleFrame(const Float2& center, const float rInner, const float thickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, rInner, thickness, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleDashedFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleDashedFrame(const Float2& center, const float rInner, const float startAngle, const float thickness, const float dashRatio, const uint32 dashCount, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleDashedFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, rInner, startAngle, thickness, dashRatio, dashCount, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCirclePie
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCirclePie(const Float2& center, const float r, const float startAngle, const float angle, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCirclePie(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, startAngle, angle, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCirclePie(const Float2& center, const float r, const float startAngle, const float angle, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCirclePie(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, startAngle, angle, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleArc
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleArc(const LineCap lineCap, const Float2& center, const float rInner, const float startAngle, const float angle, const float thickness, const Float4& color0, const Float4& color1, ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), lineCap, center, rInner, startAngle, angle, thickness, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCircleArc(const LineCap lineCap, const Float2& center, const float rInner, const float startAngle, const float angle, const float thickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), lineCap, center, rInner, startAngle, angle, thickness, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCircleArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float rInner, const float startAngle, const float angle, const float thickness, const Float4& color0, const Float4& color1, ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, center, rInner, startAngle, angle, thickness, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCircleArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float rInner, const float startAngle, const float angle, const float thickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, center, rInner, startAngle, angle, thickness, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleTrimmedArc
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleTrimmedArc(const Float2& center, const float rInner, const float rOuter, const double startAngle, const double angle, const double trim, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleTrimmedArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, rInner, rOuter, startAngle, angle, trim, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleSegment
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleSegment(const Float2& center, const float r, const float startAngle, const float angle, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleSegment(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, startAngle, angle, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addCircleSegment(const Float2& center, const float r, const float startAngle, const float angle, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleSegment(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, startAngle, angle, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleCrescent
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleCrescent(const Circle& circle, const double openingAngle, const double width, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleCrescent(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			circle, openingAngle, width, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleTeardrop
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleTeardrop(const Circle& circle, const Vec2& tip, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleTeardrop(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			circle, tip, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipse
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipse(const Float2& center, const float a, const float b, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipse(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addEllipse(const Float2& center, const float a, const float b, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipse(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipseFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipseFrame(const Float2& center, const float a, const float b, const float innerThickness, const float outerThickness, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, innerThickness, outerThickness, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addEllipseFrame(const Float2& center, const float a, const float b, const float innerThickness, const float outerThickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, innerThickness, outerThickness, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipseDashedFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipseDashedFrame(const Float2& center, const float a, const float b, const float innerThickness, const float outerThickness, const float offset, const float dashRatio, const uint32 dashCount, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseDashedFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, innerThickness, outerThickness, offset, dashRatio, dashCount, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipseRotated
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipseRotated(const Float2& center, const float a, const float b, const float rotation, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseRotated(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, rotation, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addEllipseRotated(const Float2& center, const float a, const float b, const float rotation, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseRotated(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, rotation, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipseFrameRotated
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipseFrameRotated(const Float2& center, const float a, const float b, const float rotation, const float innerThickness, const float outerThickness, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseFrameRotated(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, rotation, innerThickness, outerThickness, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addEllipseFrameRotated(const Float2& center, const float a, const float b, const float rotation, const float innerThickness, const float outerThickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseFrameRotated(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, rotation, innerThickness, outerThickness, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipsePie
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipsePie(const Float2& center, const float a, const float b, const float startAngle, const float angle, const Float4& innerColor, const Float4& outerColor)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipsePie(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, startAngle, angle, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addEllipsePie(const Float2& center, const float a, const float b, const float startAngle, const float angle, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipsePie(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, startAngle, angle, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addEllipseArc
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addEllipseArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float a, const float b, const float startAngle, const float angle, const float innerThickness, const float outerThickness, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, center, a, b, startAngle, angle, innerThickness, outerThickness, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addEllipseArc(const LineCap startCap, const LineCap endCap, const Float2& center, const float a, const float b, const float startAngle, const float angle, const float innerThickness, const float outerThickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildEllipseArc(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, center, a, b, startAngle, angle, innerThickness, outerThickness, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addArcStyled
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addArcStyled(const LineStyle& style, const Float2& center, const float a, const float b,
-		const float startAngle, const float angle, const float innerThickness, const float outerThickness, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildArcStyled(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			style, center, a, b, startAngle, angle, innerThickness, outerThickness, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			if (style.type == LinePattern::RoundDot)
-				Renderer2DDrawSubmission::SubmitStyledLine(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, LineStyle::RoundDotFlat);
-			else Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addSuperEllipse
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addSuperEllipse(const Float2& center, const float a, const float b, const float n, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildSuperEllipse(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, n, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addSuperEllipse(const Float2& center, const float a, const float b, const float n, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildSuperEllipse(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, a, b, n, ColorFillDirection::InOut, pattern.primaryColor, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRect(const FloatRect& rect, const float r, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, r, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRoundRect(const FloatRect& rect, const float r, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, r, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRoundRect(const FloatRect& rect, const float r, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, r, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRoundRect(const FloatRect& rect, const std::array<float, 4>& radii, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, radii, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			innerRect, innerR, outerRect, outerR, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			innerRect, innerR, outerRect, outerR, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRoundRectFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			innerRect, innerR, outerRect, outerR, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	void CRenderer2D_D3D11::addRoundRectFrame(const FloatRect& innerRect, const std::array<float, 4>& innerRadii, const FloatRect& outerRect, const std::array<float, 4>& outerRadii, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			innerRect, innerRadii, outerRect, outerRadii, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectFrameStyled
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectFrameStyled(const LineStyle& style, const FloatRect& innerRect, const float innerR,
-		const FloatRect& outerRect, const float outerR, const float thickness, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectFrameStyled(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			style, innerRect, innerR, outerRect, outerR, thickness, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			if (style.type == LinePattern::RoundDot)
-				Renderer2DDrawSubmission::SubmitStyledLine(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, LineStyle::RoundDotFlat);
-			else Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectDashedFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectDashedFrame(const FloatRect& innerRect, const float innerR, const FloatRect& outerRect, const float outerR, const float offset, const float dashRatio, const uint32 dashCount, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectDashedFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			innerRect, innerR, outerRect, outerR, offset, dashRatio, dashCount, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectBalloon
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectBalloon(const detail::RoundRectBalloon::Placement& balloon, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectBalloon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), balloon, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectBalloonFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectBalloonFrame(const detail::RoundRectBalloon::Placement& balloon, const float thickness, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectBalloonFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), balloon, thickness, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addPolygon
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, offset, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, offset, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygon(const std::span<const Float2> vertices, const std::span<const Vertex2D::IndexType> indices, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygon(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addPolygonTransformed
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const float s, const float c, const Float2& offset, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, s, c, offset, color))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addPolygonTransformed(const std::span<const Float2> vertices, const std::span<const TriangleIndex> triangleIndices, const float s, const float c, const Float2& offset, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildPolygonTransformed(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, triangleIndices, s, c, offset, pattern.primaryColor))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addShape2DFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset, const float thickness, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildShape2DFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, offset, thickness, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addShape2DFrame(const std::span<const Float2> vertices, const Optional<Float2>& offset, const float thickness, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildShape2DFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, offset, thickness, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	tryAddSmallPolygonFrame
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool CRenderer2D_D3D11::tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Float4& color)
-	{
-		const auto result = Vertex2DBuilder::TryBuildSmallPolygonFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), points, joinStyle, innerThickness, outerThickness, color, m_commandManager.getCurrentRasterScaling());
-		if (not result) return false;
-		if (const auto indexCount = *result)
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-		return true;
-	}
-
-	bool CRenderer2D_D3D11::tryAddSmallPolygonFrame(const std::span<const Vec2> points, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const PatternParameters& pattern)
-	{
-		const auto result = Vertex2DBuilder::TryBuildSmallPolygonFrame(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), points, joinStyle, innerThickness, outerThickness, pattern.primaryColor, m_commandManager.getCurrentRasterScaling());
-		if (not result) return false;
-		if (const auto indexCount = *result)
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-		return true;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addLineString
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset, const float thickness, const bool inner, const CloseRing closeRing, const Float4& color)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLineString(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, points, offset, thickness, inner, closeRing, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset, const float thickness, const bool inner, const Float4& colorStart, const Float4& colorEnd)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLineString(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, points, offset, thickness, inner, colorStart, colorEnd, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset, const float thickness, const bool inner, const CloseRing closeRing, const PatternParameters& pattern)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLineString(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, points, offset, thickness, inner, closeRing, pattern.primaryColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitPattern(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, pattern);
-		}
-	}
-
-	void CRenderer2D_D3D11::addLineString(const LineCap startCap, const LineCap endCap, const std::span<const Vec2> points, const Optional<Float2>& offset, const float thickness, const bool inner, const CloseRing closeRing, const std::span<const ColorF> colors)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildLineString(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), startCap, endCap, points, offset, thickness, inner, closeRing, colors, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addLineStringArrow
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool CRenderer2D_D3D11::addLineStringArrow(const LineCap startCap, const std::span<const Vec2> points,
-		const Float2& tip, const float thickness, const float headWidth, const Float4& color)
-	{
-		const auto count = Vertex2DBuilder::BuildLineStringArrow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			startCap, points, tip, thickness, headWidth, color, m_commandManager.getCurrentRasterScaling());
-		if (not count) return false;
-		if (*count) Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, *count);
-		return true;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addLineStringDoubleHeadedArrow
-	//
-	////////////////////////////////////////////////////////////////
-
-	bool CRenderer2D_D3D11::addLineStringDoubleHeadedArrow(const std::span<const Vec2> points, const Float2& startTip,
-		const Float2& endTip, const float thickness, const float startHeadWidth, const float endHeadWidth, const Float4& color)
-	{
-		const auto count = Vertex2DBuilder::BuildLineStringDoubleHeadedArrow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this),
-			points, startTip, endTip, thickness, startHeadWidth, endHeadWidth, color, m_commandManager.getCurrentRasterScaling());
-		if (not count) return false;
-		if (*count) Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, *count);
-		return true;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedQuad
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4& color)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedQuad(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), quad, uv, color))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTexturedQuad(const Texture& texture, const FloatQuad& quad, const FloatRect& uv, const Float4(&colors)[4])
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedQuad(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), quad, uv, colors))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedCircle
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedCircle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), circle, uv, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTexturedCircle(const Texture& texture, const Circle& circle, const FloatRect& uv, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedCircle(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), circle, uv, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedCirclePie
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedCirclePie(const Texture& texture, const Float2& center, const float r, const float startAngle, const float angle, const FloatRect& uv, const Float4& innerColor, const Float4& outerColor)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedCirclePie(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), center, r, startAngle, angle, uv, innerColor, outerColor, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addTexturedRoundRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addTexturedRoundRect(const Texture& texture, const FloatRect& rect, const float w, const float h, const float r, const FloatRect& uvRect, const Float4& color)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, w, h, r, uvRect, color, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	void CRenderer2D_D3D11::addTexturedRoundRect(const Texture& texture, const FloatRect& rect, const float w, const float h, const float r, const FloatRect& uvRect, const Float4& color0, const Float4& color1, const ColorFillDirection colorType)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildTexturedRoundRect(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, w, h, r, uvRect, colorType, color0, color1, m_commandManager.getCurrentRasterScaling()))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRectShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRectShadow(const FloatRect& rect, const float blur, const Float4& color, const bool fill)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRectShadow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), rect, blur, color, fill))
-		{
-			Renderer2DDrawSubmission::SubmitTextureFrom(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, [this]() -> const Texture& { return getShadowTexture(); });
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addCircleShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addCircleShadow(const Circle& circle, const float blur, const Float4& color, const bool fill)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildCircleShadow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), circle, blur, color, m_commandManager.getCurrentRasterScaling(), fill))
-		{
-			Renderer2DDrawSubmission::SubmitTextureFrom(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, [this]() -> const Texture& { return getShadowTexture(); });
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addRoundRectShadow
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addRoundRectShadow(const RoundRect& roundRect, const float blur, const Float4& color, const bool fill)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildRoundRectShadow(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), roundRect, blur, color, m_commandManager.getCurrentRasterScaling(), fill))
-		{
-			Renderer2DDrawSubmission::SubmitTextureFrom(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, [this]() -> const Texture& { return getShadowTexture(); });
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	addMesh2D
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::addMesh2D(const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices, const Optional<Float2>& offset)
-	{
-		if (const auto indexCount = Vertex2DBuilder::BuildMesh2D(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, offset))
-		{
-			Renderer2DDrawSubmission::SubmitShape(m_commandManager, m_engineShader, m_currentCustomShader, indexCount);
-		}
-	}
-
-	void CRenderer2D_D3D11::addMesh2D(const Texture& texture, const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices, const Optional<Float2>& offset)
-	{
-		checkRenderTargetFeedback(texture);
-		if (const auto indexCount = Vertex2DBuilder::BuildMesh2D(std::bind_front(&CRenderer2D_D3D11::createBuffer, this), vertices, indices, offset))
-		{
-			Renderer2DDrawSubmission::SubmitTexture(m_commandManager, m_engineShader, m_currentCustomShader, indexCount, texture);
-		}
+		initShadowTexture();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1193,48 +484,34 @@ namespace s3d
 
 	void CRenderer2D_D3D11::flush()
 	{
-		ScopeExit cleanUp = [this]()
+		ProfilerStat stat{};
+		const ScopeExit cleanUp{ [this, &stat]
 		{
+			if (stat.drawCalls)
+			{
+				SIV3D_ENGINE(Profiler)->reportStat(stat);
+			}
+
 			// End the native pass before clear/readback/mip generation or a new target.
 			m_context->OMSetRenderTargets(0, nullptr, nullptr);
 			const std::array<ID3D11ShaderResourceView*, Graphics::TextureSlotCount> empty{};
 			m_context->VSSetShaderResources(0, Graphics::TextureSlotCount, empty.data());
 			m_context->PSSetShaderResources(0, Graphics::TextureSlotCount, empty.data());
 			m_vertexBufferManager2D.reset();
-			m_commandManager.reset();
-			// 次の実行でもカスタムシェーダを適用する。論理設定は変更しない。
-			if (m_currentCustomShader.vs)
-			{
-				m_commandManager.pushCustomVS(*m_currentCustomShader.vs);
-			}
-			if (m_currentCustomShader.ps)
-			{
-				m_commandManager.pushCustomPS(*m_currentCustomShader.ps);
-			}
-		};
-
-		struct Stat
-		{
-			uint32 drawCalls = 0;
-			uint32 triangleCount = 0;
-		} stat;
+			m_commandManager.reset(m_currentCustomShader);
+		} };
 
 		m_commandManager.flush();
 		m_context->IASetInputLayout(m_inputLayout.Get());
 		// 他のレンダラーによる変更を持ち込まないよう、未設定スロットも含めて確立する。
 		// 独自定数は、この後に実行するコマンド列の先頭で保存値を再適用する。
-		const auto getBuffer = [](IConstantBuffer* buffer) noexcept -> ID3D11Buffer*
-		{
-			return (buffer ? static_cast<ConstantBuffer_D3D11*>(buffer)->getBuffer() : nullptr);
-		};
-		const std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> vsBuffers{
-			getBuffer(m_vsConstants._base())
-		};
-		const std::array<ID3D11Buffer*, Graphics::ConstantBufferSlotCount> psBuffers{
-			getBuffer(m_psConstants._base()), getBuffer(m_psEffectConstants._base())
-		};
-		m_context->VSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, vsBuffers.data());
-		m_context->PSSetConstantBuffers(0, Graphics::ConstantBufferSlotCount, psBuffers.data());
+		constexpr uint32 Slots = Graphics::ConstantBufferSlotCount;
+		const std::array<ID3D11Buffer*, Slots> vsBuffers{ m_initialConstants.Get() };
+		const std::array<ID3D11Buffer*, Slots> psBuffers{ m_initialConstants.Get(), m_initialConstants.Get() };
+		constexpr std::array<uint32, Slots> vsFirst{}, vsCount{ ConstantRange };
+		constexpr std::array<uint32, Slots> psFirst{ ConstantRange, (2 * ConstantRange) }, psCount{ ConstantRange, ConstantRange };
+		m_context->VSSetConstantBuffers1(0, Slots, vsBuffers.data(), vsFirst.data(), vsCount.data());
+		m_context->PSSetConstantBuffers1(0, Slots, psBuffers.data(), psFirst.data(), psCount.data());
 
 		const Size currentRenderTargetSize = m_renderTargets ? m_renderTargets.size() : m_pRenderer->getSceneBufferSize();
 		const Float2 sceneScale = m_commandManager.getSceneScale();
@@ -1265,8 +542,10 @@ namespace s3d
 
 		LOG_COMMAND("----");
 
+		CustomConstantBatch custom{ m_device, m_context, m_customConstantPages, m_commandManager.getConstantBuffers() };
+		StandardConstantBatch standard{ m_device, m_context, m_initialConstants.Get(), m_standardConstantPage,
+			m_commandManager, currentRenderTargetSize, sceneScale };
 		CommandState commandState;
-		commandState.screenMat = Mat3x2::Screen(currentRenderTargetSize);
 		BlendState currentBlend = BlendState::Default2D;
 		uint8 colorWriteMask = 1;
 		const uint32 colorCount = m_renderTargets ? m_renderTargets.count : 1;
@@ -1295,9 +574,10 @@ namespace s3d
 				}
 			case D3D11Renderer2DCommandType::Draw:
 				{
-					m_vsConstants._update_if_dirty();
-					m_psConstants._update_if_dirty();
-					m_psEffectConstants._update_if_dirty();
+					if (standard.pending)
+					{
+						standard.bind(command);
+					}
 
 					const D3D11DrawCommand& draw = m_commandManager.getDraw(command.index);
 					const uint32 indexCount = draw.indexCount;
@@ -1305,88 +585,39 @@ namespace s3d
 					const uint32 baseVertexLocation = commandState.batchInfo.baseVertexLocation;
 
 					m_context->DrawIndexed(indexCount, startIndexLocation, baseVertexLocation);
-					
-					++stat.drawCalls;
-					stat.triangleCount += (indexCount / 3);
+					stat.addDraw(indexCount);
 					LOG_COMMAND(fmt::format("Draw[{}] indexCount = {}, startIndexLocation = {}", command.index, indexCount, startIndexLocation));
 					break;
 				}
 			case D3D11Renderer2DCommandType::DrawProcedural:
 				{
-					m_vsConstants._update_if_dirty();
-					m_psConstants._update_if_dirty();
-					m_psEffectConstants._update_if_dirty();
+					if (standard.pending)
+					{
+						standard.bind(command);
+					}
 
 					const uint32 vertexCount = m_commandManager.getProceduralDraw(command.index);
 					m_context->IASetInputLayout(nullptr);
 					m_context->Draw(vertexCount, 0);
+					stat.addDraw(vertexCount);
 					m_context->IASetInputLayout(m_inputLayout.Get());
 
-					++stat.drawCalls;
-					stat.triangleCount += (vertexCount / 3);
 					LOG_COMMAND(fmt::format("DrawProcedural[{}] vertexCount = {}", command.index, vertexCount));
 					break;
 				}
 			case D3D11Renderer2DCommandType::SetConstantBuffer:
 				{
-					const auto& buffers = m_commandManager.getConstantBuffers();
-					const auto& cb = buffers.get(command.index);
-					if (cb.size == 0)
-					{
-						ID3D11Buffer* empty = nullptr;
-						if (cb.stage == ShaderStage::Vertex)
-						{
-							m_context->VSSetConstantBuffers(cb.slot, 1, &empty);
-						}
-						else
-						{
-							m_context->PSSetConstantBuffers(cb.slot, 1, &empty);
-						}
-						break;
-					}
-					auto& destination = m_customConstantBuffers[FromEnum(cb.stage)][cb.slot];
-					if (destination.capacity < cb.capacity)
-					{
-						const size_t capacity = std::bit_ceil(cb.capacity);
-						destination.buffer = IConstantBuffer::Create(capacity);
-						destination.capacity = capacity;
-					}
-
-					if (not destination.buffer->_internal_update(buffers.data(cb), cb.size))
-					{
-						throw InternalEngineError{ "Failed to upload a custom 2D constant buffer" };
-					}
-
-					if (cb.stage == ShaderStage::Vertex)
-					{
-						m_pShader->setConstantBufferVS(cb.slot, destination.buffer.get());
-					}
-					else
-					{
-						m_pShader->setConstantBufferPS(cb.slot, destination.buffer.get());
-					}
+					custom.bind(command.index);
 					break;
 				}
 			case D3D11Renderer2DCommandType::ColorMul:
-				{
-					const Float4 colorMul = m_commandManager.getColorMul(command.index);
-					m_vsConstants->colorMul = colorMul;
-					m_psConstants->patternBackgroundColorMul = colorMul;
-					LOG_COMMAND(fmt::format("ColorMul[{}] {}", command.index, colorMul));
-					break;
-				}
 			case D3D11Renderer2DCommandType::ColorAdd:
-				{
-					const Float3 colorAdd = m_commandManager.getColorAdd(command.index);
-					m_psConstants->colorAdd.set(colorAdd, 0.0f);
-					LOG_COMMAND(fmt::format("ColorAdd[{}] {}", command.index, colorAdd));
-					break;
-				}
 			case D3D11Renderer2DCommandType::PatternParameters:
+			case D3D11Renderer2DCommandType::SDFParams:
+			case D3D11Renderer2DCommandType::Transform:
 				{
-					const auto& patternParameter = m_commandManager.getPatternParameter(command.index);
-					m_psEffectConstants->setPattern(patternParameter);
-					LOG_COMMAND(fmt::format("PatternParameters[{}]", command.index));
+					standard.change(command);
+					LOG_COMMAND(fmt::format("StandardConstant({}, {})", FromEnum(command.type), command.index));
 					break;
 				}
 			case D3D11Renderer2DCommandType::BlendState:
@@ -1468,17 +699,8 @@ namespace s3d
 					const D3D11_VIEWPORT vp = (viewport ? MakeViewport(viewport->pos, viewport->size) : MakeViewport(Point{ 0, 0 }, currentRenderTargetSize));
 					m_context->RSSetViewports(1, &vp);
 
-					commandState.screenMat = Mat3x2::Screen(vp.Width, vp.Height);
-					m_vsConstants->setTransform(commandState.transform * Mat3x3{ commandState.screenMat });
-
+					standard.change(command);
 					LOG_COMMAND(fmt::format("Viewport[{}] ({}, {}, {}, {})", command.index, vp.TopLeftX, vp.TopLeftY, vp.Width, vp.Height));
-					break;
-				}
-			case D3D11Renderer2DCommandType::SDFParams:
-				{
-					const auto& sdfParameter = m_commandManager.getSDFParameters(command.index);
-					m_psConstants->setSDFParameters(sdfParameter);
-					LOG_COMMAND(fmt::format("SDFParams[{}]", command.index));
 					break;
 				}
 			case D3D11Renderer2DCommandType::SetVS:
@@ -1518,19 +740,6 @@ namespace s3d
 						LOG_COMMAND(fmt::format("SetPS[{}]: {}", command.index, psID.value()));
 					}
 
-					break;
-				}
-			case D3D11Renderer2DCommandType::Transform:
-				{
-					commandState.transform = m_commandManager.getCombinedTransform(command.index);
-					// Resolve scene scaling with the target used by this execution, including pending draws.
-					if (sceneScale != Float2{ 1.0f, 1.0f })
-					{
-						commandState.transform = (commandState.transform * Mat3x3{ Mat3x2::Scale(sceneScale) });
-					}
-					m_vsConstants->setTransform(commandState.transform * Mat3x3{ commandState.screenMat });
-
-					LOG_COMMAND(fmt::format("Transform[{}] {}", command.index, commandState.transform));
 					break;
 				}
 			case D3D11Renderer2DCommandType::VSTexture0:
@@ -1588,265 +797,7 @@ namespace s3d
 			}
 		}
 
-		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_DrawCalls, stat.drawCalls);
-		SIV3D_ENGINE(Profiler)->reportStat(ProfilerStat::Renderer2D_TriangleCount, stat.triangleCount);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getColorMul, setColorMul
-	//
-	////////////////////////////////////////////////////////////////
-
-	Float4 CRenderer2D_D3D11::getColorMul() const
-	{
-		return m_commandManager.getCurrentColorMul();
-	}
-
-	void CRenderer2D_D3D11::setColorMul(const Float4& color)
-	{
-		m_commandManager.pushColorMul(color);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getColorAdd, setColorAdd
-	//
-	////////////////////////////////////////////////////////////////
-
-	Float3 CRenderer2D_D3D11::getColorAdd() const
-	{
-		return m_commandManager.getCurrentColorAdd();
-	}
-
-	void CRenderer2D_D3D11::setColorAdd(const Float3& color)
-	{
-		m_commandManager.pushColorAdd(color);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getBlendState, setBlendState
-	//
-	////////////////////////////////////////////////////////////////
-
-	BlendState CRenderer2D_D3D11::getBlendState() const
-	{
-		return m_commandManager.getCurrentBlendState();
-	}
-
-	void CRenderer2D_D3D11::setBlendState(const BlendState& state)
-	{
-		m_commandManager.pushBlendState(state);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getRasterizerState, setRasterizerState
-	//
-	////////////////////////////////////////////////////////////////
-
-	RasterizerState CRenderer2D_D3D11::getRasterizerState() const
-	{
-		return m_commandManager.getCurrentRasterizerState();
-	}
-
-	void CRenderer2D_D3D11::setRasterizerState(const RasterizerState& state)
-	{
-		m_commandManager.pushRasterizerState(state);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getVSSamplerState, setVSSamplerState
-	//
-	////////////////////////////////////////////////////////////////
-
-	SamplerState CRenderer2D_D3D11::getVSSamplerState(const uint32 slot) const
-	{
-		return m_commandManager.getCurrentVSSamplerState(slot);
-	}
-
-	void CRenderer2D_D3D11::setVSSamplerState(const uint32 slot, const SamplerState& state)
-	{
-		m_commandManager.pushVSSamplerState(state, slot);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getPSSamplerState, setPSSamplerState
-	//
-	////////////////////////////////////////////////////////////////
-
-	SamplerState CRenderer2D_D3D11::getPSSamplerState(const uint32 slot) const
-	{
-		return m_commandManager.getCurrentPSSamplerState(slot);
-	}
-
-	void CRenderer2D_D3D11::setPSSamplerState(const uint32 slot, const SamplerState& state)
-	{
-		m_commandManager.pushPSSamplerState(state, slot);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getScissorRect, setScissorRect
-	//
-	////////////////////////////////////////////////////////////////
-
-	Optional<Rect> CRenderer2D_D3D11::getScissorRect() const
-	{
-		return m_commandManager.getCurrentScissorRect();
-	}
-
-	void CRenderer2D_D3D11::setScissorRect(const Optional<Rect>& rect)
-	{
-		m_commandManager.pushScissorRect(rect);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getViewport, setViewport
-	//
-	////////////////////////////////////////////////////////////////
-
-	Optional<Rect> CRenderer2D_D3D11::getViewport() const
-	{
-		return m_commandManager.getCurrentViewport();
-	}
-
-	void CRenderer2D_D3D11::setViewport(const Optional<Rect>& viewport)
-	{
-		m_commandManager.pushViewport(viewport);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	setSDFParameters
-	//
-	////////////////////////////////////////////////////////////////
-
-	void CRenderer2D_D3D11::setSDFParameters(const std::array<Float4, 3>& params)
-	{
-		m_commandManager.pushSDFParameters(params);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getCustomVS, setCustomVS
-	//
-	////////////////////////////////////////////////////////////////
-
-	Optional<VertexShader> CRenderer2D_D3D11::getCustomVS() const
-	{
-		return m_currentCustomShader.vs;
-	}
-
-	void CRenderer2D_D3D11::setCustomVS(const Optional<VertexShader>& vs)
-	{
-		if (vs && (not vs->isEmpty()))
-		{
-			m_currentCustomShader.vs = *vs;
-			m_commandManager.pushCustomVS(*vs);
-		}
-		else
-		{
-			m_currentCustomShader.vs.reset();
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getCustomPS, setCustomPS
-	//
-	////////////////////////////////////////////////////////////////
-
-	Optional<PixelShader> CRenderer2D_D3D11::getCustomPS() const
-	{
-		return m_currentCustomShader.ps;
-	}
-
-	void CRenderer2D_D3D11::setCustomPS(const Optional<PixelShader>& ps)
-	{
-		if (ps && (not ps->isEmpty()))
-		{
-			m_currentCustomShader.ps = *ps;
-			m_commandManager.pushCustomPS(*ps);
-		}
-		else
-		{
-			m_currentCustomShader.ps.reset();
-		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getLocalTransform, setLocalTransform
-	//
-	////////////////////////////////////////////////////////////////
-
-	const Mat3x2& CRenderer2D_D3D11::getLocalTransform() const
-	{
-		return m_commandManager.getCurrentLocalTransform();
-	}
-
-	void CRenderer2D_D3D11::setLocalTransform(const Mat3x2& matrix)
-	{
-		m_commandManager.pushLocalTransform(matrix);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getCameraTransform, setCameraTransform
-	//
-	////////////////////////////////////////////////////////////////
-
-	const Mat3x2& CRenderer2D_D3D11::getCameraTransform() const
-	{
-		return m_commandManager.getCurrentCameraTransform();
-	}
-
-	void CRenderer2D_D3D11::setCameraTransform(const Mat3x2& matrix)
-	{
-		m_commandManager.pushCameraTransform(matrix);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getQuadWarpTransform, setQuadWarpTransform
-	//
-	////////////////////////////////////////////////////////////////
-
-	const Mat3x3& CRenderer2D_D3D11::getQuadWarpTransform() const
-	{
-		return m_commandManager.getCurrentQuadWarpTransform();
-	}
-
-	void CRenderer2D_D3D11::setQuadWarpTransform(const Mat3x3& matrix)
-	{
-		m_commandManager.pushQuadWarpTransform(matrix);
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getRMSScaling
-	//
-	////////////////////////////////////////////////////////////////
-
-	float CRenderer2D_D3D11::getRMSScaling() const noexcept
-	{
-		return m_commandManager.getCurrentRMSScaling();
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	getShadowTexture
-	//
-	////////////////////////////////////////////////////////////////
-
-	const Texture& CRenderer2D_D3D11::getShadowTexture() const noexcept
-	{
-		return *m_shadowTexture;
+		SIV3D_ASSERT(standard.nextMask == standard.maskCount);
 	}
 
 	////////////////////////////////////////////////////////////////

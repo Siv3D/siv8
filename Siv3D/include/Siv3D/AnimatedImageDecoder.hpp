@@ -22,7 +22,7 @@ namespace s3d
 	class IReader;
 
 	/// @brief アニメーション画像の情報を取得します。
-	/// @param path GIF または APNG ファイルのパス
+	/// @param path GIF、APNG、アニメーション WebP のファイルパス
 	/// @return アニメーション画像の情報。取得に失敗した場合は none
 	[[nodiscard]]
 	Optional<AnimatedImageInfo> GetAnimatedImageInfo(FilePathView path);
@@ -35,9 +35,10 @@ namespace s3d
 		std::unique_ptr<IReader> reader);
 
 	/// @brief アニメーション画像をデコードします。
-	/// @param path GIF または APNG ファイルのパス
+	/// @param path GIF、APNG、アニメーション WebP のファイルパス
 	/// @param options デコード設定
-	/// @return デコード結果。通常の PNG の場合は `AnimatedImageDecodeError::NotAnimated`
+	/// @remark 全フレームをメモリに保持します。順番に 1 枚ずつ処理する場合は AnimatedImageReader でメモリを節約できます。
+	/// @return デコード結果。静止画の PNG または WebP の場合は `AnimatedImageDecodeError::NotAnimated`
 	[[nodiscard]]
 	AnimatedImageDecodeResult DecodeAnimatedImage(
 		FilePathView path,
@@ -46,7 +47,8 @@ namespace s3d
 	/// @brief アニメーション画像をデコードします。
 	/// @param reader Reader オブジェクト
 	/// @param options デコード設定
-	/// @return デコード結果。通常の PNG の場合は `AnimatedImageDecodeError::NotAnimated`
+	/// @remark 全フレームをメモリに保持します。順番に 1 枚ずつ処理する場合は AnimatedImageReader でメモリを節約できます。
+	/// @return デコード結果。静止画の PNG または WebP の場合は `AnimatedImageDecodeError::NotAnimated`
 	[[nodiscard]]
 	AnimatedImageDecodeResult DecodeAnimatedImage(
 		std::unique_ptr<IReader> reader,

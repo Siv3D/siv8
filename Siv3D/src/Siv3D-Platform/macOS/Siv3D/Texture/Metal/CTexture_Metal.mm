@@ -17,6 +17,7 @@
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/Texture/TextureUtility.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
+# include <Siv3D/Profiler/IProfiler.hpp>
 # include <cstring>
 # include <Siv3D/RenderTextureOps/TextureProcessing.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -307,11 +308,16 @@ namespace s3d
 		}
 		auto* commands = renderCommands(true);
 		const bool standalone = not m_pRenderer->getFrameContext().getCommandBuffer();
-		const ScopeExit commit{ [&]
+		ProfilerStat stat{};
+		const ScopeExit cleanUp{ [&]
 		{
 			if (standalone)
 			{
 				commands->commit();
+			}
+			if (stat.drawCalls)
+			{
+				SIV3D_ENGINE(Profiler)->reportStat(stat);
 			}
 		} };
 		for (size_t i = 0; i < passes.size(); ++i)
@@ -373,6 +379,7 @@ namespace s3d
 			samplers.resetStates();
 			samplers.setPS(encoder, 0, (pass.filter == TextureFilter::Nearest) ? SamplerState::ClampNearest : SamplerState::ClampLinear);
 			encoder->drawPrimitives(MTL::PrimitiveTypeTriangle, NS::UInteger{ 0 }, NS::UInteger{ 3 });
+			stat.addDraw(3);
 		}
 	}
 

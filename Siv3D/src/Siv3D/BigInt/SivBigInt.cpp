@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <cassert>
 # include <cmath>
 # include <limits>
 # include <Siv3D/BigInt.hpp>
@@ -765,7 +764,7 @@ namespace s3d
 
 	void BigInt::divmod(const BigInt& x, BigInt& q, BigInt& r) const
 	{
-		assert(&q != &r);
+		SIV3D_ASSERT(&q != &r);
 
 		if ((this == &q) || (this == &r) || (&x == &q) || (&x == &r))
 		{

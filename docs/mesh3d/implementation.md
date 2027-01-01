@@ -43,7 +43,9 @@ CPU 側の形状生成・組み立て・出力を開発するときの設計方�
 - `Revolve` の回転範囲、分割数、法線補間、UV 変換、回転方向の端面設定は `RevolveOptions` に集約する。factory は `std::span` / initializer-list の 2 overload、builder は initializer-list、配置なし、`Mesh3DPlacement` 付きの 3 overload とする。
 - 円柱の側面では、1 区間が半周になると面法線と頂点法線が直交し、半周を超えると両者の内積が負になる。`Revolve` は指定された分割数から頂点数や接続を予測できるよう、分割数が不足する場合は生成前に拒否する。
 - builder のすべての配置 overload は `Mesh3DPlacement` に集約する。配置なしを独立させ、配置ありの offset、offset + rotation、`Mat4x4` を 1 overload にした。`Vec3` と `Mat4x4` は従来と同じ記述、回転と平行移動は `{ offset, rotation }` で指定できるため、API 宣言数を減らしても利用コードを肥大化させない。
-- `HeightField` の UV 設定は `HeightFieldOptions` に集約する。高さの入力は `Grid<float>`、または頂点数と格子点 `Point` から高さを返す callable の 2 系統とし、callable は行優先で評価する。
+- [HeightField](../../Siv3D/src/Siv3D/Mesh3D/Mesh3DHeightField.cpp) は高さだけなら実際の頂点位置と隣接する高さの差分を使う。外周では片側差分になるため、別々に作った地形の陰影が境界でずれ得る。`HeightFieldSample` の勾配は列・行単位で受け取り、頂点位置を float に丸める前の格子間隔で換算する。実寸あたりの傾きを `(sx, sr)` とすると、行の増加方向が −Z なので法線は `(-sx, 1, sr)`、UV 変換前の接線は `(1, sx, 0)` をそれぞれ正規化する。
+- 高さと勾配のいずれを渡す場合も、callable は追加先を変更する前に行優先で評価する。途中の失敗や例外で書きかけのメッシュを公開せず、配置変換には呼び出し前に検証した行列を使う。用途に応じた入力の選び方は [地形の生成](../../app-dev/guides/mesh3d.md#height-fields) を参照。
+- `HeightField({ 2, 2 }, sizeXZ)` など型を省略した格子の初期化は `Grid<float>` として扱う。勾配付きの格子は factory と builder の両方で要素型を推論し、`HeightFieldSample` に制約してオーバーロードの曖昧さを避ける。
 - `LoftSection` は借用輪郭と既存の Mesh3DPlacement を組み合わせる。旧 sections / heights 入力は廃止し、factory は span / initializer-list、builder は配置なし span / initializer-list と配置あり span の計 5 overload にする。Mesh3DPlacement は独立ヘッダにある。
 - Loft の断面はローカル `(x, 0, -y)` に frame を適用する。frame は有限のアフィン変換・正の determinant とし、隣接原点の変位が両端の断面正方向へ正の投影を持つ必要がある。輪郭の自動対応・補間・リサンプリングは行わない。
 - `LoftOptions` は端面・輪郭方向の smoothingAngle・UV 変換を持つ。側面 V は frame 原点の累積距離、平滑化は各断面の各輪郭頂点で判定する。頂点の辺ごとの複製と UV seam は保持し、要求された端面だけを三角形化する。局所的な縮退などは検証するが、輪郭・側面全体の自己交差は保証しない。

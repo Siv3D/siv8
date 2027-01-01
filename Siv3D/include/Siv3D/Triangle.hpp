@@ -14,13 +14,12 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "JoinStyle.hpp"
 # include "PredefinedYesNo.hpp"
 
 namespace s3d
 {
-	struct PatternParameters;
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	Triangle
@@ -1189,9 +1188,9 @@ namespace s3d
 		const Triangle& draw(const ColorF& color0, const ColorF& color1, const ColorF& color2) const;
 
 		/// @brief 三角形を描きます。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Triangle& draw(const PatternParameters& pattern) const;
+		const Triangle& draw(const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1208,10 +1207,10 @@ namespace s3d
 
 		/// @brief 三角形の枠を描きます。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @param joinStyle 線分の結合スタイル
 		/// @return *this
-		const Triangle& drawFrame(double thickness, const PatternParameters& pattern, JoinStyle joinStyle = JoinStyle::Bevel) const;
+		const Triangle& drawFrame(double thickness, const Brush2D& brush, JoinStyle joinStyle = JoinStyle::Bevel) const;
 
 		/// @brief 三角形の枠を描きます。
 		/// @param innerThickness 基準の三角形から内側方向への枠の太さ（ピクセル）
@@ -1226,12 +1225,12 @@ namespace s3d
 		/// @brief 三角形の枠を描きます。
 		/// @param innerThickness 基準の三角形から内側方向への枠の太さ（ピクセル）
 		/// @param outerThickness 基準の三角形から外側方向への枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @param joinStyle 角の結合方法
 		/// @remark 頂点の回り順にかかわらず、塗りつぶし領域を内側とします。
 		/// @remark 太さが負、両方の太さが 0、または塗りつぶし領域を持たない場合は何もしません。
 		/// @return *this
-		const Triangle& drawFrame(double innerThickness, double outerThickness, const PatternParameters& pattern, JoinStyle joinStyle = JoinStyle::Bevel) const;
+		const Triangle& drawFrame(double innerThickness, double outerThickness, const Brush2D& brush, JoinStyle joinStyle = JoinStyle::Bevel) const;
 
 		////////////////////////////////////////////////////////////////
 		//

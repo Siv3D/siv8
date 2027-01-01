@@ -6,6 +6,7 @@ third-party dependencies. Check repository-owned prose, not fenced examples.
 """
 
 import argparse
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -63,7 +64,10 @@ def check(root):
     root = root.resolve()
     documents = set(root.glob("*.md"))
     for directory in (*INDEXED_AREAS, "Test/Manual", ".agents/skills"):
-        documents.update((root / directory).rglob("*.md"))
+        for folder, subdirs, files in os.walk(root / directory):
+            if "node_modules" in subdirs:
+                subdirs.remove("node_modules")
+            documents.update(Path(folder) / name for name in files if name.endswith(".md"))
     documents = {path.resolve() for path in documents}
     errors = []
     graph = {path: set() for path in documents}
@@ -105,6 +109,9 @@ def self_test():
         )
         assert check(root) == [], check(root)
         app = root / "app-dev" / "README.md"
+        package = app.parent / "samples" / "game" / "worker" / "node_modules" / "example"
+        package.mkdir(parents=True)
+        (package / "README.md").write_text("[External package](missing.md)\n")
         app.write_text("[Tools](../tools/README.md)\n")
         (root / "tools" / "README.md").write_text("[Example](../app-dev/example.md)\n")
         (root / "app-dev" / "example.md").write_text("[Back](README.md)\n")

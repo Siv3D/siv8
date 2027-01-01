@@ -38,6 +38,14 @@ TEST_CASE("Color.constructor")
 	static_assert(Color{ U"1234" } == Color{ 0, 0, 0, 255 });
 	static_assert(Color{ U"1234567" } == Color{ 0, 0, 0, 255 });
 	static_assert(Color{ U"#1234567" } == Color{ 0, 0, 0, 255 });
+
+	static_assert(Color{ U"#43ADFE", 63 } == Color{ 0x43, 0xAD, 0xFE, 63 });
+	static_assert(Color{ U"#1234", uint8{ 0 } } == Color{ 0x11, 0x22, 0x33, 0 });
+	static_assert(Color{ U"12345678", 255 } == Color{ 0x12, 0x34, 0x56, 255 });
+	static_assert(Color{ U"1234", 63 } == Color{ 0, 63 });
+
+	constexpr auto withAlpha = [](int32 alpha) { return Color{ U"#123", alpha }; };
+	static_assert(withAlpha(42) == Color{ 0x11, 0x22, 0x33, 42 });
 }
 
 TEST_CASE("Color.operator ==")

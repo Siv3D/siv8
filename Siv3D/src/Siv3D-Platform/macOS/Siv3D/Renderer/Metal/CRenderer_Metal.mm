@@ -10,6 +10,11 @@
 //-----------------------------------------------
 
 # include "CRenderer_Metal.hpp"
+# include "MetalFramePacingPolicy.hpp"
+# include <Siv3D/EngineOption/EngineOptions.hpp>
+# if defined(SIV3D_METAL_PACING_BENCHMARK)
+# include <MetalPacingBenchmark.hpp>
+# endif
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Window.hpp>
 # include <Siv3D/WindowState.hpp>
@@ -96,6 +101,22 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	getGPUMemoryInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<GPUMemoryInfo> CRenderer_Metal::getGPUMemoryInfo() const noexcept
+	{
+		if (not m_device)
+		{
+			return none;
+		}
+
+		return GPUMemoryInfo{ m_device->currentAllocatedSize(), m_device->recommendedMaxWorkingSetSize() };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	init
 	//
 	////////////////////////////////////////////////////////////////
@@ -110,6 +131,17 @@ namespace s3d
 
 		GLFWwindow* glfwWindow = static_cast<GLFWwindow*>(SIV3D_ENGINE(Window)->getHandle());
 		m_metalWindow = ::glfwGetCocoaWindow(glfwWindow);
+
+		if (Internal::GetEngineOptions().framePacing == EngineOption::FramePacing::Smooth)
+		{
+			m_fixedLimit = MetalFramePacingPolicy::RelaxedLimit;
+		}
+		# if defined(SIV3D_METAL_PACING_BENCHMARK)
+			if (PacingBenchmark::IsFixedTwo())
+			{
+				m_fixedLimit = MetalFramePacingPolicy::LowLatencyLimit;
+			}
+		# endif
 
 		m_device = MTL::CreateSystemDefaultDevice();
 
@@ -158,7 +190,30 @@ namespace s3d
 
 	void CRenderer_Metal::waitForFrame()
 	{
+		// 入力の取得後に drawable の空きを待つ時間を減らす。
+		# if defined(SIV3D_METAL_PACING_BENCHMARK)
+			PacingBenchmark::BeginWait();
+		# endif
+
+		if (m_vSyncEnabled)
+		{
+			updatePresentationDisplay();
+		}
+
+		[[maybe_unused]] const size_t limit = (m_displayID ? m_presentations.waitForFrame() : 0);
+		# if defined(SIV3D_METAL_PACING_BENCHMARK)
+			PacingBenchmark::EndPresentationWait(limit);
+		# endif
+
 		const size_t frameIndex = m_frameContext.waitForFrame();
+		# if defined(SIV3D_METAL_PACING_BENCHMARK)
+			PacingBenchmark::EndWait();
+		# endif
+
+		if (m_measureWork)
+		{
+			m_frameBegin = MetalPresentationTracker::Clock::now();
+		}
 		m_frameContext.reportErrors();
 		m_pRenderer2D->prepareFrame(frameIndex);
 	}
@@ -208,15 +263,36 @@ namespace s3d
 		{
 			MTL::CommandBuffer* commandBuffer = m_frameContext.getCommandBuffer();
 
-			if (CA::MetalDrawable* drawable = (__bridge CA::MetalDrawable*)[m_metalLayer nextDrawable])
+			using Clock = MetalPresentationTracker::Clock;
+			const bool measure = (m_measureWork && not m_frameContext.hasIntermediateSubmission());
+			const auto before = (measure ? Clock::now() : Clock::time_point{});
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				const bool visible = (m_metalWindow.occlusionState & NSWindowOcclusionStateVisible);
+				PacingBenchmark::BeginAcquisition();
+			# endif
+			CA::MetalDrawable* drawable = (__bridge CA::MetalDrawable*)[m_metalLayer nextDrawable];
+			const auto after = (measure ? Clock::now() : Clock::time_point{});
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				PacingBenchmark::EndAcquisition(drawable, commandBuffer, visible, m_vSyncEnabled);
+			# endif
+
+			if (drawable)
 			{
 				renderSceneToBackBuffer(commandBuffer, drawable->texture());
-
+				if (m_displayID)
+				{
+					const auto now = Clock::now();
+					const double cpuTime = (measure ? std::chrono::duration<double>((before - m_frameBegin) + (now - after)).count() : 0.0);
+					m_presentations.track(drawable, (measure ? commandBuffer : nullptr), cpuTime, now);
+				}
 				commandBuffer->presentDrawable(drawable);
 			}
 			
 			// 表示先がなくてもシーン描画は送信し、スクリーンショットと GPU 完了時の枠の返却を維持する。
 			m_frameContext.submit();
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				PacingBenchmark::Submitted();
+			# endif
 		}
 
 		return true;
@@ -234,7 +310,7 @@ namespace s3d
 
 		MTL::RenderCommandEncoder* renderCommandEncoder = commandBuffer->renderCommandEncoder(renderPassDescriptor.get());
 		renderCommandEncoder->setRenderPipelineState(m_fullscreenTriangleRenderPipelineState);
-		const auto [s, viewRect] = getLetterboxComposition();
+		const RectF viewRect = getLetterboxComposition().viewRect;
 		const MTL::Viewport viewport = {
 			.originX = viewRect.x,
 			.originY = viewRect.y,
@@ -285,7 +361,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, RectF> CRenderer_Metal::getLetterboxComposition() const noexcept
+	LetterboxComposition CRenderer_Metal::getLetterboxComposition() const noexcept
 	{
 		return m_sceneState.composition();
 	}
@@ -316,6 +392,10 @@ namespace s3d
 		
 		m_vSyncEnabled = enabled;
 		m_metalLayer.displaySyncEnabled = enabled;
+
+		m_displayID = 0;
+		m_measureWork = false;
+		m_presentations.reset();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -489,7 +569,7 @@ namespace s3d
 
 	void CRenderer_Metal::resizeBackBuffer(const Size backBufferSize)
 	{
-		assert((0 < backBufferSize.x) && (0 < backBufferSize.y));
+		SIV3D_ASSERT((0 < backBufferSize.x) && (0 < backBufferSize.y));
 	
 		LOG_DEBUG(fmt::format("CRenderer_Metal::resizeBackBuffer({})", backBufferSize));
 
@@ -504,6 +584,45 @@ namespace s3d
 			static_cast<int32>(backBufferSizeCGSize.width),
 			static_cast<int32>(backBufferSizeCGSize.height) };
 	}
+
+	void CRenderer_Metal::updatePresentationDisplay()
+	{
+		@autoreleasepool
+		{
+			const bool visible = (m_metalWindow.occlusionState & NSWindowOcclusionStateVisible);
+			NSScreen* screen = ((visible && !m_metalWindow.miniaturized) ? m_metalWindow.screen : nil);
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				if (PacingBenchmark::IsBaseline())
+				{
+					screen = nil;
+				}
+			# endif
+
+			const uint32 displayID = [screen.deviceDescription[@"NSScreenNumber"] unsignedIntValue];
+			double interval = 0.0;
+			if (displayID && not m_fixedLimit)
+			{
+				const double minimum = screen.minimumRefreshInterval;
+				if (minimum == screen.maximumRefreshInterval)
+				{
+					interval = minimum;
+				}
+			}
+			if ((displayID == m_displayID) && (interval == m_fixedInterval))
+			{
+				return;
+			}
+
+			m_displayID = displayID;
+			m_fixedInterval = interval;
+			m_measureWork = (displayID && not m_fixedLimit);
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				m_measureWork = (m_measureWork && not PacingBenchmark::IsIntervalOnly());
+			# endif
+			m_presentations.reset(interval, m_fixedLimit);
+		}
+	}
+
 	CRenderer_Metal::SceneBuffer CRenderer_Metal::createSceneBuffers(const Size size, const uint32 sampleCount) const
 	{
 		if (not m_device->supportsTextureSampleCount(sampleCount))

@@ -15,6 +15,7 @@
 namespace s3d
 {
 	/// @brief WAV 形式音声データのエンコーダ
+	/// @remark 波形が空の場合や、ヘッダとパディングを含む RIFF チャンクのサイズが 32 ビットに収まらない場合は、書き込みを開始せずに失敗します。
 	class WAVEncoder : public IAudioEncoder
 	{
 	public:
@@ -58,12 +59,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief Wave を WAV 形式でエンコードしてファイルに保存します。
-		/// @param wave エンコードする Wave
-		/// @param path 保存するファイルのパス
-		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @brief 波形を 16 ビットのステレオ PCM で WAV ファイルに保存します。
+		/// @param wave 入力波形
+		/// @param path 保存先のファイルパス
+		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool save(const Wave& wave, FilePathView path) const override;
 
+		/// @brief サンプル形式を指定して波形を WAV ファイルに保存します。
+		/// @param wave 入力波形
+		/// @param path 保存先のファイルパス
+		/// @param format サンプル形式とチャンネル数
+		/// @return 保存に成功した場合は true、失敗した場合は false
 		bool save(const Wave& wave, FilePathView path, WAVSaveFormat format) const;
 
 		////////////////////////////////////////////////////////////////

@@ -66,7 +66,11 @@ try {
         }
         $vs = & $vswhere -latest -products '*' -requires Microsoft.Component.MSBuild Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
         if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'MSBuild and MSVC x64 tools were not found.' }
-        & "$vs/MSBuild/Current/Bin/MSBuild.exe" "$PSScriptRoot/OpenSiv3D.slnx" /nologo /v:minimal "/m:$Jobs" "/p:CL_MPCount=$Jobs" "/p:Configuration=$Configuration" /p:Platform=x64
+        $msbuild = Join-Path $vs 'MSBuild/Current/Bin/amd64/MSBuild.exe'
+        if (-not (Test-Path -LiteralPath $msbuild -PathType Leaf)) {
+            $msbuild = Join-Path $vs 'MSBuild/Current/Bin/MSBuild.exe'
+        }
+        & $msbuild "$PSScriptRoot/OpenSiv3D.slnx" /nologo /v:minimal "/m:$Jobs" "/p:CL_MPCount=$Jobs" "/p:Configuration=$Configuration" /p:Platform=x64
         if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
     }
     $name = if ($Configuration -eq 'Debug') { 'Siv3D-Test(debug).exe' } else { 'Siv3D-Test.exe' }

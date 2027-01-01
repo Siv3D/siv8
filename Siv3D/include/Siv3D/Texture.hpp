@@ -13,9 +13,10 @@
 # include "Common.hpp"
 # include "Anchor.hpp"
 # include "PredefinedNamedParameter.hpp"
-# include "Image.hpp"
+# include "PredefinedYesNo.hpp"
+# include "Colors.hpp"
+# include "IReader.hpp"
 # include "Grid.hpp"
-# include "HalfFloat.hpp"
 # include "TextureDesc.hpp"
 # include "TextureFormat.hpp"
 # include "AssetHandle.hpp"
@@ -29,6 +30,9 @@
 
 namespace s3d
 {
+	class HalfFloat;
+	struct Emoji;
+	struct Icon;
 	struct TextureRegion;
 	struct TexturedQuad;
 	struct TexturedRoundRect;

@@ -35,6 +35,8 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 画像データ
+	/// @remark アルファ乗算の有無は記録しません。ファイル読込は既定で乗算し、色や生成関数の値はそのまま格納します。
+	/// @see @ref image_processing "画像全体と矩形領域の生成・加工・合成"
 	/// @remark 寸法を指定するコンストラクタ、resize()、resizeHeight() では、幅が 1～`MaxWidth`、高さが 1～`MaxHeight` のいずれかの範囲を外れると空の画像になります。
 	/// @remark 要素を所有します。ポインタ・イテレータ・span の取得は左辺値に限定され、元の要素の寿命と無効化規則に従います。
 	/// @remark 右辺値の要素アクセスは値を返し、const 右辺値からの借用はできません。
@@ -47,7 +49,7 @@ namespace s3d
 
 		/// @brief 作成可能な最大の画像の高さ（ピクセル）
 		static constexpr int32 MaxHeight	= 16384;
-		
+
 		/// @brief 画像データのアライメント（バイト）
 		/// @remark メモリはこの値の倍数で確保されます。
 		static constexpr int32 DataAlignment	= 32;
@@ -365,7 +367,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像の幅と高さ（ピクセル）を返します。
-		/// @return 画像の幅と高さ（ピクセル）		
+		/// @return 画像の幅と高さ（ピクセル）
 		[[nodiscard]]
 		Size size() const noexcept;
 
@@ -962,21 +964,6 @@ namespace s3d
 		/// @throws std::bad_alloc メモリ確保に失敗した場合。画像は変更されません。
 		void resizeHeight(size_t height, Color fillColor);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 		////////////////////////////////////////////////////////////////
 		//
 		//	premultiplyAlpha
@@ -1067,9 +1054,8 @@ namespace s3d
 		/// @param path 保存するファイルパス
 		/// @param format 保存時のフォーマット。`ImageFormat::Unspecified` の場合拡張子から判断
 		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @remark 標準の `.dds` 保存では幅と高さがともに 4 の倍数の画像を BC7 で圧縮し、ミップマップを生成します。形式や品質の指定には BCnEncoder を使います。
 		bool save(FilePathView path, ImageFormat format = ImageFormat::Unspecified) const;
-
-
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1085,7 +1071,6 @@ namespace s3d
 		/// @remark 範囲・重複の扱いは ImageView::overwrite() と同じです。
 		void overwrite(MutableImageView dst, Point pos = Point{ 0, 0 }) const noexcept;
 
-
 		////////////////////////////////////////////////////////////////
 		//
 		//	swap
@@ -1099,7 +1084,6 @@ namespace s3d
 		{
 			lhs.swap(rhs);
 		}
-
 
 		////////////////////////////////////////////////////////////////
 		//

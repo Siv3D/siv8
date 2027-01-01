@@ -14,10 +14,11 @@
 # include <atomic>
 # include <semaphore>
 # include <thread>
+# include <Siv3D/Window/CWindow.hpp>
 # include <Siv3D/Window/WindowStateSync.hpp>
 # include <Siv3D/Window/WindowProc.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # include <dwmapi.h>
 
 namespace s3d
@@ -32,10 +33,7 @@ namespace s3d
 		template <class F>
 		void NativeCommand(F function)
 		{
-			WindowThreadCommand command{ [](void* context) { (*static_cast<F*>(context))(); }, &function, {} };
-			::SendMessageW(MainWindow(), WindowThreadMessage, 0, reinterpret_cast<LPARAM>(&command));
-			command.wait(); // The runner also bounds the entire native test process.
-			if (command.exception) { std::rethrow_exception(command.exception); }
+			static_cast<CWindow*>(SIV3D_ENGINE(Window))->invokeOnWindowThread(function);
 		}
 
 		struct RestoreWindow : Test::WindowSceneSnapshot
@@ -137,6 +135,28 @@ namespace s3d
 		CHECK_FALSE(timedOut.load());
 	}
 
+	TEST_CASE("WindowStateSync.pump_drains_multiple_batches_without_new_input")
+	{
+		const HWND window = MainWindow();
+		DWORD executedOn = 0;
+		auto recordThread = [&] { executedOn = ::GetCurrentThreadId(); };
+		auto sentinel = WindowThreadCommand::Make(recordThread);
+		bool posted = false;
+		NativeCommand([&]
+		{
+			// Queue more than two pump batches before allowing dispatch to resume.
+			for (int32 i = 0; i < 250; ++i)
+			{
+				if (not ::PostMessageW(window, WM_NULL, 0, 0)) { return; }
+			}
+			posted = (::PostMessageW(window, WindowThreadMessage, 0, reinterpret_cast<LPARAM>(&sentinel)) != FALSE);
+		});
+		REQUIRE(posted);
+		// Keep the command alive without sending further messages to wake the pump.
+		sentinel.wait();
+		CHECK(executedOn == ::GetWindowThreadProcessId(window, nullptr));
+	}
+
 	TEST_CASE("WindowStateSync.native_notifications_then_explicit_api")
 	{
 		REQUIRE(System::Update());
@@ -144,7 +164,7 @@ namespace s3d
 		const RestoreWindow restore;
 		Window::Restore();
 		Window::SetStyle(WindowStyle::Sizable);
-		REQUIRE(Window::ResizeActual(610, 410, CenterWindow::No));
+		REQUIRE(Window::ResizePixels(610, 410, CenterWindow::No));
 		const auto& reference = Window::GetState();
 		const WindowState before = reference;
 		const auto* address = &reference;
@@ -191,9 +211,11 @@ namespace s3d
 		CHECK(reference.frameBufferSize == Size{ 650, 440 });
 		CHECK(reference.minFrameBufferSize == committed.minFrameBufferSize);
 		CHECK(Scene::Size() == reference.virtualSize);
-		const auto& buffer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getBackBuffer();
-		CHECK(buffer.getBackBufferSize() == reference.frameBufferSize);
-		const auto [scale, area] = buffer.getLetterboxComposition();
+		if (auto* renderer = Test::GetD3D11Renderer())
+		{
+			CHECK(renderer->getBackBuffer().getBackBufferSize() == reference.frameBufferSize);
+		}
+		const auto [scale, area] = SIV3D_ENGINE(Renderer)->getLetterboxComposition();
 		CHECK(Cursor::GetBaseWindowTransform() == Mat3x2::Scale(scale).translated(area.pos));
 		CheckNativeGeometry();
 	}
@@ -204,7 +226,7 @@ namespace s3d
 		const RestoreWindow restore;
 		Window::Restore();
 		Window::SetStyle(WindowStyle::Sizable);
-		REQUIRE(Window::ResizeActual(620, 420, CenterWindow::No));
+		REQUIRE(Window::ResizePixels(620, 420, CenterWindow::No));
 		bool nestedRan = false, ranInsideOuter = false;
 		WindowThreadCommand nested{ [](void* context) { *static_cast<bool*>(context) = true; }, &nestedRan, {} };
 		NativeCommand([&]
@@ -227,7 +249,7 @@ namespace s3d
 		CHECK(Window::GetState().frameBufferSize == Size{ 620, 420 });
 		// Exceptions stay on the initiating thread and do not poison later operations.
 		CHECK_THROWS_AS(NativeCommand([] { throw std::runtime_error{ "native command" }; }), std::runtime_error);
-		REQUIRE(Window::ResizeActual(630, 430, CenterWindow::No));
+		REQUIRE(Window::ResizePixels(630, 430, CenterWindow::No));
 		CheckNativeGeometry();
 	}
 
@@ -239,18 +261,17 @@ namespace s3d
 		Window::Restore();
 		Window::SetMinimumFrameBufferSize({ 1, 1 });
 		const auto* address = &Window::GetState();
-		using ResizeFunction = bool (*)(Size, CenterWindow);
-		const ResizeFunction resizeFunctions[] = { Window::Resize, Window::ResizeVirtual, Window::ResizeActual };
 		for (const auto style : { WindowStyle::Fixed, WindowStyle::Sizable, WindowStyle::Frameless })
 		{
 			Window::SetStyle(style);
 			CHECK(Window::GetStyle() == style);
-			for (int32 i = 0; i < 3; ++i)
+			for (const auto unit : { Test::WindowSizeUnit::Virtual, Test::WindowSizeUnit::FrameBuffer })
 			{
-				CAPTURE(style, i);
-				const Size requested{ 500 + 10 * i, 350 + 10 * i };
-				REQUIRE(resizeFunctions[i](requested, CenterWindow::No));
-				CHECK((i == 2 ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
+				CAPTURE(style, unit);
+				const bool pixels = (unit == Test::WindowSizeUnit::FrameBuffer);
+				const Size requested = (pixels ? Size{ 520, 370 } : Size{ 500, 350 });
+				REQUIRE(Test::ResizeWindow(requested, unit));
+				CHECK((pixels ? Window::GetState().frameBufferSize : Window::GetState().virtualSize) == requested);
 				CheckNativeGeometry();
 				const auto immediate = Window::GetState();
 				REQUIRE(System::Update());

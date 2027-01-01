@@ -36,20 +36,15 @@ namespace s3d
 			/// @brief 模様の軸に沿った移動量です。正三角形の一辺の長さを 1 として指定します。
 			Vec2 offset{ 0, 0 };
 
+			/// @brief 正三角形の頂点を合わせる描画座標です。
+			Vec2 origin{ 0, 0 };
+
 			/// @brief 三角形の模様の描画パラメータに変換します。
 			/// @return 2 色と正三角形の大きさ、配置を格納した描画パラメータ
 			[[nodiscard]]
-			operator PatternParameters() const noexcept
-			{
-				return{
-					.primaryColor = primary.toFloat4(),
-					.backgroundColor = background.toFloat4(),
-					.uvTransform = Mat3x2::Rotate(-angle).scaled(1.0 / scale).translated(-offset),
-					.param0 = 0.0f,
-					.param1 = 0.0f,
-					.type = PatternType::Triangle
-				};
-			}
+			operator PatternParameters() const noexcept;
 		};
 	}
 }
+
+# include "Triangle.ipp"

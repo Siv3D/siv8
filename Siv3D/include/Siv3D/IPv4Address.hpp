@@ -26,8 +26,6 @@ namespace s3d
 
 	/// @brief IPv4 アドレス（A.B.C.D）を表します。
 	/// @remark 文字列形式は "192.168.0.1" のようなドット区切りの 10 進表記です。
-	/// @remark この型はアドレスの表現・比較・分類（ループバック/プライベート等）を提供します。
-	/// @remark 到達性判定、ポート番号、DNS 解決、ソケット等の機能は扱いません。
 	class IPv4Address
 	{
 	public:
@@ -50,7 +48,6 @@ namespace s3d
 		/// @param b 2 番目のオクテット
 		/// @param c 3 番目のオクテット
 		/// @param d 末尾オクテット
-		/// @remark それぞれ 0～255 で表現されます。
 		[[nodiscard]]
 		constexpr IPv4Address(octet_type a, octet_type b, octet_type c, octet_type d) noexcept;
 

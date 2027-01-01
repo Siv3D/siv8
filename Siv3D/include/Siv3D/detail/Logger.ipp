@@ -48,7 +48,7 @@ namespace s3d
 		LoggerBuffer Logger_impl::operator <<(const Concept::Formattable auto& value) const
 		{
 			LoggerBuffer buf;
-			Formatter(*buf.formatData, value);
+			buf << value;
 			return buf;
 		}
 	}

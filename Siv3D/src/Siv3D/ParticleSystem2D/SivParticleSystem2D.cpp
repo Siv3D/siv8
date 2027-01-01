@@ -12,8 +12,10 @@
 # include <Siv3D/ParticleSystem2D.hpp>
 # include <Siv3D/RandomDuration.hpp>
 # include <Siv3D/RandomVec2.hpp>
+# include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/FloatQuad.hpp>
-# include <Siv3D/TextureRegion.hpp>
+# include <Siv3D/SpriteSheet.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -76,16 +78,26 @@ namespace s3d
 		}
 
 		// Fixed steps such as 120 * (1 / 120) can fall just short of the lifetime.
+		template <class Velocity>
 		[[nodiscard]]
-		bool AdvanceParticle(Particle2D& p, const double dt)
+		bool AdvanceParticle(Particle2D& p, const double dt, const Velocity& velocity)
 		{
-			p.age += Duration{ dt };
+			const Duration age = (p.age + Duration{ dt });
 			const double life = p.lifeTime.count();
-			if ((life - std::min(0.5e-9, (life * 1e-6))) <= p.age.count())
+			if ((life - Min(0.5e-9, (life * 1e-6))) <= age.count())
 			{
 				return false;
 			}
 
+			if constexpr (not std::same_as<Velocity, std::nullptr_t>)
+			{
+				if (0.0 < dt)
+				{
+					p.velocity = velocity(p, dt);
+				}
+			}
+
+			p.age = age;
 			const Vec2 dv = (p.acceleration * dt);
 			p.pos += ((p.velocity + (dv * 0.5)) * dt);
 			p.velocity += dv;
@@ -93,11 +105,14 @@ namespace s3d
 			return true;
 		}
 
-		void AdvanceParticles(Array<Particle2D>& particles, const double deltaSec)
+		template <class Velocity>
+		void AdvanceParticles(Array<Particle2D>& particles, const double deltaSec, const Velocity& velocity)
 		{
 			if (deltaSec < 0.0)
 			{
-				throw Error{ "ParticleSystem2D::update(): Elapsed time must be non-negative." };
+				throw Error{ std::same_as<Velocity, std::nullptr_t>
+					? "ParticleSystem2D::update(): Elapsed time must be non-negative."
+					: "ParticleSystem2D::updateWithVelocity(): Elapsed time must be non-negative." };
 			}
 
 			if (deltaSec == 0.0)
@@ -107,9 +122,13 @@ namespace s3d
 
 			// Compact in place without changing the order of translucent particles.
 			auto out = particles.begin();
-			for (auto it = particles.begin(); it != particles.end(); ++it)
+			auto it = out;
+
+			// If velocity throws, keep the current particle and the unprocessed tail.
+			const ScopeExit compact{ [&]() noexcept { particles.erase(out, it); } };
+			for (; it != particles.end(); ++it)
 			{
-				if (AdvanceParticle(*it, deltaSec))
+				if (AdvanceParticle(*it, deltaSec, velocity))
 				{
 					if (out != it)
 					{
@@ -118,7 +137,6 @@ namespace s3d
 					++out;
 				}
 			}
-			particles.erase(out, particles.end());
 		}
 
 		[[nodiscard]]
@@ -157,9 +175,26 @@ namespace s3d
 				}
 
 				ColorF color = (p.color * style.tint(t));
-				color.a = std::clamp((color.a * style.alpha(t)), 0.0, 1.0);
-				submit(ParticleQuad(p, w, h, style.alignToVelocity), color.toFloat4());
+				color.a = Clamp((color.a * style.alpha(t)), 0.0, 1.0);
+				submit(p, t, ParticleQuad(p, w, h, style.alignToVelocity), color.toFloat4());
 			}
+		}
+
+		void DrawSprites(const std::span<const Particle2D> particles, const ParticleStyle2D& style,
+			const SpriteSheet& sheet, const auto& selectFrame)
+		{
+			const Size cell = sheet.cellSize();
+			const double ratio = (static_cast<double>(cell.y) / cell.x);
+			const Texture& texture = sheet.texture();
+			auto* renderer = SIV3D_ENGINE(Renderer2D);
+			DrawParticles(particles, style, ratio, [&](const Particle2D& p, const double t, const FloatQuad& quad, const Float4& color)
+			{
+				const int32 index = selectFrame(p, t);
+				if ((0 <= index) && (index < sheet.frameCount()))
+				{
+					renderer->addTexturedQuad(texture, quad, sheet.uvRect(index), color);
+				}
+			});
 		}
 	}
 
@@ -184,11 +219,11 @@ namespace s3d
 	{
 		ValidateEmitter(emitter);
 
-		const size_t n = std::min(count, (m_maxParticles - size()));
+		const size_t n = Min(count, (m_maxParticles - size()));
 		const size_t required = (size() + n);
 		if (m_particles.capacity() < required)
 		{
-			reserve(std::max(required, (m_particles.capacity() * 2)));
+			reserve(Max(required, (m_particles.capacity() * 2)));
 		}
 
 		for (size_t i = 0; i < n; ++i)
@@ -247,25 +282,53 @@ namespace s3d
 
 	ParticleSystem2D& ParticleSystem2D::update(const double deltaSec)
 	{
-		// Updating bursts alone must not anchor a future moving emitter at the origin.
-		if ((m_rate == 0.0) || (deltaSec == 0.0))
-		{
-			AdvanceParticles(m_particles, deltaSec);
-			return *this;
-		}
-
-		return update(m_emitterPos.value_or(Vec2{ 0, 0 }), deltaSec);
+		return updateImpl(none, deltaSec, nullptr);
 	}
 
 	ParticleSystem2D& ParticleSystem2D::update(const Vec2 pos, const double deltaSec)
 	{
-		AdvanceParticles(m_particles, deltaSec);
-		const Vec2 from = m_emitterPos.value_or(pos);
-		m_emitterPos = pos;
+		return updateImpl(pos, deltaSec, nullptr);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	updateWithVelocity
+	//
+	////////////////////////////////////////////////////////////////
+
+	ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const VelocityFunction velocity, const double deltaSec)
+	{
+		return updateImpl(none, deltaSec, velocity);
+	}
+
+	ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const Vec2 pos, const VelocityFunction velocity, const double deltaSec)
+	{
+		return updateImpl(pos, deltaSec, velocity);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	updateImpl
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <class Velocity>
+	ParticleSystem2D& ParticleSystem2D::updateImpl(const Optional<Vec2> pos, const double deltaSec, const Velocity velocity)
+	{
+		AdvanceParticles(m_particles, deltaSec, velocity);
 		if ((m_rate == 0.0) || (deltaSec == 0.0))
 		{
+			// Updating bursts alone must not anchor a future moving emitter at the origin.
+			if (pos)
+			{
+				m_emitterPos = *pos;
+			}
 			return *this;
 		}
+
+		const Vec2 to = pos.value_or(m_emitterPos.value_or(Vec2{ 0, 0 }));
+		const Vec2 from = m_emitterPos.value_or(to);
+		m_emitterPos = to;
 
 		// Keep a fraction of a cycle, so a rate change preserves progress.
 		const double cycles = (m_phase + (deltaSec * m_rate));
@@ -279,9 +342,9 @@ namespace s3d
 		for (size_t i = count; i && (size() < m_maxParticles); --i)
 		{
 			const double age = ((static_cast<double>(i - 1) + m_phase) / m_rate);
-			const Vec2 origin = pos.lerp(from, (age / deltaSec));
+			const Vec2 origin = to.lerp(from, (age / deltaSec));
 			Particle2D p = MakeParticle(origin, m_emitter, m_rng);
-			if (AdvanceParticle(p, age))
+			if (AdvanceParticle(p, age, velocity))
 			{
 				m_particles.push_back(p);
 			}
@@ -301,7 +364,7 @@ namespace s3d
 		if (not isEmpty())
 		{
 			auto* renderer = SIV3D_ENGINE(Renderer2D);
-			DrawParticles(particles(), style, 1.0, [renderer](const FloatQuad& quad, const Float4& color)
+			DrawParticles(particles(), style, 1.0, [renderer](const Particle2D&, double, const FloatQuad& quad, const Float4& color)
 			{
 				renderer->addQuad(quad, color);
 			});
@@ -333,10 +396,75 @@ namespace s3d
 		const double ratio = std::abs(static_cast<double>(region.size.y) / region.size.x);
 
 		auto* renderer = SIV3D_ENGINE(Renderer2D);
-		DrawParticles(particles(), style, ratio, [&](const FloatQuad& quad, const Float4& color)
+		DrawParticles(particles(), style, ratio, [&](const Particle2D&, double, const FloatQuad& quad, const Float4& color)
 		{
 			renderer->addTexturedQuad(region.texture, quad, uv, color);
 		});
+		return *this;
+	}
+
+	const ParticleSystem2D& ParticleSystem2D::draw(const SpriteSheet& sheet, const ParticleFrame2D& frame, const ParticleStyle2D& style) const
+	{
+		if (isEmpty() || sheet.isEmpty() || sheet.texture().isEmpty())
+		{
+			return *this;
+		}
+
+		const int32 count = sheet.frameCount();
+		if (frame.m_mode == ParticleFrame2D::Mode::ByTag)
+		{
+			DrawSprites(particles(), style, sheet, [count](const Particle2D& p, double)
+			{
+				return static_cast<int32>(p.tag % static_cast<uint32>(count));
+			});
+			return *this;
+		}
+
+		if ((frame.m_variants <= 0) || ((count % frame.m_variants) != 0))
+		{
+			return *this;
+		}
+
+		const uint32 variants = static_cast<uint32>(frame.m_variants);
+		const int32 length = (count / frame.m_variants);
+		const auto firstFrame = [=](const uint32 tag)
+		{
+			return ((variants == 1) ? 0 : (static_cast<int32>(tag % variants) * length));
+		};
+		if (frame.m_mode == ParticleFrame2D::Mode::OverLife)
+		{
+			DrawSprites(particles(), style, sheet, [=](const Particle2D& p, const double t)
+			{
+				return (firstFrame(p.tag) + detail::SpriteIndexAtProgress(length, t));
+			});
+		}
+		else
+		{
+			DrawSprites(particles(), style, sheet, [=](const Particle2D& p, double)
+			{
+				const int32 first = firstFrame(p.tag);
+				const int32 index = detail::LoopedSpriteIndex(length, p.age, frame.m_frameRate);
+				if (not frame.m_phaseByTag)
+				{
+					return (first + index);
+				}
+
+				const uint32 n = static_cast<uint32>(length);
+				// Reduce the tag before adding the offset, even for the largest uint32 tag.
+				const uint32 shifted = (((p.tag / variants) % n) + static_cast<uint32>(index));
+				return (first + static_cast<int32>((shifted < n) ? shifted : (shifted - n)));
+			});
+		}
+		return *this;
+	}
+
+	const ParticleSystem2D& ParticleSystem2D::draw(const SpriteSheet& sheet, const FunctionRef<int32(const Particle2D&)> selectFrame,
+		const ParticleStyle2D& style) const
+	{
+		if (not (isEmpty() || sheet.isEmpty() || sheet.texture().isEmpty()))
+		{
+			DrawSprites(particles(), style, sheet, [&](const Particle2D& p, double) { return selectFrame(p); });
+		}
 		return *this;
 	}
 }

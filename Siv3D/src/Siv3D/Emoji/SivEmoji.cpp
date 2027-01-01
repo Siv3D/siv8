@@ -65,6 +65,17 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	CreateImages
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<Image> Emoji::CreateImages(const std::span<const StringView> emojis, const int32 size)
+	{
+		return SIV3D_ENGINE(Emoji)->renderBatch(emojis, size, false);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	CreateImageByGlyphIndex
 	//
 	////////////////////////////////////////////////////////////////
@@ -83,6 +94,17 @@ namespace s3d
 	Image Emoji::CreateSilhouetteImage(const StringView emoji, const int32 size)
 	{
 		return SIV3D_ENGINE(Emoji)->renderSilhouette(SIV3D_ENGINE(Emoji)->getGlyphIndex(emoji), size);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	CreateSilhouetteImages
+	//
+	////////////////////////////////////////////////////////////////
+
+	Array<Image> Emoji::CreateSilhouetteImages(const std::span<const StringView> emojis, const int32 size)
+	{
+		return SIV3D_ENGINE(Emoji)->renderBatch(emojis, size, true);
 	}
 
 	////////////////////////////////////////////////////////////////

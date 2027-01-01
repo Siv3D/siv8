@@ -45,9 +45,10 @@ namespace s3d::Test::Fullscreen
 			<< " filter=" << Format(Scene::GetConfig().scalingFilter).toUTF8() << '\n';
 	}
 
-	using ResizeFunction = bool (*)(Size, CenterWindow);
-	inline constexpr ResizeFunction ResizeFunctions[] = { Window::Resize, Window::ResizeVirtual, Window::ResizeActual };
-	inline constexpr const char* ResizeNames[] = { "Resize", "ResizeVirtual", "ResizeActual" };
+	inline constexpr const char* ResizeName(const WindowSizeUnit unit)
+	{
+		return (unit == WindowSizeUnit::Virtual) ? "Resize" : "ResizePixels";
+	}
 
 	inline Array<std::pair<size_t, size_t>> MixedDPIRoutes(const Array<MonitorInfo>& monitors)
 	{

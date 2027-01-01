@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include <span>
 # include <Siv3D/SVG.hpp>
 # include <ThirdParty/lunasvg/lunasvg.h>
 
@@ -19,7 +20,7 @@ namespace s3d
 	{
 	public:
 
-		bool parse(const std::string& source);
+		bool parse(std::span<const Byte> source);
 
 		[[nodiscard]]
 		bool isEmpty() const noexcept;

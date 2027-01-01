@@ -213,7 +213,7 @@ namespace s3d
 			const Vec2& n1, const double h1) noexcept
 		{
 			const double determinant = n0.cross(n1);
-			assert(determinant != 0.0);
+			SIV3D_ASSERT(determinant != 0.0);
 
 			return Vec2{
 				((h0 * n1.y - n0.y * h1) / determinant),

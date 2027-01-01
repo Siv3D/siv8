@@ -22,7 +22,12 @@ namespace s3d
 		Shape2D,
 		Pattern2D,
 		FittedRoundDot,
+		GradientRamp,
+		GradientRampLinearUV,
+		GradientRampRadialUV,
 		TextureProcessing,
+
+		Count,
 	};
 
 	enum class EnginePS
@@ -58,7 +63,17 @@ namespace s3d
 		PatternTruchet,
 		PatternDashedGrid,
 		PatternBurst,
+		PatternZigzag,
+		PatternBrick,
+		PatternPixelTile,
+		PatternMotif,
+		PatternSpiral,
+		PatternScales,
+		PatternPolarGrid,
+		PatternLinearGradient,
+		PatternRadialGradient,
 		FittedRoundDot,
+		GradientRamp,
 		ProcessingResample,
 		ProcessingResampleRegion,
 		ProcessingDownsample,
@@ -69,6 +84,8 @@ namespace s3d
 		ProcessingDualUpRegion,
 		ProcessingDualBlend,
 		ProcessingDualBlendRegion,
+
+		Count,
 	};
 
 	class SIV3D_NOVTABLE ISiv3DEngineShader

@@ -15,19 +15,44 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/GlyphIndex.hpp>
 # include <Siv3D/ScopeExit.hpp>
+# include <Siv3D/Utility.hpp>
+# include <array>
+# include <cmath>
 
-# include <ThirdParty/skia/include/core/SkStream.h>
+# if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS)
+#	include <ThirdParty-prebuilt/harfbuzz/hb-ot.h>
+# else
+#	include <harfbuzz/hb-ot.h>
+# endif
 
 namespace s3d
 {
 	namespace
 	{
-		static constexpr std::array<hb_feature_t, 5> NoLigatureFeatures{ {
-			{ HB_TAG('l','i','g','a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // 標準合字
-			{ HB_TAG('r','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // 必須合字
-			{ HB_TAG('d','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // 分音記号合字
-			{ HB_TAG('c','a','l','t'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // コンテキスト依存代替字形
-			{ HB_TAG('c','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END }, // コンテキスト
+		static float GetCapHeight(::hb_font_t* font)
+		{
+			::hb_position_t height = 0;
+			if (::hb_ot_metrics_get_position(font, HB_OT_METRICS_TAG_CAP_HEIGHT, &height) && (0 < height))
+			{
+				return (height / 64.0f);
+			}
+
+			::hb_codepoint_t glyph = 0;
+			::hb_glyph_extents_t extents{};
+			if (::hb_font_get_nominal_glyph(font, U'H', &glyph)
+				&& ::hb_font_get_glyph_extents(font, glyph, &extents) && (0 < extents.y_bearing))
+			{
+				return (extents.y_bearing / 64.0f);
+			}
+
+			return 0.0f;
+		}
+
+		// 任意合字を切っても必須合字（rlig）と文脈依存の置換（calt）は残す。
+		static constexpr std::array<hb_feature_t, 3> NoOptionalLigatureFeatures{ {
+			{ HB_TAG('l','i','g','a'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+			{ HB_TAG('d','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
+			{ HB_TAG('c','l','i','g'), 0, HB_FEATURE_GLOBAL_START, HB_FEATURE_GLOBAL_END },
 		} };
 
 		[[nodiscard]]
@@ -59,6 +84,7 @@ namespace s3d
 
 	FontFace::~FontFace()
 	{
+		m_colrv1.reset();
 		m_hbObjects.reset();
 
 		if (m_face)
@@ -74,9 +100,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool FontFace::init(const std::span<const Byte> memory, ::FT_Face face, const FontMethod fontMethod, int32 baseSize, const FontOptions& options)
+	bool FontFace::init(::FT_Face face, const FontMethod fontMethod, int32 baseSize, const FontOptions& options)
 	{
-		assert(m_face == nullptr);
+		SIV3D_ASSERT(m_face == nullptr);
 
 		if (not InRange(baseSize, 1, 32767))
 		{
@@ -110,7 +136,7 @@ namespace s3d
 							continue;
 						}
 
-						const FontFaceProperties properties = GetFontFaceProperties(face, mmVar->namedstyle[styleIndex].coords);
+						const FontFaceProperties properties = GetFontFaceProperties(face, mmVar, (1 + styleIndex));
 
 						if (properties.styleName == options.styleName)
 						{
@@ -123,7 +149,6 @@ namespace s3d
 				
 				if (not found)
 				{
-					// 1-origin
 					::FT_UInt defaultStyleIndex = 0;
 
 					if (::FT_Get_Default_Named_Instance(face, &defaultStyleIndex))
@@ -138,18 +163,20 @@ namespace s3d
 						return false;
 					}
 
-					assert(0 < defaultStyleIndex);
-					m_info.properties = GetFontFaceProperties(face, mmVar->namedstyle[defaultStyleIndex - 1].coords);
+					m_info.properties = GetFontFaceProperties(face, mmVar, defaultStyleIndex);
 				}
 			}
 			else
 			{
-				m_info.properties = GetFontFaceProperties(face, nullptr);
+				m_info.properties = GetFontFaceProperties(face, mmVar);
 			}
 		}
 
 		m_info.renderingMethod	= (m_info.properties.isScalable ? fontMethod : FontMethod::Bitmap);
-		m_info.hinting			= ((m_info.renderingMethod == FontMethod::Bitmap) ? EnableHinting::No : EnableHinting::Yes);
+		// Bitmap と MSDF のどちらも輪郭をヒンティングせずに描画する。
+		m_info.hinting			= EnableHinting::No;
+		m_info.useBitmapStrikes = ((m_info.renderingMethod == FontMethod::Bitmap)
+			&& (options.preferEmbeddedBitmap || (not m_info.properties.isScalable)) && FT_HAS_FIXED_SIZES(face));
 
 		if (::FT_Set_Pixel_Sizes(face, 0, baseSize))
 		{	
@@ -182,44 +209,30 @@ namespace s3d
 				::FT_Done_Face(face);
 				return false;
 			}
+
+			// 縦原点も hb-ft が読み込む字形に依存する。輪郭で描く場合は埋め込み画像を参照させない。
+			const bool allowBitmap = (m_info.properties.hasColor || m_info.useBitmapStrikes);
+			const int32 flags = (m_info.hinting ? FT_LOAD_DEFAULT : FT_LOAD_NO_HINTING) | (allowBitmap ? 0 : FT_LOAD_NO_BITMAP);
+			::hb_ft_font_set_load_flags(m_hbObjects->hbFont, flags);
 		}
 
 		if (m_info.properties.isCOLRv1)
 		{
 			m_info.renderingMethod = FontMethod::Bitmap;
 
-			m_colrv1 = std::make_unique<COLRv1>();
-			std::unique_ptr<SkStreamAsset> stream = SkMemoryStream::MakeDirect(memory.data(), memory.size_bytes());
-
-			for (const auto& axes : m_info.properties.variationAxes)
+			m_colrv1 = COLRv1Renderer::Create(m_hbObjects->hbFont);
+			if (not m_colrv1)
 			{
-				const std::string tag = axes.tag.toUTF8();
-				const float value = static_cast<float>(axes.value);
-
-				if (tag.size() == 4)
-				{
-					const uint32 tagValue = SkSetFourByteTag(tag[0], tag[1], tag[2], tag[3]);
-					m_colrv1->variationCoordinates.emplace_back(tagValue, value);
-				}
+				m_hbObjects.reset();
+				::FT_Done_Face(face);
+				return false;
 			}
-
-			SkFontArguments fontArgs{};
-
-			if (m_colrv1->variationCoordinates)
-			{
-				SkFontArguments::VariationPosition variationPosition{};
-				variationPosition.coordinates = m_colrv1->variationCoordinates.data();
-				variationPosition.coordinateCount = static_cast<uint32_t>(m_colrv1->variationCoordinates.size());
-				fontArgs.setVariationDesignPosition(variationPosition);
-			}
-
-			m_colrv1->skTypeface = SkTypeface_FreeType::MakeFromStream(std::move(stream), fontArgs);		
-			m_colrv1->skFont.setTypeface(m_colrv1->skTypeface);
 		}
 
 		m_face					= face;
 		m_info.baseSize			= static_cast<int16>(baseSize);
 		m_info.options			= options;
+		m_info.capHeight		= GetCapHeight(m_hbObjects->hbFont);
 		m_info.ascender			= (m_face->size->metrics.ascender / 64.0f);
 		m_info.descender		= -(m_face->size->metrics.descender / 64.0f);
 
@@ -260,53 +273,119 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	HarfBuzzGlyphInfo FontFace::getHarfBuzzGlyphInfo(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection) const
+	HarfBuzzGlyphs FontFace::getHarfBuzzGlyphInfo(const StringView s, const EnableLigatures enableLigatures, const ReadingDirection readingDirection, const uint32 offset, const int32 length) const
 	{
 		if (not m_face)
 		{
 			return{};
 		}
 
-		const auto& hbObjects = *m_hbObjects;
+		const auto script = ((readingDirection == ReadingDirection::TopToBottom) ? HB_SCRIPT_HAN
+			: (readingDirection == ReadingDirection::RightToLeft) ? HB_SCRIPT_ARABIC : HB_SCRIPT_COMMON);
+		HarfBuzzGlyphs glyphs;
+		m_hbObjects->shape(s, offset, length, script, HB_LANGUAGE_INVALID, readingDirection,
+			(enableLigatures ? std::span<const hb_feature_t>{} : NoOptionalLigatureFeatures), glyphs);
+		return glyphs;
+	}
 
-		::hb_buffer_clear_contents(hbObjects.hbBuffer);
-
-		if (readingDirection == ReadingDirection::LeftToRight)
+	bool FontFace::HarfBuzzObjects::shape(const StringView text, const uint32 offset, const int32 length,
+		const hb_script_t script, const hb_language_t language, const ReadingDirection direction,
+		const std::span<const hb_feature_t> features, HarfBuzzGlyphs& glyphs)
+	{
+		::hb_buffer_clear_contents(hbBuffer);
+		::hb_buffer_set_direction(hbBuffer, ((direction == ReadingDirection::TopToBottom) ? HB_DIRECTION_TTB
+			: (direction == ReadingDirection::RightToLeft) ? HB_DIRECTION_RTL : HB_DIRECTION_LTR));
+		::hb_buffer_set_script(hbBuffer, script);
+		if (language)
 		{
-			::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_LTR);
-			::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_COMMON);
-		}
-		else if (readingDirection == ReadingDirection::TopToBottom)
-		{
-			::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_TTB);
-			::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_HAN);
-		}
-		else if (readingDirection == ReadingDirection::RightToLeft)
-		{
-			::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_RTL);
-			::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_ARABIC);
-		}
-
-		const int32 textLength = static_cast<int32>(s.length());
-		::hb_buffer_add_utf32(hbObjects.hbBuffer, reinterpret_cast<const uint32_t*>(s.data()), textLength, 0, textLength);
-		::hb_buffer_guess_segment_properties(hbObjects.hbBuffer);
-
-		if (enableLigatures) // リガチャあり
-		{
-			::hb_shape(hbObjects.hbFont, hbObjects.hbBuffer, nullptr, 0);
-		}
-		else // リガチャ無し
-		{
-			::hb_shape(hbObjects.hbFont, hbObjects.hbBuffer, NoLigatureFeatures.data(), static_cast<uint32_t>(NoLigatureFeatures.size()));
+			::hb_buffer_set_language(hbBuffer, language);
 		}
 
-		uint32 glyphCount = 0;
-		const hb_glyph_info_t* glyphInfo = ::hb_buffer_get_glyph_infos(hbObjects.hbBuffer, &glyphCount);
+		::hb_buffer_add_utf32(hbBuffer, reinterpret_cast<const uint32*>(text.data()), static_cast<int32>(text.size()), offset, length);
+		::hb_buffer_guess_segment_properties(hbBuffer);
+		if (not ::hb_shape_full(hbFont, hbBuffer, features.data(), static_cast<uint32>(features.size()), nullptr))
+		{
+			return false;
+		}
 
-		return{
-			.info = glyphInfo,
-			.count = glyphCount
-		};
+		uint32 count = 0;
+		const auto* info = ::hb_buffer_get_glyph_infos(hbBuffer, &count);
+		glyphs = { info, count };
+		return true;
+	}
+
+	bool FontFace::shapeRun(const StringView text, const TextRange range, const hb_script_t script, const hb_language_t language,
+		const ReadingDirection direction, const EnableLigatures ligatures, HarfBuzzGlyphs& glyphs, HarfBuzzPositions& positions) const
+	{
+		if ((not m_face) || (not m_hbObjects->shape(text, static_cast<uint32>(range.begin), static_cast<int32>(range.end - range.begin),
+			script, language, direction, (ligatures ? std::span<const hb_feature_t>{} : NoOptionalLigatureFeatures), glyphs)))
+		{
+			return false;
+		}
+
+		uint32 count = 0;
+		const auto* pos = ::hb_buffer_get_glyph_positions(m_hbObjects->hbBuffer, &count);
+		if ((count != glyphs.size()) || (not ::hb_buffer_allocation_successful(m_hbObjects->hbBuffer)))
+		{
+			return false;
+		}
+		positions = { pos, count };
+		return true;
+	}
+
+	bool FontFace::getLigatureCarets(const GlyphIndex glyphIndex, const double size, const ReadingDirection direction,
+		const std::span<double> positions) const
+	{
+		if ((not m_face) || positions.empty())
+		{
+			return false;
+		}
+
+		// 形成時の位置補正と同じ座標系に合わせ、縦書きの Y は下向きを正にする。
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		const double scale = ((vertical ? -size : size) / m_info.baseSize);
+		// 長い合字でも一時領域を確保し直さず、GDEF の総数と各回の取得数を照合する。
+		std::array<hb_position_t, 8> carets;
+		for (uint32 first = 0; first < positions.size();)
+		{
+			const uint32 requested = static_cast<uint32>(Min(carets.size(), (positions.size() - first)));
+			uint32 count = requested;
+			const uint32 total = ::hb_ot_layout_get_ligature_carets(m_hbObjects->hbFont, (vertical ? HB_DIRECTION_TTB : HB_DIRECTION_LTR),
+				glyphIndex, first, &count, carets.data());
+			if ((total != positions.size()) || (count != requested))
+			{
+				return false;
+			}
+			for (uint32 i = 0; i < count; ++i)
+			{
+				positions[first + i] = ((carets[i] / 64.0) * scale);
+			}
+			first += count;
+		}
+		return true;
+	}
+
+	double FontFace::getXAdvanceAdjustment(const GlyphIndex glyphIndex)
+	{
+		// サイズと合成設定が固定のフェイスごとに、補正が必要になったときだけ確保する。
+		if (not m_advanceAdjustments)
+		{
+			m_advanceAdjustments = std::make_unique<AdvanceAdjustments>();
+		}
+		auto& entry = (*m_advanceAdjustments)[glyphIndex % m_advanceAdjustments->size()];
+		if (entry.valid && (entry.glyphIndex == glyphIndex))
+		{
+			return entry.value;
+		}
+
+		// 合成太字や埋め込み画像によって変わる単体の送りの差だけを加え、ペアの位置調整を残す。
+		if (const auto advance = getXAdvanceByGlyphIndex(glyphIndex, m_info.hinting))
+		{
+			const double adjustment = (*advance - ::hb_font_get_glyph_h_advance(m_hbObjects->hbFont, glyphIndex) / 64.0);
+			entry = { glyphIndex, true, adjustment };
+			return adjustment;
+		}
+		return 0.0;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -337,13 +416,17 @@ namespace s3d
 		}
 
 		{
-			if (not((m_info.renderingMethod == FontMethod::Bitmap) && m_info.options.preferEmbeddedBitmap))
+			if (not m_info.useBitmapStrikes)
 			{
 				loadFlag |= FT_LOAD_NO_BITMAP;
 			}
+			else if (not m_info.options.bold)
+			{
+				loadFlag |= FT_LOAD_BITMAP_METRICS_ONLY;
+			}
 
-			// スタイル合成が必要
-			if (m_info.options.bold || m_info.options.italic)
+			// 合成後の字形や埋め込み画像の送りは、描画時と同じグリフから取得する。
+			if (m_info.options.bold || m_info.options.italic || m_info.useBitmapStrikes)
 			{
 				// ロード失敗時は none
 				if (::FT_Load_Glyph(m_face, glyphIndex, loadFlag))
@@ -369,7 +452,8 @@ namespace s3d
 
 				if (::FT_Get_Advance(m_face, glyphIndex, loadFlag, &advance) == 0)
 				{
-					return (advance / 65536.0f);
+					// 16.16 の送りを描画用メトリクスと同じ 26.6 の精度にそろえる。
+					return (std::round(advance / 1024.0f) / 64.0f);
 				}
 
 				// ロード失敗時は none
@@ -386,7 +470,7 @@ namespace s3d
 
 	Optional<float> FontFace::getYAdvanceByGlyphIndex(const GlyphIndex glyphIndex)
 	{
-		if (not m_face)
+		if (m_info.properties.numGlyphs <= glyphIndex)
 		{
 			return none;
 		}
@@ -403,34 +487,18 @@ namespace s3d
 
 	float FontFace::getYAdvance(const StringView ch)
 	{
-		if (not m_face)
+		HarfBuzzGlyphs glyphs;
+		HarfBuzzPositions positions;
+		if (shapeRun(ch, { 0, ch.size() }, HB_SCRIPT_HAN, HB_LANGUAGE_INVALID, ReadingDirection::TopToBottom,
+			EnableLigatures::Yes, glyphs, positions) && (not positions.empty()))
 		{
-			return 0.0f;
+			if (positions.size() != 1)
+			{
+				return getYAdvanceByGlyphIndex(GlyphIndexNotdef).value_or(0.0f);
+			}
+			return (-positions.front().y_advance / 64.0f);
 		}
-
-		const auto& hbObjects = *m_hbObjects;
-
-		::hb_buffer_clear_contents(hbObjects.hbBuffer);
-		::hb_buffer_set_direction(hbObjects.hbBuffer, HB_DIRECTION_TTB);
-		::hb_buffer_set_script(hbObjects.hbBuffer, HB_SCRIPT_HAN);
-
-		const int32 textLength = static_cast<int32>(ch.length());
-		::hb_buffer_add_utf32(hbObjects.hbBuffer, reinterpret_cast<const uint32_t*>(ch.data()), textLength, 0, textLength);
-		::hb_buffer_guess_segment_properties(hbObjects.hbBuffer);
-
-		::hb_shape(hbObjects.hbFont, hbObjects.hbBuffer, nullptr, 0);
-
-		uint32 glyphCount = 0;
-		const hb_glyph_position_t* glyphPos = hb_buffer_get_glyph_positions(hbObjects.hbBuffer, &glyphCount);
-
-		if (glyphCount)
-		{
-			return (-glyphPos[0].y_advance / 64.0f);
-		}
-		else
-		{
-			return 0.0f;
-		}
+		return 0.0f;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -463,14 +531,14 @@ namespace s3d
 		}
 		else
 		{
-			const HarfBuzzGlyphInfo glyphInfo = getHarfBuzzGlyphInfo(ch, EnableLigatures::Yes, readingDirection);
+			const HarfBuzzGlyphs glyphInfo = getHarfBuzzGlyphInfo(ch, EnableLigatures::Yes, readingDirection);
 
-			if (glyphInfo.count != 1)
+			if (glyphInfo.size() != 1)
 			{
 				return GlyphIndexNotdef;
 			}
 
-			return glyphInfo.info[0].codepoint;
+			return glyphInfo[0].codepoint;
 		}
 	}
 
@@ -482,7 +550,7 @@ namespace s3d
 
 	String FontFace::getGlyphNameByGlyphIndex(const GlyphIndex glyphIndex)
 	{
-		if (not m_face)
+		if (m_info.properties.numGlyphs <= glyphIndex)
 		{
 			return{};
 		}
@@ -510,20 +578,13 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	getSkFont
+	//	getCOLRv1Renderer
 	//
 	////////////////////////////////////////////////////////////////
 
-	SkFont* FontFace::getSkFont() const noexcept
+	COLRv1Renderer* FontFace::getCOLRv1Renderer() const noexcept
 	{
-		if (m_colrv1)
-		{
-			return &m_colrv1->skFont;
-		}
-		else
-		{
-			return nullptr;
-		}
+		return m_colrv1.get();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -555,12 +616,12 @@ namespace s3d
 
 	bool FontFace::HarfBuzzObjects::init(::FT_Face face)
 	{
-		assert(hbFont == nullptr);
-		assert(hbBuffer == nullptr);
+		SIV3D_ASSERT(hbFont == nullptr);
+		SIV3D_ASSERT(hbBuffer == nullptr);
 
 		hbFont = ::hb_ft_font_create(face, nullptr);
 
-		if (hbFont == nullptr)
+		if (hbFont == ::hb_font_get_empty())
 		{
 			return false;
 		}

@@ -137,14 +137,14 @@ namespace s3d
 			return{};
 		}
 
-		const int result = ::tjCompress(
+		const int32 result = ::tjCompress(
 			tj,
 			const_cast<uint8*>(image.dataAsUint8()),
 			width,
 			width * 4,
 			height,
 			4,
-			(unsigned char*)blob.data(),
+			reinterpret_cast<uint8*>(blob.data()),
 			&retJPEGSize,
 			TJ_420,
 			quality,

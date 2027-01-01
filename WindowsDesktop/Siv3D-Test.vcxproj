@@ -24,13 +24,23 @@
     <ClCompile Include="..\Test\Test_TestEnvironment.cpp" />
     <ClCompile Include="..\Test\Test_Anchor.cpp" />
     <ClCompile Include="..\Test\Test_Array.cpp" />
+    <ClCompile Include="..\Test\Test_ArrayOperations.cpp" />
+    <ClCompile Include="..\Test\Test_ArrayAlgorithms.cpp" />
+    <ClCompile Include="..\Test\Test_ArrayParallel.cpp" />
     <ClCompile Include="..\Test\Test_ArrayException.cpp" />
     <ClCompile Include="..\Test\Test_ArrayModel.cpp" />
+    <ClCompile Include="..\Test\Test_AnimatedGIF.cpp" />
     <ClCompile Include="..\Test\Test_AnimatedImage.cpp" />
+    <ClCompile Include="..\Test\Test_AnimatedPNG.cpp" />
+    <ClCompile Include="..\Test\Test_AnimatedWebP.cpp" />
+    <ClCompile Include="..\Test\Test_AnimatedWebPDecoder.cpp" />
     <ClCompile Include="..\Test\Test_AppAutomation.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_AsyncTask.cpp" />
+    <ClCompile Include="..\Test\Test_AtomicFileWriter.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Base64Value.cpp" />
     <ClCompile Include="..\Test\Test_BinaryFileReader.cpp" />
     <ClCompile Include="..\Test\Test_BinaryFileWriter.cpp" />
@@ -39,12 +49,17 @@
     <ClCompile Include="..\Test\Test_ParseFloat.cpp" />
     <ClCompile Include="..\Test\Test_ParseInt.cpp" />
     <ClCompile Include="..\Test\Test_Miniaudio.cpp" />
+    <ClCompile Include="..\Test\Test_BudouX.cpp" />
     <ClCompile Include="..\Test\Test_Byte.cpp" />
     <ClCompile Include="..\Test\Test_ChildProcess.cpp" />
     <ClCompile Include="..\Test\Test_Color.cpp" />
     <ClCompile Include="..\Test\Test_ColorF.cpp" />
     <ClCompile Include="..\Test\Test_HSV.cpp" />
     <ClCompile Include="..\Test\Test_Compression.cpp" />
+    <ClCompile Include="..\Test\Test_ZIPDisk.cpp" />
+    <ClCompile Include="..\Test\Test_ZIPWriter.cpp" />
+    <ClCompile Include="..\Test\Test_ZIPReader.cpp" />
+    <ClCompile Include="..\Test\Test_Zlib.cpp" />
     <ClCompile Include="..\Test\Test_Concepts.cpp" />
     <ClCompile Include="..\Test\Test_CSV.cpp" />
     <ClCompile Include="..\Test\Test_Emoji.cpp" />
@@ -55,8 +70,10 @@
     <ClCompile Include="..\Test\Test_ScreenCapture.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_FloatFormatter.cpp" />
     <ClCompile Include="..\Test\Test_FmtExtension.cpp" />
     <ClCompile Include="..\Test\Test_Format_2DShapes.cpp" />
+    <ClCompile Include="..\Test\Test_GeoJSON.cpp" />
     <ClCompile Include="..\Test\Test_Geometry2D_Contains.cpp" />
     <ClCompile Include="..\Test\Test_Geometry2D.cpp" />
     <ClCompile Include="..\Test\Test_Geometry2D_DiscreteDistance.cpp" />
@@ -96,17 +113,23 @@
     <ClCompile Include="..\Test\Test_TextureMipmap.cpp" />
     <ClCompile Include="..\Test\Test_TextureFormat.cpp" />
     <ClCompile Include="..\Test\Test_RenderTextureOps.cpp" />
+    <ClCompile Include="..\Test\Test_Layer2D.cpp" />
     <ClCompile Include="..\Test\Test_GlowLayer2D.cpp" />
+    <ClCompile Include="..\Test\Test_ShadowLayer2D.cpp" />
     <ClCompile Include="..\Test\Test_ScopedRenderStates2D.cpp" />
+    <ClCompile Include="..\Test\Test_ScopedTexture2D.cpp" />
     <ClCompile Include="..\Test\Test_ScopedRenderTarget2D.cpp" />
     <ClCompile Include="..\Test\Test_MetalResourceLifetime.cpp" />
     <ClCompile Include="..\Test\Test_MetalShader.cpp" />
     <ClCompile Include="..\Test\Test_MetalFrameSynchronization.cpp" />
     <ClCompile Include="..\Test\Test_MetalPresentation.cpp" />
+    <ClCompile Include="..\Test\Test_MetalFramePacing.cpp" />
     <ClCompile Include="..\Test\Test_MetalScreenCapture.cpp" />
     <ClCompile Include="..\Test\Test_GLFW.cpp" />
     <ClCompile Include="..\Test\Test_ScreenCoordinates.cpp" />
-    <ClCompile Include="..\Test\Test_Keyboard.cpp" />
+    <ClCompile Include="..\Test\Test_Keyboard.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_MetalFrameErrors.cpp" />
     <ClCompile Include="..\Test\Test_ScenePresentation.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -128,17 +151,38 @@
     <ClCompile Include="..\Test\Test_Image.cpp" />
     <ClCompile Include="..\Test\Test_ImageView.cpp" />
     <ClCompile Include="..\Test\Test_ImageProcessing.cpp" />
+    <ClCompile Include="..\Test\Test_ImageContours.cpp" />
+    <ClCompile Include="..\Test\Test_ImageMask.cpp" />
+    <ClCompile Include="..\Test\Test_ShapeMask.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImage.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageShapes.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageFields.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageLight.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageGem.cpp" />
+    <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
+    <ClCompile Include="..\Test\Test_ImageColor.cpp" />
+    <ClCompile Include="..\Test\Test_ImageQuantization.cpp" />
+    <ClCompile Include="..\Test\Test_SpriteSheetLayout.cpp" />
+    <ClCompile Include="..\Test\Test_SpriteSheet.cpp" />
+    <ClCompile Include="..\Test\Test_SpriteSheetRendering.cpp" />
+    <ClCompile Include="..\Test\Test_ImageTransform.cpp" />
+    <ClCompile Include="..\Test\Test_ImageFilter.cpp" />
     <ClCompile Include="..\Test\Test_ImageDraw.cpp" />
     <ClCompile Include="..\Test\Test_INI.cpp" />
     <ClCompile Include="..\Test\Test_Interpolation.cpp" />
     <ClCompile Include="..\Test\Test_JSON.cpp" />
+    <ClCompile Include="..\Test\Test_JSONPointer.cpp" />
+    <ClCompile Include="..\Test\Test_JSONSchema.cpp" />
     <ClCompile Include="..\Test\Test_JSONSerialization.cpp" />
     <ClCompile Include="..\Test\Test_ArrayLike.cpp" />
     <ClCompile Include="..\Test\Test_DisjointSet.cpp" />
     <ClCompile Include="..\Test\Test_Polygon.cpp" />
+    <ClCompile Include="..\Test\Test_PolygonValidation.cpp" />
+    <ClCompile Include="..\Test\Test_Geometry2D_PoleOfInaccessibility.cpp" />
     <ClCompile Include="..\Test\Test_Geometry2D_Polygon.cpp" />
     <ClCompile Include="..\Test\Test_LineBufferPolygon.cpp" />
     <ClCompile Include="..\Test\Test_MultiPolygon.cpp" />
+    <ClCompile Include="..\Test\Test_Subdivision2D.cpp" />
     <ClCompile Include="..\Test\Test_Blob.cpp" />
     <ClCompile Include="..\Test\Test_MutableMappedMemoryView.cpp" />
     <ClCompile Include="..\Test\Test_MemoryReader.cpp" />
@@ -146,12 +190,98 @@
     <ClCompile Include="..\Test\Test_ReaderLoad.cpp" />
     <ClCompile Include="..\Test\Test_ImageCodecIO.cpp" />
     <ClCompile Include="..\Test\Test_PNGEncoder.cpp" />
-    <ClCompile Include="..\Test\Test_AudioCodecIO.cpp" />
+    <ClCompile Include="..\Test\Test_PPM.cpp" />
+    <ClCompile Include="..\Test\Test_TIFF.cpp" />
+    <ClCompile Include="..\Test\Test_WebP.cpp" />
+    <ClCompile Include="..\Test\Test_GIF.cpp" />
+    <ClCompile Include="..\Test\Test_AACDecoder.cpp" />
+    <ClCompile Include="..\Test\Test_M4AEncoder.cpp" />
+    <ClCompile Include="..\Test\Test_AIFFDecoder.cpp" />
+    <ClCompile Include="..\Test\Test_AIFFEncoder.cpp" />
+    <ClCompile Include="..\Test\Test_AudioCodecIO.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_PCMReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_OpusReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MP3Reader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_FLACReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_OggVorbisReader.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libogg;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libvorbis;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Wave.cpp" />
+    <ClCompile Include="..\Test\Test_MIDIFile.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDISequence.cpp" />
+    <ClCompile Include="..\Test\Test_MIDISequenceBuilder.cpp" />
+    <ClCompile Include="..\Test\Test_MIDITimeline.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SoundFont.cpp" />
+    <ClCompile Include="..\Test\Test_SoundFontMIDI.cpp" />
+    <ClCompile Include="..\Test\Test_MIDILoop.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_WaveProcessing.cpp" />
+    <ClCompile Include="..\Test\Test_WaveResample.cpp" />
+    <ClCompile Include="..\Test\Test_AudioResampler.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioDevice.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioMixer.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioBus.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioLoopInfo.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioLoopTags.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\libogg;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioPlayback.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioPlaybackSystem.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioStream.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioStreamWorker.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrackPlayer.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrack.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_AudioTrackGroup.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SoundEffect.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_StereoSample.cpp" />
+    <ClCompile Include="..\Test\Test_WaveView.cpp" />
     <ClCompile Include="..\Test\Test_LineString.cpp" />
     <ClCompile Include="..\Test\Test_MemoryMappedFile.cpp" />
     <ClCompile Include="..\Test\Test_ReadOnlyMemoryMappedFile.cpp" />
     <ClCompile Include="..\Test\Test_Material.cpp" />
+    <ClCompile Include="..\Test\Test_Mesh2DBand.cpp" />
+    <ClCompile Include="..\Test\Test_Mesh2DBrush.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3D.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3DBounds.cpp" />
     <ClCompile Include="..\Test\Test_Mesh3DBuilder.cpp" />
@@ -200,14 +330,19 @@
     <ClCompile Include="..\Test\Test_ScopeExit.cpp" />
     <ClCompile Include="..\Test\Test_UniqueResource.cpp" />
     <ClCompile Include="..\Test\Test_Smooth.cpp" />
+    <ClCompile Include="..\Test\Test_QR.cpp" />
     <ClCompile Include="..\Test\Test_Quaternion.cpp" />
     <ClCompile Include="..\Test\Test_Random.cpp" />
     <ClCompile Include="..\Test\Test_RandomVec3.cpp" />
+    <ClCompile Include="..\Test\Test_RegExp.cpp" />
+    <ClCompile Include="..\Test\Test_PerlinNoise.cpp" />
+    <ClCompile Include="..\Test\Test_Morton.cpp" />
     <ClCompile Include="..\Test\Test_Math.cpp" />
     <ClCompile Include="..\Test\Test_Mat3x2.cpp" />
     <ClCompile Include="..\Test\Test_Mat3x3.cpp" />
     <ClCompile Include="..\Test\Test_QuadWarp.cpp" />
     <ClCompile Include="..\Test\Test_ScopedColor2D.cpp" />
+    <ClCompile Include="..\Test\Test_Graphics2DCulling.cpp" />
     <ClCompile Include="..\Test\Test_Graphics2DScaling.cpp" />
     <ClCompile Include="..\Test\Test_Hertz.cpp" />
     <ClCompile Include="..\Test\Test_Profiler.cpp" />
@@ -247,6 +382,9 @@
     <ClCompile Include="..\Test\Test_SceneHighResolution.cpp" />
     <ClCompile Include="..\Test\Test_SceneConfig.cpp" />
     <ClCompile Include="..\Test\Test_SceneBackground.cpp" />
+    <ClCompile Include="..\Test\Test_WebSocket.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_WindowMacOS.cpp" />
     <ClCompile Include="..\Test\Test_WindowFullscreen.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -287,16 +425,63 @@
     <ClCompile Include="..\Test\Test_WindowStateSync.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_CursorStyle_Windows.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_DragDrop_Windows.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Notifications_Windows.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextInput_Windows.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MouseTouch_Windows.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_CursorTransform.cpp" />
+    <ClCompile Include="..\Test\Test_Stroke.cpp" />
+    <ClCompile Include="..\Test\Test_EngineOption.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_FramePacingPolicy.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Trail.cpp" />
     <ClCompile Include="..\Test\Test_TrailMotion.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleSprite2D.cpp" />
+    <ClCompile Include="..\Test\Test_ParticleSprite2DBenchmark.cpp" />
     <ClCompile Include="..\Test\Test_ParticleSystem2D.cpp" />
     <ClCompile Include="..\Test\Test_Transformer2D.cpp" />
     <ClCompile Include="..\Test\Test_Pattern.cpp" />
+    <ClCompile Include="..\Test\Test_GradientRamp.cpp" />
     <ClCompile Include="..\Test\Test_Pentablet.cpp" />
-    <ClCompile Include="..\Test\Test_MSDFFont.cpp" />
+    <ClCompile Include="..\Test\Test_MSDFFont.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src\ThirdParty;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_DrawableText.cpp" />
+    <ClCompile Include="..\Test\Test_TextIcon.cpp" />
+    <ClCompile Include="..\Test\Test_SimpleTooltip.cpp" />
+    <ClCompile Include="..\Test\Test_TextInput.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextLayout.cpp" />
+    <ClCompile Include="..\Test\Test_TextLayoutSelection.cpp" />
+    <ClCompile Include="..\Test\Test_TextLine.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextShaping.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_Print.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_TextRendering.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\ThirdParty-prebuilt\freetype;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_FontGlyph.cpp" />
+    <ClCompile Include="..\Test\Test_MeshGlyph.cpp" />
     <ClCompile Include="..\Test\Test_D3D11Device.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
@@ -314,7 +499,6 @@
     <ClCompile Include="..\Test\Test_Vertex2DBuilderPolyline.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DUpload.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderIndices.cpp" />
-    <ClCompile Include="..\Test\Test_Vertex2DBuilderCircleShadow.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderArc.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderEllipse.cpp" />
     <ClCompile Include="..\Test\Test_Vertex2DBuilderRoundRect.cpp" />
@@ -333,6 +517,7 @@
     <ClCompile Include="..\Test\Test_NinePatch.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DTexturedCircle.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DTexturedRoundRect.cpp" />
+    <ClCompile Include="..\Test\Test_Renderer2DShadow.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DCircleArc.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DJoinStyle.cpp" />
     <ClCompile Include="..\Test\Test_Renderer2DPipelineState.cpp" />
@@ -341,7 +526,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_Renderer2DEngineShaders.cpp">
-      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_ConstantBuffer.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;$(SolutionDir)..\Siv3D\src\Siv3D-Platform\WindowsDesktop;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -362,19 +547,27 @@
     <ClCompile Include="..\Test\Test_RangeFormatter.cpp" />
     <ClCompile Include="..\Test\Test_FunctionRef.cpp" />
     <ClCompile Include="..\Test\Test_HardwareTickClock.cpp" />
+    <ClCompile Include="..\Test\Test_HTTP.cpp">
+      <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_Hash.cpp" />
+    <ClCompile Include="..\Test\Test_HLSL.cpp" />
     <ClCompile Include="..\Test\Test_KDTree.cpp" />
     <ClCompile Include="..\Test\Test_IsPrime.cpp" />
     <ClCompile Include="..\Test\Test_ParallelHashmap.cpp" />
     <ClCompile Include="..\Test\Test_Indexed.cpp" />
     <ClCompile Include="..\Test\Test_Memory.cpp" />
+    <ClCompile Include="..\Test\Test_MessageBox.cpp" />
     <ClCompile Include="..\Test\Test_NamedParameter.cpp" />
     <ClCompile Include="..\Test\Test_Step.cpp" />
     <ClCompile Include="..\Test\Test_Step2D.cpp" />
     <ClCompile Include="..\Test\Test_Step3D.cpp" />
+    <ClCompile Include="..\Test\Test_Levenshtein.cpp" />
     <ClCompile Include="..\Test\Test_String.cpp" />
     <ClCompile Include="..\Test\Test_StringView.cpp" />
+    <ClCompile Include="..\Test\Test_TextBoundary.cpp" />
     <ClCompile Include="..\Test\Test_TextFileReader.cpp" />
+    <ClCompile Include="..\Test\Test_XML.cpp" />
     <ClCompile Include="..\Test\Test_TOML.cpp" />
     <ClCompile Include="..\Test\Test_TupleFormatter.cpp" />
     <ClCompile Include="..\Test\Test_Types.cpp" />
@@ -391,19 +584,30 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\Test\ArrayTestHelper.hpp" />
     <ClInclude Include="..\Test\ImageDrawingTestHelper.hpp" />
     <ClInclude Include="..\Test\Mesh3DTestHelper.hpp" />
     <ClInclude Include="..\Test\WindowSceneTestHelper.hpp" />
     <ClInclude Include="..\Test\WindowFullscreenTestHelper_macOS.hpp" />
     <ClInclude Include="..\Test\WindowFullscreenTestHelper_Windows.hpp" />
     <ClInclude Include="..\Test\WindowFullscreenTestHelper.hpp" />
+    <ClInclude Include="..\Test\TextShapingFont.hpp" />
     <ClInclude Include="..\Test\TextureMipmapTestHelper.hpp" />
+    <ClInclude Include="..\Test\D3D11TestHelper.hpp" />
     <ClInclude Include="..\Test\MetalTextureAllocationFailure.hpp" />
     <ClInclude Include="..\Test\Mesh3DAssemblyExamples.hpp" />
     <ClInclude Include="..\Test\Siv3DTest.hpp" />
+    <ClInclude Include="..\Test\HTTPServer.hpp" />
+    <ClInclude Include="..\Test\WebSocketServer.hpp" />
     <ClInclude Include="..\Test\CodecIOTest.hpp" />
+    <ClInclude Include="..\Test\AudioDeviceBackend.hpp" />
+    <ClInclude Include="..\Test\AudioStreamTest.hpp" />
+    <ClInclude Include="..\Test\SoundFontTest.hpp" />
+    <ClInclude Include="..\Test\AudioTrackTest.hpp" />
+    <ClInclude Include="..\Test\WriterFaultInjection.hpp" />
     <ClInclude Include="..\Test\Siv3DTestFramework.hpp" />
     <ClInclude Include="..\Test\ThirdParty\Catch2\catch_amalgamated.hpp" />
+    <ClInclude Include="..\Test\ThirdParty\nanobench\nanobench.h" />
     <ClInclude Include="pch.h" />
   </ItemGroup>
   <ItemGroup>
@@ -420,6 +624,9 @@
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup>
+    <PreferredToolArchitecture>x64</PreferredToolArchitecture>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
@@ -453,6 +660,12 @@
     <TargetName>$(ProjectName)(debug)</TargetName>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)App</LocalDebuggerWorkingDirectory>
     <LocalDebuggerEnvironment>SIV3D_APP_LAUNCHED_FROM_IDE=1</LocalDebuggerEnvironment>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64' and '$(Siv3DEngineSymbols)'=='true'">
+    <OutDir>$(SolutionDir)Intermediate\EngineSymbols\$(ProjectName)\</OutDir>
+    <IntDir>$(SolutionDir)Intermediate\EngineSymbols\obj\$(ProjectName)\</IntDir>
+    <LibraryPath>$(SolutionDir)Intermediate\EngineSymbols;$(LibraryPath)</LibraryPath>
+    <TargetName>$(ProjectName)(symbols)</TargetName>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>$(SolutionDir)Intermediate\$(ProjectName)\Release\</OutDir>
@@ -493,6 +706,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
       <WarningLevel>Level4</WarningLevel>
+      <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
@@ -529,6 +743,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\Test\Test_Spline2D.cpp" />
+    <ClCompile Include="..\Test\Test_Spline2DBuilder.cpp" />
     <ClCompile Include="..\Test\Test_Spline2DImage.cpp" />
     <ClCompile Include="..\Test\Test_ImagePolygonFrame.cpp" />
     <ClCompile Include="..\Test\Test_ImageShapeExtensions.cpp" />

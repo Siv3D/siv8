@@ -182,6 +182,9 @@ namespace s3d
 				REQUIRE(System::Update());
 				check();
 			}
+			const bool resizeOnExit = ((2 <= step) && (step <= 4));
+			const bool inPixels = (step == 4);
+			const Size requested{ 620, 420 };
 			if (step == 1)
 			{
 # if SIV3D_PLATFORM(WINDOWS)
@@ -190,19 +193,11 @@ namespace s3d
 				RequestFullscreen(FullscreenRoute::Shortcut);
 # endif
 			}
-			else if ((2 <= step) && (step <= 4))
+			else if (resizeOnExit)
 			{
-				const Size requested{ 620, 420 };
-				if (step == 2) { REQUIRE(Window::Resize(requested, CenterWindow::No)); }
-				else if (step == 3) { REQUIRE(Window::ResizeVirtual(requested, CenterWindow::No)); }
-				else { REQUIRE(Window::ResizeActual(requested, CenterWindow::No)); }
+				if (inPixels) { REQUIRE(Window::ResizePixels(requested, CenterWindow::No)); }
+				else { REQUIRE(Window::Resize(requested, CenterWindow::No)); }
 				Test::PauseForWindowTransition();
-				if (step != 4) { CHECK(Window::GetState().virtualSize == requested); }
-# if SIV3D_PLATFORM(WINDOWS)
-				else { CHECK(Window::GetState().frameBufferSize == requested); }
-# else
-				else { CHECK(Window::GetState().virtualSize == Math::Round(requested / windowed.scaling).asPoint()); }
-# endif
 			}
 			else { Test::SetFullscreenWithPause(false, target); }
 			const auto checkRestored = [&]
@@ -211,7 +206,7 @@ namespace s3d
 				CHECK(Window::GetState().bounds.pos == windowed.bounds.pos);
 				CHECK(System::GetCurrentMonitorIndex() == source);
 				CHECK(Window::GetState().scaling == windowed.scaling);
-				if ((step < 2) || (4 < step))
+				if (not resizeOnExit)
 				{
 					CHECK(Window::GetState().bounds == windowed.bounds);
 					CHECK(Window::GetState().virtualSize == windowed.virtualSize);
@@ -219,11 +214,10 @@ namespace s3d
 				}
 				else
 				{
-					const Size requested{ 620, 420 };
-					const Size points = ((step == 4) ? Math::Round(requested / windowed.scaling).asPoint() : requested);
+					const Size points = (inPixels ? Math::Round(requested / windowed.scaling).asPoint() : requested);
 					CHECK(Window::GetState().virtualSize == points);
 # if SIV3D_PLATFORM(WINDOWS)
-					const Size pixels = ((step == 4) ? requested : Math::Round(points * windowed.scaling).asPoint());
+					const Size pixels = (inPixels ? requested : Math::Round(points * windowed.scaling).asPoint());
 # else
 					const Size pixels = Math::Round(points * windowed.scaling).asPoint();
 # endif
@@ -308,8 +302,7 @@ namespace s3d
 			checkUnmoved();
 			// Default CenterWindow::Yes must not turn a same-size resize into an exit.
 			CHECK(Window::Resize(full.virtualSize));
-			CHECK(Window::ResizeVirtual(full.virtualSize));
-			CHECK(Window::ResizeActual(full.frameBufferSize));
+			CHECK(Window::ResizePixels(full.frameBufferSize));
 			checkUnmoved();
 			check(config, windowScene);
 			if (enterByShortcut) { Test::SetFullscreenWithPause(false); }

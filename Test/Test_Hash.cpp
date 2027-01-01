@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "ThirdParty/nanobench/nanobench.h"
+# include <numeric>
 
 TEST_CASE("Hash.rapidhash")
 {
@@ -29,6 +31,8 @@ TEST_CASE("Hash.rapidhash")
 
 TEST_CASE("Hash.xxHash")
 {
+	CHECK(xxHash3::BitwiseHash(nullptr, 0) == 0x2d06800538d394c2ull);
+
 	{
 		const int32 n = 123456789;
 		CHECK((xxHash3::BitwiseHash(&n, sizeof(n))) == (xxHash3::BitwiseHash(&n, sizeof(n), xxHash3::DefaultSeed)));
@@ -37,8 +41,28 @@ TEST_CASE("Hash.xxHash")
 
 	{
 		const std::string s = "Hello, Siv3D!";
+		CHECK(xxHash3::BitwiseHash(s.data(), s.size()) == 0x48d545b0866fbb32ull);
 		CHECK((xxHash3::BitwiseHash(s.data(), s.size())) == (xxHash3::BitwiseHash(s.data(), s.size(), xxHash3::DefaultSeed)));
 	}
+}
+
+TEST_CASE("Hash.xxHash.unaligned_input")
+{
+	// XXH3 v0.8.2 reference values for input starting one byte past a 16-byte boundary.
+	alignas(16) uint8 bytes[1026];
+	std::iota(std::begin(bytes), std::end(bytes), uint8{ 0 });
+	const std::span<const Byte> input = std::as_bytes(std::span{ bytes }.subspan(1));
+
+	constexpr uint64 seed = 0x0123456789abcdefull;
+	xxHash3::Secret secret;
+	std::iota(std::begin(secret), std::end(secret), uint8{ 0 });
+
+	CHECK(xxHash3::BitwiseHash(input.first(240), seed) == 0x8de5575c3fc9090cull);
+	CHECK(xxHash3::BitwiseHash(input.first(240), seed, secret) == 0x8de5575c3fc9090cull);
+	CHECK(xxHash3::BitwiseHash(input.first(241)) == 0xb6515f490cdd4ce5ull);
+	CHECK(xxHash3::BitwiseHash(input.first(241), seed) == 0x8d9a5289c90cfe0bull);
+	CHECK(xxHash3::BitwiseHash(input.first(241), seed, secret) == 0x891a605ac4788e03ull);
+	CHECK(xxHash3::BitwiseHash(input) == 0xc4bbb0540016707bull);
 }
 
 TEST_CASE("MixHash")
@@ -62,10 +86,10 @@ TEST_CASE("MixHash")
 	CHECK((MixHash(a, b)) != (MixHash(b, a)));
 }
 
-# if SIV3D_RUN_BENCHMARK
-
-TEST_CASE("Hash.Benchmark")
+TEST_CASE("Hash.Benchmark", "[.benchmark]")
 {
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 	const ScopedLogSilencer logSilencer;
 	
 	{
@@ -133,5 +157,3 @@ TEST_CASE("Hash.Benchmark")
 		Bench{}.title("Hash std::vector<uint8>(16K)").run("xxHash3::BitwiseHash", [&]() { doNotOptimizeAway(xxHash3::BitwiseHash(v16K.data(), v16K.size())); });
 	}
 }
-
-# endif

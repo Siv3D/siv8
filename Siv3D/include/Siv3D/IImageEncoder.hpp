@@ -92,6 +92,7 @@ namespace s3d
 		/// @param image エンコードする画像
 		/// @param writer 書き込み先の IWriter
 		/// @return エンコードに成功した場合 true, それ以外の場合は false
+		/// @remark writer は閉じません。途中で失敗すると出力の一部が残ることがあります。
 		virtual bool encode(const Image& image, IWriter& writer) const = 0;
 
 		/// @brief 画像をエンコードします。

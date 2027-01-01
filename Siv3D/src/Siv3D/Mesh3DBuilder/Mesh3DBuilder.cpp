@@ -890,6 +890,45 @@ namespace s3d
 			[&] { return addHeightField(gridSize, sizeXZ, heightFunction, options); });
 	}
 
+	Mesh3DAddResult Mesh3DBuilder::addHeightFieldFromSamples(
+		const Grid<HeightFieldSample>& samples,
+		const SizeF sizeXZ,
+		const HeightFieldOptions& options)
+	{
+		return Mesh3DDetail::AppendHeightField(m_mesh, samples, sizeXZ, options);
+	}
+
+	Mesh3DAddResult Mesh3DBuilder::addHeightFieldFromSamples(
+		const Grid<HeightFieldSample>& samples,
+		const SizeF sizeXZ,
+		const Mesh3DPlacement& placement,
+		const HeightFieldOptions& options)
+	{
+		return AddWithPlacement(m_mesh, placement,
+			[&] { return addHeightFieldFromSamples(samples, sizeXZ, options); });
+	}
+
+	Mesh3DAddResult Mesh3DBuilder::addHeightField(
+		const Size gridSize,
+		const SizeF sizeXZ,
+		const FunctionRef<HeightFieldSample(Point)> sampleFunction,
+		const HeightFieldOptions& options)
+	{
+		return Mesh3DDetail::AppendHeightField(m_mesh, gridSize, sizeXZ, sampleFunction, options);
+	}
+
+	Mesh3DAddResult Mesh3DBuilder::addHeightField(
+		const Size gridSize,
+		const SizeF sizeXZ,
+		const FunctionRef<HeightFieldSample(Point)> sampleFunction,
+		const Mesh3DPlacement& placement,
+		const HeightFieldOptions& options)
+	{
+		const Mesh3DPlacement initialPlacement = placement;
+		return AddWithPlacement(m_mesh, initialPlacement,
+			[&] { return addHeightField(gridSize, sizeXZ, sampleFunction, options); });
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	addLoft

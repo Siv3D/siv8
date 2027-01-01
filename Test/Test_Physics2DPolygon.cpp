@@ -274,6 +274,36 @@ TEST_CASE("Physics2DPolygon.clean_contours_and_reject_invalid_rings")
 	CHECK(world.numBodies() == 0);
 }
 
+TEST_CASE("Physics2DPolygon.vertex_limit_after_cleanup")
+{
+	// A zigzag edge keeps all 65,529 outer vertices after cleanup.
+	Array<Vec2> outer;
+	for (int32 x = 0; x <= 65526; ++x)
+	{
+		outer.emplace_back(x, x % 2);
+	}
+	outer.emplace_back(65526, 100);
+	outer.emplace_back(0, 100);
+	const RectF bounds{ 0, 0, 65526, 100 };
+	Array<Array<Vec2>> holes{
+		{ { 10, 10 }, { 10, 20 }, { 20, 10 } },
+		{ { 30, 10 }, { 30, 20 }, { 40, 20 }, { 40, 10 } },
+	};
+
+	// Supply the mesh explicitly so Polygon retains all 65,536 contour vertices.
+	const auto over = P2PreparedShape::Prepare(Polygon{ outer, holes, {}, {}, bounds, SkipValidation::Yes });
+	REQUIRE_FALSE(over);
+	CHECK(over.error().code == P2ErrorCode::TooManyVertices);
+	CHECK(over.error().ring == 2);
+
+	// Dropping the closing point leaves exactly 65,535 vertices. Validation now finds the outside hole.
+	holes.back() = { { 30, 110 }, { 30, 120 }, { 40, 110 }, { 30, 110 } };
+	const auto atLimit = P2PreparedShape::Prepare(Polygon{ outer, holes, {}, {}, bounds, SkipValidation::Yes });
+	REQUIRE_FALSE(atLimit);
+	CHECK(atLimit.error().code == P2ErrorCode::InvalidHole);
+	CHECK(atLimit.error().ring == 2);
+}
+
 TEST_CASE("Physics2DPolygon.failed_island_keeps_world_and_body_unchanged")
 {
 	const Polygon unit = RectF{ 100, 0, 100, 100 }.asPolygon();

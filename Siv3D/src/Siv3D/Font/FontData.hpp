@@ -14,19 +14,38 @@
 # include <variant>
 # include <Siv3D/Blob.hpp>
 # include <Siv3D/FontMethod.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/ReadOnlyMemoryMappedFile.hpp>
+# include <Siv3D/TextBoundary.hpp>
 # include "IFont.hpp"
 # include "FontFace.hpp"
+# include "GlyphCache/GlyphCacheManager.hpp"
 
 namespace s3d
 {
-	class IGlyphCache;
+	// source は原文上のクラスタ範囲。送りと位置補正は表示サイズでのピクセル単位（下向きが正）。
+	struct ShapedGlyph
+	{
+		TextRange source;
+		uint32 fontIndex;
+		GlyphIndex glyphIndex;
+		Vec2 advance;
+		Vec2 offset;
+		bool unsafeToBreak;
+	};
 
 	class FontData
 	{
 	public:
 
 		struct Null {};
+
+		// ハンドルで参照先を保持する。FontData 本体はハンドル表の再配置で移動しない。
+		struct FallbackFont
+		{
+			Font font;
+			FontData* data;
+		};
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -74,24 +93,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void addFallbackFont(Font::IDType handleID);
+		[[nodiscard]]
+		bool addFallbackFont(const Font& font, FontData& data);
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	getFallbackFontIDs
+		//	getFallbackFonts
 		//
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		const Array<Font::IDType>& getFallbackFontIDs() const noexcept;
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	getFallbackFontID
-		//
-		////////////////////////////////////////////////////////////////
-
-		Font::IDType getFallbackFontID(size_t index) const noexcept;
+		const Array<FallbackFont>& getFallbackFonts() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -169,12 +181,18 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	getResolvedGlyphs
+		//	shapeRun
 		//
 		////////////////////////////////////////////////////////////////
 
+		// 原文の前後の文脈を保って字形を表示順に追加する。欠字は残し、処理失敗時は dst を元に戻す。
 		[[nodiscard]]
-		Array<ResolvedGlyph> getResolvedGlyphs(StringView s, ReadingDirection readingDirection, EnableFontFallback enableFontFallback, EnableLigatures enableLigatures);
+		bool shapeRun(StringView text, TextRange range, hb_script_t script, hb_language_t language,
+			ReadingDirection direction, EnableLigatures ligatures, double size, Array<ShapedGlyph>& dst,
+			EnableFontFallback enableFontFallback = EnableFontFallback::Yes);
+
+		[[nodiscard]]
+		bool getLigatureCarets(GlyphIndex glyphIndex, double size, ReadingDirection direction, std::span<double> positions) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -183,7 +201,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		IGlyphCache& getGlyphCache() const;
+		GlyphCacheManager& getGlyphCache() noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -192,7 +210,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		BitmapGlyph generateBitmapGlyphByGlyphIndex(GlyphIndex glyphIndex, ReadingDirection readingDirection);
+		Optional<BitmapGlyph> generateBitmapGlyphByGlyphIndex(GlyphIndex glyphIndex, ReadingDirection readingDirection);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -201,20 +219,18 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		[[nodiscard]]
-		MSDFGlyph generateMSDFGlyphByGlyphIndex(GlyphIndex glyphIndex, int32 bufferThickness, ReadingDirection readingDirection);
+		Optional<MSDFGlyph> generateMSDFGlyphByGlyphIndex(GlyphIndex glyphIndex, int32 bufferThickness, ReadingDirection readingDirection);
 
 	private:
 
-		// FreeType と Skia がデータを参照するため、m_face の破棄後まで保持する。
+		// FreeType と HarfBuzz がデータを参照するため、m_face の破棄後まで保持する。
 		std::variant<Blob, ReadOnlyMemoryMappedFile> m_source;
 
 		std::unique_ptr<FontFace> m_face;
 
-		Array<Font::IDType> m_fallbackFontIDs;
+		Array<FallbackFont> m_fallbackFonts;
 
-		FontMethod m_renderingMethod = FontMethod::Bitmap;
-
-		std::unique_ptr<IGlyphCache> m_glyphCache;
+		GlyphCacheManager m_glyphCache;
 
 		bool m_initialized = false;
 

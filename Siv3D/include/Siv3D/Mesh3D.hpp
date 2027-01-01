@@ -11,6 +11,7 @@
 
 # pragma once
 # include <array>
+# include <concepts>
 # include <initializer_list>
 # include <span>
 # include "Common.hpp"
@@ -154,7 +155,7 @@ namespace s3d
 	/// @brief Loft の生成設定
 	struct LoftOptions
 	{
-		/// @brief 生成する端面。断面列は閉路にしません。
+		/// @brief 生成する端面。端面を省略しても内壁や厚みは付きません。断面列は閉路にしません。
 		Mesh3DEndCaps endCaps = Mesh3DEndCaps::Both;
 
 		/// @brief 輪郭方向の隣接側面の法線を補間する最大角度（ラジアン）。0～π
@@ -279,6 +280,24 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	HeightFieldSample
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 高さフィールドの 1 つの格子点における高さと勾配
+	/// @remark 列が増える向きが +X、行が増える向きが −Z です。格子間隔は `Mesh3D::HeightField()` が地形の大きさから求めます。
+	struct HeightFieldSample
+	{
+		/// @brief 頂点の Y 座標
+		float height = 0.0f;
+
+		/// @brief 高さを列番号、行番号でそれぞれ偏微分した値
+		/// @remark ノイズ値を H 倍して高さにするときは、ノイズの勾配に `Float2{ H * xStep, H * yStep }` を成分ごとに掛けます。
+		Float2 gradient = Float2::Zero();
+	};
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	HeightFieldOptions
 	//
 	////////////////////////////////////////////////////////////////
@@ -305,6 +324,8 @@ namespace s3d
 	/// @remark 基礎 UV 座標の範囲は形状ごとに異なります。通常は `[0, 1]` に正規化されますが、`Tube()`、`Sweep()`、`Loft()` の経路方向または高さ方向には実距離が使われます。
 	/// @remark 生成関数が不正な引数やサイズ上限などにより生成できない場合、理由を Fail レベルのエンジンログへ出力し、空の 3D メッシュを返します。
 	/// @par 座標と配置
+	/// - `translate()` / `translated()` の移動量と `scale()` / `scaled()` の拡大率は、各成分を `float` に変換してから使います。
+	///   入力値の検査は行わず、拡大率が 0 かどうかや符号も変換後の値で判定します。
 	/// - 3D 座標は左手系の Y-up です。`Polygon` や断面の 2D 座標 `(x, y)` は、水平面では原則として `(X, -Z)` に対応します。
 	/// - Y 軸周りの角度は `Quaternion::RotateY()` と同じ規約を使い、0 は `+X` 方向、正の角度は `+X` から `-Z` へ進みます。
 	/// - 半径 r、角度 angle、高さ y の円周上の点は `Cylindrical{ r, angle, y }.toVec3()` で取得できます。向きの変換には `rotation.rotate(Vec3{ ... })` を使います。
@@ -1015,6 +1036,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 格子状の高さデータから地形の 3D メッシュを作成します。
+		/// @anchor mesh3d_height_field
 		/// @param heights 各頂点の Y 座標を格納した高さデータ。幅と高さがそれぞれ 2 以上である必要があります。
 		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
 		/// @param options UV 座標の生成設定
@@ -1045,6 +1067,38 @@ namespace s3d
 			FunctionRef<double(Point)> heightFunction,
 			const HeightFieldOptions& options = {});
 
+		/// @brief 各格子点の高さと勾配から地形の 3D メッシュを作成します。
+		/// @anchor mesh3d_height_field_gradient
+		/// @param samples 高さと勾配を格納した `Grid<HeightFieldSample>`。幅と高さがそれぞれ 2 以上で、すべての成分が有限である必要があります。
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param options UV 座標の生成設定
+		/// @return 生成した 3D メッシュ。引数が不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
+		/// @remark 各点の勾配と格子間隔から法線と接線を求めます。同じ間隔の地形を並べる場合、境界で高さと勾配をそろえると陰影もつながります。
+		/// @remark 頂点位置、三角形の接続、UV 座標は高さだけを指定する場合と同じです。
+		/// @remark callable 版は呼び出しごとに一時的な格子を作ります。生成済みの格子を渡せば、その確保と再評価を省けます。
+		/// @see HeightFieldSample, @ref mesh3d_height_field
+		template <std::same_as<HeightFieldSample> Sample>
+		[[nodiscard]]
+		static Mesh3D HeightField(
+			const s3d::Grid<Sample>& samples,
+			SizeF sizeXZ,
+			const HeightFieldOptions& options = {});
+
+		/// @brief callable で各格子点の高さと勾配を生成し、地形の 3D メッシュを作成します。
+		/// @param gridSize X 方向および Z 方向の頂点数
+		/// @param sizeXZ X 軸方向および Z 軸方向の大きさ
+		/// @param sampleFunction 格子点の列と行を表す `Point` を受け取り、`HeightFieldSample` を返す callable
+		/// @param options UV 座標の生成設定
+		/// @return 生成した 3D メッシュ。引数や戻り値が不正な場合、または頂点数が上限を超える場合は空の 3D メッシュ
+		/// @remark 各格子点で行優先に 1 回ずつ評価し、非有限値があればその時点で終了します。
+		/// @see @ref mesh3d_height_field_gradient
+		[[nodiscard]]
+		static Mesh3D HeightField(
+			Size gridSize,
+			SizeF sizeXZ,
+			FunctionRef<HeightFieldSample(Point)> sampleFunction,
+			const HeightFieldOptions& options = {});
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	Loft
@@ -1060,7 +1114,7 @@ namespace s3d
 		/// @remark 同じ頂点添字同士を接続し、側面の四角形を固定の対角線で三角形化します。自動対応、自動補間、穴、点への収束、断面列の閉路化は行いません。
 		/// @remark 側面 U は配置後の最初の輪郭の周長を [0, 1] に正規化し、V はフレーム原点の折れ線に沿う累積距離です。原点の取り方で V は変わり得ます。端面 UV は配置前の輪郭の境界から生成します。
 		/// @remark 輪郭方向の平滑化は smoothingAngle、断面列方向は前後の対応点を結ぶ方向を使用します。頂点は平滑化後も輪郭の辺ごとに複製し、UV seam を保持します。負の UV scale は接線の方向と handedness に反映します。0 の UV scale ではその軸の正方向を接線計算に使います。
-		/// @remark float への変換・配置で消える辺、縮退面、定義できない法線・接線、頂点法線の和と面の向きが一致しない三角形を拒否します。中間輪郭や側面全体の自己交差を検査せず、非自己交差の立体は保証しません。端面なしでは内壁や肉厚は生成しません。
+		/// @remark float への変換・配置で消える辺、縮退面、定義できない法線・接線、頂点法線の和と面の向きが一致しない三角形を拒否します。中間輪郭や側面全体の自己交差を検査せず、非自己交差の立体は保証しません。
 		/// @code
 		/// const std::array ring{ Vec2{-1,-1}, Vec2{1,-1}, Vec2{1,1}, Vec2{-1,1} };
 		/// const auto mesh = Mesh3D::Loft({ { ring, Vec3{0,0,0} }, { ring, Vec3{0,2,0} } });
@@ -1290,9 +1344,8 @@ namespace s3d
 
 		/// @brief すべての頂点を包含する軸平行境界ボックスを計算します。
 		/// @return 軸平行境界ボックス。頂点がない場合は原点を中心とする大きさ 0 の Box
-		/// @remark 三角形インデックスから参照されていない頂点も計算に含まれます。
+		/// @remark 参照されていない頂点も含め、全頂点を調べます。動的メモリは確保しません。
 		/// @remark 頂点座標に非有限値が含まれる場合、結果は未規定です。
-		/// @remark 計算量は頂点数を n として O(n) です。動的メモリ確保は行いません。
 		[[nodiscard]]
 		s3d::Box computeBoundingBox() const noexcept;
 
@@ -1305,9 +1358,8 @@ namespace s3d
 		/// @brief すべての頂点を包含する境界球を計算します。
 		/// @return 境界球。頂点がない場合は原点を中心とする半径 0 の Sphere
 		/// @remark 計算される境界球は近似解です。
-		/// @remark 三角形インデックスから参照されていない頂点も計算に含まれます。
+		/// @remark 参照されていない頂点も含め、全頂点を調べます。動的メモリは確保しません。
 		/// @remark 頂点座標に非有限値が含まれる場合、結果は未規定です。
-		/// @remark 計算量は頂点数を n として O(n) です。動的メモリ確保は行いません。
 		[[nodiscard]]
 		s3d::Sphere computeBoundingSphere() const noexcept;
 
@@ -1403,7 +1455,7 @@ namespace s3d
 		/// @remark テクスチャファイル自体はコピーされません。
 		/// @remark 空のマテリアル名、制御文字を含む名前やテクスチャパス、非有限値、または UV セット 0 以外を参照するマテリアルは保存できません。
 		/// @remark 保存に失敗した場合、理由を Fail レベルのエンジンログへ出力します。
-		/// @remark OBJ ファイルを開けなかった場合、MTL ファイルは開かず、既存の MTL を保持します。
+		/// @remark OBJ を開けなかった場合は MTL を変更しません。MTL を開く時点で OBJ はすでに作成または上書きされています。
 		bool saveOBJ(FilePathView path, const Material& material) const;
 
 		////////////////////////////////////////////////////////////////
@@ -1598,7 +1650,6 @@ namespace s3d
 
 		/// @brief 平行移動した 3D メッシュを返します。
 		/// @param offset 平行移動量
-		/// @remark offset を Float3 に変換し、頂点ごとの加算は float で行います。入力の数値検査は行いません。
 		/// @return 平行移動した 3D メッシュ
 		/// @remark 頂点座標のみが変更されます。法線、接線、UV 座標、および三角形インデックスは変更されません。
 		[[nodiscard]]
@@ -1606,7 +1657,6 @@ namespace s3d
 
 		/// @brief 平行移動した 3D メッシュを返します。
 		/// @param offset 平行移動量
-		/// @remark offset を Float3 に変換し、頂点ごとの加算は float で行います。入力の数値検査は行いません。
 		/// @return 平行移動した 3D メッシュ
 		/// @remark このオーバーロードは自身のストレージを再利用します。
 		/// @remark 頂点座標のみが変更されます。法線、接線、UV 座標、および三角形インデックスは変更されません。
@@ -1621,7 +1671,6 @@ namespace s3d
 
 		/// @brief 3D メッシュを平行移動します。
 		/// @param offset 平行移動量
-		/// @remark offset を Float3 に変換し、頂点ごとの加算は float で行います。入力の数値検査は行いません。
 		/// @return *this
 		/// @remark 頂点座標のみが変更されます。法線、接線、UV 座標、および三角形インデックスは変更されません。
 		Mesh3D& translate(Vec3 offset) noexcept;
@@ -1670,7 +1719,6 @@ namespace s3d
 
 		/// @brief 原点を中心に一様に拡大・縮小した 3D メッシュを返します。
 		/// @param scale 拡大率
-		/// @remark scale を float に変換してから、頂点計算と 0・符号の判定を行います。入力の数値検査は行いません。
 		/// @return 拡大・縮小した 3D メッシュ
 		/// @remark `scale` が正の場合、法線および接線は変更されません。
 		/// @remark `scale` が負の場合、法線、接線ベクトル、および接線の `w` 成分が反転します。
@@ -1682,7 +1730,6 @@ namespace s3d
 
 		/// @brief 原点を中心に一様に拡大・縮小した 3D メッシュを返します。
 		/// @param scale 拡大率
-		/// @remark scale を float に変換してから、頂点計算と 0・符号の判定を行います。入力の数値検査は行いません。
 		/// @return 拡大・縮小した 3D メッシュ
 		/// @remark このオーバーロードは自身のストレージを再利用します。
 		/// @remark `scale` が正の場合、法線および接線は変更されません。
@@ -1695,7 +1742,6 @@ namespace s3d
 
 		/// @brief 原点を中心に各軸方向へ拡大・縮小した 3D メッシュを返します。
 		/// @param scale 各軸方向の拡大率
-		/// @remark scale を Float3 に変換してから、頂点計算と 0・符号の判定を行います。入力の数値検査は行いません。
 		/// @return 拡大・縮小した 3D メッシュ
 		/// @remark `scale` のすべての成分が非ゼロの場合、法線および接線ベクトルは変換後に正規化されます。
 		/// @remark `scale` のいずれかの成分が 0 の場合、法線および接線は変更されません。
@@ -1706,7 +1752,6 @@ namespace s3d
 
 		/// @brief 原点を中心に各軸方向へ拡大・縮小した 3D メッシュを返します。
 		/// @param scale 各軸方向の拡大率
-		/// @remark scale を Float3 に変換してから、頂点計算と 0・符号の判定を行います。入力の数値検査は行いません。
 		/// @return 拡大・縮小した 3D メッシュ
 		/// @remark このオーバーロードは自身のストレージを再利用します。
 		/// @remark `scale` のすべての成分が非ゼロの場合、法線および接線ベクトルは変換後に正規化されます。
@@ -1724,7 +1769,6 @@ namespace s3d
 
 		/// @brief 3D メッシュを原点を中心に一様に拡大・縮小します。
 		/// @param scale 拡大率
-		/// @remark scale を float に変換してから、頂点計算と 0・符号の判定を行います。入力の数値検査は行いません。
 		/// @return *this
 		/// @remark `scale` が正の場合、法線および接線は変更されません。
 		/// @remark `scale` が負の場合、法線、接線ベクトル、および接線の `w` 成分が反転します。
@@ -1735,13 +1779,19 @@ namespace s3d
 
 		/// @brief 3D メッシュを原点を中心に各軸方向へ拡大・縮小します。
 		/// @param scale 各軸方向の拡大率
-		/// @remark scale を Float3 に変換してから、頂点計算と 0・符号の判定を行います。入力の数値検査は行いません。
 		/// @return *this
 		/// @remark `scale` のすべての成分が非ゼロの場合、法線および接線ベクトルは変換後に正規化されます。
 		/// @remark `scale` のいずれかの成分が 0 の場合、法線および接線は変更されません。
 		/// @remark UV 座標は変更されません。
 		/// @remark 拡大率の積が負の場合、接線の `w` 成分と三角形の巻き順を反転し、表裏を維持します。
 		Mesh3D& scale(Vec3 scale) noexcept;
+
+	private:
+
+		static Mesh3D HeightFieldFromSamples(
+			const s3d::Grid<HeightFieldSample>& samples,
+			SizeF sizeXZ,
+			const HeightFieldOptions& options);
 
 	};
 }

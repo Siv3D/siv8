@@ -11,11 +11,14 @@
 
 # pragma once
 # include <array>
+# include <cmath>
 # include <Siv3D/Common.hpp>
+# include <Siv3D/Array.hpp>
 # include <Siv3D/Vertex2D.hpp>
 # include <Siv3D/FloatRect.hpp>
 # include <Siv3D/TriangleIndex.hpp>
 # include <Siv3D/FunctionRef.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Vertex2DBufferPointer.hpp"
 # include "ColorFillDirection.hpp"
 
@@ -27,9 +30,56 @@ namespace s3d
 	struct FloatQuad;
 	enum class LineCap : uint8;
 	enum class JoinStyle : uint8;
+	enum class MSAASampleCount : uint8;
 
 	namespace Vertex2DBuilder
 	{
+		inline constexpr int32 MaxCircleQuarterSegments = 63;
+
+		// For Q intervals per quadrant the sagitta is at most pi² R / (32 Q²).
+		// Start limiting detail where a 1/8 pixel target first saves an interval.
+		inline constexpr float QuarterQualityFactor = (Math::PiF * Math::PiF / 4);
+
+		/// @brief 円の品質を計算します。
+		/// @param r 円の半径
+		/// @return 円の品質
+		[[nodiscard]]
+		constexpr Vertex2D::IndexType CalculateCircleQuality(const float r) noexcept
+		{
+			if (r <= 2.0f)
+			{
+				return 2;
+			}
+			else if (r <= 4.0f)
+			{
+				return 3;
+			}
+			else if (r < 8.0f)
+			{
+				return 4;
+			}
+			else if (r < 112.0f)
+			{
+				return static_cast<Vertex2D::IndexType>(5 + static_cast<int32>((r - 8.0f) / 8.0f));
+			}
+
+			return static_cast<Vertex2D::IndexType>(Min(std::ceil(std::sqrt(QuarterQualityFactor * r)), static_cast<float>(MaxCircleQuarterSegments)));
+		}
+
+		// Interior points compensate for the change in mean chord inset.
+		// The endpoints stay on the axes so adjoining straight edges do not move.
+		[[nodiscard]]
+		constexpr float CircleContourScale(const int32 q) noexcept
+		{
+			const float radius = ((q - 0.5f) * (q - 0.5f) / QuarterQualityFactor);
+			const int32 previous = Min((4 + static_cast<int32>(radius / 8)), MaxCircleQuarterSegments);
+			return ((q < previous) && (17 <= q))
+				? (1.0f + (QuarterQualityFactor / 12) * (1.0f / (q * q) - 1.0f / (previous * previous))) : 1.0f;
+		}
+
+		[[nodiscard]]
+		std::span<const Float2> GetCircleContour(uint32 quality) noexcept;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	CalculateCircleArcQuality
@@ -486,30 +536,21 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	BuildRectShadow
+		//	BuildShadow
 		//
 		////////////////////////////////////////////////////////////////
 
+		// Spread and offset have already been applied. The radius is in [0, min(halfSize)].
+		// The caller handles zero blur with the ordinary fill. Sample with ClampLinear.
 		[[nodiscard]]
-		Vertex2D::IndexType BuildRectShadow(const BufferCreatorFunc& bufferCreator, const FloatRect& rect, float blur, const Float4& color, bool fill);
+		Vertex2D::IndexType BuildShadow(const BufferCreatorFunc& bufferCreator, const Float2& center, const Float2& halfSize,
+			float radius, float blur, const Float4& color, bool fill, float rasterScaling, float minScaling, MSAASampleCount sampleCount);
 
-		////////////////////////////////////////////////////////////////
-		//
-		//	BuildCircleShadow
-		//
-		////////////////////////////////////////////////////////////////
-
+		// The unit axis points along the local X axis. Only CPU vertices need temporary storage.
 		[[nodiscard]]
-		Vertex2D::IndexType BuildCircleShadow(const BufferCreatorFunc& bufferCreator, const Circle& circle, float blur, const Float4& color, float scale, bool fill);
-
-		////////////////////////////////////////////////////////////////
-		//
-		//	BuildRoundRectShadow
-		//
-		////////////////////////////////////////////////////////////////
-
-		[[nodiscard]]
-		Vertex2D::IndexType BuildRoundRectShadow(const BufferCreatorFunc& bufferCreator, const RoundRect& roundRect, float blur, const Float4& color, float scale, bool fill);
+		Vertex2D::IndexType BuildRotatedShadow(const BufferCreatorFunc& bufferCreator, Array<Vertex2D>& scratch,
+			const Float2& center, const Float2& halfSize, const Float2& axis, float radius, float blur, const Float4& color,
+			bool fill, float rasterScaling, float minScaling, MSAASampleCount sampleCount);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -519,5 +560,8 @@ namespace s3d
 
 		[[nodiscard]]
 		uint32 BuildMesh2D(const BufferCreatorFunc& bufferCreator, std::span<const Vertex2D> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset);
+
+		[[nodiscard]]
+		uint32 BuildMesh2D(const BufferCreatorFunc& bufferCreator, std::span<const Vertex2D> vertices, std::span<const TriangleIndex> triangleIndices, const Optional<Float2>& offset, const Float4& color);
 	}
 }

@@ -11,13 +11,11 @@
 
 # pragma once
 # include <Siv3D/Blob.hpp>
-# include <Siv3D/HLSL.hpp>
 # include <Siv3D/Shader/IShader.hpp>
 # include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # include <Siv3D/AssetHandleManager/AssetHandleManager.hpp>
 # include "VertexShader/D3D11VertexShader.hpp"
 # include "PixelShader/D3D11PixelShader.hpp"
-# include "HLSLCompiler.hpp"
 
 namespace s3d
 {
@@ -63,8 +61,6 @@ namespace s3d
 
 		void setConstantBufferPS(uint32 slot, IConstantBuffer* cb) override;
 
-		Blob compileHLSL(std::string_view source, const std::string& sourceName, const std::string& entryPoint, ShaderStage shaderStage, HLSL::CompileOption option, std::string& message);
-
 	private:
 
 		CRenderer_D3D11* pRenderer = nullptr;
@@ -74,8 +70,6 @@ namespace s3d
 
 		// context のコピー
 		ID3D11DeviceContext* m_context = nullptr;
-
-		HLSLCompiler m_shaderCompiler;
 
 		// VS の管理
 		AssetHandleManager<VertexShader::IDType, D3D11VertexShader> m_vertexShaders{ "VertexShader" };

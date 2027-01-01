@@ -24,29 +24,6 @@
 
 namespace s3d
 {
-	namespace
-	{
-		class StringStableUniqueHelper
-		{
-		public:
-
-			[[nodiscard]]
-			bool operator()(const char32 value)
-			{
-				return m_set.insert(value).second;
-			}
-
-			void reserve(const size_t size)
-			{
-				m_set.reserve(size);
-			}
-
-		private:
-
-			HashSet<char32> m_set;
-		};
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	toUTF8
@@ -751,10 +728,16 @@ namespace s3d
 		String result;
 		result.reserve(m_view.size());
 
-		StringStableUniqueHelper pred;
-		pred.reserve(Min<size_t>(m_view.size(), 256));
+		HashSet<char32> seen;
+		seen.reserve(Min<size_t>(m_view.size(), 256));
 
-		std::ranges::copy_if(m_view, std::back_inserter(result), std::ref(pred));
+		for (const char32 ch : m_view)
+		{
+			if (seen.insert(ch).second)
+			{
+				result.push_back(ch);
+			}
+		}
 
 		return result;
 	}

@@ -23,10 +23,12 @@ when injected key presses are shorter than the engine input sampling interval.
 2. Resize the window continuously, including wide, tall, and smaller-than-canvas
    sizes. Move between different-DPI monitors and change the OS display scale.
    Repeat with all six configurations, including PixelArt and WindowPixels.
-3. Use **7** (`Resize`, virtual 800 × 600), **8** (`ResizeVirtual`, 800 × 600),
-   and **9** (`ResizeActual`, 800 × 600 pixels). All use `CenterWindow::No`.
-   **0** requests a larger virtual 1200 × 900 window. Check the size displays and
-   input immediately after each change.
+3. Compare **7** (`Resize`, virtual 800 × 600) with **9** (`ResizePixels`,
+   800 × 600 framebuffer pixels). **0** requests a larger virtual 1200 × 900
+   window. These three commands use `CenterWindow::No`. In windowed mode,
+   press **8** (`ResizeToFit`) to center the same 1200 × 900 request on the
+   current monitor, shrinking it only if the outer frame would exceed the work
+   area. Check the size displays and input immediately after each change.
 4. Use **M** to maximize, **R** to restore, **N** to minimize, and the OS to bring
    the window back. For all six configurations, and both fullscreen sizing policies selected by **U**,
    test **F** and the platform shortcut (**Alt+Enter** on Windows,
@@ -51,20 +53,21 @@ when injected key presses are shorter than the engine input sampling interval.
    monitor without changing the OS display mode or rearranging other monitors,
    and returning must restore the window's position and dimensions. On macOS,
    confirm the selected Retina desktop scale is retained. While fullscreen,
-   use **7/8/9** to resize: a changed size must return to a window; the scene
-   policy must stay selected.
+   press **8** to confirm that fullscreen stays active. Then press **7** or
+   **9** to request a different size. The app should return to a window and
+   retain the selected scene policy.
    For the mixed-DPI resize check, place the window on monitor A using **B**, then
    press **G** to enter fullscreen on the next monitor B without moving the
-   window first (**Shift+G** selects the previous monitor). Press **7/8/9** to return.
+   window first (**Shift+G** selects the previous monitor). Press **7** or **9** to return.
    While fullscreen, **G** / **Shift+G** also move directly to another monitor.
-   Move several times, then leave using **F**, the shortcut, or **7/8/9**. The
+   Move several times, then leave using **F**, the shortcut, **7**, or **9**. The
    restoration target must remain the original window on A. Check that KeepSize
    retains the scene size, FollowWindow follows the destination, and rendering
    and hover/click coordinates agree immediately after moving.
    The original window position on A must be retained. On Windows, with A at 125%,
-   **7/8** must give virtual 800 × 600 and framebuffer
-   1000 × 750; **9** must give framebuffer 800 × 600 and virtual 640 × 480.
-   Repeat with A at 150% and B at 125%: **7/8** must give 800 × 600 / 1200 × 900,
+   **7** must give virtual 800 × 600 and framebuffer
+   1000 × 750. **9** must give framebuffer 800 × 600 and virtual 640 × 480.
+   Repeat with A at 150% and B at 125%. **7** must give 800 × 600 / 1200 × 900,
    and **9** must give 533 × 400 / 800 × 600. Read the immediate and next-frame
    snapshots, then check rendering and click the circle. Change the scene mode,
    **H**, or **P** while fullscreen and confirm the new settings remain selected.
@@ -91,11 +94,15 @@ when injected key presses are shorter than the engine input sampling interval.
    remain 321 × 241 while the point limit adapts.
 9. On macOS, enter fullscreen on an external monitor, then physically disconnect
    it. Rendering and input must continue in a window on a remaining display.
+   Compare the client size in points with the size before entering fullscreen.
+   If the original display is gone, the entire window should fit the primary
+   display's work area. It should shrink only as needed to fit.
    With preset **3** or **4**, the scene size must resume following the window;
    the selected configuration and interpolation must remain unchanged. Check
    **B** placement, border resizing, **7** resizing, and hover/click alignment.
-   Reconnect the monitor, then use the shortcut and **F** for another fullscreen
-   round trip. Record the display layout and scale before and after disconnection.
+   Note the new client size. Reconnect the monitor and check that the size
+   stays the same. Use the shortcut and **F** for another fullscreen round
+   trip. Record the display layout and scale before and after disconnection.
 
 ## Expected results
 
@@ -198,8 +205,8 @@ void Main()
         }
         if (config != Scene::GetConfig()) { Scene::Configure(config); }
         if (Key7.down()) { Window::Resize(800, 600, CenterWindow::No); }
-        if (Key8.down()) { Window::ResizeVirtual(800, 600, CenterWindow::No); }
-        if (Key9.down()) { Window::ResizeActual(800, 600, CenterWindow::No); }
+        if (Key8.down()) { Window::ResizeToFit(1200, 900); }
+        if (Key9.down()) { Window::ResizePixels(800, 600, CenterWindow::No); }
         if (Key0.down()) { Window::Resize(1200, 900, CenterWindow::No); }
         if (Key7.down() || Key8.down() || Key9.down() || Key0.down())
         {
@@ -281,7 +288,7 @@ void Main()
             Print << U"Cursor desktop: " << Cursor::ScreenPos() << U"  client pixels: " << Cursor::PosRaw();
             Print << U"C: camera = " << useCamera << U"  clicks: " << clicks;
             Print << U"S: last capture = " << captureSize;
-            Print << U"7/8/9/0: resize  M/R/N: window  F: fullscreen  (Shift+)G: next/previous fullscreen";
+            Print << U"7/0: virtual  8: fit  9: pixels  M/R/N: window  F: fullscreen  (Shift+)G: monitor";
             Print << U"Resize immediate: " << resizeImmediate;
             Print << U"Resize next frame: " << resizeNextFrame;
         }

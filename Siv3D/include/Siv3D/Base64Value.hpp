@@ -94,15 +94,15 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief メモリ上のデータから Base64 値を作成します。
-		/// @param src データの先頭ポインタ
+		/// @param src `size` バイトを読み取れる領域の先頭ポインタ。`nullptr` も指定できます。
 		/// @param size データのサイズ（バイト）
-		/// @remark src は size バイトの読み取り可能な範囲を指す必要があります。getBase64() の内部文字列全体、部分範囲、終端の 0 を含む範囲も指定できます。
+		/// @remark getBase64() の文字列の全体や一部を指定できます。終端の NUL も含められます。
 		/// @remark src が nullptr または size が 0 の場合、空の Base64 値になります。
 		void encodeFromMemory(const void* src, size_t size);
 
 		/// @brief メモリ上のデータから Base64 値を作成します。
-		/// @param src データ
-		/// @remark getBase64() の内部文字列を参照する範囲も指定できます。空の範囲を渡すと、空の Base64 値になります。
+		/// @param src データの範囲。getBase64() の文字列を参照する範囲も指定できます。
+		/// @remark 空の範囲を渡すと、空の Base64 値になります。
 		void encodeFromMemory(std::span<const Byte> src);
 
 		////////////////////////////////////////////////////////////////
@@ -132,8 +132,8 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief UTF-8 文字列から Base64 値を作成します。
-		/// @param s UTF-8 文字列
-		/// @remark getBase64() の内部文字列全体または部分文字列も指定できます。空の文字列を渡すと、空の Base64 値になります。
+		/// @param s UTF-8 文字列。getBase64() の文字列の全体や一部も指定できます。
+		/// @remark 空の文字列を渡すと、空の Base64 値になります。
 		void encodeFromUTF8(std::string_view s);
 
 		////////////////////////////////////////////////////////////////
@@ -200,7 +200,8 @@ namespace s3d
 		/// @brief Base64 値をデコードした結果をメモリに書き込みます。
 		/// @param dst 格納先のメモリの先頭ポインタ
 		/// @return デコードに成功した場合は書き込んだデータのサイズ、それ以外の場合は Base64 上のエラーの位置を示すエラー値
-		/// @remark dst には少なくとも `.getBinarySize()` バイトの書き込み可能なメモリが確保されている必要があります。
+		/// @remark dst には少なくとも `getMaxBinarySize()` バイトの書き込み可能なメモリが必要です。
+		/// @remark デコードに失敗した場合も、dst に途中まで書き込まれることがあります。
 		[[nodiscard]]
 		Result<size_t, size_t> decodeToMemory(void* dst) const;
 
@@ -229,7 +230,8 @@ namespace s3d
 
 		/// @brief Base64 値をデコードした結果をファイルに保存します。
 		/// @param path 保存先のファイルパス
-		/// @return デコードに成功した場合は保存したデータのサイズ、それ以外の場合は Base64 上のエラーの位置を示すエラー値
+		/// @return 成功した場合は保存したバイト数。デコードに失敗した場合は decodeToBlob(Blob&) と同じエラー値、保存に失敗した場合はエラー値 0
+		/// @remark デコードに失敗した場合は保存先を開きません。先頭の文字が不正な場合もエラー値は 0 です。
 		Result<size_t, size_t> decodeToFile(FilePathView path) const;
 
 		////////////////////////////////////////////////////////////////

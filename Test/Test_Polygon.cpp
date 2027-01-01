@@ -132,6 +132,24 @@ namespace
 	}
 }
 
+TEST_CASE("Polygon.EnsureClockwise")
+{
+	Array<Vec2> ring{ { 1, 2 }, { 1, 8 }, { 5, 8 }, { 5, 2 } };
+	CHECK(Geometry2D::EnsureClockwise(ring));
+	CHECK(ring == Array<Vec2>{ { 1, 2 }, { 5, 2 }, { 5, 8 }, { 1, 8 } });
+	CHECK_FALSE(Geometry2D::EnsureClockwise(ring));
+	CHECK(Polygon::Validate(ring) == PolygonFailureType::Ok);
+
+	Array<Point> closed{ { 0, 0 }, { 0, 100000 }, { 100000, 0 }, { 0, 0 } };
+	CHECK(Geometry2D::EnsureClockwise(closed));
+	CHECK(Geometry2D::IsClockwise(closed));
+	CHECK(closed.front() == closed.back());
+	Array<Float2> line{ { 0, 0 }, { 1, 0 }, { 2, 0 } };
+	CHECK_FALSE(Geometry2D::EnsureClockwise(line));
+	CHECK(line.back() == Float2{ 2, 0 });
+	CHECK_FALSE(Geometry2D::EnsureClockwise(std::span<Vec2>{}));
+}
+
 TEST_CASE("Polygon.points_per_circle.circle_and_ellipse")
 {
 	const Circle circle{ 100 };
@@ -623,6 +641,18 @@ TEST_CASE("Polygon.outline.segment")
 	CHECK(polygon.outline(35.0, 10.0) == closingCorner);
 	CHECK(polygon.outline(-5.0, 10.0) == closingCorner);
 	CHECK(polygon.outline(5.0, 0.0) == LineString{ { 5, 0 }, { 5, 0 } });
+
+	const LineString firstHalfEdge{ { 0, 0 }, { 5, 0 } };
+	for (const double start : { -80.0, -40.0, 0.0, 40.0 })
+	{
+		CAPTURE(start);
+		CHECK(polygon.outline(start, 5.0) == firstHalfEdge);
+		CHECK(polygon.outline(start + 5.0, -5.0) == firstHalfEdge);
+	}
+	CHECK(polygon.outline(10.0, 5.0) == LineString{ { 10, 0 }, { 10, 5 } });
+	CHECK(polygon.outline(-30.0, 0.0) == LineString{ { 10, 0 }, { 10, 0 } });
+	CHECK(polygon.outline(-40.0, 45.0) == polygon.outline(CloseRing::Yes));
+	CHECK(polygon.scaledFromOrigin(0.0).outline(0.0, 5.0).isEmpty());
 }
 
 TEST_CASE("Polygon.construction.moves_owned_holes")
@@ -716,6 +746,30 @@ TEST_CASE("Polygon.construction.validation_failure")
 	}
 }
 
+TEST_CASE("Polygon.construction.vertex_limit")
+{
+	const Circle circle{ 100 };
+	const auto outer = circle.outer(PointsPerCircle{ 65537 });
+	const std::span<const Vec2> points{ outer };
+	CheckSubdividedPolygon(Polygon{ points.first(65535), SkipValidation::Yes }, 65535);
+
+	const Array<Array<Vec2>> holes{
+		{ { -8, 0 }, { -8, 4 }, { -4, 0 } },
+		{ { 4, 0 }, { 4, 4 }, { 8, 4 }, { 8, 0 } },
+	};
+	for (const size_t count : { 65536u, 65537u })
+	{
+		CAPTURE(count);
+		CHECK(Polygon{ points.first(count), SkipValidation::Yes }.isEmpty());
+		// Each ring fits separately. Together the two holes take the total over the limit.
+		const Polygon polygon{ points.first(count - 7), holes, circle.boundingRect(), SkipValidation::Yes };
+		CHECK(polygon.isEmpty());
+		CHECK(polygon.indices().isEmpty());
+		CHECK(polygon.boundingRect() == RectF::Empty());
+	}
+	CHECK(Polygon{ points.first(65536) }.isEmpty());
+}
+
 TEST_CASE("Polygon.addHole.vertex_limit")
 {
 	Polygon polygon = MakePolygonWithHole();
@@ -768,6 +822,19 @@ TEST_CASE("Polygon.addHoles.vertex_limit")
 	REQUIRE(large.addHoles({ square, { { 0, 0 }, { 1, 0 } }, triangle }));
 	CHECK(large.vertices().size() == 65535);
 	CHECK(large.inners() == Array<Array<Vec2>>{ square.reversed(), triangle });
+}
+
+TEST_CASE("Polygon.append.vertex_limit")
+{
+	constexpr PointsPerCircle subdivisions{ 40000 };
+	const Polygon original = Circle{ 100 }.asPolygon(subdivisions);
+	Polygon polygon = original;
+	// The disks overlap, but the combined outer contour exceeds 65,535 vertices.
+	CHECK_FALSE(polygon.append(Circle{ 190, 0, 100 }.asPolygon(subdivisions)));
+	CHECK(polygon.outer() == original.outer());
+	CHECK(polygon.vertices() == original.vertices());
+	CHECK(polygon.indices().size() == original.indices().size());
+	CHECK(polygon.boundingRect() == original.boundingRect());
 }
 
 TEST_CASE("Polygon.append.disconnected_preserves_original")
@@ -841,13 +908,13 @@ TEST_CASE("Polygon.buffer.closed_line_string_order")
 	{
 		double referenceArea = 0.0;
 		for (const double shift : { 0.0, 100.0 })
-		for (const int step : { 1, -1 })
-		for (int start = 0; start < 4; ++start)
+		for (const int32 step : { 1, -1 })
+		for (int32 start = 0; start < 4; ++start)
 		{
 			CAPTURE(round, distance, shift, step, start);
 			const Vec2 offset{ shift, shift };
 			LineString ring;
-			for (int i = 0; i < 4; ++i)
+			for (int32 i = 0; i < 4; ++i)
 			{
 				ring.push_back(points[(start + step * i + 4) % 4] + offset);
 			}
@@ -866,7 +933,7 @@ TEST_CASE("Polygon.buffer.closed_line_string_order")
 			CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
 			CHECK_FALSE(frame.contains(Vec2{ -30, -10 } + offset));
 			CHECK_FALSE(frame.contains(Vec2{ 60, 40 } + offset));
-			for (int i = 0; i < 4; ++i)
+			for (int32 i = 0; i < 4; ++i)
 			{
 				CHECK(frame.contains((points[i] + points[(i + 1) % 4]) * 0.5 + offset));
 			}
@@ -918,7 +985,7 @@ TEST_CASE("Polygon.buffer.closed_line_string_thin_and_dense")
 	for (LineString ring : { LineString{ { -100, 0 }, { 100, -0.001 }, { 0, 0 }, { 100, 0.001 } },
 		LineString{ { -100, 0 }, { 0, -0.001 }, { 100, -0.001 }, { 100, 0.001 }, { 0, 0.001 } } })
 	{
-		for (int direction = 0; direction < 2; ++direction)
+		for (int32 direction = 0; direction < 2; ++direction)
 		{
 			ring.reverse();
 			for (size_t i = 0; i < ring.size(); ++i)
@@ -987,6 +1054,105 @@ TEST_CASE("Polygon.buffer.closed_line_string_linear_paths")
 			LineString{ { 0, 0 }, { 20, 0 }, { 0, 0 } } })
 		{
 			CHECK(buffer(line, CloseRing::Yes).outer() == buffer(line, CloseRing::No).outer());
+		}
+	}
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_reversal_seam")
+{
+	for (const Vec2 tip : { Vec2{ 30, 0 }, Vec2{ 10, -10 }, Vec2{ -4, -18 } })
+	{
+		LineString path{ { 0, 0 }, { 20, 0 }, tip, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+		for (const double radius : { 1.0, 2.0, 25.0 })
+		for (const bool round : { false, true })
+		{
+			double area = 0;
+			for (int32 direction = 0; direction < 2; ++direction)
+			{
+				path.reverse();
+				for (size_t i = 0; i < path.size(); ++i)
+				{
+					CAPTURE(tip, radius, round, direction, i);
+					const Polygon frame = round
+						? path.computeRoundBufferPolygon(radius, CloseRing::Yes)
+						: path.computeMiterBufferPolygon(radius, CloseRing::Yes);
+					REQUIRE(not frame.isEmpty());
+					CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
+					CHECK(frame.contains((Vec2{ 20, 0 } + tip) * 0.5));
+					// 同じ面積のまま辺が欠ける場合もあるので、各辺の外側を直接検査する。
+					const double d = (radius * 0.5);
+					CHECK(frame.contains(Vec2{ -d, 10 }));
+					CHECK(frame.contains(Vec2{ 10, -d }));
+					CHECK(frame.contains(Vec2{ 20 + d, 10 }));
+					CHECK(frame.contains(Vec2{ 10, 20 + d }));
+					CHECK(frame.contains(Vec2{ 10, 10 }) == (radius >= 10));
+					CheckTriangleArea(frame);
+					if (area == 0) area = frame.area();
+					CHECK(frame.area() == Test::Approx(area).epsilon(1e-9));
+					std::rotate(path.begin(), (path.begin() + 1), path.end());
+				}
+			}
+		}
+	}
+}
+
+TEST_CASE("Polygon.buffer.retraced_sides_and_flat_ends")
+{
+	const LineString spikes{
+		{ 0, 0 }, { 10, 0 }, { 10, -12 }, { 10, 0 }, { 20, 0 }, { 20, 20 }, { 10, 20 }, { 10, 32 }, { 10, 20 }, { 0, 20 }
+	};
+	const LineString flat{ { 0, 0 }, { 9, 12 }, { 3, 4 }, { 6, 8 } };
+	for (const bool round : { false, true })
+	{
+		const auto buffer = [round](const LineString& line)
+		{
+			return round ? line.computeRoundBufferPolygon(2, CloseRing::Yes)
+				: line.computeMiterBufferPolygon(2, CloseRing::Yes);
+		};
+		const auto frame = buffer(spikes);
+		CheckPolygonRings(frame, 1);
+		CheckTriangleArea(frame);
+		CHECK(frame.contains(Vec2{ 10, -11 }));
+		CHECK(frame.contains(Vec2{ 10, 31 }));
+		CHECK_FALSE(frame.contains(Vec2{ 10, -13 }));
+		CHECK_FALSE(frame.contains(Vec2{ 10, 33 }));
+		CHECK_FALSE(frame.contains(Vec2{ 10, 10 }));
+
+		const auto band = buffer(flat);
+		REQUIRE(not band.isEmpty());
+		CHECK(band.area() == Test::Approx(60.0).epsilon(1e-7));
+		CHECK_FALSE(band.contains(Vec2{ 9.3, 12.4 }));
+		CHECK_FALSE(band.contains(Vec2{ -0.3, -0.4 }));
+		CheckTriangleArea(band);
+	}
+	const auto low = spikes.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 1.0 });
+	const auto high = spikes.computeRoundBufferPolygon(2, CloseRing::Yes, CurveQuality{ 8.0 });
+	CHECK(low.outer().size() < high.outer().size());
+	CHECK(low.area() < high.area());
+}
+
+TEST_CASE("Polygon.buffer.closed_line_string_crossing_seam")
+{
+	LineString path{ { 80, 60 }, { 240, 210 }, { 80, 210 }, { 240, 60 } };
+	for (const bool round : { false, true })
+	{
+		double area = 0;
+		for (int32 direction = 0; direction < 2; ++direction)
+		{
+			path.reverse();
+			for (size_t i = 0; i < path.size(); ++i)
+			{
+				CAPTURE(round, direction, i);
+				const Polygon frame = round
+					? path.computeRoundBufferPolygon(160, CloseRing::Yes)
+					: path.computeMiterBufferPolygon(160, CloseRing::Yes);
+				REQUIRE(not frame.isEmpty());
+				CHECK(frame.contains(Vec2{ 160, 135 }));
+				CHECK(Polygon::Validate(frame.outer(), frame.inners()) == PolygonFailureType::Ok);
+				if (area == 0) area = frame.area();
+				CHECK(frame.area() == Test::Approx(area).epsilon(1e-9));
+				std::rotate(path.begin(), (path.begin() + 1), path.end());
+			}
 		}
 	}
 }
@@ -1199,6 +1365,20 @@ TEST_CASE("Polygon.Validate.failure_classification")
 	auto holes = reference.inners();
 	holes.front().push_back(holes.front().front());
 	CHECK(Polygon::Validate(reference.outer(), holes) == PolygonFailureType::DuplicatePoints);
+}
+
+TEST_CASE("Polygon.Validate.nonadjacent_duplicates")
+{
+	Array<Vec2> outer{ { 0, 0 }, { 20, 0 }, { 20, 20 }, { 0, 20 } };
+	const Array<Vec2> hole{ { 6, 6 }, { 6, 14 }, { 14, 14 }, { 6, 14 }, { 14, 6 } };
+	CHECK(Polygon::Validate(outer, { hole }) == PolygonFailureType::DuplicatePoints);
+
+	outer.push_back({ 20, -0.0 });
+	CHECK(Polygon::Validate(outer) == PolygonFailureType::DuplicatePoints);
+
+	auto dense = Circle{ 100 }.outer(PointsPerCircle{ 256 });
+	dense.back() = dense[3];
+	CHECK(Polygon::Validate(dense) == PolygonFailureType::DuplicatePoints);
 }
 
 TEST_CASE("Geometry2D.ComposePolygons.font_glyphs")

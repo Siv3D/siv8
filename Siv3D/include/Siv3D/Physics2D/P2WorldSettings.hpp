@@ -20,7 +20,6 @@ namespace s3d
 		struct P2WorldDetail;
 
 		inline constexpr Hertz P2DefaultFrequency = 120_Hz;
-		inline constexpr int32 P2DefaultMaxSteps = 8;
 	}
 
 	/// @brief 両側の係数と材質 ID から非負の係数を返す関数。並列に呼ばれることがあります。

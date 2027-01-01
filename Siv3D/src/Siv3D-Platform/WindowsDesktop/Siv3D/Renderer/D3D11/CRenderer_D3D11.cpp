@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "CRenderer_D3D11.hpp"
+# include <Siv3D/EngineOption/EngineOptions.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Texture/D3D11/CTexture_D3D11.hpp>
@@ -64,6 +65,17 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	getGPUMemoryInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<GPUMemoryInfo> CRenderer_D3D11::getGPUMemoryInfo() const noexcept
+	{
+		return m_device.getGPUMemoryInfo();
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	init
 	//
 	////////////////////////////////////////////////////////////////
@@ -75,12 +87,13 @@ namespace s3d
 		m_pTexture		= static_cast<CTexture_D3D11*>(SIV3D_ENGINE(Texture));
 		m_pRenderer2D	= static_cast<CRenderer2D_D3D11*>(SIV3D_ENGINE(Renderer2D));
 
-		m_device.init();
+		const EngineOptions options = Internal::GetEngineOptions();
+		m_device.init(options.d3d11Driver);
 
 		const HWND hWnd = static_cast<HWND>(SIV3D_ENGINE(Window)->getHandle());
 		const Size windowFrameBufferSize = SIV3D_ENGINE(Window)->getState().frameBufferSize;
 
-		m_swapChain.init(hWnd, m_device.getDXGIFactory2(), m_device.getDevice(), windowFrameBufferSize);
+		m_swapChain.init(hWnd, m_device.getDXGIFactory2(), m_device.getDevice(), windowFrameBufferSize, options.framePacing);
 		m_backBuffer.init(m_device, m_swapChain.getSwapChain1(), this);
 		m_blendState.init(m_device);
 		m_rasterizerState.init(m_device);
@@ -101,7 +114,8 @@ namespace s3d
 
 	void CRenderer_D3D11::waitForFrame()
 	{
-		m_swapChain.waitForFrame();
+		const auto& state = SIV3D_ENGINE(Window)->getState();
+		m_swapChain.waitForFrame(not (state.minimized || state.sizeMove));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -183,7 +197,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::pair<double, RectF> CRenderer_D3D11::getLetterboxComposition() const noexcept
+	LetterboxComposition CRenderer_D3D11::getLetterboxComposition() const noexcept
 	{
 		return m_backBuffer.getLetterboxComposition();
 	}

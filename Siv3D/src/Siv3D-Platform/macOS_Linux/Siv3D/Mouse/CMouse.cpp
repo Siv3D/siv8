@@ -27,6 +27,23 @@ namespace s3d
 	CMouse::~CMouse()
 	{
 		LOG_SCOPED_DEBUG("CMouse::~CMouse()");
+
+		if (not m_window)
+		{
+			return;
+		}
+
+		// Window outlives Mouse. GLFW setters return the previous callback,
+		// so preserve any replacement installed since init().
+		const auto detach = [this](auto setCallback, auto ours)
+		{
+			if (const auto current = setCallback(m_window, nullptr); current && (current != ours))
+			{
+				setCallback(m_window, current);
+			}
+		};
+		detach(::glfwSetMouseButtonCallback, OnMouseButtonUpdated);
+		detach(::glfwSetScrollCallback, OnScroll);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -56,8 +73,17 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CMouse::update()
+	void CMouse::update(const AutomationInput* playback)
 	{
+		if (playback)
+		{
+			m_wheel = UpdateFromAutomation(*playback, m_mouseButton.states, m_mouseButton.allInputs);
+			const std::scoped_lock lock{ m_mouseButtonMutex, m_wheelMutex };
+			m_internalMouseButtonStates.fill(MouseButtonState::Released);
+			m_wheelInternal = Vec2::Zero();
+			return;
+		}
+
 		// マウスボタンの状態を更新
 		{
 			std::lock_guard lock{ m_mouseButtonMutex };
@@ -107,6 +133,28 @@ namespace s3d
 			m_wheel = std::exchange(m_wheelInternal, Vec2{ 0, 0 });
 		}
 	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	onDialogClosed
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CMouse::onDialogClosed()
+	{
+		for (auto& state : m_mouseButton.states)
+		{
+			state.reset();
+		}
+
+		// A focus-loss release can turn a pending press into a queued tap.
+		// Wait for a new mouse-down event before reporting a button again.
+		const std::scoped_lock lock{ m_mouseButtonMutex, m_wheelMutex };
+		m_internalMouseButtonStates.fill(MouseButtonState::Released);
+		m_wheelInternal = Vec2{ 0, 0 };
+		m_wheel = Vec2{ 0, 0 };
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	getInputState
@@ -115,7 +163,7 @@ namespace s3d
 
 	InputState& CMouse::getInputState(const uint32 index) noexcept
 	{
-		assert(index < Mouse::NumButtons);
+		SIV3D_ASSERT(index < Mouse::NumButtons);
 		return m_mouseButton.states[index];
 	}
 

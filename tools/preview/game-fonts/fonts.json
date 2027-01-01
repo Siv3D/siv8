@@ -1,0 +1,464 @@
+{
+  "styles": [
+    {
+      "name": "Exo 2 Black Italic",
+      "family": "exo2",
+      "font": "https://raw.githubusercontent.com/googlefonts/Exo-2.0/f83ea8a02d3e1d6963ab6e910038521f27e283a2/fonts/ttf/Exo2-BlackItalic.ttf",
+      "sha256": "dcdfb92bc05f3cdae4e9e774d569fe6b2c465748382694ea8f37d6bff9a45b43",
+      "license": "https://raw.githubusercontent.com/googlefonts/Exo-2.0/f83ea8a02d3e1d6963ab6e910038521f27e283a2/OFL.txt",
+      "license_sha256": "7f95a8eeecc6904ffc81cd10cc8ebc7fcee72a67922924bf45f02dff03b88127"
+    },
+    {
+      "name": "Bangers",
+      "family": "bangers",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bangers/Bangers-Regular.ttf",
+      "sha256": "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bangers/OFL.txt",
+      "license_sha256": "630dd5a307c0657b094d324e069b390edf90182fe5003639e06c02a0e5769af7"
+    },
+    {
+      "name": "Bungee",
+      "family": "bungee",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bungee/Bungee-Regular.ttf",
+      "sha256": "c4f5361ce120af3e6b9156d0bf379fa19cda2ea0cd18ac01fd99596c6bf66e3f",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bungee/OFL.txt",
+      "license_sha256": "d5787a50dde5be6c6daecab9ed459939b1bc37cff0d0e00257eaf1ec2cf4c16c"
+    },
+    {
+      "name": "Lilita One",
+      "family": "lilitaone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lilitaone/LilitaOne-Regular.ttf",
+      "sha256": "f5b641c45c69d772ee4eda687bc9fda411d5cad6b0b45371491da4580cbc8d59",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lilitaone/OFL.txt",
+      "license_sha256": "255d5debbb80eb2ea762644311f266a279e8778f00156655a516e2b7781a63e1"
+    },
+    {
+      "name": "Racing Sans One",
+      "family": "racingsansone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/racingsansone/RacingSansOne-Regular.ttf",
+      "sha256": "8b5cada83e3e4692f624f1b583a069b34e457e07a4210ceddbb1133b3383673e",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/racingsansone/OFL.txt",
+      "license_sha256": "cdcc959c42ab255b4cea4bd82f2db5c24a2da7ecabe615d02d5a5dba3716e446"
+    },
+    {
+      "name": "Orbitron Black",
+      "family": "orbitron",
+      "font": "https://raw.githubusercontent.com/googlefonts/orbitron-vf/f16482824e0ce4d008dee59b9b632e9ce9663359/fonts/ttf/Orbitron-Black.ttf",
+      "sha256": "d14556bb752f3184619ea366b7e7e5562aa39b07cd763297a22ff64f8fc5c1bc",
+      "license": "https://raw.githubusercontent.com/googlefonts/orbitron-vf/f16482824e0ce4d008dee59b9b632e9ce9663359/OFL.txt",
+      "license_sha256": "ab609b0e110d622435ff337cdf233288556e011bbf9bd0550be98846c0630819"
+    }
+  ],
+  "italic": [
+    {
+      "name": "Rubik Black Italic",
+      "family": "rubik",
+      "font": "https://raw.githubusercontent.com/googlefonts/rubik/9167c98fa8699d75ee51769eba20d81beb16bcb5/fonts/ttf/Rubik-BlackItalic.ttf",
+      "sha256": "dbecaafad2487fffedd8aa3fa0b04f426dc3c6789062523ecda44e5a1f17e4bd",
+      "license": "https://raw.githubusercontent.com/googlefonts/rubik/9167c98fa8699d75ee51769eba20d81beb16bcb5/OFL.txt",
+      "license_sha256": "472cbe7c25441df63e9c7864b43eb3c0f4b3df950c66a76224e6cfe1eae843fb"
+    },
+    {
+      "name": "Chivo Black Italic",
+      "family": "chivo",
+      "style": "Black Italic",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chivo/Chivo-Italic%5Bwght%5D.ttf",
+      "sha256": "502339e1cda77e24b5cd46a1a875e4c5e6f20ea019c248f57f23423527030ff3",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chivo/OFL.txt",
+      "license_sha256": "c9b69fa18c372df2b187b49efc57b1ea643b86a938e5af32f6b5a7af1017c891"
+    },
+    {
+      "name": "Saira Black Italic",
+      "family": "saira",
+      "font": "https://raw.githubusercontent.com/googlefonts/Saira/1916f2a575479b626238d9842126e63aa208eebf/Saira/fonts/ttf/Saira-BlackItalic.ttf",
+      "sha256": "384d44b16b7e233be85e8530a906f1bc0b510414b8fd0936203bf715aca0503a",
+      "license": "https://raw.githubusercontent.com/googlefonts/Saira/1916f2a575479b626238d9842126e63aa208eebf/OFL.txt",
+      "license_sha256": "f2665d4718b452b3818a877191355ac884a6b9b419d35408fe7ee487e9e8f30f"
+    },
+    {
+      "name": "Kanit Black Italic",
+      "family": "kanit",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/Kanit-BlackItalic.ttf",
+      "sha256": "7fe3f1d87e33e165eae2d664e42a31faf542d24e431a2e7da36f4e4eee5f8529",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/OFL.txt",
+      "license_sha256": "eb998cc5a685b240cdb46a0b5747e70334c8c57bbd7b1f6b044d75719358df67"
+    },
+    {
+      "name": "Kanit ExtraBold Italic",
+      "family": "kanit",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/Kanit-ExtraBoldItalic.ttf",
+      "sha256": "e874a96de66b5340174ddf9c621593280a21e9adb8e07bb1587112de274acad5",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/OFL.txt",
+      "license_sha256": "eb998cc5a685b240cdb46a0b5747e70334c8c57bbd7b1f6b044d75719358df67"
+    },
+    {
+      "name": "Tomorrow Black Italic",
+      "family": "tomorrow",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/tomorrow/Tomorrow-BlackItalic.ttf",
+      "sha256": "5eb9a4021dac271e6714b20998d5dfcf0b16856bf34044081a072a522b2b6167",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/tomorrow/OFL.txt",
+      "license_sha256": "1dd4eaacd1da1bfb7e1d14dd5af0279c17d4503fde55abc628bdaccc63ae9eca"
+    },
+    {
+      "name": "Chakra Petch Bold Italic",
+      "family": "chakrapetch",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chakrapetch/ChakraPetch-BoldItalic.ttf",
+      "sha256": "bf012ce1894ffcf7d32d3e6548b90df7c40f30161b5cc295eb54ff61c21fab19",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chakrapetch/OFL.txt",
+      "license_sha256": "13831d02389d917d22fcfa6c79f98f8acbf61d230add0e73a4d4dc5f3bfb9e56"
+    },
+    {
+      "name": "Quantico Bold Italic",
+      "family": "quantico",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/quantico/Quantico-BoldItalic.ttf",
+      "sha256": "88a44cbc5bd640f4940a3c42b12d42c6020ebcf71197875b8f553894ca4e209c",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/quantico/OFL.txt",
+      "license_sha256": "25995bcf8e8ddea1aafa5449870567cbbeae7e26b27ba30aca5642f2c02e9757"
+    },
+    {
+      "name": "Fugaz One",
+      "family": "fugazone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/fugazone/FugazOne-Regular.ttf",
+      "sha256": "14fd5becce8b0ae987e44b3f9fa9e3e6c87463e9585ac15db6c8271462068a62",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/fugazone/OFL.txt",
+      "license_sha256": "5951473ab31533bfe1452bbcece47f237a5546c7e7d45ff1aec0289619623294"
+    },
+    {
+      "name": "Barlow Condensed Black Italic",
+      "family": "barlowcondensed",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/barlowcondensed/BarlowCondensed-BlackItalic.ttf",
+      "sha256": "e1ed5d7e50c6a4498454d40509ce2362384a2c7870df3418fdbd010f81dffad3",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/barlowcondensed/OFL.txt",
+      "license_sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+    }
+  ],
+  "upright": [
+    {
+      "name": "Changa One",
+      "family": "changaone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/changaone/ChangaOne-Regular.ttf",
+      "sha256": "7ac4d26a3a45b4731904b59cbb8a9cc15b7b70d447fc2b5dda40ef17c5d2e16d",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/changaone/OFL.txt",
+      "license_sha256": "67261c7ceb3e627da5c94d6617dac6da29bf36b910bee304a7680ad62e2c8b46"
+    },
+    {
+      "name": "Archivo Black",
+      "family": "archivoblack",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/archivoblack/ArchivoBlack-Regular.ttf",
+      "sha256": "dd9a89a019b4849f66ab75455fe7bdf931311042cbb0f0f97acc061539703180",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/archivoblack/OFL.txt",
+      "license_sha256": "3173acd82f8c6159b5b1037b539fcbd4edff68e65c2ea8b9412b5a5ca97b08ff"
+    },
+    {
+      "name": "Exo 2 Black",
+      "family": "exo2",
+      "font": "https://raw.githubusercontent.com/googlefonts/Exo-2.0/f83ea8a02d3e1d6963ab6e910038521f27e283a2/fonts/ttf/Exo2-Black.ttf",
+      "sha256": "0a0e937699566724592eb1e879fc9091be53f4c44f395894ecfcd353618634d0",
+      "license": "https://raw.githubusercontent.com/googlefonts/Exo-2.0/f83ea8a02d3e1d6963ab6e910038521f27e283a2/OFL.txt",
+      "license_sha256": "7f95a8eeecc6904ffc81cd10cc8ebc7fcee72a67922924bf45f02dff03b88127"
+    },
+    {
+      "name": "Saira Black",
+      "family": "saira",
+      "font": "https://raw.githubusercontent.com/googlefonts/Saira/1916f2a575479b626238d9842126e63aa208eebf/Saira/fonts/ttf/Saira-Black.ttf",
+      "sha256": "699baeb78fedc1eae2450a9ce5e0a9b13057e927cc6e4d8f60ad486cbf9eeb16",
+      "license": "https://raw.githubusercontent.com/googlefonts/Saira/1916f2a575479b626238d9842126e63aa208eebf/OFL.txt",
+      "license_sha256": "f2665d4718b452b3818a877191355ac884a6b9b419d35408fe7ee487e9e8f30f"
+    },
+    {
+      "name": "Kanit Black",
+      "family": "kanit",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/Kanit-Black.ttf",
+      "sha256": "5d290c2cc9926764bd782aa6abc47a8f55bd64641d0afb56e115ee522698ee7e",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kanit/OFL.txt",
+      "license_sha256": "eb998cc5a685b240cdb46a0b5747e70334c8c57bbd7b1f6b044d75719358df67"
+    },
+    {
+      "name": "Russo One",
+      "family": "russoone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/russoone/RussoOne-Regular.ttf",
+      "sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/russoone/OFL.txt",
+      "license_sha256": "3ac1301549523d9861fedca12871f24e575fbd26d520632fc00ba849b471d275"
+    },
+    {
+      "name": "Oxanium Bold",
+      "family": "oxanium",
+      "font": "https://raw.githubusercontent.com/googlefonts/oxanium/a8f39e0c71186190027a093e9001459410192d1e/fonts/ttf/Oxanium-Bold.ttf",
+      "sha256": "15a44f661fd962c64cabe069a5f9f6fab85a412188f028d3e04da2ff917e37cc",
+      "license": "https://raw.githubusercontent.com/googlefonts/oxanium/a8f39e0c71186190027a093e9001459410192d1e/OFL.txt",
+      "license_sha256": "fe17c0f2581d71b4e1ea7e636e7f4877c29223e11bb1dd1a871e8c3f2a86336b"
+    },
+    {
+      "name": "Chakra Petch Bold",
+      "family": "chakrapetch",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chakrapetch/ChakraPetch-Bold.ttf",
+      "sha256": "65fbf76d95651697275e19db4d717c0e95a789ddd3476478b05292104db278a0",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/chakrapetch/OFL.txt",
+      "license_sha256": "13831d02389d917d22fcfa6c79f98f8acbf61d230add0e73a4d4dc5f3bfb9e56"
+    },
+    {
+      "name": "Rajdhani Bold",
+      "family": "rajdhani",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rajdhani/Rajdhani-Bold.ttf",
+      "sha256": "691470dd3286a14e9677940d0bf75796179841ba5215cbda1a2c8910a3226afd",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rajdhani/OFL.txt",
+      "license_sha256": "f62ef357d3a1c3d27edd35a6e1ba350e8a8d13499797964eeadefbf0b3b15d1f"
+    },
+    {
+      "name": "Barlow Semi Condensed Black",
+      "family": "barlowsemicondensed",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/barlowsemicondensed/BarlowSemiCondensed-Black.ttf",
+      "sha256": "171502596b584862a651426010f14878d8f7a87e6a080a621c0b1cd447a5fefc",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/barlowsemicondensed/OFL.txt",
+      "license_sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+    }
+  ],
+  "round": [
+    {
+      "name": "Bowlby One",
+      "family": "bowlbyone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bowlbyone/BowlbyOne-Regular.ttf",
+      "sha256": "c46a806d7b51fd4987e5f0be449fe40a944cb407e43290ce1cdeed029a8cdc1d",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bowlbyone/OFL.txt",
+      "license_sha256": "f3ee3eb20a9d565bee2bbc0d616de382a113327d7506565b2f3d3bee5f489375"
+    },
+    {
+      "name": "Titan One",
+      "family": "titanone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/titanone/TitanOne-Regular.ttf",
+      "sha256": "563ff6de179bbd44bcd7d2a6c448d6dc3bf935834237cf1250e506e65cd86ff1",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/titanone/OFL.txt",
+      "license_sha256": "61be7c29f4835e2be7243db12213d75d53ff028f29f4b493212a1688b1d3a1ba"
+    },
+    {
+      "name": "Passion One Bold",
+      "family": "passionone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/passionone/PassionOne-Bold.ttf",
+      "sha256": "3a7249909b2e56e831f8a357a4ee549e9c5945cd003f0e5e3bd8791a76d98b7e",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/passionone/OFL.txt",
+      "license_sha256": "36c285c5472c625901d4a13da7e31c5ea6126678d31d56cf95572c49f27c8950"
+    },
+    {
+      "name": "Passion One Black",
+      "family": "passionone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/passionone/PassionOne-Black.ttf",
+      "sha256": "c954dbac8835bf16f938f8d97fe1627d47aa122d60246169ff55cec772949e96",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/passionone/OFL.txt",
+      "license_sha256": "36c285c5472c625901d4a13da7e31c5ea6126678d31d56cf95572c49f27c8950"
+    },
+    {
+      "name": "Wendy One",
+      "family": "wendyone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wendyone/WendyOne-Regular.ttf",
+      "sha256": "2e2da0e8bb0a593656d38fc8e265c5b09b2c45b294bd23f39f135c2e36c89daf",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wendyone/OFL.txt",
+      "license_sha256": "aff3cea99bf300b4b29f4dc04867cf9b49d83de8c5ecaf991c446d506b56173e"
+    },
+    {
+      "name": "Londrina Solid Black",
+      "family": "londrinasolid",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/londrinasolid/LondrinaSolid-Black.ttf",
+      "sha256": "8c63a15e3fa34e0b362abeb903944a2bd45e71b1efa122486c0a47e295eae06f",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/londrinasolid/OFL.txt",
+      "license_sha256": "66b5c49d384cba754806a891ebd52f2ca08dd05c0eb3c56170192da466a00a20"
+    },
+    {
+      "name": "Rowdies Bold",
+      "family": "rowdies",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rowdies/Rowdies-Bold.ttf",
+      "sha256": "e56ac3fe30e56243483083a6ba271387e332f77920e850ce7dc1baead4fbede2",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rowdies/OFL.txt",
+      "license_sha256": "c585309492415154b9ad6401a9e0c5d9e3f9b2e92b71146d968e5bd4305ac74b"
+    },
+    {
+      "name": "Paytone One",
+      "family": "paytoneone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/paytoneone/PaytoneOne-Regular.ttf",
+      "sha256": "1c07073b0b578199b54c7866d55e2b631d285e8aa4bb4fbc08809d980cd49b14",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/paytoneone/OFL.txt",
+      "license_sha256": "12404fcefccc3cb964cb2406510ba679b30f7d7ae689db08df5b455ae24b3feb"
+    },
+    {
+      "name": "Bakbak One",
+      "family": "bakbakone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bakbakone/BakbakOne-Regular.ttf",
+      "sha256": "238dd2cf76f0fa33e02ea67c2f9697731378ad567503ca6b1f778778093ff84f",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bakbakone/OFL.txt",
+      "license_sha256": "f2f87c78860447f0bba5f99a1ff7c7e53cc39ead09bc7f130432e58df66be8ff"
+    },
+    {
+      "name": "Unbounded Black",
+      "family": "unbounded",
+      "font": "https://raw.githubusercontent.com/googlefonts/unbounded/f3ec43228a864a72487e41552e2140efab9884ea/fonts/ttf/Unbounded-Black.ttf",
+      "sha256": "55c8f10ee36070b433de68f8757b0e1c027053c5aeadb91ee8d97e66e055ec67",
+      "license": "https://raw.githubusercontent.com/googlefonts/unbounded/f3ec43228a864a72487e41552e2140efab9884ea/OFL.txt",
+      "license_sha256": "31e5d4e83955e7103c34570dd49b0570ef490800bd65b42923c0dd02445263b3"
+    }
+  ],
+  "narrow": [
+    {
+      "name": "Anton",
+      "family": "anton",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/anton/Anton-Regular.ttf",
+      "sha256": "a4ba3a92350ebb031da0cb47630ac49eb265082ca1bc0450442f4a83ab947cab",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/anton/OFL.txt",
+      "license_sha256": "ee67e6ee22790b7929f1a3769ca2801d565c64b5a9096942c1adf5596de9c9e4"
+    },
+    {
+      "name": "Big Shoulders Black",
+      "family": "bigshoulders",
+      "style": "Black",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bigshoulders/BigShoulders%5Bopsz,wght%5D.ttf",
+      "sha256": "4b4b24aa6f799aa73cdcd5b6fa840cbcbbb38b81fa9fa82c25126a4530c1ba44",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/bigshoulders/OFL.txt",
+      "license_sha256": "fbc746aabf0eb1847dfd92e2efc4596d79fa897d60b8e64062a22f585508fb3f"
+    },
+    {
+      "name": "Saira Condensed Black",
+      "family": "sairacondensed",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/sairacondensed/SairaCondensed-Black.ttf",
+      "sha256": "3edf5f2f027e2d5203218f5b56cda652b2af9258c0c08be7fb874f3f8cf266ae",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/sairacondensed/OFL.txt",
+      "license_sha256": "0e2ccc5da1dd979f08ba82bca2fb61592506a1e58d3cbfc26d904f0db71bd812"
+    },
+    {
+      "name": "Teko Bold",
+      "family": "teko",
+      "font": "https://raw.githubusercontent.com/googlefonts/teko/6715caf853f342eef57ea367b6c2991cd3928398/fonts/ttf/Teko-Bold.ttf",
+      "sha256": "d8af18e257a8f33a11ca06cbd44cf82b42d6d2b144377deedfce821763e3f0d6",
+      "license": "https://raw.githubusercontent.com/googlefonts/teko/6715caf853f342eef57ea367b6c2991cd3928398/OFL.txt",
+      "license_sha256": "4a193c54e911c1e8194d4db657423f2527f54a1239f24cb67ecb09128dc9f065"
+    },
+    {
+      "name": "Squada One",
+      "family": "squadaone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/squadaone/SquadaOne-Regular.ttf",
+      "sha256": "5b34a1633dbc48db3835d8a847bc475e6e0267121d3435854729ba4b407a05df",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/squadaone/OFL.txt",
+      "license_sha256": "d2f9c74aba2716333b0a3d283083f9fdc93b2e060c5ae094c79e97e8cba9d7e6"
+    },
+    {
+      "name": "Staatliches",
+      "family": "staatliches",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/staatliches/Staatliches-Regular.ttf",
+      "sha256": "8395212aa4c6c3534bd39a745d956305ff080c3f3ed73ba61e4fbaae951e55cc",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/staatliches/OFL.txt",
+      "license_sha256": "72afba97d1ac9409a9fd3bb91a02a639427ca1988977909dad273e293a508d7e"
+    },
+    {
+      "name": "Iceberg",
+      "family": "iceberg",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceberg/Iceberg-Regular.ttf",
+      "sha256": "dbbe0c4fceebe2e1c966362e9d647104c74796e52d494554eeabf4d6104fb2ff",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceberg/OFL.txt",
+      "license_sha256": "2d62278530348951887211d79d1dba04acebd6ed3b1c413f6154702efea3ea62"
+    },
+    {
+      "name": "Iceland",
+      "family": "iceland",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceland/Iceland-Regular.ttf",
+      "sha256": "5b5919189e5d01a6fac79251aaf9fa9565a738c39974cbe13de98ac02ec7fff5",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/iceland/OFL.txt",
+      "license_sha256": "518962c41d4a5e96b0016bd8d8acc965413ea1a0102467e4955931e702b14a0d"
+    },
+    {
+      "name": "Jersey 10",
+      "family": "jersey10",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jersey10/Jersey10-Regular.ttf",
+      "sha256": "db9cbd091617048a145d249daa2b815fe7083be6ab66ac26626e21a4e01c3e82",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/jersey10/OFL.txt",
+      "license_sha256": "436d5836064cec796c7ddde6fb4faeabdb6f2f17443a24a30d0c38b75d13f922"
+    },
+    {
+      "name": "Rubik Mono One",
+      "family": "rubikmonoone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rubikmonoone/RubikMonoOne-Regular.ttf",
+      "sha256": "b22624b6a36e543e942106edfccd198c50b57b65b924bfe02a6f0a5699429e6b",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rubikmonoone/OFL.txt",
+      "license_sha256": "43d530580461a574f6dfed9e15af6a74e95f7c04d9bfa1174a63ff036e8eee07"
+    }
+  ],
+  "sci-fi": [
+    {
+      "name": "Audiowide",
+      "family": "audiowide",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/audiowide/Audiowide-Regular.ttf",
+      "sha256": "c7c0f2b0f6fad8c623e31772ce79f94a4edb9321ffce9fce978ea892d20ae730",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/audiowide/OFL.txt",
+      "license_sha256": "4fe01b13ffb41faa8f030d84843a95dab32792dfeeca7c072abbfd3f4d6896ad"
+    },
+    {
+      "name": "Bruno Ace",
+      "family": "brunoace",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/brunoace/BrunoAce-Regular.ttf",
+      "sha256": "2ebb34cae30afcb6859757b8c0cc49c49203781216e4446e07a77046c633cc2b",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/brunoace/OFL.txt",
+      "license_sha256": "0818bff7217e2a147826e6f18f6b4c5094f7415fcc61298883dde2fded9b4411"
+    },
+    {
+      "name": "Goldman Bold",
+      "family": "goldman",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/goldman/Goldman-Bold.ttf",
+      "sha256": "3d875bc02d79dff86369ada5b4c4d8c1b7b184bc70a322b651aa5c39693631e3",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/goldman/OFL.txt",
+      "license_sha256": "bb7828b16438c97ca84b53e2fbd2c3bd9dcf2a86ccda6806ec9ae955a1814d29"
+    },
+    {
+      "name": "Tektur Black",
+      "family": "tektur",
+      "font": "https://raw.githubusercontent.com/googlefonts/Tektur/0313e9612ed814c7a480fa54c7b295452b966954/fonts/ttf/Tektur-Black.ttf",
+      "sha256": "2a79858a33a75fd0d04fbe16ba2354da7cb656edc79a8fe5cd57517b287eee93",
+      "license": "https://raw.githubusercontent.com/googlefonts/Tektur/0313e9612ed814c7a480fa54c7b295452b966954/OFL.txt",
+      "license_sha256": "ff4bb37f716836feb5038e1bf5c47e5a1946717fcfabb175086ed49f85ea47fd"
+    },
+    {
+      "name": "Tomorrow ExtraBold",
+      "family": "tomorrow",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/tomorrow/Tomorrow-ExtraBold.ttf",
+      "sha256": "e7ea7979decf1bb60d83f28176cd5ba79667a9b66c7827023fcc7a787d88c435",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/tomorrow/OFL.txt",
+      "license_sha256": "1dd4eaacd1da1bfb7e1d14dd5af0279c17d4503fde55abc628bdaccc63ae9eca"
+    },
+    {
+      "name": "Zen Dots",
+      "family": "zendots",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zendots/ZenDots-Regular.ttf",
+      "sha256": "2f81a9f4c26f302d87a40792e048cd7193c886aa50fa6792a4b4fb6266c25609",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zendots/OFL.txt",
+      "license_sha256": "31b461a9de7f5b4ceb988b01d6ce4d9318180394cb5dacff5bf08c557f3cb7a0"
+    },
+    {
+      "name": "Wallpoet",
+      "family": "wallpoet",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wallpoet/Wallpoet-Regular.ttf",
+      "sha256": "0d8dc36abe195fa455a5a9f60a29f0aa29c7404bf880a67ec71f047dabefb02b",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wallpoet/OFL.txt",
+      "license_sha256": "bddfe669338d0dbc24c15ccd31dbf5c101a213da38049c24baca9ccb7fde45a4"
+    },
+    {
+      "name": "Black Ops One",
+      "family": "blackopsone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/blackopsone/BlackOpsOne-Regular.ttf",
+      "sha256": "282a825b5f294377387e3969f765408157dbea8da0f5d0aae68c6bc704b145b3",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/blackopsone/OFL.txt",
+      "license_sha256": "f67ca4a200424868ee8fcd5464d7b35ac1cbf7723f6bfdbd19a8524689fab9a8"
+    },
+    {
+      "name": "Keania One",
+      "family": "keaniaone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/keaniaone/KeaniaOne-Regular.ttf",
+      "sha256": "55c6be3d0cdc816c462bccbcc935ef20f560bd7aecbf1b38caed4752b52c14c0",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/keaniaone/OFL.txt",
+      "license_sha256": "ca13e9cd1faaa6afb9e43dcb534a8984cec3218993fb4b436468a79a1657ee19"
+    },
+    {
+      "name": "Ruslan Display",
+      "family": "ruslandisplay",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ruslandisplay/RuslanDisplay-Regular.ttf",
+      "sha256": "6fb5f4db06869e886ca5da3760c547c6d3ebec82aebd3678f314e99ae3347b09",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/ruslandisplay/OFL.txt",
+      "license_sha256": "0dd28b488490429f3037082a331fca8a07d19f2218272f6c4260b196fbffdee1"
+    }
+  ]
+}

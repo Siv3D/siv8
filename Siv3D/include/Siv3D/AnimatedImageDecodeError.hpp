@@ -25,7 +25,7 @@ namespace s3d
 		/// @brief 対応していない画像形式
 		InvalidFormat,
 
-		/// @brief PNG だが APNG ではない
+		/// @brief 静止画の PNG または WebP
 		NotAnimated,
 
 		/// @brief 画像データが不正

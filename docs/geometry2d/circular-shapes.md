@@ -17,7 +17,10 @@ and `Shape2D` provides stored meshes (`Shape2D::Crescent`, `Shape2D::Teardrop`,
 - **Direct vs. stored usage**: Direct `Circle` fills adapt detail to the
   renderer's raster RMS scale each draw; `Shape2D` factories default to
   `CurveQuality{ 1.0 }` (`CurveQuality::FromSceneScaling()` opts into current
-  display scale) and avoid per-frame trig when cached. There are no direct
+  display scale) and avoid per-frame trig when cached. Direct crescents and
+  teardrops use the same `CurveQuality` subdivision as their stored meshes
+  at equal scale. A shape that reduces to a full disk uses the standard
+  [circle fill budget](rounded-drawing.md#shared-quality-rules). There are no direct
   crescent/teardrop frame methods or direct `Lens` fill (`Shape2D` owns
   frame/pattern/Image/`Mesh2D` operations, and `Polygon{ shape }` copies its
   `float`-derived vertices and existing triangulation without recovering

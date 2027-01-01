@@ -11,6 +11,7 @@
 
 # include <Siv3D/Image.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ShapeMask.hpp>
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Shape2D.hpp>
@@ -5426,6 +5427,12 @@ namespace s3d
 			}
 		};
 
+		struct ImageArrowHead
+		{
+			Vec2 tip;
+			double width;
+		};
+
 		struct ImageArrowTerminal
 		{
 			Vec2 base, tip, normal, shaftNormal;
@@ -5434,8 +5441,9 @@ namespace s3d
 		};
 
 		Optional<ImageArrowTerminal> MakeImageArrowTerminal(const std::span<const Vec2> points, const bool start,
-			const Vec2 tip, const double thickness, const double width)
+			const double thickness, const ImageArrowHead& head)
 		{
+			const auto& [tip, width] = head;
 			const Vec2 base = (start ? points.front() : points.back()), delta = (tip - base);
 			const double length = delta.length();
 			if (length == 0) return none;
@@ -5454,18 +5462,18 @@ namespace s3d
 			return result;
 		}
 
-		bool DrawImageArrow(Image& image, Array<Vec2>& points, const Vec2 endTip, const double thickness,
-			const double endWidth, const Optional<std::pair<Vec2, double>>& startHead, const LineCap startCap,
+		bool DrawImageArrow(Image& image, Array<Vec2>& points, const double thickness,
+			const ImageArrowHead& endHead, const Optional<ImageArrowHead>& startHead, const LineCap startCap,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			points.erase(std::unique(points.begin(), points.end()), points.end());
 			if (points.empty()) return false;
-			auto end = MakeImageArrowTerminal(points, false, endTip, thickness, endWidth);
+			auto end = MakeImageArrowTerminal(points, false, thickness, endHead);
 			if (!end) return false;
 			Optional<ImageArrowTerminal> start;
 			if (startHead)
 			{
-				start = MakeImageArrowTerminal(points, true, startHead->first, thickness, startHead->second);
+				start = MakeImageArrowTerminal(points, true, thickness, *startHead);
 				if (!start) return false;
 				if ((points.size() == 2) && start->project && end->project)
 				{
@@ -5502,8 +5510,8 @@ namespace s3d
 			const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa,
 			const double error, const int32 budget)
 		{
-			assert(0 < error);
-			assert(1 <= budget && budget <= 4096);
+			SIV3D_ASSERT(0 < error);
+			SIV3D_ASSERT(1 <= budget && budget <= 4096);
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
 			Array<Vec2> points;
 			detail::BezierTessellation::Workspace work;
@@ -5519,15 +5527,15 @@ namespace s3d
 				if (!heads) return;
 				flatten(curve.subcurve(heads->start.parameter, heads->end.parameter));
 				points.front() = heads->start.base; points.back() = heads->end.base;
-				drawn = DrawImageArrow(image, points, heads->end.tip, thickness, thickness + size.x * heads->end.sizeScale,
-					std::pair{heads->start.tip, thickness + size.x * heads->start.sizeScale}, cap, color, mode, aa);
+				drawn = DrawImageArrow(image, points, thickness, { heads->end.tip, thickness + size.x * heads->end.sizeScale },
+					ImageArrowHead{ heads->start.tip, thickness + size.x * heads->start.sizeScale }, cap, color, mode, aa);
 			}
 			else
 			{
 				const auto head = detail::FindBezierArrowHead(curve, size.y);
 				if (!head) return;
 				flatten(curve.split(head->parameter).first); points.back() = head->base;
-				drawn = DrawImageArrow(image, points, head->tip, thickness, thickness + size.x * head->sizeScale, none, cap, color, mode, aa);
+				drawn = DrawImageArrow(image, points, thickness, { head->tip, thickness + size.x * head->sizeScale }, none, cap, color, mode, aa);
 			}
 			if (!drawn)
 			{
@@ -5565,9 +5573,9 @@ namespace s3d
 				detail::BezierTessellation::Append(points, work, curve, curve, error, static_cast<uint32>(budget));
 			}
 			points.front() = heads.start.base; points.back() = heads.end.base;
-			Optional<std::pair<Vec2, double>> startHead;
-			if constexpr (Double) startHead = std::pair{ heads.start.tip, thickness + size.x * heads.start.sizeScale };
-			if (!DrawImageArrow(image, points, heads.end.tip, thickness, thickness + size.x * heads.end.sizeScale, startHead, cap, color, mode, aa))
+			Optional<ImageArrowHead> startHead;
+			if constexpr (Double) startHead = ImageArrowHead{ heads.start.tip, thickness + size.x * heads.start.sizeScale };
+			if (!DrawImageArrow(image, points, thickness, { heads.end.tip, thickness + size.x * heads.end.sizeScale }, startHead, cap, color, mode, aa))
 			{
 				detail::BezierTessellation::FlattenPath(points, work, curves, false, error, static_cast<uint32>(budget), [](const auto& c) { return c; });
 				ImageDraw::LineString(image, points, thickness, color, mode, aa, cap, LineCap::Flat);
@@ -5595,7 +5603,7 @@ namespace s3d
 		{
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
 			detail::CircleArcArrow::Placement arc, shaft;
-			Optional<std::pair<Vec2, double>> startHead;
+			Optional<ImageArrowHead> startHead;
 			double width;
 			if constexpr (Double)
 			{
@@ -5605,7 +5613,7 @@ namespace s3d
 				shaft.start = p->startBase; shaft.base = p->endBase;
 				shaft.startAngle += p->headSweep; shaft.shaftSweep = arc.sweep - 2 * p->headSweep;
 				width = thickness + size.x * p->sizeScale;
-				startHead = std::pair{ arc.start, width };
+				startHead = ImageArrowHead{ arc.start, width };
 			}
 			else
 			{
@@ -5614,7 +5622,7 @@ namespace s3d
 				arc = shaft = *p; width = thickness + size.x * p->sizeScale;
 			}
 			Array<Vec2> points; ImageArcPoints(points, shaft, thickness);
-			if (!DrawImageArrow(image, points, arc.tip, thickness, width, startHead, cap, color, mode, aa))
+			if (!DrawImageArrow(image, points, thickness, { arc.tip, width }, startHead, cap, color, mode, aa))
 			{
 				arc.base = arc.tip; arc.shaftSweep = arc.sweep;
 				ImageArcPoints(points, arc, thickness);
@@ -5663,6 +5671,187 @@ namespace s3d
 			return contours;
 		}
 
+		void FillContour(
+			const ImageDrawView view,
+			const Polygon& polygon,
+			const Vec2& offset,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if (polygon.isEmpty())
+			{
+				return;
+			}
+
+			if ((view.data == nullptr) || (view.width <= 0) || (view.height <= 0))
+			{
+				return;
+			}
+
+			std::vector<PolygonContourView<Vec2>> contours = MakePolygonContourViews(polygon);
+
+			if (contours.empty())
+			{
+				return;
+			}
+
+			const RectF baseRect = polygon.boundingRect();
+			const RectF offsetRect{
+				baseRect.x + offset.x,
+				baseRect.y + offset.y,
+				baseRect.w,
+				baseRect.h
+			};
+
+			FillPolygonInternal(view, contours.data(), contours.size(), offset, &offsetRect, blendMode, enableAntialiasing, dstAlpha, color);
+		}
+
+		template <class PointType>
+		void FillContour(
+			const ImageDrawView view,
+			const std::span<const PointType> points,
+			const Vec2& offset,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if ((view.data == nullptr) || (points.size() < 3))
+			{
+				return;
+			}
+
+			const PolygonContourView<PointType> contour{ points.data(), points.size() };
+			FillPolygonInternal(view, &contour, 1, offset, nullptr, blendMode, enableAntialiasing, dstAlpha, color);
+		}
+
+		template <class PointType>
+		void StrokeContour(
+			const ImageDrawView view,
+			const std::span<const PointType> points,
+			const Vec2& offset,
+			const double thickness,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if ((view.data == nullptr) || (points.size() < 3) || !(0.0 < thickness))
+			{
+				return;
+			}
+
+			std::vector<StrokePrimitive> primitives;
+			std::vector<Vec2> effectivePoints;
+			AppendClosedStrokePrimitives(view, points.data(), points.size(), offset, thickness,
+				primitives, effectivePoints);
+			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+		}
+
+		void StrokeContour(
+			const ImageDrawView view,
+			const Polygon& polygon,
+			const Vec2& offset,
+			const double thickness,
+			const Color color,
+			const ImagePixel::BlendMode blendMode,
+			const EnableAntialiasing enableAntialiasing,
+			const ImageDraw::DstAlpha dstAlpha)
+		{
+			if ((view.data == nullptr) || polygon.isEmpty() || !(0.0 < thickness))
+			{
+				return;
+			}
+
+			size_t pointCount = polygon.outer().size();
+			for (const auto& hole : polygon.inners())
+			{
+				pointCount += hole.size();
+			}
+			std::vector<StrokePrimitive> primitives;
+			primitives.reserve(pointCount * 2);
+			std::vector<Vec2> effectivePoints;
+			const auto append = [&](const Array<Vec2>& contour)
+			{
+				AppendClosedStrokePrimitives(view, contour.data(), contour.size(), offset, thickness,
+					primitives, effectivePoints);
+			};
+			append(polygon.outer());
+			for (const auto& hole : polygon.inners())
+			{
+				append(hole);
+			}
+			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+		}
+
+		// Overwrite white on transparent black so every channel receives coverage.
+		template <class Geometry>
+		bool RasterizeMask(const Geometry& geometry, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			if (not dst)
+			{
+				return false;
+			}
+
+			const ImageDrawView view{ dst.data(), dst.width(), dst.height(), (dst.bytesPerRow() / sizeof(Color)) };
+			const Vec2 origin = options.origin.value_or(dst.size() * 0.5);
+			if (options.thickness)
+			{
+				StrokeContour(view, geometry, origin, *options.thickness, Color{ 255 },
+					ImagePixel::BlendMode::Overwrite, options.antialiasing, ImageDraw::DstAlpha::UseStored);
+			}
+			else
+			{
+				FillContour(view, geometry, origin, Color{ 255 },
+					ImagePixel::BlendMode::Overwrite, options.antialiasing, ImageDraw::DstAlpha::UseStored);
+			}
+			return true;
+		}
+
+	}
+
+	namespace ImageProcessing
+	{
+		Image ShapeMask(const Shape2D& shape, const Size size, const ShapeMaskOptions& options)
+		{
+			Image result{ size, Color{ 0, 0 } };
+			RasterizeMask(std::span<const Float2>{ shape.vertices() }, result, options);
+			return result;
+		}
+
+		bool ShapeMask(const Shape2D& shape, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			dst.fill(Color{ 0, 0 });
+			return RasterizeMask(std::span<const Float2>{ shape.vertices() }, dst, options);
+		}
+
+		Image ShapeMask(const Polygon& polygon, const Size size, const ShapeMaskOptions& options)
+		{
+			Image result{ size, Color{ 0, 0 } };
+			RasterizeMask(polygon, result, options);
+			return result;
+		}
+
+		bool ShapeMask(const Polygon& polygon, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			dst.fill(Color{ 0, 0 });
+			return RasterizeMask(polygon, dst, options);
+		}
+
+		Image ShapeMask(const std::span<const Vec2> points, const Size size, const ShapeMaskOptions& options)
+		{
+			Image result{ size, Color{ 0, 0 } };
+			RasterizeMask(points, result, options);
+			return result;
+		}
+
+		bool ShapeMask(const std::span<const Vec2> points, const MutableImageView dst, const ShapeMaskOptions& options)
+		{
+			dst.fill(Color{ 0, 0 });
+			return RasterizeMask(points, dst, options);
+		}
 	}
 
 	namespace detail::ImageShape
@@ -6018,7 +6207,7 @@ namespace s3d
 			if (!head) return;
 			Array<Vec2> points;
 			detail::WriteLineStringArrowShaft(points, source, *head);
-			if (!DrawImageArrow(image, points, head->tip, thickness, thickness + size.x * head->sizeScale, none, cap, color, mode, aa))
+			if (!DrawImageArrow(image, points, thickness, { head->tip, thickness + size.x * head->sizeScale }, none, cap, color, mode, aa))
 			{
 				ImageDraw::LineString(image, source, thickness, color, mode, aa, cap, LineCap::Flat);
 			}
@@ -6031,7 +6220,8 @@ namespace s3d
 			if (!head) return;
 			Array<Vec2> points;
 			detail::WriteLineStringDoubleArrowShaft(points, source, *head);
-			if (!DrawImageArrow(image, points, head->end.tip, thickness, thickness + size.x * head->end.sizeScale, std::pair{head->start.tip, thickness + size.x * head->start.sizeScale}, LineCap::Flat, color, mode, aa))
+			if (!DrawImageArrow(image, points, thickness, { head->end.tip, thickness + size.x * head->end.sizeScale },
+				ImageArrowHead{ head->start.tip, thickness + size.x * head->start.sizeScale }, LineCap::Flat, color, mode, aa))
 			{
 				ImageDraw::LineString(image, source, thickness, color, mode, aa, LineCap::Flat, LineCap::Flat);
 			}
@@ -6677,15 +6867,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-
-			if ((view.data == nullptr) || (view.width <= 0) || (view.height <= 0) || (points.size() < 3))
-			{
-				return;
-			}
-
-			const PolygonContourView<Vec2> contour{ points.data(), points.size() };
-			FillPolygonInternal(view, &contour, 1, Vec2{ 0.0, 0.0 }, nullptr, blendMode, enableAntialiasing, dstAlpha, color);
+			FillContour(MakeImageDrawView(image), points, Vec2{ 0, 0 },
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Fill(
@@ -6708,34 +6891,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			if (polygon.isEmpty())
-			{
-				return;
-			}
-
-			const ImageDrawView view = MakeImageDrawView(image);
-
-			if ((view.data == nullptr) || (view.width <= 0) || (view.height <= 0))
-			{
-				return;
-			}
-
-			std::vector<PolygonContourView<Vec2>> contours = MakePolygonContourViews(polygon);
-
-			if (contours.empty())
-			{
-				return;
-			}
-
-			const RectF baseRect = polygon.boundingRect();
-			const RectF offsetRect{
-				baseRect.x + offset.x,
-				baseRect.y + offset.y,
-				baseRect.w,
-				baseRect.h
-			};
-
-			FillPolygonInternal(view, contours.data(), contours.size(), offset, &offsetRect, blendMode, enableAntialiasing, dstAlpha, color);
+			FillContour(MakeImageDrawView(image), polygon, offset,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Fill(
@@ -6758,15 +6915,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-			const auto& points = shape.vertices();
-			if ((view.data == nullptr) || (points.size() < 3))
-			{
-				return;
-			}
-
-			const PolygonContourView<Float2> contour{ points.data(), points.size() };
-			FillPolygonInternal(view, &contour, 1, offset, nullptr, blendMode, enableAntialiasing, dstAlpha, color);
+			FillContour(MakeImageDrawView(image), std::span<const Float2>{ shape.vertices() }, offset,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Shape2DFrame(
@@ -6791,18 +6941,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-			const auto& points = shape.vertices();
-			if ((view.data == nullptr) || (points.size() < 3) || !(0.0 < thickness))
-			{
-				return;
-			}
-
-			std::vector<StrokePrimitive> primitives;
-			std::vector<Vec2> effectivePoints;
-			AppendClosedStrokePrimitives(view, points.data(), points.size(), offset, thickness,
-				primitives, effectivePoints);
-			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+			StrokeContour(MakeImageDrawView(image), std::span<const Float2>{ shape.vertices() }, offset, thickness,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void PolygonFrame(
@@ -6827,31 +6967,8 @@ namespace s3d
 			const EnableAntialiasing enableAntialiasing,
 			const DstAlpha dstAlpha)
 		{
-			const ImageDrawView view = MakeImageDrawView(image);
-			if ((view.data == nullptr) || polygon.isEmpty() || !(0.0 < thickness))
-			{
-				return;
-			}
-
-			size_t pointCount = polygon.outer().size();
-			for (const auto& hole : polygon.inners())
-			{
-				pointCount += hole.size();
-			}
-			std::vector<StrokePrimitive> primitives;
-			primitives.reserve(pointCount * 2);
-			std::vector<Vec2> effectivePoints;
-			const auto append = [&](const Array<Vec2>& contour)
-			{
-				AppendClosedStrokePrimitives(view, contour.data(), contour.size(), offset, thickness,
-					primitives, effectivePoints);
-			};
-			append(polygon.outer());
-			for (const auto& hole : polygon.inners())
-			{
-				append(hole);
-			}
-			DrawStrokePrimitives(view, primitives, thickness, color, blendMode, enableAntialiasing, dstAlpha);
+			StrokeContour(MakeImageDrawView(image), polygon, offset, thickness,
+				color, blendMode, enableAntialiasing, dstAlpha);
 		}
 
 		void Line(

@@ -18,6 +18,7 @@
 namespace s3d
 {
 	inline constexpr UINT WindowThreadMessage = (WM_APP + 0x3D0);
+	inline constexpr UINT BeginDragMessage = (WM_APP + 0x3D1);
 
 	// Stack-owned by the sender through SendMessage and deferred completion.
 	struct WindowThreadCommand
@@ -35,6 +36,13 @@ namespace s3d
 		std::condition_variable ready;
 
 		bool completed = false;
+
+		template <class F>
+		[[nodiscard]]
+		static WindowThreadCommand Make(F& function)
+		{
+			return{ [](void* context) { (*static_cast<F*>(context))(); }, &function, {} };
+		}
 
 		void execute() noexcept
 		{
@@ -55,6 +63,11 @@ namespace s3d
 			ready.wait(lock, [this] { return completed; });
 		}
 	};
+
+	// Called only on the HWND thread, between dispatches of the outer message loop.
+	void SetWindowCallbacksEnabled(bool enabled) noexcept;
+
+	void ProcessPendingDrag() noexcept;
 
 	LRESULT CALLBACK WindowProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam);
 }

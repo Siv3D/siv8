@@ -72,7 +72,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline MatchResults::const_reference MatchResults::operator [](const size_type index) const noexcept
+	inline MatchResults::const_reference MatchResults::operator [](const size_type index) const& noexcept SIV3D_LIFETIMEBOUND
+	{
+		return m_matches[index];
+	}
+
+	inline MatchResults::value_type MatchResults::operator [](const size_type index) const&& noexcept
 	{
 		return m_matches[index];
 	}
@@ -83,12 +88,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline MatchResults::const_iterator MatchResults::begin() const noexcept
+	inline MatchResults::const_iterator MatchResults::begin() const& noexcept SIV3D_LIFETIMEBOUND
 	{
 		return m_matches.begin();
 	}
 
-	inline MatchResults::const_iterator MatchResults::end() const noexcept
+	inline MatchResults::const_iterator MatchResults::end() const& noexcept SIV3D_LIFETIMEBOUND
 	{
 		return m_matches.end();
 	}
@@ -99,12 +104,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	inline MatchResults::const_iterator MatchResults::cbegin() const noexcept
+	inline MatchResults::const_iterator MatchResults::cbegin() const& noexcept SIV3D_LIFETIMEBOUND
 	{
 		return m_matches.cbegin();
 	}
 
-	inline MatchResults::const_iterator MatchResults::cend() const noexcept
+	inline MatchResults::const_iterator MatchResults::cend() const& noexcept SIV3D_LIFETIMEBOUND
 	{
 		return m_matches.cend();
 	}

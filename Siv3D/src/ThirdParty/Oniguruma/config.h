@@ -35,7 +35,7 @@
 #define PACKAGE  onig
 
 /* Define to the version of this package. */
-#define PACKAGE_VERSION  6.9.9
+#define PACKAGE_VERSION  6.9.10
 
 /* The size of `int', as computed by sizeof. */
 #define SIZEOF_INT  4
@@ -53,4 +53,4 @@
 /* #undef USE_CRNL_AS_LINE_TERMINATOR */
 
 /* Version number of package */
-#define VERSION  6.9.9
+#define VERSION  6.9.10

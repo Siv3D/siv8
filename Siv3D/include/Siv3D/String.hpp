@@ -2256,11 +2256,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @remark 呼び出しは std::invoke に従います。結果は所有可能な値型である必要があり、void は受け付けません。
 		/// @brief 文字列の各要素に関数を適用した戻り値からなる配列を返します。
 		/// @tparam Fty 各文字に適用する関数の型
-		/// @param f 各文字に適用する関数
-		/// @return 文字列の各要素に関数を適用した戻り値からなる配列
+		/// @param f 各文字を受け取り、配列に格納できる値を返す関数
+		/// @return 各文字に `f` を適用した結果の配列
 		template <class Fty>
 		[[nodiscard]]
 		constexpr auto map(Fty f) const
@@ -2434,6 +2433,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return *this
+		/// @see RegExp::replaceFirst()
 		String& replaceFirst(const RegExp& regexp, StringView replacement) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2444,6 +2444,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceFirst()
 		[[nodiscard]]
 		String replacedFirst(const RegExp& regexp, StringView replacement) const;
 
@@ -2457,6 +2458,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return *this
+		/// @see RegExp::replaceAll()
 		String& replaceAll(const RegExp& regexp, StringView replacement) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2467,6 +2469,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return *this
+		/// @see RegExp::replaceAll()
 		String& replaceAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) & SIV3D_LIFETIMEBOUND;
 
 		/// @brief 操作後のオブジェクトをムーブして返します。
@@ -2477,6 +2480,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, StringView replacement) const;
 
@@ -2484,6 +2488,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) const;
 
@@ -2876,12 +2881,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置で文字列を分割します。
-		/// @param pos 位置
-		/// @remark pos が文字列の長さ以上の場合 `{ *this, U"" }` を返します。
-		/// @return 分割された文字列
+		struct SplitResult;
+
+		/// @brief 指定した位置で文字列を 2 つに分割します。
+		/// @param pos 後半の先頭位置（0 から始まる UTF-32 コード単位のインデックス）
+		/// @return 前半と後半の文字列を所有する分割結果。pos が文字列の長さ以上の場合は `{ *this, U"" }`
+		/// @remark 元の文字列 `s` を借用できる場合は、`StringView{ s }.splitAt(pos)` で文字列のコピーを省けます。
 		[[nodiscard]]
-		std::pair<String, String> splitAt(size_type pos) const;
+		SplitResult splitAt(size_type pos) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -3589,6 +3596,20 @@ namespace s3d
 
 		[[noreturn]]
 		static void ThrowWithoutAtOutOfRange();
+	};
+
+	/// @brief String::splitAt() で分割した 2 つの文字列
+	struct String::SplitResult
+	{
+		/// @brief 分割位置より前の文字列
+		String prefix;
+
+		/// @brief 分割位置から末尾までの文字列
+		String suffix;
+
+		/// @brief 前半と後半がそれぞれ等しいかを返します。
+		[[nodiscard]]
+		constexpr bool operator ==(const SplitResult&) const = default;
 	};
 
 	inline namespace Literals

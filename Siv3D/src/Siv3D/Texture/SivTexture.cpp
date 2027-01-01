@@ -13,6 +13,7 @@
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Shape2D.hpp>
+# include <Siv3D/ShapeMask.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/TexturedQuad.hpp>
 # include <Siv3D/TexturedRoundRect.hpp>
@@ -48,18 +49,7 @@ namespace s3d
 		static Image MakeShapeImage(const Shape2D& shape, const Size size, const Optional<double> thickness, const bool sRGB)
 		{
 			CheckEngine();
-			Image image{ size, Color{ 0, 0 } };
-			const Vec2 origin = (size * 0.5);
-
-			// 透明黒に白を上書きすると、縁の被覆率が RGBA のすべてに入り、乗算済みの白になる。
-			if (thickness)
-			{
-				shape.overwriteFrame(image, origin, *thickness, Palette::White);
-			}
-			else
-			{
-				shape.overwrite(image, origin, Palette::White);
-			}
+			Image image = ImageProcessing::ShapeMask(shape, size, { .thickness = thickness });
 
 			if (sRGB)
 			{

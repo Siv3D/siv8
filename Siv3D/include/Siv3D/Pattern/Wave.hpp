@@ -56,7 +56,6 @@ namespace s3d
 			Vec2 origin{ 0, 0 };
 
 			/// @brief 模様の描画パラメータに変換します。
-			/// @pre 各数値は有限で、各メンバに記載された条件を満たす必要があります。
 			/// @return 波線の配置、太さ、および波形を格納した描画パラメータ。
 			[[nodiscard]]
 			operator PatternParameters() const noexcept;

@@ -434,7 +434,7 @@ TEST_CASE("IReader.fullyRejectsInvalidProgress")
 
 	InvalidReader reader;
 	uint8 byte = 0;
-	for (const int count : { -1, 0, 2 })
+	for (const int32 count : { -1, 0, 2 })
 	{
 		reader.count = count;
 		CHECK_FALSE(reader.readFully(&byte, 1));

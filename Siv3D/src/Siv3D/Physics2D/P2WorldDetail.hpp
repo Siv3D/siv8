@@ -17,15 +17,7 @@
 # include <cmath>
 # include "P2Slots.hpp"
 # include "P2Box2D.h"
-
-// Match the C library's assert configuration without changing Siv3D's inline definitions.
-# if SIV3D_BUILD(RELEASE) && !defined(NDEBUG)
-	# define NDEBUG
-	# include <box2d/box2d.h>
-	# undef NDEBUG
-# else
-	# include <box2d/box2d.h>
-# endif
+# include <box2d/box2d.h>
 
 namespace s3d::detail
 {
@@ -95,6 +87,7 @@ namespace s3d::detail
 		P2ShapeType type{};
 		bool isSensor = false;
 		bool retired = false;
+		uint32 lastSensorEventStep = 0;
 	};
 
 	struct P2Child

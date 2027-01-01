@@ -507,10 +507,9 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 色相から Color を作成します。
-	/// @param hue 色相
+	/// @param hue 色相（度、有限値）。360° で 1 周します。
 	/// @return Color
 	/// @remark `HSV{ hue, 1.0, 1.0 }.toColor()` と同じです。
-	/// @remark `hue` には有限値を指定してください。
 	[[nodiscard]]
 	Color HueToColor(double hue) noexcept;
 
@@ -521,10 +520,9 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 色相から ColorF を作成します。
-	/// @param hue 色相
+	/// @param hue 色相（度、有限値）。360° で 1 周します。
 	/// @return ColorF
 	/// @remark `HSV{ hue, 1.0, 1.0 }.toColorF()` と同じです。
-	/// @remark `hue` には有限値を指定してください。
 	[[nodiscard]]
 	ColorF HueToColorF(double hue) noexcept;
 }

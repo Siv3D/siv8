@@ -10,11 +10,12 @@
 //-----------------------------------------------
 
 # include <Siv3D/Graphics2D.hpp>
-# include <cassert>
 # include <limits>
 # include <Siv3D/Graphics.hpp>
 # include <Siv3D/Error.hpp>
+# include <Siv3D/Mat3x3.hpp>
 # include <Siv3D/TextStyle.hpp>
+# include <Siv3D/Renderer2D/Culling2D.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
@@ -43,6 +44,43 @@ namespace s3d
 		}
 	}
 
+	detail::Culling2D detail::Culling2D::Current()
+	{
+		auto* const renderer = SIV3D_ENGINE(Renderer2D);
+		const auto& rect = renderer->getCullingRect();
+		if (not rect)
+		{
+			return {};
+		}
+
+		if ((rect->w <= 0.0) || (rect->h <= 0.0))
+		{
+			return Culling2D{ *rect };
+		}
+
+		if ((renderer->getQuadWarpTransform() != Mat3x3::Identity()) || renderer->getCustomVS())
+		{
+			return {};
+		}
+
+		// The viewport only affects the rounding allowance. Its origin is
+		// outside the logical coordinate system used for culling.
+		const Mat3x2 transform = (renderer->getLocalTransform() * renderer->getCameraTransform());
+		return Culling2D{ *rect, transform, LogicalViewportSize() };
+	}
+
+	SizeF detail::Culling2D::LogicalViewportSize()
+	{
+		auto* const renderer = SIV3D_ENGINE(Renderer2D);
+		if (const auto viewport = renderer->getViewport())
+		{
+			const Float2 scale = renderer->getSceneScale();
+			return{ (static_cast<double>(viewport->w) / scale.x), (static_cast<double>(viewport->h) / scale.y) };
+		}
+
+		return SizeF{ Graphics2D::GetDrawingSize() };
+	}
+
 	namespace Graphics2D
 	{
 		////////////////////////////////////////////////////////////////
@@ -68,7 +106,7 @@ namespace s3d
 				return;
 			}
 
-			assert(triangleCount <= (std::numeric_limits<uint32>::max() / 3));
+			SIV3D_ASSERT(triangleCount <= (std::numeric_limits<uint32>::max() / 3));
 			SIV3D_ENGINE(Renderer2D)->addProceduralVertices(triangleCount * 3);
 		}
 
@@ -179,6 +217,22 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
+		//	GetCullingRect, IsCulled
+		//
+		////////////////////////////////////////////////////////////////
+
+		Optional<RectF> GetCullingRect()
+		{
+			return SIV3D_ENGINE(Renderer2D)->getCullingRect();
+		}
+
+		bool IsCulled(const RectF& bounds)
+		{
+			return detail::Culling2D::Current().isCulled(bounds.x, bounds.y, (bounds.x + bounds.w), (bounds.y + bounds.h));
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
 		//	GetViewport
 		//
 		////////////////////////////////////////////////////////////////
@@ -279,6 +333,19 @@ namespace s3d
 
 		namespace Internal
 		{
+			void SwapTexture(const ShaderStage stage, const uint32 slot, Optional<Texture>& texture)
+			{
+				if ((Graphics::TextureSlotCount <= slot) || ((stage == ShaderStage::Pixel) && (slot == 0)))
+				{
+					throw Error{ "Texture slot must be in [0, 7] for VS or [1, 7] for PS" };
+				}
+				if (texture && texture->isEmpty())
+				{
+					throw Error{ "ScopedTexture2D requires a non-empty texture or none" };
+				}
+				SIV3D_ENGINE(Renderer2D)->swapScopedTexture(stage, slot, texture);
+			}
+
 			void SetConstantBuffer(const ShaderStage stage, const uint32 slot, const void* data, const size_t size)
 			{
 				ValidateConstantBufferSlot(slot);

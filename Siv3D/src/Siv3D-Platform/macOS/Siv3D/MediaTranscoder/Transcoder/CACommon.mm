@@ -76,11 +76,6 @@ namespace s3d
 			AudioConverterRef m_converter = nullptr;
 		};
 
-		struct AudioEncodingProfile
-		{
-			uint32 bitRate = 0;
-		};
-
 		struct InputSource
 		{
 			const StereoSampleFloat32* wave = nullptr;
@@ -145,6 +140,12 @@ namespace s3d
 
 			for (const uint32 sampleRate : CommonAudioSampleRates)
 			{
+				// AAC 出力は ADTS ヘッダに記録できる周波数に限る。
+				if ((formatID == kAudioFormatMPEG4AAC) && (96'000 < sampleRate))
+				{
+					continue;
+				}
+
 				if (IsInAnyRange(sampleRate, ranges))
 				{
 					result << sampleRate;
@@ -270,40 +271,6 @@ namespace s3d
 			return format;
 		}
 
-		static Array<AudioEncodingProfile> GetEncodingProfiles(const Array<CA::AudioEncoderCapability>& capabilities, const uint32 sampleRate, const uint32 channels)
-		{
-			Array<AudioEncodingProfile> profiles;
-
-			for (const auto& capability : capabilities)
-			{
-				if ((capability.sampleRate == sampleRate)
-					&& (capability.channels == channels)
-					&& (capability.bitRate != 0)
-					&& ([&]()
-					{
-						for (const auto& profile : profiles)
-						{
-							if (profile.bitRate == capability.bitRate)
-							{
-								return false;
-							}
-						}
-
-						return true;
-					})())
-				{
-					profiles << AudioEncodingProfile{ capability.bitRate };
-				}
-			}
-
-			profiles.sort_by([](const AudioEncodingProfile& a, const AudioEncodingProfile& b)
-			{
-				return a.bitRate < b.bitRate;
-			});
-			return profiles;
-		}
-
-
 		static Optional<uint32> GetConfiguredEncodeBitRate(AudioConverterRef converter)
 		{
 			if (converter == nullptr)
@@ -327,7 +294,6 @@ namespace s3d
 			return static_cast<uint32>(bitRate);
 		}
 
-
 		static AudioConverterHolder CreateConfiguredAudioConverter(
 			const CA::AudioEncoderCodecConfig& codec,
 			const Array<CA::AudioEncoderCapability>& capabilities,
@@ -340,8 +306,10 @@ namespace s3d
 				throw Error{ "Audio encoder supports only mono or stereo." };
 			}
 
-			const Array<AudioEncodingProfile> profiles = GetEncodingProfiles(capabilities, sampleRate, channels);
-			if (profiles.isEmpty())
+			if (capabilities.none([=](const CA::AudioEncoderCapability& capability)
+				{
+					return ((capability.sampleRate == sampleRate) && (capability.channels == channels) && (capability.bitRate != 0));
+				}))
 			{
 				throw Error{ fmt::format(
 					"Audio encoder does not support sampleRate={} Hz, channels={} (codec={}).",
@@ -349,7 +317,6 @@ namespace s3d
 					channels,
 					codec.name) };
 			}
-
 
 			const Array<AudioClassDescription> encoderDescriptions = CA::GetEncoderDescriptions(codec.outputFormatID);
 			if (encoderDescriptions.isEmpty())
@@ -372,7 +339,7 @@ namespace s3d
 
 			if (codec.configureConverter)
 			{
-				codec.configureConverter(converter.get(), sampleRate, channels, quality, capabilities);
+				codec.configureConverter(converter.get(), quality);
 			}
 
 			return converter;
@@ -490,6 +457,12 @@ namespace s3d
 				}
 			}
 
+			if (capabilities.isEmpty())
+			{
+				// 初回の列挙が失敗した場合は空の一覧をキャッシュせず、次回に再試行する。
+				throw Error{ "No audio encoder capabilities were found." };
+			}
+
 			capabilities.sort_by([](const AudioEncoderCapability& a, const AudioEncoderCapability& b)
 			{
 				if (a.channels != b.channels)
@@ -514,9 +487,9 @@ namespace s3d
 			const uint32 sampleRate,
 			IWriter& writer,
 			const AudioEncoderCodecConfig& codec,
-			const Array<AudioEncoderCapability>& capabilities,
 			const AudioQuality quality,
-			const size_t inputChunkFrames) noexcept
+			const size_t inputChunkFrames,
+			Optional<uint32>* const leadingFrames) noexcept
 		{
 			try
 			{
@@ -534,7 +507,7 @@ namespace s3d
 
 				AudioConverterHolder converter = CreateConfiguredAudioConverter(
 					codec,
-					capabilities,
+					codec.getCapabilities(),
 					sampleRate,
 					codec.channels,
 					quality);
@@ -582,6 +555,7 @@ namespace s3d
 				source.channels = codec.channels;
 				source.maxFramesPerCallback = static_cast<uint32>(Max<size_t>(1, inputChunkFrames));
 
+				bool written = false;
 				for (;;)
 				{
 					UInt32 outputPacketCount = packetsPerCall;
@@ -612,9 +586,9 @@ namespace s3d
 					{
 						const AudioStreamPacketDescription& packetDesc = packetDescriptions[i];
 
-						if ((packetDesc.mDataByteSize == 0) && (outputPacketCount != 1))
+						if ((packetDesc.mDataByteSize == 0) && ((outputPacketCount != 1) || (outputData.mBuffers[0].mDataByteSize == 0)))
 						{
-							throw Error{ "AudioConverter did not return packet sizes for multi-packet output." };
+							throw Error{ "AudioConverter did not return a packet size." };
 						}
 
 						const size_t offset = packetDesc.mDataByteSize ? packetDesc.mStartOffset : 0;
@@ -629,10 +603,22 @@ namespace s3d
 						{
 							WriteBytes(writer, packetData, sizeBytes);
 						}
+						written = true;
 					}
 				}
 
-				return true;
+				if (leadingFrames)
+				{
+					AudioConverterPrimeInfo prime{};
+					UInt32 size = sizeof(prime);
+					if ((::AudioConverterGetProperty(converter.get(), kAudioConverterPrimeInfo, &size, &prime) == noErr)
+						&& (size == sizeof(prime)))
+					{
+						*leadingFrames = prime.leadingFrames;
+					}
+				}
+
+				return (written && (source.frameOffset == frameCount));
 			}
 			catch (const Error& e)
 			{
@@ -651,13 +637,13 @@ namespace s3d
 			}
 		}
 
-		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, const uint32 channels) noexcept
+		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, const uint32 channels) noexcept
 		{
 			try
 			{
 				Array<uint32> result;
 
-				for (const auto& capability : capabilities)
+				for (const auto& capability : codec.getCapabilities())
 				{
 					if ((capability.channels == channels) && (not result.contains(capability.sampleRate)))
 					{
@@ -681,37 +667,6 @@ namespace s3d
 			{
 				LOG_FAIL(fmt::format("{} GetAvailableSampleRates(): unknown error", codec.name));
 				return {};
-			}
-		}
-
-		bool IsSampleRateSupported(const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, const uint32 sampleRate, const uint32 channels) noexcept
-		{
-			try
-			{
-				for (const auto& capability : capabilities)
-				{
-					if ((capability.sampleRate == sampleRate) && (capability.channels == channels))
-					{
-						return true;
-					}
-				}
-
-				return false;
-			}
-			catch (const Error& e)
-			{
-				LOG_FAIL(fmt::format("{} IsSampleRateSupported(): {}", codec.name, e.messageUTF8()));
-				return false;
-			}
-			catch (const std::exception& e)
-			{
-				LOG_FAIL(fmt::format("{} IsSampleRateSupported(): {}", codec.name, e.what()));
-				return false;
-			}
-			catch (...)
-			{
-				LOG_FAIL(fmt::format("{} IsSampleRateSupported(): unknown error", codec.name));
-				return false;
 			}
 		}
 	}

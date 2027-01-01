@@ -11,10 +11,10 @@
 
 # pragma once
 # include <functional>
+# include <memory>
 # include "Common.hpp"
 # include "IEffect.hpp"
 # include "Duration.hpp"
-# include "AssetHandle.hpp"
 # include "PredefinedYesNo.hpp"
 # include "Scene.hpp"
 
@@ -28,12 +28,14 @@ namespace s3d
 
 	/// @brief 経過時間に応じて描画するエフェクトのグループ
 	/// @remark 毎フレーム `effects.update();` で時間を進め、エフェクトを実行します。
-	/// 時間が進むのは update() または advance() を呼んだときだけです。コピーしたハンドルは同じグループを共有します。
+	/// 時間が進むのは update() または advance() を呼んだときだけです。
+	/// @remark コピー元とコピー先は同じグループを共有します。`std::move` を使っても共有されます。
+	/// `effects.clear();` は共有中のエフェクトをすべて消去します。`effects = EffectGroup{};` は `effects` だけを新しいグループに切り替えます。
 	/// @remark IEffect::getOrder() による順序指定が不要なら、`EffectGroup effects{ SortingEnabled::No };` で追加後の並べ替えを省けます。
 	/// @par 固定刻みでの更新
 	/// 物理更新ごとに `effects.advance(dt);` を呼び、そのステップで発生したエフェクトを追加します。
 	/// 描画時に `effects.update(0s);` を 1 回呼ぶと、各エフェクトに追加後の経過時間が渡されます。
-	class EffectGroup : public AssetHandle<EffectGroup>
+	class EffectGroup
 	{
 	public:
 
@@ -69,6 +71,9 @@ namespace s3d
 		[[nodiscard]]
 		EffectGroup(const Duration& maxLifeTimeSec, SortingEnabled sortingEnabled = SortingEnabled::Yes);
 
+		/// @brief 同じグループを共有します。
+		EffectGroup(const EffectGroup&) noexcept = default;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	(destructor)
@@ -76,7 +81,27 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief デストラクタ
-		virtual ~EffectGroup();
+		virtual ~EffectGroup() = default;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	operator =
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 代入元と同じグループを共有します。
+		EffectGroup& operator =(const EffectGroup&) noexcept = default;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	operator ==
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 同じグループを共有しているかを返します。
+		/// @remark エフェクトの有無を調べるには isEmpty() を使います。
+		[[nodiscard]]
+		friend bool operator ==(const EffectGroup&, const EffectGroup&) noexcept = default;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -104,6 +129,8 @@ namespace s3d
 		/// @param f 経過時間（秒）を受け取り、継続する場合は true、終了する場合は false を返す関数
 		/// @return *this
 		/// @remark 例 `effects.add([pos](double t) { Circle{ pos, t * 100 }.drawFrame(2); return (t < 1.0); });`
+		/// @remark 登録先のグループを値でキャプチャすると循環参照が生じます。
+		/// 参照でキャプチャする場合は、実行時に参照先が有効であることを保証してください。
 		template <class Fty>
 			requires std::invocable<std::decay_t<Fty>&, double>
 				&& std::same_as<std::invoke_result_t<std::decay_t<Fty>&, double>, bool>
@@ -119,7 +146,7 @@ namespace s3d
 		/// @brief エフェクトグループがアクティブなエフェクトを持っているかを返します。
 		/// @return アクティブなエフェクトがある場合 true, それ以外の場合は false
 		[[nodiscard]]
-		explicit operator bool() const;
+		explicit operator bool() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -130,7 +157,7 @@ namespace s3d
 		/// @brief エフェクトグループがアクティブなエフェクトを持っていないかを返します。
 		/// @return アクティブなエフェクトがない場合 true, それ以外の場合は false
 		[[nodiscard]]
-		bool isEmpty() const;
+		bool isEmpty() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -142,7 +169,7 @@ namespace s3d
 		/// @return アクティブなエフェクトの個数
 		/// @remark 実行待ちのエフェクトも含みます。advance() で寿命に達したエフェクトは次の update() で取り除きます。
 		[[nodiscard]]
-		size_t size() const;
+		size_t size() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -151,7 +178,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief このエフェクトグループの時間経過を一時停止します。
-		void pause() const;
+		void pause() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -162,7 +189,7 @@ namespace s3d
 		/// @brief このエフェクトグループの時間経過が一時停止されているかを返します。
 		/// @return 一時停止されている場合 true, それ以外の場合は false
 		[[nodiscard]]
-		bool isPaused() const;
+		bool isPaused() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -171,7 +198,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief このエフェクトグループの時間経過が一時停止されている場合、再開します。
-		void resume() const;
+		void resume() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -182,12 +209,12 @@ namespace s3d
 		/// @brief 次の update() や advance() から適用する時間の倍率を設定します。
 		/// @param speed 渡した時間に掛ける倍率（1.0 で等速、0.5 で半速）
 		/// @return *this
-		const EffectGroup& setSpeed(double speed) const;
+		const EffectGroup& setSpeed(double speed) const noexcept;
 
 		/// @brief このエフェクトグループの時間経過の速さを返します。
 		/// @return 時間経過の速さ
 		[[nodiscard]]
-		double getSpeed() const;
+		double getSpeed() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -198,17 +225,17 @@ namespace s3d
 		/// @brief このエフェクトグループでのエフェクトの最大継続時間（秒）を設定します。
 		/// @param maxLifeTimeSec このエフェクトグループでのエフェクトの最大継続時間（秒）
 		/// @return *this
-		const EffectGroup& setMaxLifeTime(double maxLifeTimeSec) const;
+		const EffectGroup& setMaxLifeTime(double maxLifeTimeSec) const noexcept;
 
 		/// @brief このエフェクトグループでのエフェクトの最大継続時間（秒）を設定します。
 		/// @param maxLifeTimeSec このエフェクトグループでのエフェクトの最大継続時間（秒）
 		/// @return *this
-		const EffectGroup& setMaxLifeTime(const Duration& maxLifeTimeSec) const;
+		const EffectGroup& setMaxLifeTime(const Duration& maxLifeTimeSec) const noexcept;
 
 		/// @brief このエフェクトグループでのエフェクトの最大継続時間（秒）を返します。
 		/// @return このエフェクトグループでのエフェクトの最大継続時間（秒）
 		[[nodiscard]]
-		double getMaxLifeTime() const;
+		double getMaxLifeTime() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -219,12 +246,12 @@ namespace s3d
 		/// @brief このエフェクトグループでの描画順序のソートを有効化または無効化します。
 		/// @param enabled 描画順序のソートを有効化する場合 true, 無効化する場合は false
 		/// @return *this
-		const EffectGroup& setOrderSortingEnabled(bool enabled) const;
+		const EffectGroup& setOrderSortingEnabled(bool enabled) const noexcept;
 
 		/// @brief このエフェクトグループでの描画順序のソートが有効化されているかを返します。
 		/// @return 描画順序のソートが有効化されている場合 true, それ以外の場合は false
 		[[nodiscard]]
-		bool isOrderSortingEnabled() const;
+		bool isOrderSortingEnabled() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -256,7 +283,7 @@ namespace s3d
 		/// @remark 呼ぶたびに指定した時間が加算されます。一時停止中や `update(0s)` でも実行と終了判定を行います。
 		/// 最大継続時間に達したエフェクトと、実行時に false を返したエフェクトは取り除きます。
 		/// @throws Error 時間が負の場合、または同じグループの update() の実行中に呼んだ場合
-		/// @remark エフェクトからの例外は呼び出し元に伝わります。時間の進行や実行済みの処理は取り消されません。
+		/// @exception ... エフェクトが送出した例外を呼び出し元に伝えます。時間の進行や実行済みの処理は取り消しません。
 		void update(double deltaSec = Scene::DeltaTime()) const;
 
 		/// @brief 指定した時間だけ進めてエフェクトを実行します。
@@ -291,6 +318,12 @@ namespace s3d
 		{
 			lhs.swap(rhs);
 		}
+
+	private:
+
+		struct Data;
+
+		std::shared_ptr<Data> m_data;
 	};
 }
 

@@ -8,8 +8,9 @@ Keep each fact or procedure in one place. Link to it from other workflows.
 |---|---|
 | An API contract, parameter units, or a short example for one operation | [Public headers](../Siv3D/include/Siv3D/) and their [Doxygen rules](development/api-documentation.md) |
 | Choosing or combining APIs for a recurring application task | [App guide](../app-dev/README.md), with focused walkthroughs in `app-dev/guides/` |
+| A complete game or app to run, study, and adapt | [Sample catalog and contribution steps](../app-dev/samples/README.md), with one `app-dev/samples/<Name>/Main.cpp` per project |
 | Rationale, implementation constraints, or validation for engine maintainers | [Engineering guides](README.md) under `docs/<subject>/` |
-| Assertions, fixtures, complete visual programs, and expected results | [Test/](../Test/) and [Test/Manual/](../Test/Manual/) |
+| Assertions, fixtures, visual or interactive checks, and expected results | [Test/](../Test/) and [Test/Manual/](../Test/Manual/) |
 | A reusable repository check, diagnostic, benchmark, or preview | [Development tools](../tools/README.md) |
 | How an agent selects sources and verifies its work | A focused [skill](../.agents/skills/) linking to those sources |
 | Work still to do | Root [TODO.md](../TODO.md) |

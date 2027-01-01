@@ -66,6 +66,19 @@ TEST_CASE("Math::InvLerp")
 	CHECK(Math::InvLerp(0.0, 10.0, 15.0) == 1.5);
 }
 
+TEST_CASE("Math::DeltaAngle")
+{
+	static_assert(std::same_as<decltype(Math::DeltaAngle(0.0f, 1.0f)), float>);
+	static_assert(std::same_as<decltype(Math::DeltaAngle(0, 1)), double>);
+	CHECK(Math::DeltaAngle(350_deg, 10_deg) == Test::Approx(20_deg));
+	CHECK(Math::DeltaAngle(10_deg, 350_deg) == Test::Approx(-20_deg));
+	CHECK(Math::DeltaAngle(0.0, Math::Pi) == -Math::Pi);
+	CHECK(Math::DeltaAngle(Math::Pi, 0.0) == Math::Pi);
+	CHECK(Math::DeltaAngle(Math::TwoPi, -Math::TwoPi) == 0.0);
+	CHECK(Math::DeltaAngle(2u, 1u) == -1.0);
+	CHECK(Math::DeltaAngle(0.0f, Math::PiF) == -Math::PiF);
+}
+
 TEST_CASE("Math::LerpAngle")
 {
 	CHECK(Math::LerpAngle(0.0, Math::Pi, 0.5) == Test::Approx(-Math::HalfPi));

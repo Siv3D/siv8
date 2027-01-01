@@ -130,9 +130,9 @@ namespace s3d
 
 		/// @anchor simple_progress_ratio
 		/// @brief 現在値と合計から進捗率を設定します。
-		/// @param current 現在値（`bool` を除く数値）
-		/// @param total 合計（`bool` を除く 0 以外の数値）
-		/// @remark `current` と `total` は異なる型でも指定できます。進捗率は `current / total` を実数で計算し、[0, 1] に収めます。
+		/// @param current 現在値
+		/// @param total 合計（0 以外）
+		/// @remark `current` と `total` には `bool` を除く数値を指定します。両者の型は異なっていても構いません。進捗率は `current / total` を実数で計算し、[0, 1] に収めます。
 		/// @return *this
 		SimpleProgressBar& setProgress(Concept::Number auto current, Concept::Number auto total);
 

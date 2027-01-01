@@ -66,16 +66,6 @@ DefineResource(100, ICON, icon.ico)
 //
 Resource("engine/font/min/siv3d-min.otf.zstdcmp")
 
-//
-//	Box-shadow Textures
-//
-Resource("engine/texture/box-shadow/256.png")
-Resource("engine/texture/box-shadow/128.png")
-Resource("engine/texture/box-shadow/64.png")
-Resource("engine/texture/box-shadow/32.png")
-Resource("engine/texture/box-shadow/16.png")
-Resource("engine/texture/box-shadow/8.png")
-
 //////////////////////////////////////////////////////
 //
 //	Siv3D Engine: Optional Resources
@@ -100,15 +90,18 @@ Resource("engine/font/mplus/mplus-1p-medium.ttf.zstdcmp")
 Resource("engine/font/mplus/mplus-1p-bold.ttf.zstdcmp")
 Resource("engine/font/mplus/mplus-1p-heavy.ttf.zstdcmp")
 Resource("engine/font/mplus/mplus-1p-black.ttf.zstdcmp")
+Resource("engine/font/changaone/ChangaOne-Italic.ttf.zstdcmp")
+Resource("engine/font/oxanium/Oxanium-ExtraBold.ttf.zstdcmp")
 Resource("engine/font/noto-cjk/NotoSansCJK-Medium.ttc.zstdcmp")
 Resource("engine/font/noto-cjk/NotoSansJP-Medium.otf.zstdcmp")
 Resource("engine/font/noto-emoji/Noto-COLRv1.ttf.zstdcmp")
 Resource("engine/font/materialdesignicons/materialdesignicons-webfont.ttf.zstdcmp")
 
 //
-//	Sound Font
+//	SoundFont
 //
-//Resource("engine/soundfont/GMGSx.sf2.zstdcmp")
+Resource("engine/soundfont/GMGSx.sf2.zstdcmp")
+Resource("engine/soundfont/GMGSx.sf2.txt")
 
 //////////////////////////////////////////////////////
 //

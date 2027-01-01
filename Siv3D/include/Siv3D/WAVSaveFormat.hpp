@@ -16,6 +16,9 @@ namespace s3d
 {
 	struct FormatData;
 
+	/// @brief WAV に格納するサンプル形式とチャンネル数
+	/// @remark モノラルでは左右の平均を使います。整数 PCM は振幅を [-1, 1] に収め、NaN は無音として扱います。
+	/// Float32 は [-1, 1] を超える振幅もそのまま保存し、NaN や無限大も置き換えません。
 	enum class WAVSaveFormat
 	{
 		PCM8Mono,
@@ -34,8 +37,10 @@ namespace s3d
 
 		PCM32Stereo,
 
+		/// @brief 32 ビット浮動小数点、モノラル
 		Float32Mono,
 
+		/// @brief 32 ビット浮動小数点、ステレオ
 		Float32Stereo,
 
 		Default = PCM16Stereo,

@@ -3,6 +3,8 @@
 [AGENTS.md](../../AGENTS.md) defines repository-wide rules;
 [docs/AGENTS.md](../AGENTS.md) defines documentation ownership;
 [API documentation](api-documentation.md) defines public-header Doxygen rules.
+For file saves, see [how to document saving behavior](api-documentation.md#file-saves)
+and [when to use AtomicFileWriter](../filesystem/binary-file-io.md#atomicfilewriter-の採用基準).
 For bundled library patches and update rules, see [GLFW maintenance](glfw.md)
 and [vendored third-party maintenance](third-party.md).
 For isolated checks and performance experiments, use the
@@ -26,6 +28,11 @@ registration, builds the x64 solution (default `Release`), and runs the app with
 `--test-only` (requires the early-exit block in `WindowsDesktop/Main.cpp`). A
 pass requires exit code 0, a complete Catch2 XML report with zero failures, and
 at least one executed non-skipped test.
+
+The runner prefers 64-bit MSBuild and falls back to `Bin/MSBuild.exe` when
+the `amd64` executable is absent. Both projects set
+`PreferredToolArchitecture=x64` so IDE and command-line builds prefer the
+64-bit MSVC tools. The output target remains x64 with either host.
 
 - Options: `-Configuration Debug`, `-Jobs 4`, `-SkipBuild` (binary must already
   match current sources/config), `-TimeoutSeconds 600` (excludes build time;
@@ -64,20 +71,118 @@ opt-in benchmarks from the default run; prefix patterns with `~[benchmark]` to
 exclude benchmarks during wildcard runs. For the public Renderer2D CPU pipeline
 benchmark, see [Renderer2DPipelineState.md](../../Test/Manual/Renderer2DPipelineState.md).
 
+### Temporary macOS builds
+
+Xcode's default DerivedData can outlive a temporary checkout or project copy.
+Keep each checkout's cache alongside it in the experiment's working directory.
+From the root of a temporary checkout, pass `--derived-data-path PATH` before
+any test arguments.
+
+```sh
+./macOS/run-tests.sh --derived-data-path "${PWD}.DerivedData"
+```
+
+This gives checkouts `A` and `B` separate sibling directories `A.DerivedData`
+and `B.DerivedData`. For direct `xcodebuild` invocations, use
+`-derivedDataPath "${PWD}.DerivedData"`.
+
+Reuse the same directory when resuming an experiment. Once the build has
+stopped and the cache is no longer needed, you can remove it independently
+of the checkout and results. For normal development, omit the option to
+keep Xcode's default location.
+
+### Application and library configurations
+
+In [Platform.hpp](../../Siv3D/include/Siv3D/Platform.hpp), `SIV3D_BUILD(DEBUG)`
+describes the current translation unit. Use `SIV3D_LIBRARY_BUILD_DEBUG` for
+configuration-dependent definitions shared between the engine and its callers.
+Public inline functions and templates must have the same definition on both
+sides of the link. Neither macro changes the application's `NDEBUG` setting.
+
+- The macOS SDK ships one Release archive. Leave `SIV3D_LIBRARY_BUILD_DEBUG`
+  at its default of `0` in both application configurations. For a local Debug
+  archive, set it to `1` for the engine and all callers, as the repository's
+  Xcode Debug targets do.
+- Windows selects the matching Debug or Release libraries automatically.
+  `SIV3D_LIBRARY_BUILD` separately identifies compilation of the engine itself
+  and suppresses application autolinking.
+
+Use `SIV3D_ASSERT(expression)` for engine checks, including in public headers.
+A Debug library evaluates the expression once and reports a failure to standard
+error before aborting. A Release library omits the expression entirely. Keep
+required work outside the check, including iterator traversal that consumes input.
+
+The Xcode and Visual Studio Release targets define `NDEBUG` for the engine and
+its tests. An SDK application controls its own standard `assert` through
+`NDEBUG`. Leave that choice to the application when including public headers.
+
+To check both application configurations against one macOS Release archive,
+run the [standalone integration test](../../app-dev/test_run.py) from the
+repository root outside the sandbox.
+
+```sh
+python3 app-dev/test_run.py -v RunnerTests.test_macos_release_library
+```
+
+### Windows precompiled headers and parallel compilation
+
+Keep [EnginePCH.hpp](../../WindowsDesktop/EnginePCH.hpp) limited to stable,
+widely used standard headers. Every change to it rebuilds its consumers.
+Keep each source's own includes so shared code also builds without this PCH.
+
+In [Siv3D.vcxproj](../../WindowsDesktop/Siv3D.vcxproj), `SetEnginePCH` runs
+after all source groups are loaded and before MSBuild resolves PCH dependencies.
+It force-includes the header only for shared and Windows engine C++ sources
+whose preprocessor definitions match the PCH creator's. Keep C sources,
+vendored code and files with custom definitions out of this group.
+
+The [test PCH](../../WindowsDesktop/pch.h) uses the
+[shared test prefix](../../Test/Siv3DTestPCH.hpp) for Siv3D and Catch2.
+Compile the [Catch2 implementation](#catch2) separately without forced includes.
+
+The engine enables `MultiProcCL` so MSBuild can schedule files with different
+compiler options together while respecting the PCH dependency. To compare with
+MSVC's `/MP` batches, pass `/p:MultiProcCL=false` to MSBuild. Keep `/m` and
+`/p:CL_MPCount` fixed across runs and compare elapsed times for both a clean
+build and a one-file edit.
+
 ### Windows Release test optimization
 
-[Siv3D-Test.vcxproj](../../WindowsDesktop/Siv3D-Test.vcxproj) uses `/O2` with
-`WholeProgramOptimization=false` in Release x64 because MSVC 14.52 (`v145`) can
-crash during LTCG when linking the full test binary (`Siv3D.vcxproj` already
-compiles without `/GL`).
+Both x64 projects use `/O2` with `WholeProgramOptimization=false` in Release.
+Keep `/GL` off for the distributed [static library](../../WindowsDesktop/Siv3D.vcxproj)
+so consumers can link it across compatible MSVC toolsets. Only the library
+uses `/Gw`, allowing the application's `/OPT:REF` to discard unused global
+data even without LTCG. The [test executable](../../WindowsDesktop/Siv3D-Test.vcxproj)
+explicitly enables `/OPT:REF` and `/OPT:ICF` with `/DEBUG`. Keep LTCG off for
+routine builds because MSVC 14.52 (`v145`) can crash linking the full suite.
 
-Keep toolset and LTCG settings identical on both sides of performance
-comparisons. Repeat close comparisons or shipping-app LTCG claims with
+Keep the toolset, host architecture and LTCG settings identical on both sides
+of performance comparisons. Repeat close comparisons or shipping-app LTCG claims with
 `/p:WholeProgramOptimization=true` appended to the
 [application-only rebuild command](#windows-incremental-build-failures), and
 record compiler/linker versions and flags alongside timings. Reassess LTCG on
 new VS 2026 Stable MSVC releases by comparing clean/incremental link times and
 `-SkipBuild` full-suite XML reports.
+
+### Windows Debug engine symbols
+
+The SDK Debug library uses `/MTd` and `/O2` with assertions enabled. Omitting
+compiler debug information keeps the archive small and avoids a compiler PDB
+dependency at application link time. For local engine debugging, run the
+following command from the repository root in a VS Developer PowerShell.
+
+```powershell
+MSBuild.exe WindowsDesktop/OpenSiv3D.slnx /m:4 /p:CL_MPCount=4 /p:Configuration=Debug /p:Platform=x64 /p:Siv3DEngineSymbols=true
+```
+
+This adds `/Zi` to the engine and isolates both projects' outputs under
+`WindowsDesktop/Intermediate/EngineSymbols/`. Keep `siv3d/Siv3D_d.pdb` with
+its matching library to avoid LNK4099. Debug the copied `Siv3D-Test(symbols).exe`
+in Visual Studio with `WindowsDesktop/App/` as the working directory.
+`run-tests.ps1 -Configuration Debug -SkipBuild` still runs the ordinary Debug
+executable. Optimized code can hide locals. For a focused investigation,
+temporarily use `/Od` on the affected file or `/Z7` to embed its symbols in
+the object, then restore the file settings before building the SDK.
 
 ### Draw submission benchmark
 
@@ -119,8 +224,24 @@ UI cases stay excluded; avoid bare `*` (which selects all hidden groups). Run
 ### Validation evidence
 
 Record host, backend, configuration, filter, report outcome, and skipped
-conditions. Distinguish synthetic/injected input, native API calls, physical
-device input, and OS display/monitor hotplug changes.
+conditions. For cross-host reports, include the tested commit and any local
+changes that affected the build or tests. Distinguish synthetic/injected
+input, native API calls, physical device input, and OS display/monitor hotplug
+changes.
+
+- For a returned ZIP, match the report's starting commit to the handoff and
+  its tested revision to the changes being integrated. If the receiving host
+  made fixes, verify that the returned bundle's tip descends from the starting
+  commit and matches the revision tested after the fixes.
+- When reusing a focused filter, check that new and renamed cases actually ran.
+  Compare names and skips in the test report (Catch2 XML on Windows) or list
+  the selected cases on macOS and check the run outcome. A passing total can
+  hide an omitted test group.
+- To verify [branch coverage within a case](#test-authoring), inspect its
+  `TestCase` in the XML. Check nested `Section` paths, their occurrence counts
+  and skips. Catch2 can emit the same parent once per child. Windows saves
+  XML automatically. On macOS, append `--reporter console --reporter xml::out=PATH`
+  to the runner arguments, replacing `PATH` with a fresh absolute file path.
 
 ### Inspecting D3D11 upload code generation
 
@@ -139,7 +260,7 @@ $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
 if ($hash -ne (Get-FileHash 'WindowsDesktop/App/Siv3D-Test.exe').Hash) { throw 'Test executable differs from linked image.' }
 $hash | Add-Content "$out/build.txt"
 dumpbin /pdbpath:verbose $exe
-$symbols = '^\?(commitBuffers@D3D11VertexBufferManager2D|_internal_update@ConstantBuffer_D3D11|fill(Region)?@D3D11Texture|FillWith(Color|Image)@s3d)|^(memcpy|memset)\w*:'
+$symbols = '^\?(commitBuffers@D3D11VertexBufferManager2D|flush@CRenderer2D_D3D11|_internal_update@ConstantBuffer_D3D11|fill(Region)?@D3D11Texture|FillWith(Color|Image)@s3d)|^(memcpy|memset)\w*:'
 dumpbin /disasm:nobytes $exe | rg -A 1 $symbols | Tee-Object "$out/entries.txt"
 ```
 
@@ -154,6 +275,8 @@ dumpbin /disasm:nobytes ('/range:0x{0:X},0x{1:X}' -f $start, ($start + 0x7FF)) $
 | --- | --- |
 | `D3D11VertexBufferManager2D::commitBuffers` | Vertex/index `WRITE_DISCARD` and `WRITE_NO_OVERWRITE`: CPU arrays -> mapped buffer + write offset. |
 | `ConstantBuffer_D3D11::_internal_update` | Caller data (`activeSize`) -> mapped constant buffer. |
+| `StandardConstantBatch::bind` | [Standard constants](../renderer2d/README.md#standard-constants) -> prebound ranges or a 64 KiB page. Follow both `MapConstantPage` calls and check the 64, 80 and 64 B copies at 256 B strides. |
+| `CustomConstantBatch::uploadPage` | [Custom constant snapshots](../renderer2d/README.md#custom-constant-buffers) -> mapped page + aligned byte offset. For an unnamed local function, follow the call after the 64 KiB capacity check in `CRenderer2D_D3D11::flush`. |
 | `D3D11Texture::fill` / `fillRegion` (image) | `FillWithImage` contiguous copy and pitched row loop: input span -> mapped rows. |
 | `D3D11Texture::fill` / `fillRegion` (color) | `FillWithColor` byte fill, repeated blocks, and tails: all color bytes from registers or CPU block (seeding mapped memory then reading it back, or `and dword ptr [dst], 0`, is a readback bug). |
 
@@ -202,7 +325,8 @@ Run [run-image-checks.sh](../../tools/testing/run-image-checks.sh) outside the s
 Compiles `Image` sources, [Test_Image.cpp](../../Test/Test_Image.cpp),
 [Test_ImageView.cpp](../../Test/Test_ImageView.cpp), and internal SIMD kernels
 (`SivImage_SIMD.cpp` included directly; `x86_64` uses Rosetta with SSE4.2
-baseline and function-scoped AVX2) with ASan + UBSan and no engine startup.
+baseline and function-scoped AVX2) with ASan, UBSan and Siv3D assertions enabled.
+These checks run without starting the engine.
 `SIV3D_IMAGE_ALLOCATION_TEST` interposes `posix_memalign` at link time to count
 allocations and inject `ENOMEM` rollback checks.
 
@@ -255,7 +379,10 @@ at the repository root:
 $siv3dVswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
 $siv3dVs = & $siv3dVswhere -latest -products '*' -requires Microsoft.Component.MSBuild Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if ($LASTEXITCODE -ne 0 -or -not $siv3dVs) { throw 'Visual Studio C++ tools were not found.' }
-$siv3dMSBuild = Join-Path $siv3dVs 'MSBuild/Current/Bin/MSBuild.exe'
+$siv3dMSBuild = Join-Path $siv3dVs 'MSBuild/Current/Bin/amd64/MSBuild.exe'
+if (-not (Test-Path -LiteralPath $siv3dMSBuild -PathType Leaf)) {
+    $siv3dMSBuild = Join-Path $siv3dVs 'MSBuild/Current/Bin/MSBuild.exe'
+}
 $siv3dWindowsDir = (Resolve-Path 'WindowsDesktop').Path + [IO.Path]::DirectorySeparatorChar
 & $siv3dMSBuild (Join-Path $siv3dWindowsDir 'OpenSiv3D.slnx') /t:Rebuild /nologo /v:minimal /m:4 /p:CL_MPCount=4 /p:Configuration=Release /p:Platform=x64
 if ($LASTEXITCODE -ne 0) { throw 'Clean rebuild failed.' }
@@ -269,17 +396,17 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 & $siv3dMSBuild (Join-Path $siv3dWindowsDir 'Siv3D-Test.vcxproj') /t:Rebuild /nologo /v:minimal /m:4 /p:CL_MPCount=4 /p:Configuration=Release /p:Platform=x64 /p:BuildProjectReferences=false "/p:SolutionDir=$siv3dWindowsDir"
 ```
 
-- **`C1001` under `HostX86/x64/`**: Retry the clean rebuild with
-  `/p:PreferredToolArchitecture=x64` and keep `-SkipBuild` on subsequent runner
-  calls (`run-tests.ps1` does not forward `PreferredToolArchitecture`). If
-  `C1001` occurs under `HostX64/x64/` (including PCH), preserve the failed PCH
-  and command line before rebuilding.
-- **MSBuild access violation**: Explicitly invoke 64-bit MSBuild
-  (`Join-Path $siv3dVs 'MSBuild/Current/Bin/amd64/MSBuild.exe'`) alongside
-  `/p:PreferredToolArchitecture=x64`.
+- For **`C1001`**, preserve the compiler command line and any failing PCH before
+  rebuilding. Use `/v:normal` to check the path to `cl.exe`. If it contains
+  `HostX86/x64`, check that the x64-hosted tools are installed and that no
+  build override selects x86. Confirm `HostX64/x64` on the clean rebuild.
+- For an **MSBuild access violation**, check the path to MSBuild itself. If it
+  fell back to the 32-bit executable, check the Visual Studio installation for
+  `MSBuild/Current/Bin/amd64/MSBuild.exe`.
 
 ## Performance experiments
 
+- [nanobench](third-party.md#nanobench) for CPU microbenchmarks and paired comparisons.
 - [Renderer2D JoinStyle benchmark](renderer2d-join-benchmark.md): polygon
   buffering, triangulation, vertex conversion, and direct mesh emission.
 - [Windows BinaryFileReader benchmark](binary-file-reader-benchmark.md): Win32
@@ -287,12 +414,123 @@ rebuild only the test application by replacing the `OpenSiv3D.slnx` call with:
 - [TextFileReader benchmark](text-file-reader-benchmark.md): opt-in UTF-8
   whole-file, line, and JSON reading workloads.
 
+### Decimal formatting
+
+For [precision-based formatting](../../Siv3D/src/Siv3D/FloatFormatter/SivFloatFormatter.cpp),
+preserve rounding of the original binary value. Scaling in floating point can
+turn a value just below a decimal midpoint into an exact tie. Use the
+[regression cases](../../Test/Test_FloatFormatter.cpp) and compare both
+neighbors of odd multiples of `2^(-p-1)` at precision `p`. Plain floating-point
+`to_chars` rounds exact ties to even.
+
+When comparing implementations, time buffer conversion and the complete
+`String` operation separately. Include mixed precisions and signed zeros among
+ordinary coordinates. For MSVC x64, check the 4/5 and 18/19 digit boundaries
+before changing the integer arithmetic. A wide multiply can inline while
+general 128-bit division may call a helper.
+
+### Morton coding
+
+Compare [Morton](../../Siv3D/include/Siv3D/detail/Morton.ipp) against the
+[bit-by-bit reference](../../Test/Test_Morton.cpp) before timing. The 3D
+encoder interleaves three bytes at a time using one shared table. The last
+group is partial, so check the highest bit of every axis separately. In
+particular, bit 63 of a 3D code belongs to x. Older lookup-table decoders
+could discard that bit even when the encoder had set it. Measure encoding
+and decoding separately with nonconstant inputs.
+
+### Levenshtein distance
+
+The [UTF-32 implementation](../../Siv3D/src/Siv3D/String/Levenshtein.cpp)
+trims equal ends before selecting the shorter input. Up to 64 remaining
+code points fit in one bit vector. For larger inputs the longer string is
+split into blocks. Only the change in distance at each row crosses the
+block boundary, so a signed byte per row suffices. The final block can be
+partial and only its valid bits contribute to the result.
+
+Use the [matrix reference](../../Test/Test_Levenshtein.cpp) around block
+boundaries. When measuring, vary the alphabet and shared prefix and suffix
+lengths independently. Random UTF-32 data alone misses repeated characters
+and the cost of small edits to otherwise identical strings.
+
+### Comparing Perlin noise
+
+For [PerlinNoise](../../Siv3D/include/Siv3D/detail/PerlinNoise.ipp), keep the
+seed and serialized permutation identical across builds. Interpolating the two
+Z planes first on a fixed slice changes rounding. Compare absolute errors before
+quantization and count changed pixels separately after `Color::ToUint8()`.
+For height maps, inspect a cross section or the slope around a known peak.
+Conversion to 8-bit color already saturates, so identical pixels can hide a
+flat summit. Compare raw noise separately when the output mapping changes.
+Include a warped field such as [Smoke](../../Siv3D/src/Siv3D/ProceduralImage/SmokeField.hpp),
+where a sample changes the coordinates of later samples.
+
+Run [the regression tests](../../Test/Test_PerlinNoise.cpp) with
+`--test-case=PerlinNoise.*`. For timing, reuse the generator and output buffer,
+include batch setup, and measure single points and whole grids separately.
+Compare fine and coarse X steps (e.g. 1/64 and 1) at one and four octaves.
+Adjacent points share less work as the step doubles at each octave. Check the
+optimized inner loop for per-point calls if performance varies by build mode.
+The fixed-slice coefficient table uses four scalar slots per entry to keep
+paired loads aligned. This costs one extra scalar per entry (256 in total)
+per floating-point type. When changing the layout, check several link layouts
+as well as the instructions. A wide load crossing a page boundary can make
+identical inner loops time differently.
+
+#### Preserving peaks in the unit interval
+
+`noise0_1` and `octaveMean0_1` map the final value using a fixed bound of
+1.04. Clipping at ±1 would flatten real peaks. For example, with the default
+permutation at `(12 + t, 187.5, 5.5)`, the raw value is
+`1 + Fade(t) * (0.5 - t)` for `0 <= t <= 1`. The entire first half of that
+cell would map to 1. A mean with nonnegative weights inherits the single-layer
+bound. Negative weights can exceed it, so the final conversion also clamps.
+`octaveSumClamped0_1` intentionally saturates the unnormalized sum at ±1.
+
+Recheck the bound if the gradients or fade function change. For the current
+gradients, each corner's absolute dot product is at most the sum of the two
+largest absolute displacement components. Sort the distances to the nearest
+grid planes as `0 <= a <= b <= c <= 0.5`. Along each axis the interpolation
+weights select distance `t` or `1 - t` with far-side weight `F(t) = Fade(t)`.
+The weighted distance `D(t) = t + (1 - 2t) F(t)` is at most 0.5.
+
+Write `A = F(a)` and `B = F(b)`. The weighted minimum displacement is
+`(1 - A)a + A(1 - B)b + AB D(c)`. Subtract it from `D(a) + D(b) + D(c)`
+and use `D(c) <= 0.5` to bound the absolute noise by
+`1 + A(0.5 - a) + (0.5 - b)(A(1 - B) - 1 + 2B)`.
+
+To verify the whole domain, cover `a, b` with intervals of width 1/128
+indexed by `0 <= i <= j < 64`. In each box use the right endpoints for
+`A, B`, the left endpoints for `a, b`, and replace the last parenthesis by
+its maximum with zero. This bounds each term from above by monotonicity.
+The largest of these 2,080 rational bounds is below 1.039.
+
+#### Checking analytic gradients
+
+Differentiate the corner dot products and the interpolation weights. A blend
+along one axis adds `(b - a) * Fade'(t)` to that component of the interpolated
+gradient. For octave `i`, the chain rule contributes a factor of `2^i` on
+each explicit coordinate. Normalize by the sum of amplitudes even when the
+derivative weights grow. This explains why the finer ridges in the
+[gradient example](../../Test/Manual/PerlinNoise.md) remain visible at
+persistence 0.5. Fixed coordinates on implicit slices stay fixed.
+
+Check each component against centered differences of the double-precision
+value API at the same input coordinates. Vary the difference step independently
+of the grid spacing and avoid straddling a clamp threshold. For timing, include
+the center value and both offsets per axis. Also time reusing neighbors on a
+regular grid with a one-sample border. This cheaper approximation depends on
+the grid spacing and needs two extra slices to estimate the Z derivative.
+
 ## Checking application samples
 
 Use the [app checker](../../app-dev/README.md#maincpp-の構文検査) for a standalone
-source file or a manual program. A syntax check does not launch the program,
+source file or programs in Markdown. A syntax check does not launch the program,
 link the engine, or cover the [host tests](#build-and-test).
 
+- Use `--all-samples` for the [game and app catalog](../../app-dev/samples/README.md)
+  and `--all-guides` for complete programs in `app-dev/guides/`. The latter skips
+  prose and code fragments. Pass multiple batch options together to share PCH setup.
 - In `Test/Manual/`, put each complete program in its own `cpp` or `c++`
   fence with a top-level `void Main()`. The batch check requires a program in
   each document and catches a missing entry point even in a second fence.
@@ -324,7 +562,8 @@ link the engine, or cover the [host tests](#build-and-test).
   completed files and removes obsolete entries after a successful build.
 - After changing [check.py](../../app-dev/check.py), run
   [the regression checks](../../app-dev/test_check.py) with
-  `python3 app-dev/test_check.py`, then `python3 app-dev/check.py --all-manual`.
+  `python3 app-dev/test_check.py`, then
+  `python3 app-dev/check.py --all-samples --all-guides --all-manual`.
   Use `python` on Windows. After changing PCH handling, compare the same
   batch with `--no-pch`. For timings, keep `-j` fixed and measure the first
   invocation with an empty cache separately from reuse.
@@ -362,6 +601,11 @@ after engine, dependency or toolchain changes.
   The runner uses the `Siv3D-Test` target's link order and Metal sources, rebuilds
   the shader library and links the AVFoundation writer only for MP4 recording.
   Keep `example/` beside the app bundle.
+  If a sample times out before `Main()` and the main thread is waiting in
+  AppKit's `promptToIgnorePersistentState`, append `-- -ApplePersistenceIgnoreState YES`
+  to skip window restoration for that launch. If the sample already takes
+  arguments after `--`, append the two extra arguments after them. They are
+  visible to the sample, so check its argument handling first.
 
 Use `--no-pch` to compile the sample independently. Compilation and link failures
 return `1` with a summary and the build log path. Invalid arguments return `2`.
@@ -386,6 +630,21 @@ programs under `Test/Manual/` as self-contained Markdown (description, steps,
 expected results, complete sample code) rather than leaving temporary code in
 `Main.cpp`.
 
+Catch2 discovers sibling `SECTION`s as execution reaches their declarations.
+Returning from the test inside an early section can silently omit later ones.
+Set up each input in its section and branch on the expected outcome after
+all siblings, as in the [MP3 reader tests](../../Test/Test_MP3Reader.cpp).
+
+Keep renderer tests for pixels, state, and ordering usable across backends.
+On Windows, use [GetD3D11Renderer](../../Test/D3D11TestHelper.hpp) to guard
+only the native checks in a mixed test. Use `RequireD3D11Renderer()` before
+changing state when the entire case needs the active D3D11 device. Tests
+using only scripted objects can run independently of the active renderer.
+For optional MSAA combinations, query the device independently of the
+operation under test. Without a probe, exercise the positive case and
+add a probe before exempting unsupported combinations. An empty texture
+or a failed scene change alone cannot establish lack of support.
+
 Run [`Clocks.frame_time`](../../Test/Test_Stopwatch.cpp) alone with
 `--test-case=Clocks.frame_time`. It starts clocks before the first frame and
 advances the engine through several fixed frame rates.
@@ -394,12 +653,16 @@ Run [`Profiler.main_to_first_update`](../../Test/Test_Profiler.cpp) alone with
 `--test-case=Profiler.main_to_first_update`. It needs the first `System::Update()`
 in a fresh process to verify the timing interval that starts at `Main()`.
 
+Run the hidden [default audio output test](../audio/README.md#checking-the-default-output)
+alone. Opening the engine's output changes the initial state for other tests.
+
 Run the hidden [System exit tests](../../Test/Test_SystemExit.cpp) one at a
 time in fresh processes. Each stops the engine permanently. Use the host's
 focused runner with the exact test name, for example
 `--test-case=Shutdown.explicit_exit_captures_final_frame`. Run the
-[automation shutdown case](../../Test/Test_AppAutomation.cpp) separately with
-`--test-case=Shutdown.automation_captures_final_frame` on each renderer. The ordinary
+[automation shutdown cases](../../Test/Test_AppAutomation.cpp) separately with
+`--test-case=Shutdown.automation_captures_final_frame` and
+`--test-case=Shutdown.automation_replays_user_actions` on each renderer. The ordinary
 suite exercises termination trigger selection without stopping the engine.
 
 ## Test output and configuration
@@ -407,6 +670,11 @@ suite exercises termination trigger selection without stopping the engine.
 Prefer in-memory checks unless testing file I/O; restore any modified process
 state; configure via explicit arguments rather than ambient environment
 variables.
+
+The [test runner](../../Test/Siv3DTest.cpp) restores the asset monitor's initial
+state after each Catch2 test case. This keeps the repeated asset creation warning
+(W100) active within a case and prevents unrelated tests from accumulating
+30 consecutive frames of asset creation and release.
 
 [RunTest](../../Test/Siv3DTest.cpp) requires the working directory to be
 `macOS/App/` or `WindowsDesktop/App/` and clears `Test/output/` before and after
@@ -427,7 +695,8 @@ git diff --check
 ```
 
 [check_docs.py](../../tools/check_docs.py) checks local file links in root
-Markdown files, `app-dev/`, `docs/`, `tools/`, `Test/Manual/`, and `.agents/skills/`.
+Markdown files, `app-dev/`, `docs/`, `tools/`, `Test/Manual/`, and `.agents/skills/`,
+skipping dependencies installed in `node_modules/`.
 Every Markdown file in `app-dev/`, `docs/`, and `tools/` must be reachable from
 that area's own `README.md` without leaving the area. Check heading fragments,
 paths in command examples, and executable permissions separately after moves.

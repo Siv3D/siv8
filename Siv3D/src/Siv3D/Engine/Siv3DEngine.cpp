@@ -14,6 +14,8 @@
 # include <Siv3D/Logger/ILogger.hpp>
 # include <Siv3D/RegExp/IRegExp.hpp>
 # include <Siv3D/System/ISystem.hpp>
+# include <Siv3D/HTTP/IHTTP.hpp>
+# include <Siv3D/WebSocket/IWebSocket.hpp>
 # include <Siv3D/EngineResource/IEngineResource.hpp>
 # include <Siv3D/Profiler/IProfiler.hpp>
 # include <Siv3D/AssetMonitor/IAssetMonitor.hpp>
@@ -31,6 +33,7 @@
 # include <Siv3D/CursorStyle/ICursorStyle.hpp>
 # include <Siv3D/Mouse/IMouse.hpp>
 # include <Siv3D/Keyboard/IKeyboard.hpp>
+# include <Siv3D/TextInput/ITextInput.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/Clipboard/IClipboard.hpp>
 # include <Siv3D/DragDrop/IDragDrop.hpp>
@@ -47,26 +50,12 @@
 # include <Siv3D/Icon/IIcon.hpp>
 # include <Siv3D/GUI/IGUI.hpp>
 # include <Siv3D/Print/IPrint.hpp>
-# include <Siv3D/EffectGroup/IEffectGroup.hpp>
 # include <Siv3D/TextToSpeech/ITextToSpeech.hpp>
 # include <Siv3D/NativeShare/INativeShare.hpp>
 # include <Siv3D/Notifications/INotifications.hpp>
 
 namespace s3d
 {
-	namespace
-	{
-		template <class Tuple, size_t Index = (std::tuple_size_v<Tuple> -1)>
-		void ReleaseTupleReverse(Tuple& tuple)
-		{
-			if constexpr (Index != static_cast<size_t>(-1))
-			{
-				std::get<Index>(tuple).release();
-				ReleaseTupleReverse<Tuple, (Index - 1)>(tuple);
-			}
-		}
-	}
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -86,7 +75,52 @@ namespace s3d
 
 	Siv3DEngine::~Siv3DEngine()
 	{
-		ReleaseTupleReverse(m_components);	
+		m_available = false;
+
+		m_notifications.release();
+		m_nativeShare.release();
+		m_textToSpeech.release();
+		m_print.release();
+		m_gui.release();
+		m_icon.release();
+		m_emoji.release();
+		m_font.release();
+		m_appAutomation.release();
+		m_screenCapture.release();
+		m_renderer2D.release();
+		m_engineShader.release();
+		m_shader.release();
+		m_texture.release();
+		m_renderer.release();
+		m_audio.release();
+		m_dragDrop.release();
+		m_clipboard.release();
+		m_pentablet.release();
+		m_mouse.release();
+		m_textInput.release();
+		m_keyboard.release();
+		m_cursorStyle.release();
+		m_cursor.release();
+		m_console.release();
+		m_audioEncoder.release();
+		m_audioDecoder.release();
+		m_pdfRenderer.release();
+		m_imageEncoder.release();
+		m_imageDecoder.release();
+		m_mediaTranscoder.release();
+		m_scene.release();
+		m_window.release();
+		m_userAction.release();
+		m_assetMonitor.release();
+		m_profiler.release();
+		m_engineResource.release();
+		m_webSocket.release();
+		m_http.release();
+		m_system.release();
+		m_regExp.release();
+		m_licenseManager.release();
+		m_logger.release();
+
 		pEngine = nullptr;
 	}
 
@@ -109,7 +143,6 @@ namespace s3d
 
 	bool Siv3DEngine::isAvailable() noexcept
 	{
-		constexpr auto LastIndex = (std::tuple_size<decltype(m_components)>::value - 1);	
-		return (pEngine && (std::get<LastIndex>(pEngine->m_components).get() != nullptr));
+		return (pEngine && pEngine->m_available);
 	}
 }

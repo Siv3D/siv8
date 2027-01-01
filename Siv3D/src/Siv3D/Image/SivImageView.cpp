@@ -14,6 +14,12 @@
 
 namespace s3d
 {
+	ImageView::ImageView(const Image& image) noexcept
+		: ImageView{ (image ? image.data() : nullptr), image.size(), image.width() } {}
+
+	MutableImageView::MutableImageView(Image& image) noexcept
+		: MutableImageView{ (image ? image.data() : nullptr), image.size(), image.width() } {}
+
 	MutableImageView Image::operator ()(const int32 x, const int32 y, const int32 size) & noexcept
 	{
 		return (*this)(Rect{ x, y, size });

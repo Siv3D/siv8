@@ -141,6 +141,32 @@ TEST_CASE("ParseInt.failure_reasons")
 	CheckFailure<int32>("G", ParseErrorReason::InvalidFormat, 16);
 }
 
+TEST_CASE("ParseInt.error_diagnostics")
+{
+	const auto check = [](const auto input, const std::string_view expected)
+	{
+		const auto location = std::source_location::current();
+		try
+		{
+			(void)ParseInt<int32>(input, 10, location);
+			FAIL("Expected ParseError");
+		}
+		catch (const ParseError& error)
+		{
+			CHECK(error.messageUTF8() == expected);
+		# if SIV3D_LIBRARY_BUILD_DEBUG
+			CHECK(std::string_view{ error.location().file_name() } == location.file_name());
+			CHECK(error.location().line() == location.line());
+		# endif
+		}
+	};
+
+	check("", "ParseInt(): Empty input");
+	check(U"", "ParseInt(): Empty input");
+	check("bad", "ParseInt(): Failed to parse `bad`");
+	check(U"あ", "ParseInt(): Failed to parse `あ`");
+}
+
 TEST_CASE("ParseInt.character_width_and_view_boundaries")
 {
 	CheckFailure<int32>("就", ParseErrorReason::InvalidFormat);

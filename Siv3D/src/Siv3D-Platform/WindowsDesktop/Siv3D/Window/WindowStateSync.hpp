@@ -40,7 +40,7 @@ namespace s3d
 			return (m_depth != 0);
 		}
 
-		// Engine thread only, except before the initialization promise is fulfilled.
+		// Engine thread only, except during synchronous window initialization.
 		void synchronize()
 		{
 			std::lock_guard lock{ m_mutex };

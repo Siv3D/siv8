@@ -12,7 +12,7 @@
 # pragma once
 # include <memory>
 # include "FunctionRef.hpp"
-# include "MSAASampleCount.hpp"
+# include "GlowQuality.hpp"
 # include "PointsAndVectors.hpp"
 
 namespace s3d
@@ -28,24 +28,33 @@ namespace s3d
 	public:
 
 		/// @brief 光源を描くレイヤーを作成します。
+		/// @anchor glow_layer_2d_create
 		/// @param size レイヤーの論理サイズ（各辺 1 以上）。Scene のサイズ変更には resize() を使います。
-		/// @param resolutionScale 内部画像の解像度倍率（0 より大きく 1 以下）。各辺を切り上げます。
-		/// @param samples 光源を描くときの MSAA サンプル数
-		/// @remark `0.5` を指定すると、座標を変えずに縦横半分の解像度で光を作れます。細線には等倍と MSAA が適しています。
+		/// @param quality 光源と光彩の品質。レイヤーの使用中は一定です。
+		/// @remark 既定の GlowQuality::Balanced と GlowQuality::High は、どちらも光源を等倍・4× MSAA で記録します。
+		/// Balanced は光彩だけを縦横半分の解像度で保持します。
 		/// @throws Error サイズや倍率が範囲外、内部画像の幅か高さが 16384 を超える、または指定した描画先を作成できない場合
 		[[nodiscard]]
-		explicit GlowLayer2D(Size size, double resolutionScale = 1.0, MSAASampleCount samples = MSAASampleCount::NoMSAA);
+		explicit GlowLayer2D(Size size, GlowQuality quality = GlowQuality::Balanced);
+
+		/// @brief 解像度倍率と MSAA を個別に指定してレイヤーを作成します。
+		/// @param size レイヤーの論理サイズ
+		/// @param resolutionScale 光源と光彩に共通の解像度倍率（0 より大きく 1 以下）
+		/// @param samples 光源を描くときの MSAA サンプル数。このオーバーロードでは省略時に MSAA を使いません。
+		/// @see @ref glow_layer_2d_create
+		[[nodiscard]]
+		explicit GlowLayer2D(Size size, double resolutionScale, MSAASampleCount samples = MSAASampleCount::NoMSAA);
 
 		GlowLayer2D(const GlowLayer2D&) = delete;
 		GlowLayer2D& operator =(const GlowLayer2D&) = delete;
 
 		/// @brief 光源と作業領域を移動します。
-		/// @param other 移動元。再代入までは size() だけを呼び出せます。
+		/// @param other 移動元。再代入までは size() と quality() だけを呼び出せます。
 		[[nodiscard]]
 		GlowLayer2D(GlowLayer2D&& other) noexcept;
 
 		/// @brief 光源と作業領域を移動代入します。
-		/// @param other 移動元。再代入までは size() だけを呼び出せます。
+		/// @param other 移動元。再代入までは size() と quality() だけを呼び出せます。
 		/// @return *this
 		GlowLayer2D& operator =(GlowLayer2D&& other) noexcept;
 
@@ -56,20 +65,26 @@ namespace s3d
 		[[nodiscard]]
 		Size size() const noexcept;
 
-		/// @brief 解像度倍率と MSAA 設定を保って論理サイズを変更し、光源を消去します。
+		/// @brief 光源と光彩の品質を返します。
+		/// @return 個別に指定した場合も含め、レイヤー作成時の設定。移動元なら GlowQuality::Balanced
+		[[nodiscard]]
+		GlowQuality quality() const noexcept;
+
+		/// @brief 品質設定を保って論理サイズを変更し、光源を消去します。
 		/// @param size 新しい論理サイズ。同じサイズなら光源を保持します。
 		/// @throws Error 作成時と同じサイズ・描画先の制約を満たさない場合。元のレイヤーを保持します。
 		void resize(Size size);
 
 		/// @brief 以前の光源を消去して描き直します。
-		/// @param paint レイヤーの論理座標で光源を描く関数。その場で 1 回呼び、保存しません。
+		/// @param paint レイヤーの論理座標で光源を描く関数。その場で 1 回だけ呼びます。
+		/// @pre paint の中でこのレイヤーを移動・破棄しないでください。
 		/// @return *this
 		/// @remark 光源が変わらない間は render() を省けます。そのまま同じ半径で光の強度だけを変えると、ぼかした画像も再利用されます。
 		/// @remark 外側の座標変換、色、クリッピング、カスタムシェーダを一時解除して標準の描画状態から始めます。
 		/// 光源を加算して重ねるには関数内で `ScopedRenderStates2D add{ BlendState::Additive };` を使います。
-		/// @remark 関数内の `Graphics2D::GetDrawingSize()` は内部画像のサイズです。レイヤーの移動や破棄は関数の外で行ってください。
+		/// @remark 関数内の `Graphics2D::GetDrawingSize()` は内部画像のサイズです。
 		/// @throws Error 関数内で同じレイヤーを再描画、合成、サイズ変更しようとした場合
-		/// @remark 例外時も描画状態を復元し、例外を呼び出し元に伝えます。次の render() が成功するまで合成は行いません。
+		/// @exception ... 描画状態を復元して paint の例外を呼び出し元に伝えます。次の render() が成功するまで合成は行いません。
 		GlowLayer2D& render(FunctionRef<void()> paint);
 
 		/// @brief 光源とその周囲の光を、原点からレイヤーの論理サイズで加算描画します。

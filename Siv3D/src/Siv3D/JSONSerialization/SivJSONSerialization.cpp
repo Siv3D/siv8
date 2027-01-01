@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/JSONSerialization.hpp>
+# include <ios>
 # include <stdexcept>
 
 namespace
@@ -96,7 +97,7 @@ void JSONSerializer<s3d::BigInt>::from_json(const s3d::JSON::json_base& j, s3d::
 
 void JSONSerializer<s3d::BigFloat>::to_json(s3d::JSON::json_base& j, const s3d::BigFloat& value)
 {
-	j = value.to_string();
+	j = value.to_string(0, std::ios_base::fmtflags{});
 }
 
 void JSONSerializer<s3d::BigFloat>::from_json(const s3d::JSON::json_base& j, s3d::BigFloat& value)

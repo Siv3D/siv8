@@ -19,10 +19,17 @@ namespace s3d
 {
 	struct WindowState;
 
+	struct LetterboxComposition
+	{
+		double scale;
+
+		RectF viewRect;
+	};
+
 	namespace SceneMisc
 	{
 		[[nodiscard]]
-		std::pair<double, RectF> CalculateLetterboxComposition(const SizeF& backBufferSize, const SizeF& sceneSize);
+		LetterboxComposition CalculateLetterboxComposition(const SizeF& backBufferSize, const SizeF& sceneSize);
 
 		// Configuration and the last usable window geometry. GPU resources are owned by the backend.
 		struct RenderState
@@ -47,7 +54,7 @@ namespace s3d
 			Size renderResolution() const noexcept;
 
 			[[nodiscard]]
-			std::pair<double, RectF> composition() const noexcept;
+			LetterboxComposition composition() const noexcept;
 
 		private:
 

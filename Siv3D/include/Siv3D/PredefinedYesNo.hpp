@@ -71,7 +71,7 @@ namespace s3d
 	/// @brief ミップマップを生成するかどうかを指定
 	using GenerateMipmaps = YesNo<struct GenerateMipmaps_tag>;
 
-	/// @brief リガチャ（合字）を使うかどうかを指定
+	/// @brief 欧文の fi などの任意合字を使うかどうかを指定します。No でも必須合字は維持します。
 	using EnableLigatures = YesNo<struct EnableLigatures_tag>;
 
 	/// @brief フォントのフォールバックを使うかどうかを指定

@@ -61,6 +61,14 @@ void GLFW_Siv3D_ReportPenEnter(bool enter, bool isPen);
 
 void GLFW_Siv3D_ReportTabletPoint(double normalPressure, double tangentialPressure, double tiltX, double tiltY);
 
+GLFWAPI void glfwSetTextInputEnabled_Siv3D(GLFWwindow* handle, int enabled);
+
+static void invalidateTextInputRect(_GLFWwindow* window)
+{
+    if (window->ns.onTextInput && !window->ns.suppressTextInput)
+        [[window->ns.view inputContext] invalidateCharacterCoordinates];
+}
+
 enum
 {
     SIV3D_FULLSCREEN_NATIVE,
@@ -245,6 +253,21 @@ static int translateKey(unsigned int key)
     return _glfw.ns.keycodes[key];
 }
 
+// [Siv3D] Losing focus releases all GLFW keys. A key held through a
+// native dialog can then send repeats without a new press. Ignore them
+// for both physical keys and text interpretation in Siv3D windows.
+static GLFWbool inputKeyDown(_GLFWwindow* window, NSEvent* event, int key, int mods)
+{
+    if ((window->ns.suppressTextInput || window->ns.onTextInput) && key != GLFW_KEY_UNKNOWN &&
+        window->keys[key] == GLFW_RELEASE && [event isARepeat])
+    {
+        return GLFW_FALSE;
+    }
+
+    _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+    return GLFW_TRUE;
+}
+
 // Translate a GLFW keycode to a Cocoa modifier flag
 //
 static NSUInteger translateKeyToModifierFlag(int key)
@@ -307,6 +330,8 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)windowDidResize:(NSNotification *)notification
 {
+    invalidateTextInputRect(window);
+
     if (window->context.source == GLFW_NATIVE_CONTEXT_API)
         [window->context.nsgl.object update];
 
@@ -351,6 +376,8 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)windowDidMove:(NSNotification *)notification
 {
+    invalidateTextInputRect(window);
+
     if (window->context.source == GLFW_NATIVE_CONTEXT_API)
         [window->context.nsgl.object update];
 
@@ -380,6 +407,10 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)windowDidBecomeKey:(NSNotification *)notification
 {
+    // [Siv3D] Restore only the session that survived focus loss.
+    if (window->ns.onTextInput)
+        glfwSetTextInputEnabled_Siv3D((GLFWwindow*) window, GLFW_TRUE);
+
     if (_glfw.ns.disabledCursorWindow == window)
         _glfwCenterCursorInContentArea(window);
 
@@ -389,6 +420,9 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)windowDidResignKey:(NSNotification *)notification
 {
+    if (window->ns.onTextInput)
+        glfwSetTextInputEnabled_Siv3D((GLFWwindow*) window, GLFW_FALSE);
+
     if (window->monitor && window->autoIconify)
         _glfwIconifyWindowCocoa(window);
 
@@ -418,6 +452,10 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     _GLFWwindow* window;
     NSTrackingArea* trackingArea;
     NSMutableAttributedString* markedText;
+    // [Siv3D] The inline client owns only the current composition.
+    NSRange markedSelection;
+    NSRect textInputRect;
+    BOOL interpretingMarkedKey;
 }
 
 - (instancetype)initWithGlfwWindow:(_GLFWwindow *)initWindow;
@@ -429,6 +467,8 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 - (NSInteger)s3d_detectDragItemType:(id<NSDraggingInfo>)sender;
 - (NSPoint)s3d_rawClientPosFromDraggingInfo:(id<NSDraggingInfo>)sender;
 - (NSDragOperation)s3d_updateDraggingState:(id<NSDraggingInfo>)sender;
+- (void)s3d_setTextInputRect:(NSRect)rect;
+- (void)s3d_discardMarkedText;
 //
 //-----------------------------------------------
 
@@ -850,6 +890,8 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)viewDidChangeBackingProperties
 {
+    invalidateTextInputRect(window);
+
     const NSRect contentRect = [window->ns.view frame];
     const NSRect fbRect = [window->ns.view convertRectToBacking:contentRect];
     const float xscale = fbRect.size.width / contentRect.size.width;
@@ -908,9 +950,24 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     const int key = translateKey([event keyCode]);
     const int mods = translateFlags([event modifierFlags]);
 
-    _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+    if (!inputKeyDown(window, event, key, mods))
+        return;
 
-    [self interpretKeyEvents:@[event]];
+    // [Siv3D] Game keys still update GLFW, but must not start IME composition.
+    if (!window->ns.suppressTextInput)
+    {
+        if (window->ns.onTextInput && [event isARepeat] &&
+            (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER || key == GLFW_KEY_ESCAPE))
+        {
+            return;
+        }
+
+        // A commit may clear the marked range before the same key finishes.
+        const BOOL previous = interpretingMarkedKey;
+        interpretingMarkedKey = window->ns.onTextInput && [self hasMarkedText];
+        [self interpretKeyEvents:@[event]];
+        interpretingMarkedKey = previous;
+    }
 }
 
 - (void)flagsChanged:(NSEvent *)event
@@ -967,7 +1024,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     {
         if (key == GLFW_KEY_TAB || key == GLFW_KEY_ESCAPE)
         {
-            _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+            inputKeyDown(window, event, key, mods);
             return YES;
         }
     }
@@ -976,7 +1033,7 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
     {
         if (key == GLFW_KEY_PERIOD)
         {
-            _glfwInputKey(window, key, [event keyCode], GLFW_PRESS, mods);
+            inputKeyDown(window, event, key, mods);
             return YES;
         }
     }
@@ -1043,6 +1100,15 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 //
 //-----------------------------------------------
 
+// [Siv3D] Dead keys can be pending in AppKit without any marked text.
+// Let AppKit end the input context while the view handles only game keys.
+- (NSTextInputContext*)inputContext
+{
+    if (window && window->ns.suppressTextInput)
+        return nil;
+    return [super inputContext];
+}
+
 - (BOOL)hasMarkedText
 {
     return [markedText length] > 0;
@@ -1051,20 +1117,83 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 - (NSRange)markedRange
 {
     if ([markedText length] > 0)
+    {
+        if (window->ns.onTextInput)
+            return NSMakeRange(0, [markedText length]);
         return NSMakeRange(0, [markedText length] - 1);
+    }
     else
         return kEmptyRange;
 }
 
 - (NSRange)selectedRange
 {
+    if (window->ns.onTextInput)
+        return markedSelection;
     return kEmptyRange;
+}
+
+// [Siv3D] The GUI-free API supplies a single insertion rectangle in client
+// backing pixels. Convert at query time so moving to another screen is safe.
+- (void)s3d_setTextInputRect:(NSRect)rect
+{
+    textInputRect = rect;
+    invalidateTextInputRect(window);
+}
+
+- (void)s3d_discardMarkedText
+{
+    [[markedText mutableString] setString:@""];
+    markedSelection = NSMakeRange(0, 0);
+    if (window->ns.onTextInput)
+        window->ns.onTextInput(window->ns.textInputReceiver, CFSTR(""), CFRangeMake(0, 0));
+    const GLFWbool wasSuppressed = window->ns.suppressTextInput;
+    window->ns.suppressTextInput = GLFW_TRUE;
+    [[super inputContext] discardMarkedText];
+    window->ns.suppressTextInput = wasSuppressed;
+}
+
+- (void)s3d_reportMarkedText
+{
+    window->ns.onTextInput(window->ns.textInputReceiver, (CFStringRef) [markedText string],
+                           CFRangeMake(markedSelection.location, markedSelection.length));
 }
 
 - (void)setMarkedText:(id)string
         selectedRange:(NSRange)selectedRange
      replacementRange:(NSRange)replacementRange
 {
+    if (window->ns.suppressTextInput)
+        return;
+
+    if (window->ns.onTextInput)
+    {
+        // AppKit's replacement range is relative to the old marked string,
+        // but its selection is relative to the newly inserted fragment.
+        const NSUInteger length = [markedText length];
+        if (replacementRange.location > length ||
+            replacementRange.length > length - replacementRange.location)
+        {
+            replacementRange = NSMakeRange(0, length);
+        }
+
+        if ([string isKindOfClass:[NSAttributedString class]])
+            [markedText replaceCharactersInRange:replacementRange withAttributedString:string];
+        else
+            [markedText replaceCharactersInRange:replacementRange withString:string];
+
+        if (selectedRange.location == NSNotFound)
+            markedSelection = NSMakeRange(0, 0);
+        else
+        {
+            const NSUInteger start = MIN(selectedRange.location, [string length]);
+            markedSelection = NSMakeRange(replacementRange.location + start,
+                                          MIN(selectedRange.length, [string length] - start));
+        }
+        [self s3d_reportMarkedText];
+        return;
+    }
+
     [markedText release];
     if ([string isKindOfClass:[NSAttributedString class]])
         markedText = [[NSMutableAttributedString alloc] initWithAttributedString:string];
@@ -1074,6 +1203,14 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)unmarkText
 {
+    // [Siv3D] AppKit accepts the existing marked string on unmark. Explicit
+    // cancellation (including losing focus) uses s3d_discardMarkedText.
+    if (window->ns.onTextInput && !window->ns.suppressTextInput && [self hasMarkedText])
+    {
+        window->ns.onTextInput(window->ns.textInputReceiver, (CFStringRef) [markedText string],
+                               CFRangeMake(kCFNotFound, 0));
+    }
+    markedSelection = NSMakeRange(0, 0);
     [[markedText mutableString] setString:@""];
 }
 
@@ -1085,33 +1222,100 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 - (NSAttributedString*)attributedSubstringForProposedRange:(NSRange)range
                                                actualRange:(NSRangePointer)actualRange
 {
+    if (window->ns.onTextInput && range.location < [markedText length])
+    {
+        range.length = MIN(range.length, [markedText length] - range.location);
+        if (actualRange)
+            *actualRange = range;
+        return [markedText attributedSubstringFromRange:range];
+    }
+    if (actualRange)
+        *actualRange = kEmptyRange;
     return nil;
 }
 
 - (NSUInteger)characterIndexForPoint:(NSPoint)point
 {
+    if (window->ns.onTextInput)
+        return NSNotFound; // No character hit boxes in the GUI-free client.
     return 0;
+}
+
+- (NSInteger)windowLevel
+{
+    return [[self window] level];
 }
 
 - (NSRect)firstRectForCharacterRange:(NSRange)range
                          actualRange:(NSRangePointer)actualRange
 {
+    if (window->ns.onTextInput)
+    {
+        // The app supplies one anchor for the entire preedit. Report the
+        // covered range even when AppKit is looking up an individual clause.
+        const NSUInteger length = [markedText length];
+        if (range.location > length)
+            range = NSMakeRange(markedSelection.location, 0);
+        else
+            range.length = MIN(range.length, length - range.location);
+
+        if (actualRange)
+            *actualRange = range;
+
+        const NSRect bounds = [self convertRectToBacking:[self bounds]];
+        const NSRect caret = NSMakeRect(NSMinX(bounds) + textInputRect.origin.x,
+                                        NSMaxY(bounds) - NSMaxY(textInputRect),
+                                        range.length ? textInputRect.size.width : 0,
+                                        textInputRect.size.height);
+        const NSRect local = [self convertRectFromBacking:caret];
+        return [[self window] convertRectToScreen:[self convertRect:local toView:nil]];
+    }
     const NSRect frame = [window->ns.view frame];
     return NSMakeRect(frame.origin.x, frame.origin.y, 0.0, 0.0);
 }
 
 - (void)insertText:(id)string replacementRange:(NSRange)replacementRange
 {
-    NSString* characters;
-    NSEvent* event = [NSApp currentEvent];
-    const int mods = translateFlags([event modifierFlags]);
-    const int plain = !(mods & GLFW_MOD_SUPER);
+    if (window->ns.suppressTextInput)
+        return;
 
+    NSString* characters;
     if ([string isKindOfClass:[NSAttributedString class]])
         characters = [string string];
     else
         characters = (NSString*) string;
 
+    if (window->ns.onTextInput)
+    {
+        // Do not feed the same commit back through GLFW's scalar callback.
+        if ([characters length] == 1)
+        {
+            const unichar ch = [characters characterAtIndex:0];
+            if (ch >= 0xf700 && ch <= 0xf7ff)
+                return;
+        }
+
+        window->ns.onTextInput(window->ns.textInputReceiver, (CFStringRef) characters,
+                               CFRangeMake(kCFNotFound, 0));
+        // [Siv3D] A partial commit can replace the leading clause while
+        // the rest of the marked string stays under IME control.
+        if (replacementRange.location == 0 && replacementRange.length < [markedText length])
+        {
+            const NSUInteger start = MAX(markedSelection.location, replacementRange.length);
+            const NSUInteger end = MAX(NSMaxRange(markedSelection), replacementRange.length);
+            [markedText deleteCharactersInRange:replacementRange];
+            markedSelection = NSMakeRange(start - replacementRange.length, end - start);
+            [self s3d_reportMarkedText];
+            return;
+        }
+        [[markedText mutableString] setString:@""];
+        markedSelection = NSMakeRange(0, 0);
+        return;
+    }
+
+    NSEvent* event = [NSApp currentEvent];
+    const int mods = translateFlags([event modifierFlags]);
+    const int plain = !(mods & GLFW_MOD_SUPER);
     NSRange range = NSMakeRange(0, [characters length]);
     while (range.length)
     {
@@ -1135,6 +1339,34 @@ static const NSRange kEmptyRange = { NSNotFound, 0 };
 
 - (void)doCommandBySelector:(SEL)selector
 {
+    // [Siv3D] Only commands forwarded by Cocoa reach the application.
+    if (!window->ns.onTextInput || window->ns.suppressTextInput)
+        return;
+    if ([self hasMarkedText])
+    {
+        if (selector == @selector(cancelOperation:))
+            [self s3d_discardMarkedText];
+        return;
+    }
+    if (interpretingMarkedKey)
+        return;
+
+    CFStringRef command;
+    if (selector == @selector(deleteBackward:))
+        command = CFSTR("\b");
+    else if (selector == @selector(deleteForward:))
+        command = CFSTR("\x7f");
+    else if (selector == @selector(insertNewline:) || selector == @selector(insertLineBreak:) ||
+             selector == @selector(insertNewlineIgnoringFieldEditor:))
+        command = CFSTR("\r");
+    else if (selector == @selector(insertTab:) || selector == @selector(insertTabIgnoringFieldEditor:))
+        command = CFSTR("\t");
+    else if (selector == @selector(cancelOperation:))
+        command = CFSTR("\x1b");
+    else
+        return;
+
+    window->ns.onTextInput(window->ns.textInputReceiver, command, CFRangeMake(kCFNotFound, 0));
 }
 
 @end
@@ -1433,13 +1665,21 @@ void _glfwDestroyWindowCocoa(_GLFWwindow* window)
 {
     @autoreleasepool {
 
+    // [Siv3D] Cocoa can deliver screen changes before GLFW unlinks this window.
+    window->ns.onMonitorChange = NULL;
+    window->ns.onTextInput = NULL;
+    window->ns.textInputReceiver = NULL;
+
     if (_glfw.ns.disabledCursorWindow == window)
         _glfw.ns.disabledCursorWindow = NULL;
 
     [window->ns.object orderOut:nil];
 
     if (window->monitor)
+    {
         releaseMonitor(window);
+        _glfwInputWindowMonitor(window, NULL);
+    }
 
     if (window->context.destroy)
         window->context.destroy(window);
@@ -2262,7 +2502,9 @@ void _glfwSetCursorPosCocoa(_GLFWwindow* window, double x, double y)
 		const float CSX = retinaCSX / scaleFactor;
 		const float CSY = retinaCSY / scaleFactor;
 
-		CGWarpMouseCursorPosition(CGPointMake(CSX, CSY));
+		// [Siv3D] Warp to the nearest desktop point. Break ties toward the
+		// lower coordinate so the last Retina pixel stays inside the right/bottom edge.
+		CGWarpMouseCursorPosition(CGPointMake(ceil(CSX - 0.5), ceil(CSY - 0.5)));
 
 		// HACK: Calling this right after setting the cursor position prevents macOS
 		//       from freezing the cursor for a fraction of a second afterwards
@@ -2662,16 +2904,62 @@ VkResult _glfwCreateWindowSurfaceCocoa(VkInstance instance,
 //////////////////////////////////////////////////////////////////////////
 
 // [Siv3D] Enable once on a newly created, windowed engine window.
-GLFWAPI void glfwPreserveVideoMode_Siv3D(GLFWwindow* handle)
+GLFWAPI void glfwPreserveVideoMode_Siv3D(GLFWwindow* handle, void (*onMonitorChange)(GLFWwindow*, int))
 {
     _GLFW_REQUIRE_INIT();
     _GLFWwindow* window = (_GLFWwindow*) handle;
     assert(window != NULL);
     assert(window->monitor == NULL);
     window->ns.preserveVideoMode = GLFW_TRUE;
+    window->ns.onMonitorChange = onMonitorChange;
 }
 
 // [Siv3D] These entry points, like Cocoa event delivery, run on the main thread.
+GLFWAPI void glfwSetTextInputEnabled_Siv3D(GLFWwindow* handle, int enabled)
+{
+    @autoreleasepool {
+    _GLFW_REQUIRE_INIT();
+    _GLFWwindow* window = (_GLFWwindow*) handle;
+    assert(window != NULL);
+    window->ns.suppressTextInput = !enabled;
+
+    GLFWContentView* view = window->ns.view;
+    if (!enabled && [view hasMarkedText])
+        [view s3d_discardMarkedText];
+    if (enabled)
+        invalidateTextInputRect(window);
+    else if ([window->ns.object isKeyWindow])
+    {
+        // Resolve the change even if the next session starts in this frame.
+        (void) [NSTextInputContext currentInputContext];
+    }
+    } // autoreleasepool
+}
+
+// [Siv3D] A null callback detaches the receiver before cancelling the
+// composition. Cocoa can reenter the client from discardMarkedText.
+GLFWAPI void glfwSetTextInputCallback_Siv3D(GLFWwindow* handle, void* receiver,
+                                            void (*callback)(void*, CFStringRef, CFRange))
+{
+    _GLFW_REQUIRE_INIT();
+    _GLFWwindow* window = (_GLFWwindow*) handle;
+    assert(window != NULL);
+    window->ns.textInputReceiver = receiver;
+    window->ns.onTextInput = callback;
+    // A session started in the background waits for windowDidBecomeKey:.
+    glfwSetTextInputEnabled_Siv3D(handle, callback && [window->ns.object isKeyWindow]);
+}
+
+GLFWAPI void glfwSetTextInputRect_Siv3D(GLFWwindow* handle, int x, int y, int width, int height)
+{
+    @autoreleasepool {
+    _GLFW_REQUIRE_INIT();
+    _GLFWwindow* window = (_GLFWwindow*) handle;
+    assert(window != NULL);
+    [window->ns.view s3d_setTextInputRect:NSMakeRect(x, y, width, height)];
+    } // autoreleasepool
+}
+
 GLFWAPI void glfwSetFullscreenToggleEnabled_Siv3D(GLFWwindow* handle, int enabled)
 {
     @autoreleasepool {

@@ -325,7 +325,7 @@ namespace s3d
 		}
 
 		posix_spawn_file_actions_t fileActions;
-		int error = ::posix_spawn_file_actions_init(&fileActions);
+		int32 error = ::posix_spawn_file_actions_init(&fileActions);
 		const bool fileActionsInitialized = (error == 0);
 
 		if ((error == 0) && captureStandardOutput)
@@ -494,7 +494,7 @@ namespace s3d
 		return false;
 	}
 
-	void ChildProcessHandle::storeExitStatus(const int status)
+	void ChildProcessHandle::storeExitStatus(const int32 status)
 	{
 		if (WIFEXITED(status))
 		{

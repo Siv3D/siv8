@@ -11,7 +11,6 @@
 
 # include "D3D11Device.hpp"
 # include <Siv3D/DLL.hpp>
-# include <Siv3D/EngineOption.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include "D3D11Misc.hpp"
@@ -69,7 +68,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void D3D11Device::init()
+	void D3D11Device::init(const EngineOption::D3D11Driver targetDriverType)
 	{
 		LOG_SCOPED_DEBUG("D3D11Device::init()");
 
@@ -92,8 +91,6 @@ namespace s3d
 		CreateDXGIFactories(pCreateDXGIFactory1, factory2, factory6);
 
 		{
-			const EngineOption::D3D11Driver targetDriverType = g_engineOptions.d3d11Driver;
-
 			const DXGI_GPU_PREFERENCE preference = ((targetDriverType == EngineOption::D3D11Driver::Hardware_FavorIntegrated)
 				? DXGI_GPU_PREFERENCE_MINIMUM_POWER : DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE);
 
@@ -115,5 +112,28 @@ namespace s3d
 		{
 			throw InternalEngineError{ fmt::format("IDXGIAdapter::GetParent(IDXGIFactory2) failed: HRESULT={}", D3D11Diagnostics::FormatHRESULT(hr)) };
 		}
+
+		// メモリ情報の取得にのみ使うため、未対応でもデバイスの初期化を続ける。
+		if (m_deviceInfo.deviceType == D3D_DRIVER_TYPE_HARDWARE)
+		{
+			(void)adapter.As(&m_DXGIAdapter3);
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	getGPUMemoryInfo
+	//
+	////////////////////////////////////////////////////////////////
+
+	Optional<GPUMemoryInfo> D3D11Device::getGPUMemoryInfo() const noexcept
+	{
+		DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+		if (not m_DXGIAdapter3 || FAILED(m_DXGIAdapter3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &info)))
+		{
+			return none;
+		}
+
+		return GPUMemoryInfo{ info.CurrentUsage, info.Budget };
 	}
 }

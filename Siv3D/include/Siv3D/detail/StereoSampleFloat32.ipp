@@ -37,11 +37,76 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	constexpr StereoSampleFloat32& StereoSampleFloat32::operator =(value_type mono)
+	constexpr StereoSampleFloat32& StereoSampleFloat32::operator =(const value_type mono) noexcept
 	{
-		left = mono;
-		right = mono;
-		return *this;
+		return set(mono);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	operator +, -, *, /
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::operator +(const StereoSampleFloat32 sample) const noexcept
+	{
+		return{ (left + sample.left), (right + sample.right) };
+	}
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::operator -() const noexcept
+	{
+		return{ -left, -right };
+	}
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::operator -(const StereoSampleFloat32 sample) const noexcept
+	{
+		return{ (left - sample.left), (right - sample.right) };
+	}
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::operator *(const value_type gain) const noexcept
+	{
+		return{ (left * gain), (right * gain) };
+	}
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::operator *(const StereoSampleFloat32 gains) const noexcept
+	{
+		return{ (left * gains.left), (right * gains.right) };
+	}
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::operator /(const value_type divisor) const noexcept
+	{
+		return{ (left / divisor), (right / divisor) };
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	operator +=, -=, *=, /=
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr StereoSampleFloat32& StereoSampleFloat32::operator +=(const StereoSampleFloat32 sample) & noexcept
+	{
+		return (*this = (*this + sample));
+	}
+
+	constexpr StereoSampleFloat32& StereoSampleFloat32::operator -=(const StereoSampleFloat32 sample) & noexcept
+	{
+		return (*this = (*this - sample));
+	}
+
+	constexpr StereoSampleFloat32& StereoSampleFloat32::operator *=(const value_type gain) & noexcept
+	{
+		return (*this = (*this * gain));
+	}
+
+	constexpr StereoSampleFloat32& StereoSampleFloat32::operator *=(const StereoSampleFloat32 gains) & noexcept
+	{
+		return (*this = (*this * gains));
+	}
+
+	constexpr StereoSampleFloat32& StereoSampleFloat32::operator /=(const value_type divisor) & noexcept
+	{
+		return (*this = (*this / divisor));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -66,9 +131,7 @@ namespace s3d
 
 	constexpr StereoSampleFloat32& StereoSampleFloat32::set(const StereoSampleFloat32 sample) noexcept
 	{
-		left = sample.left;
-		right = sample.right;
-		return *this;
+		return (*this = sample);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -79,9 +142,7 @@ namespace s3d
 
 	constexpr StereoSampleFloat32& StereoSampleFloat32::setZero() noexcept
 	{
-		left = 0.0f;
-		right = 0.0f;
-		return *this;
+		return set(0.0f);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -96,6 +157,27 @@ namespace s3d
 		left = right;
 		right = temp;
 		return *this;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	toMono, peak, lerp
+	//
+	////////////////////////////////////////////////////////////////
+
+	constexpr StereoSampleFloat32::value_type StereoSampleFloat32::toMono() const noexcept
+	{
+		return ((left + right) * 0.5f);
+	}
+
+	constexpr StereoSampleFloat32::value_type StereoSampleFloat32::peak() const noexcept
+	{
+		return s3d::Max(Abs(left), Abs(right));
+	}
+
+	constexpr StereoSampleFloat32 StereoSampleFloat32::lerp(const StereoSampleFloat32 other, const value_type f) const noexcept
+	{
+		return (*this + (other - *this) * f);
 	}
 
 	////////////////////////////////////////////////////////////////

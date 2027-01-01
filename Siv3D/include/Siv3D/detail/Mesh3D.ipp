@@ -114,4 +114,19 @@ namespace s3d
 		indices.clear();
 	}
 
+	////////////////////////////////////////////////////////////////
+	//
+	//	HeightField
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <std::same_as<HeightFieldSample> Sample>
+	inline Mesh3D Mesh3D::HeightField(
+		const s3d::Grid<Sample>& samples,
+		const SizeF sizeXZ,
+		const HeightFieldOptions& options)
+	{
+		return HeightFieldFromSamples(samples, sizeXZ, options);
+	}
+
 }

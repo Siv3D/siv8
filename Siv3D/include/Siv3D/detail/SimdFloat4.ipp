@@ -46,7 +46,7 @@ namespace s3d
 		: SimdFloat4{ static_cast<float>(xy.x), static_cast<float>(xy.y), static_cast<float>(zw.x), static_cast<float>(zw.y) } {}
 
 	inline SimdFloat4::SimdFloat4(const Float3& xyz) noexcept
-	# if SIV3D_BUILD(DEBUG)
+	# if SIV3D_LIBRARY_BUILD_DEBUG
 		: vec{ DirectX::XMVectorSet(xyz.x, xyz.y, xyz.z, 0.0f) } {}
 	# else
 		: vec{ DirectX::XMLoadFloat3(
@@ -57,7 +57,7 @@ namespace s3d
 		: SimdFloat4{ static_cast<float>(xyz.x), static_cast<float>(xyz.y), static_cast<float>(xyz.z), 0.0f } {}
 
 	inline SimdFloat4::SimdFloat4(const Float3& xyz, const Concept::Arithmetic auto _w) noexcept
-	# if SIV3D_BUILD(DEBUG)
+	# if SIV3D_LIBRARY_BUILD_DEBUG
 		: vec{ DirectX::XMVectorSet(xyz.x, xyz.y, xyz.z, static_cast<float>(_w)) } {}
 	# else
 		: vec{ DirectX::XMVectorSetW(
@@ -78,7 +78,7 @@ namespace s3d
 		: SimdFloat4{ static_cast<float>(_x), static_cast<float>(yzw.x), static_cast<float>(yzw.y), static_cast<float>(yzw.z) } {}
 
 	inline SimdFloat4::SimdFloat4(const Float4 xyzw) noexcept
-	# if SIV3D_BUILD(DEBUG)
+	# if SIV3D_LIBRARY_BUILD_DEBUG
 		: vec{ DirectX::XMVectorSet(xyzw.x, xyzw.y, xyzw.z, xyzw.w) } {}
 	# else
 		: vec{ DirectX::XMLoadFloat4(
@@ -347,7 +347,7 @@ namespace s3d
 
 	inline SimdFloat4& SimdFloat4::set(const Float4 xyzw) noexcept
 	{
-	# if SIV3D_BUILD(DEBUG)
+	# if SIV3D_LIBRARY_BUILD_DEBUG
 		vec = DirectX::XMVectorSet(xyzw.x, xyzw.y, xyzw.z, xyzw.w);
 	# else
 		vec = DirectX::XMLoadFloat4(

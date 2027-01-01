@@ -12,7 +12,8 @@
 # pragma once
 # include "Common.hpp"
 # include "String.hpp"
-# include "AudioFormat.hpp"
+# include "AudioInfo.hpp"
+# include "AudioLoopInfo.hpp"
 # include "Wave.hpp"
 
 namespace s3d
@@ -80,6 +81,32 @@ namespace s3d
 		/// @return このデコーダがサポートする音声ファイルの拡張子の一覧
 		[[nodiscard]]
 		virtual std::span<const StringView> possibleExtensions() const noexcept = 0;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	getAudioInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 読み込み位置を変えずに、現在位置から始まる音声の情報を取得します。
+		/// @param reader 先読み可能な Reader
+		/// @param pathHint ファイルパス（わかる場合）
+		/// @return 音声の情報。取得できない場合は none。既定の実装は none を返します。
+		[[nodiscard]]
+		virtual Optional<AudioInfo> getAudioInfo(const IReader& reader, FilePathView pathHint = {}) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	getLoopInfo
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 読み込み位置を変えずに、現在位置から始まる音声のループ区間を取得します。
+		/// @param reader 先読み可能な Reader
+		/// @param pathHint ファイルパス（わかる場合）
+		/// @return 原音のループ区間。取得できない場合は none。既定の実装は none を返します。
+		[[nodiscard]]
+		virtual Optional<AudioLoopInfo> getLoopInfo(const IReader& reader, FilePathView pathHint = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//

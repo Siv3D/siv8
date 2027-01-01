@@ -1,9 +1,9 @@
 // Experimental synchronous Win32 backend for the BinaryFileReader comparison.
 // Only the subset of std::ifstream used by BinaryFileReaderDetail is provided.
 # pragma once
+# include <Siv3D/Types.hpp>
 # include <Siv3D/Windows/Windows.hpp>
 # include <algorithm>
-# include <cstdint>
 # include <cstring>
 # include <fstream>
 # include <memory>
@@ -75,7 +75,7 @@ namespace benchmark
 			return m_count;
 		}
 
-		void seekg(const std::int64_t pos)
+		void seekg(const s3d::int64 pos)
 		{
 			if constexpr (BufferSize == 0)
 			{
@@ -95,10 +95,10 @@ namespace benchmark
 			m_count = 0;
 			while (m_count < size)
 			{
-				const auto remaining = static_cast<std::uint64_t>(size - m_count);
+				const auto remaining = static_cast<s3d::uint64>(size - m_count);
 				if constexpr (BufferSize != 0)
 				{
-					const auto offset = static_cast<std::uint64_t>(m_pos - m_bufferBegin);
+					const auto offset = static_cast<s3d::uint64>(m_pos - m_bufferBegin);
 					if (offset < m_bufferLength)
 					{
 						const auto count = static_cast<std::size_t>((std::min)(remaining, m_bufferLength - offset));
@@ -135,7 +135,7 @@ namespace benchmark
 
 				// Bypass the user buffer for bulk transfers. Split the 64-bit API size
 				// into DWORD-sized OS requests without narrowing the entire request.
-				const DWORD requested = static_cast<DWORD>((std::min)(remaining, std::uint64_t{ MAXDWORD }));
+				const DWORD requested = static_cast<DWORD>((std::min)(remaining, s3d::uint64{ MAXDWORD }));
 				const DWORD count = readNative(dst + m_count, requested);
 				m_count += count;
 				m_pos += count;
@@ -151,15 +151,15 @@ namespace benchmark
 		static constexpr DWORD BufferSize = READER_BUFFER_SIZE;
 		HANDLE m_handle = INVALID_HANDLE_VALUE;
 		std::unique_ptr<char[]> m_buffer;
-		std::int64_t m_pos = 0;
-		std::int64_t m_nativePos = 0;
-		std::int64_t m_bufferBegin = 0;
-		std::uint64_t m_bufferLength = 0;
+		s3d::int64 m_pos = 0;
+		s3d::int64 m_nativePos = 0;
+		s3d::int64 m_bufferBegin = 0;
+		s3d::uint64 m_bufferLength = 0;
 		std::streamsize m_count = 0;
 		bool m_failed = false;
 		bool m_eof = false;
 
-		bool seekNative(const std::int64_t pos)
+		bool seekNative(const s3d::int64 pos)
 		{
 			if (m_nativePos == pos)
 			{

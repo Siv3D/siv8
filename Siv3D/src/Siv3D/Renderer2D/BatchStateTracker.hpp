@@ -25,6 +25,15 @@ namespace s3d
 			return ((m_states & (0x1ull << FromEnum(command))) != 0);
 		}
 
+		template <uint32 Count>
+		[[nodiscard]]
+		constexpr bool hasAny(const CommandType first) const noexcept
+		{
+			static_assert((0 < Count) && (Count < 64));
+			constexpr uint64 mask = ((1ull << Count) - 1);
+			return ((m_states & (mask << FromEnum(first))) != 0);
+		}
+
 		[[nodiscard]]
 		constexpr bool hasStateChange() const noexcept
 		{

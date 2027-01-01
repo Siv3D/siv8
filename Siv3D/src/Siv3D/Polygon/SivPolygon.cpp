@@ -873,11 +873,6 @@ namespace s3d
 
 	Polygon Polygon::simplified(const double maxDistance) const
 	{
-		if (maxDistance <= 0.0)
-		{
-			return *this;
-		}
-
 		auto rings = pImpl->simplified(maxDistance);
 		if (not rings)
 		{
@@ -947,7 +942,12 @@ namespace s3d
 		}
 		const double perim = lens.sum();
 
-		distanceFromOrigin = Math::Fmod(distanceFromOrigin, perim) + (distanceFromOrigin < 0 ? perim : 0);
+		if (perim <= 0.0)
+		{
+			return{};
+		}
+
+		distanceFromOrigin = Math::Wrap(distanceFromOrigin, perim);
 		length = Min(length, perim);
 		const double distanceToTarget = (distanceFromOrigin + length);
 
@@ -963,7 +963,8 @@ namespace s3d
 
 			if (not points)
 			{
-				if ((distanceFromOrigin <= (currentLength + len)))
+				// Start exactly at a vertex on its outgoing edge.
+				if (distanceFromOrigin < (currentLength + len))
 				{
 					const Vec2 origin = (pFrom + (pTo - pFrom).setLength(distanceFromOrigin - currentLength));
 					points << origin;
@@ -1174,15 +1175,15 @@ namespace s3d
 		pImpl->draw(Float2{ offset }, color);
 	}
 
-	const Polygon& Polygon::draw(const PatternParameters& pattern) const
+	const Polygon& Polygon::draw(const Brush2D& brush) const
 	{
-		pImpl->draw(none, pattern);
+		pImpl->draw(none, brush);
 		return *this;
 	}
 
-	void Polygon::draw(const Vec2& offset, const PatternParameters& pattern) const
+	void Polygon::draw(const Vec2& offset, const Brush2D& brush) const
 	{
-		pImpl->draw(Float2{ offset }, pattern);
+		pImpl->draw(Float2{ offset }, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1202,15 +1203,15 @@ namespace s3d
 		pImpl->drawTransformed(s, c, pos, color);
 	}
 
-	void Polygon::drawTransformed(const double angle, const Vec2& pos, const PatternParameters& pattern) const
+	void Polygon::drawTransformed(const double angle, const Vec2& pos, const Brush2D& brush) const
 	{
 		const auto [s, c] = FastMath::SinCos(angle);
-		drawTransformed(s, c, pos, pattern);
+		drawTransformed(s, c, pos, brush);
 	}
 
-	void Polygon::drawTransformed(const double s, const double c, const Vec2& pos, const PatternParameters& pattern) const
+	void Polygon::drawTransformed(const double s, const double c, const Vec2& pos, const Brush2D& brush) const
 	{
-		pImpl->drawTransformed(s, c, pos, pattern);
+		pImpl->drawTransformed(s, c, pos, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1230,15 +1231,15 @@ namespace s3d
 		pImpl->drawFrame(Float2{ offset }, thickness, color);
 	}
 
-	const Polygon& Polygon::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const Polygon& Polygon::drawFrame(const double thickness, const Brush2D& brush) const
 	{
-		pImpl->drawFrame(none, thickness, pattern);
+		pImpl->drawFrame(none, thickness, brush);
 		return *this;
 	}
 
-	void Polygon::drawFrame(const Vec2& offset, const double thickness, const PatternParameters& pattern) const
+	void Polygon::drawFrame(const Vec2& offset, const double thickness, const Brush2D& brush) const
 	{
-		pImpl->drawFrame(Float2{ offset }, thickness, pattern);
+		pImpl->drawFrame(Float2{ offset }, thickness, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1258,15 +1259,15 @@ namespace s3d
 		pImpl->drawWireframe(Float2{ offset }, thickness, color);
 	}
 
-	const Polygon& Polygon::drawWireframe(const double thickness, const PatternParameters& pattern) const
+	const Polygon& Polygon::drawWireframe(const double thickness, const Brush2D& brush) const
 	{
-		pImpl->drawWireframe(none, thickness, pattern);
+		pImpl->drawWireframe(none, thickness, brush);
 		return *this;
 	}
 
-	void Polygon::drawWireframe(const Vec2& offset, const double thickness, const PatternParameters& pattern) const
+	void Polygon::drawWireframe(const Vec2& offset, const double thickness, const Brush2D& brush) const
 	{
-		pImpl->drawWireframe(Float2{ offset }, thickness, pattern);
+		pImpl->drawWireframe(Float2{ offset }, thickness, brush);
 	}
 
 	////////////////////////////////////////////////////////////////

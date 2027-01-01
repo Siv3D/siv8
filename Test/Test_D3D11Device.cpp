@@ -15,8 +15,7 @@
 
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
-# include <Siv3D/ScopeExit.hpp>
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # include <Siv3D/Renderer/D3D11/Device/D3D11Misc.hpp>
 # include <wrl/implements.h>
 # include <cwchar>
@@ -61,13 +60,20 @@ namespace
 		size_t creationCount;
 	};
 
+	struct DeviceSupport
+	{
+		HRESULT contextResult = S_OK;
+		HRESULT optionsResult = S_OK;
+		BOOL offsetting = TRUE;
+	};
+
 	class DeviceCreationScript
 	{
 	public:
 
 		DeviceCreationScript()
 		{
-			const auto& backing = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+			const auto& backing = Test::RequireD3D11Renderer()->getDevice();
 			m_device = backing.getDevice();
 			m_context = backing.getContext();
 			ComPtr<IDXGIAdapter> adapter;
@@ -104,7 +110,12 @@ namespace
 		D3D11DeviceInfo run(const bool debug = false,
 			const EngineOption::D3D11Driver driver = EngineOption::D3D11Driver::Hardware)
 		{
-			auto result = D3D11Misc::CreateDevice(CreateDevice,
+			const D3D11Misc::DeviceFunctions functions{
+				.createDevice = CreateDevice,
+				.queryContext1 = QueryContext1,
+				.queryOptions = QueryOptions,
+			};
+			auto result = D3D11Misc::CreateDevice(functions,
 				[&](Array<D3D11Adapter>& result)
 				{
 					creationCountsAtEnumeration.push_back(calls.size());
@@ -115,7 +126,7 @@ namespace
 					logs.push_back({ level, std::string{ message }, calls.size() });
 				});
 			CHECK(result.device.Get() == m_device.Get());
-			CHECK(result.context.Get() == m_context.Get());
+			CHECK(result.context != nullptr);
 			CHECK(result.dxgiDevice != nullptr);
 			CHECK(result.featureLevel == successFeatureLevel);
 			return result;
@@ -124,6 +135,7 @@ namespace
 		Array<D3D11Adapter> candidates;
 		Array<size_t> creationCountsAtEnumeration;
 		Array<HRESULT> results;
+		Array<DeviceSupport> support;
 		HRESULT defaultResult = E_FAIL;
 		D3D_FEATURE_LEVEL successFeatureLevel = D3D_FEATURE_LEVEL_11_0;
 		Array<DeviceCreationCall> calls;
@@ -164,6 +176,32 @@ namespace
 				*featureLevel = script.successFeatureLevel;
 			}
 			return result;
+		}
+
+		static DeviceSupport CurrentSupport()
+		{
+			const size_t index = (s_active->calls.size() - 1);
+			return ((index < s_active->support.size()) ? s_active->support[index] : DeviceSupport{});
+		}
+
+		static HRESULT QueryContext1(ID3D11DeviceContext* context, ID3D11DeviceContext1** result)
+		{
+			CHECK(context == s_active->m_context.Get());
+			if (const HRESULT hr = CurrentSupport().contextResult; FAILED(hr))
+			{
+				return hr;
+			}
+			return context->QueryInterface(IID_PPV_ARGS(result));
+		}
+
+		static HRESULT QueryOptions(ID3D11Device* device, D3D11_FEATURE_DATA_D3D11_OPTIONS& options)
+		{
+			CHECK(device == s_active->m_device.Get());
+			const auto support = CurrentSupport();
+			// Return the bits even on failure to verify that a failed query is never accepted.
+			options.ConstantBufferOffsetting = support.offsetting;
+			options.CopyWithOverlap = support.offsetting;
+			return support.optionsResult;
 		}
 
 		inline static thread_local DeviceCreationScript* s_active = nullptr;
@@ -312,7 +350,8 @@ TEST_CASE("D3D11Device.explicit_software_driver_bypasses_hardware_selection")
 		CHECK(script.calls[0].flags == 0u);
 		CHECK(script.calls[0].featureLevels.front() == ((driver == EngineOption::D3D11Driver::WARP)
 			? D3D_FEATURE_LEVEL_12_1 : D3D_FEATURE_LEVEL_11_1));
-		CHECK(script.calls[0].featureLevels.back() == D3D_FEATURE_LEVEL_10_1);
+		CHECK(script.calls[0].featureLevels.back() == D3D_FEATURE_LEVEL_11_0);
+		CHECK(device.featureLevel == D3D_FEATURE_LEVEL_11_0);
 		CHECK(device.deviceType == expected);
 		CHECK(script.creationCountsAtEnumeration.isEmpty());
 	}
@@ -356,106 +395,20 @@ TEST_CASE("D3D11Device.integrated_preference_uses_the_same_creation_flow")
 	CHECK(script.creationCountsAtEnumeration == Array<size_t>{ 0 });
 }
 
-TEST_CASE("D3D11Device.hardware_retries_unrecognized_feature_levels_on_the_same_adapter")
-{
-	for (const size_t rejectedLists : { 1u, 2u })
-	{
-		DeviceCreationScript script;
-		script.results.assign(rejectedLists, E_INVALIDARG);
-		script.results.push_back(S_OK);
-		const auto device = script.run(true);
-		REQUIRE(script.calls.size() == (rejectedLists + 1));
-		CHECK(script.calls[0].featureLevels == HardwareLevels);
-		CHECK(script.calls[1].featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 });
-		if (rejectedLists == 2)
-		{
-			CHECK(script.calls[2].featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_0 });
-		}
-		for (const auto& call : script.calls)
-		{
-			CHECK(call.adapter == script.candidates.front().pAdapter.Get());
-			CHECK(call.driverType == D3D_DRIVER_TYPE_UNKNOWN);
-			CHECK(call.flags == static_cast<UINT>(D3D11_CREATE_DEVICE_DEBUG));
-		}
-		CHECK(device.featureLevel == D3D_FEATURE_LEVEL_11_0);
-	}
-}
-
-TEST_CASE("D3D11Device.feature_level_retries_restart_for_each_candidate")
+TEST_CASE("D3D11Device.invalid_argument_moves_to_the_next_candidate")
 {
 	DeviceCreationScript script;
-	script.results = { E_INVALIDARG, E_INVALIDARG, E_FAIL, S_OK };
+	script.results = { E_INVALIDARG, S_OK };
 	const auto device = script.run();
-	REQUIRE(script.calls.size() == 4);
-	CHECK(script.calls[2].featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_0 });
-	CHECK(script.calls[3].featureLevels == HardwareLevels);
-	CHECK(script.calls[3].adapter == script.candidates[1].pAdapter.Get());
-	CHECK(device.adapterIndex == 9u);
-}
-
-TEST_CASE("D3D11Device.feature_level_retries_restart_without_debug")
-{
-	DeviceCreationScript script;
-	script.candidates.pop_back();
-	script.results = { E_INVALIDARG, DXGI_ERROR_SDK_COMPONENT_MISSING, S_OK };
-	const auto device = script.run(true);
-	REQUIRE(script.calls.size() == 3);
-	CHECK(script.calls[1].featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 });
-	CHECK(script.calls[2].featureLevels == HardwareLevels);
-	CHECK(script.calls[2].driverType == D3D_DRIVER_TYPE_UNKNOWN);
-	CHECK(script.calls[2].flags == 0u);
-	CHECK(device.deviceType == D3D_DRIVER_TYPE_HARDWARE);
-}
-
-TEST_CASE("D3D11Device.default_adapter_negotiates_its_own_feature_levels")
-{
-	DeviceCreationScript script;
-	script.results = { E_INVALIDARG, E_INVALIDARG, E_FAIL, E_FAIL, E_INVALIDARG, E_INVALIDARG, S_OK };
-	const auto device = script.run();
-	REQUIRE(script.calls.size() == 7);
-	CHECK(script.calls[4].featureLevels == HardwareLevels);
-	CHECK(script.calls[5].featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_1, D3D_FEATURE_LEVEL_11_0 });
-	CHECK(script.calls[6].featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_0 });
-	for (size_t i = 4; i < 7; ++i)
+	REQUIRE(script.calls.size() == 2);
+	for (size_t i = 0; i < script.calls.size(); ++i)
 	{
-		CHECK(script.calls[i].adapter == nullptr);
-		CHECK(script.calls[i].driverType == D3D_DRIVER_TYPE_HARDWARE);
+		CHECK(script.calls[i].adapter == script.candidates[i].pAdapter.Get());
+		CHECK(script.calls[i].featureLevels == HardwareLevels);
 	}
 	CHECK(device.adapterIndex == 9u);
-}
-
-TEST_CASE("D3D11Device.software_drivers_keep_their_feature_level_ranges")
-{
-	for (const auto driver : { EngineOption::D3D11Driver::WARP, EngineOption::D3D11Driver::Reference })
-	{
-		DeviceCreationScript script;
-		script.successFeatureLevel = D3D_FEATURE_LEVEL_10_1;
-		script.results = { S_OK };
-		const auto device = script.run(true, driver);
-		REQUIRE(script.calls.size() == 1);
-		CHECK(script.calls.front().flags == 0u);
-		CHECK(device.featureLevel == D3D_FEATURE_LEVEL_10_1);
-		CHECK(script.creationCountsAtEnumeration.isEmpty());
-	}
-}
-
-TEST_CASE("D3D11Device.software_drivers_retry_unrecognized_feature_levels")
-{
-	for (const auto driver : { EngineOption::D3D11Driver::WARP, EngineOption::D3D11Driver::Reference })
-	{
-		DeviceCreationScript script;
-		const size_t rejectedLists = ((driver == EngineOption::D3D11Driver::WARP) ? 2 : 1);
-		script.results.assign(rejectedLists, E_INVALIDARG);
-		script.results.push_back(S_OK);
-		const auto device = script.run(false, driver);
-		REQUIRE(script.calls.size() == (rejectedLists + 1));
-		CHECK(script.calls.back().featureLevels == Array<D3D_FEATURE_LEVEL>{ D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1 });
-		for (const auto& call : script.calls)
-		{
-			CHECK(call.adapter == nullptr);
-			CHECK(call.driverType == device.deviceType);
-		}
-	}
+	REQUIRE(script.logs.size() == 2);
+	CHECK(script.logs.front().message.ends_with("HRESULT=0x80070057 (E_INVALIDARG)"));
 }
 
 TEST_CASE("D3D11Device.reference_follows_warp_failure_without_recreation")
@@ -471,21 +424,9 @@ TEST_CASE("D3D11Device.reference_follows_warp_failure_without_recreation")
 	CHECK(script.creationCountsAtEnumeration.isEmpty());
 }
 
-TEST_CASE("D3D11Device.invalid_argument_retries_are_bounded")
-{
-	DeviceCreationScript script;
-	script.defaultResult = E_INVALIDARG;
-	CHECK_THROWS_AS(script.run(true), InternalEngineError);
-	// Two explicit candidates and the default adapter, each in two debug modes, plus WARP and Reference.
-	REQUIRE(script.calls.size() == (2 * 2 * 3 + 2 * 3 + 3 + 2));
-	CHECK(script.creationCountsAtEnumeration == Array<size_t>{ 0 });
-	CHECK(script.calls[18].driverType == D3D_DRIVER_TYPE_WARP);
-	CHECK(script.calls[21].driverType == D3D_DRIVER_TYPE_REFERENCE);
-}
-
 TEST_CASE("D3D11Device.enumeration_collects_metadata_and_reuses_storage")
 {
-	const auto& backing = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+	const auto& backing = Test::RequireD3D11Renderer()->getDevice();
 	Array<D3D11Adapter> candidates;
 	candidates.reserve(64);
 	const size_t capacity = candidates.capacity();
@@ -554,36 +495,6 @@ TEST_CASE("D3D11Device.failure_diagnostics_use_existing_candidate_metadata")
 		CHECK(script.logs.back().message.find("Scripted GPU") == std::string::npos);
 		CHECK(device.adapterIndex == 9u);
 	}
-}
-
-TEST_CASE("D3D11Device.failure_diagnostics_record_each_list_before_retry")
-{
-	DeviceCreationScript script;
-	script.results = { E_INVALIDARG, E_INVALIDARG, E_FAIL, S_OK };
-	const auto device = script.run();
-	REQUIRE(script.logs.size() == 6);
-	const std::string_view levels[] = { "[12_1, 12_0, 11_1, 11_0]", "[11_1, 11_0]", "[11_0]" };
-	const std::string_view errors[] = { "0x80070057 (E_INVALIDARG)", "0x80070057 (E_INVALIDARG)", "0x80004005 (E_FAIL)" };
-	for (size_t i = 0; i < 3; ++i)
-	{
-		const auto& log = script.logs[i * 2];
-		CHECK(log.level == LogLevel::Info);
-		CHECK(log.creationCount == (i + 1));
-		CHECK(log.message.starts_with("D3D11CreateDevice failed: "));
-		CHECK(log.message.find("adapter=[3] ") != std::string::npos);
-		CHECK(log.message.find(std::string{ "featureLevels=" } + std::string{ levels[i] }) != std::string::npos);
-		CHECK(log.message.find(errors[i]) != std::string::npos);
-	}
-	for (size_t i = 0; i < 2; ++i)
-	{
-		const auto& retry = script.logs[i * 2 + 1];
-		CHECK(retry.level == LogLevel::Info);
-		CHECK(retry.creationCount == (i + 1));
-		CHECK(retry.message == (std::string{ "Retrying D3D11CreateDevice after E_INVALIDARG with featureLevels=" } + std::string{ levels[i + 1] }));
-	}
-	CHECK(script.logs.back().creationCount == 4);
-	CHECK(script.logs.back().message.find("created.") != std::string::npos);
-	CHECK(device.adapterIndex == 9u);
 }
 
 TEST_CASE("D3D11Device.diagnostics_distinguish_default_hardware_and_debug_flags")
@@ -666,26 +577,135 @@ TEST_CASE("D3D11Device.diagnostics_distinguish_software_fallbacks_and_final_fail
 	CHECK(warpFailure.level == LogLevel::Info);
 	CHECK(warpFailure.creationCount == 4);
 	CHECK(warpFailure.message.find("adapter=none (nullptr), driver=WARP") != std::string::npos);
-	CHECK(warpFailure.message.find("featureLevels=[12_1, 12_0, 11_1, 11_0, 10_1]") != std::string::npos);
+	CHECK(warpFailure.message.find("featureLevels=[12_1, 12_0, 11_1, 11_0]") != std::string::npos);
 	const auto& referenceFailure = script.logs[7];
 	CHECK(referenceFailure.level == LogLevel::Info);
 	CHECK(referenceFailure.creationCount == 5);
 	CHECK(referenceFailure.message.find("adapter=none (nullptr), driver=REFERENCE") != std::string::npos);
-	CHECK(referenceFailure.message.find("featureLevels=[11_1, 11_0, 10_1]") != std::string::npos);
+	CHECK(referenceFailure.message.find("featureLevels=[11_1, 11_0]") != std::string::npos);
 	CHECK(script.logs.back().level == LogLevel::Fail);
 	CHECK(script.logs.back().creationCount == 5);
 }
 
+TEST_CASE("D3D11Device.unsuitable_device_is_rejected_before_selecting_the_next_gpu")
+{
+	const std::pair<DeviceSupport, std::string_view> cases[] =
+	{
+		{ { .contextResult = E_NOINTERFACE }, "QueryInterface(ID3D11DeviceContext1) failed: HRESULT=0x80004002 (E_NOINTERFACE)" },
+		{ { .optionsResult = E_INVALIDARG }, "CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS) failed: HRESULT=0x80070057 (E_INVALIDARG)" },
+		{ { .offsetting = FALSE }, "ConstantBufferOffsetting is unavailable" },
+	};
+	for (const auto& [support, reason] : cases)
+	{
+		CAPTURE(reason);
+		DeviceCreationScript script;
+		script.defaultResult = S_OK;
+		script.support = { support };
+		const auto device = script.run();
+		REQUIRE(script.calls.size() == 2);
+		CHECK(script.calls[0].adapter == script.candidates[0].pAdapter.Get());
+		CHECK(script.calls[1].adapter == script.candidates[1].pAdapter.Get());
+		CHECK(device.adapterIndex == 9u);
+		CHECK(device.featureLevel == D3D_FEATURE_LEVEL_11_0);
+		REQUIRE(script.logs.size() == 2);
+		const auto& rejection = script.logs.front();
+		CHECK(rejection.creationCount == 1);
+		CHECK(rejection.message.starts_with("D3D11 device rejected: adapter=[3] "));
+		CHECK(rejection.message.find("featureLevel=11_0") != std::string::npos);
+		CHECK(rejection.message.ends_with(reason));
+	}
+}
+
+TEST_CASE("D3D11Device.no_driver_bypasses_the_minimum_requirements")
+{
+	DeviceCreationScript script;
+	script.defaultResult = S_OK;
+	// Two explicit GPUs and the default adapter, with and without debug, then WARP and Reference.
+	script.support.assign(8, DeviceSupport{ .offsetting = FALSE });
+	CHECK_THROWS_AS(script.run(true), InternalEngineError);
+	REQUIRE(script.calls.size() == 8);
+	CHECK(script.calls[4].driverType == D3D_DRIVER_TYPE_HARDWARE);
+	CHECK(script.calls[5].driverType == D3D_DRIVER_TYPE_HARDWARE);
+	CHECK(script.calls[6].driverType == D3D_DRIVER_TYPE_WARP);
+	CHECK(script.calls[7].driverType == D3D_DRIVER_TYPE_REFERENCE);
+	for (const auto& call : script.calls)
+	{
+		CHECK(call.featureLevels.back() == D3D_FEATURE_LEVEL_11_0);
+	}
+}
+
+TEST_CASE("D3D11Device.selected_immediate_context_supports_required_operations")
+{
+	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::Hardware_FavorIntegrated,
+		EngineOption::D3D11Driver::WARP })
+	{
+		CAPTURE(static_cast<int32>(driver));
+		D3D11Device device;
+		device.init(driver);
+		CHECK(device.getDevice()->GetFeatureLevel() >= D3D_FEATURE_LEVEL_11_0);
+		REQUIRE(device.getContext() != nullptr);
+		ComPtr<ID3D11DeviceContext> immediate;
+		device.getDevice()->GetImmediateContext(&immediate);
+		ComPtr<IUnknown> expected, actual;
+		REQUIRE(SUCCEEDED(immediate.As(&expected)));
+		REQUIRE(SUCCEEDED(device.getContext()->QueryInterface(IID_PPV_ARGS(&actual))));
+		CHECK(actual.Get() == expected.Get());
+
+		D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
+		REQUIRE(SUCCEEDED(device.getDevice()->CheckFeatureSupport(D3D11_FEATURE_D3D11_OPTIONS, &options, sizeof(options))));
+		CHECK(options.ConstantBufferOffsetting == TRUE);
+		CHECK(options.CopyWithOverlap == TRUE);
+	}
+}
+
+TEST_CASE("D3D11Device.gpu_memory_info")
+{
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
+	ComPtr<IDXGIAdapter> adapter;
+	REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
+	ComPtr<IDXGIAdapter3> adapter3;
+	if (FAILED(adapter.As(&adapter3)))
+	{
+		CHECK_FALSE(Profiler::GetGPUMemoryInfo());
+		return;
+	}
+
+	DXGI_ADAPTER_DESC1 desc{};
+	REQUIRE(SUCCEEDED(adapter3->GetDesc1(&desc)));
+	if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)
+	{
+		CHECK_FALSE(Profiler::GetGPUMemoryInfo());
+		return;
+	}
+
+	DXGI_QUERY_VIDEO_MEMORY_INFO native{};
+	if (SUCCEEDED(adapter3->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &native)))
+	{
+		const auto memory = Profiler::GetGPUMemoryInfo();
+		REQUIRE(memory);
+		// The OS can change both counters between queries.
+		if (native.Budget)
+		{
+			CHECK(memory->budgetBytes > 0);
+		}
+		if (native.CurrentUsage)
+		{
+			CHECK(memory->usageBytes > 0);
+		}
+	}
+}
+
 TEST_CASE("D3D11Device.swapchain_factory_belongs_to_the_created_device")
 {
-	const auto savedDriver = g_engineOptions.d3d11Driver;
-	ScopeExit restore = [savedDriver] { g_engineOptions.d3d11Driver = savedDriver; };
 	for (const auto driver : { EngineOption::D3D11Driver::Hardware, EngineOption::D3D11Driver::WARP })
 	{
-		CAPTURE(static_cast<int>(driver));
-		g_engineOptions.d3d11Driver = driver;
+		CAPTURE(static_cast<int32>(driver));
 		D3D11Device device;
-		device.init();
+		device.init(driver);
+		if (driver == EngineOption::D3D11Driver::WARP)
+		{
+			CHECK_FALSE(device.getGPUMemoryInfo());
+		}
 		ComPtr<IDXGIAdapter> adapter;
 		REQUIRE(SUCCEEDED(device.getDXGIDevice1()->GetAdapter(&adapter)));
 		ComPtr<IDXGIFactory2> parent;

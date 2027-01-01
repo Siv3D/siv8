@@ -24,7 +24,7 @@ namespace s3d
 		: m_parentsOrSize(n, static_cast<signed_index_type>(-1))
 		, m_setCount{ n }
 	{
-		assert(n <= MaxSize);
+		SIV3D_ASSERT(n <= MaxSize);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -84,7 +84,7 @@ namespace s3d
 	template <Concept::Integral IndexType>
 	typename DisjointSet<IndexType>::index_type DisjointSet<IndexType>::root(index_type i) noexcept
 	{
-		assert(static_cast<size_t>(i) < size());
+		SIV3D_ASSERT(static_cast<size_t>(i) < size());
 
 		while (0 <= m_parentsOrSize[i])
 		{
@@ -111,8 +111,8 @@ namespace s3d
 	template <Concept::Integral IndexType>
 	bool DisjointSet<IndexType>::connected(const index_type i, const index_type k) noexcept
 	{
-		assert(static_cast<size_t>(i) < size());
-		assert(static_cast<size_t>(k) < size());
+		SIV3D_ASSERT(static_cast<size_t>(i) < size());
+		SIV3D_ASSERT(static_cast<size_t>(k) < size());
 
 		return (root(i) == root(k));
 	}
@@ -126,7 +126,7 @@ namespace s3d
 	template <Concept::Integral IndexType>
 	bool DisjointSet<IndexType>::isRoot(const index_type i) const noexcept
 	{
-		assert(static_cast<size_t>(i) < size());
+		SIV3D_ASSERT(static_cast<size_t>(i) < size());
 
 		return (m_parentsOrSize[i] < 0);
 	}
@@ -170,7 +170,7 @@ namespace s3d
 	template <Concept::Integral IndexType>
 	size_t DisjointSet<IndexType>::size(const index_type i) noexcept
 	{
-		assert(static_cast<size_t>(i) < size());
+		SIV3D_ASSERT(static_cast<size_t>(i) < size());
 
 		return (0 - static_cast<size_t>(m_parentsOrSize[root(i)]));
 	}
@@ -227,8 +227,8 @@ namespace s3d
 	template <Concept::Integral IndexType>
 	void DisjointSet<IndexType>::resize(const size_t n)
 	{
-		assert(m_parentsOrSize.size() <= n);
-		assert(n <= MaxSize);
+		SIV3D_ASSERT(m_parentsOrSize.size() <= n);
+		SIV3D_ASSERT(n <= MaxSize);
 
 		const size_t oldSize = m_parentsOrSize.size();
 		m_parentsOrSize.resize(n, static_cast<signed_index_type>(-1));

@@ -12,22 +12,8 @@
 # pragma once
 # include <Siv3D.hpp>
 
-// ベンチマークを実行する場合 1, 実行しない場合 0
-# define SIV3D_RUN_BENCHMARK 0
-
 // 所用時間の長いテストを実行する場合 1, 実行しない場合 0
 # define SIV3D_RUN_HEAVY_TEST 0
-
-# if SIV3D_RUN_BENCHMARK
-
-	//
-	// nanobench
-	//
-	# include <ThirdParty/nanobench/nanobench.h>
-	using ankerl::nanobench::Bench;
-	using ankerl::nanobench::doNotOptimizeAway;
-
-# endif
 
 # include "Siv3DTestFramework.hpp"
 
@@ -54,6 +40,15 @@ namespace s3d
 		// Use '/' separators; absolute paths and '.' / '..' components are rejected.
 		[[nodiscard]]
 		FilePath OutputPath(FilePathView relativePath);
+
+		// A required, read-only binary resource on both platforms.
+		[[nodiscard]]
+		FilePath BinaryResourcePath();
+
+	# if SIV3D_PLATFORM(WINDOWS)
+		// The caller removes the junction with RemoveDirectoryW before test cleanup.
+		void CreateJunction(const NativeFilePath& link, FilePathView targetPath);
+	# endif
 	}
 
 	class ScopedLogSilencer

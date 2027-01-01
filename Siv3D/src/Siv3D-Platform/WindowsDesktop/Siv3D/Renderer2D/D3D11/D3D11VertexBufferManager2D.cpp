@@ -236,7 +236,7 @@ namespace s3d
 
 	BatchInfo2D D3D11VertexBufferManager2D::commitBuffers(const size_t batchIndex)
 	{
-		assert(batchIndex < m_batches.size());
+		SIV3D_ASSERT(batchIndex < m_batches.size());
 
 		size_t vertexArrayReadPos	= 0;
 		size_t indexArrayReadPos	= 0;

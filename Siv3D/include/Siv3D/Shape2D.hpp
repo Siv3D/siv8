@@ -13,6 +13,7 @@
 # include "Common.hpp"
 # include "Array.hpp"
 # include "PointsAndVectors.hpp"
+# include "Brush2D.hpp"
 # include "TriangleIndex.hpp"
 # include "2DShapes.hpp"
 # include "CurveQuality.hpp"
@@ -279,9 +280,9 @@ namespace s3d
 		/// @param from 一方の端点
 		/// @param to もう一方の端点
 		/// @param halfWidth 端点を結ぶ軸から輪郭までの中央の距離
-		/// @param curveQuality 品質係数。大きいほど分割数が増えます。
-		/// @pre 入力と計算結果が有限で、double と保存用 float で表現できること。
-		/// @remark halfWidth が端点間距離の半分なら円になります。品質係数の既定値は描画状態に依存しません。
+		/// @param curveQuality 大きいほど細かく分割します。既定では描画時の拡大率に依存しません。拡大率に合わせるには CurveQuality::FromSceneScaling() を指定します。
+		/// @pre 入力は有限で、計算結果が double、頂点座標が float に収まること。
+		/// @remark halfWidth が端点間距離の半分なら円になります。
 		/// @return 作成した形状。同一点、halfWidth が 0 以下、または端点間距離の半分を超える場合は空の形状
 		[[nodiscard]]
 		static Shape2D Lens(const Vec2& from, const Vec2& to, double halfWidth, const CurveQuality& curveQuality = CurveQuality{ 1.0 });
@@ -588,15 +589,15 @@ namespace s3d
 		const Shape2D& draw(const Vec2& offset, const ColorF& color = Palette::White) const;
 
 		/// @brief 図形を描画します。
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Shape2D& draw(const PatternParameters& pattern) const;
+		const Shape2D& draw(const Brush2D& brush) const;
 
 		/// @brief 図形を移動させた位置に描画します。
 		/// @param offset 座標のオフセット
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Shape2D& draw(const Vec2& offset, const PatternParameters& pattern) const;
+		const Shape2D& draw(const Vec2& offset, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -619,16 +620,16 @@ namespace s3d
 
 		/// @brief 図形の枠を描画します。
 		/// @param thickness 枠の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Shape2D& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Shape2D& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 図形の枠を移動させた位置に描画します。
 		/// @param offset 座標のオフセット
 		/// @param thickness 枠の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Shape2D& drawFrame(const Vec2& offset, double thickness, const PatternParameters& pattern) const;
+		const Shape2D& drawFrame(const Vec2& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -651,16 +652,16 @@ namespace s3d
 
 		/// @brief 図形を構成する三角形をワイヤフレームで描画します。
 		/// @param thickness ワイヤフレームの太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Shape2D& drawWireframe(double thickness, const PatternParameters& pattern) const;
+		const Shape2D& drawWireframe(double thickness, const Brush2D& brush) const;
 
 		/// @brief 図形を構成する三角形をワイヤフレームで、移動させた位置に描画します。
 		/// @param offset 座標のオフセット
 		/// @param thickness ワイヤフレームの太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Shape2D& drawWireframe(const Vec2& offset, double thickness, const PatternParameters& pattern) const;
+		const Shape2D& drawWireframe(const Vec2& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -10,12 +10,17 @@
 //-----------------------------------------------
 
 # include "CCursor.hpp"
+# if defined(SIV3D_METAL_PACING_BENCHMARK)
+# include <MetalPacingBenchmark.hpp>
+# endif
 # include <Siv3D/Time.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
+# include <Siv3D/Scene/SceneUtility.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
 namespace s3d
@@ -46,6 +51,9 @@ namespace s3d
 			// Siv3D's GLFW cursor query returns client backing pixels, including outside
 			// the window. Desktop points must not be subtracted from these coordinates.
 			double x, y;
+			# if defined(SIV3D_METAL_PACING_BENCHMARK)
+				PacingBenchmark::SampleInput();
+			# endif
 			::glfwGetCursorPos(window, &x, &y);
 			return Math::Round(Vec2{ x, y }).asPoint();
 		}
@@ -103,28 +111,27 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CCursor::update()
+	void CCursor::update(const AutomationInput* input)
 	{
-		if (m_clippedToWindow)
+		m_transform.setBaseWindow(SIV3D_ENGINE(Renderer)->getLetterboxComposition());
+
+		if (input)
 		{
-			// [Siv3D ToDo]
+			const auto& window = SIV3D_ENGINE(Window)->getState();
+			const Point origin = (window.bounds.pos + Point{ 0, window.titleBarHeight });
+			m_state.advanceScene(input->cursor, (input->frame == 0), m_transform, origin, window.scaling);
 		}
-		
-		m_highTemporalResolutionCursor.update();
-	
+		else
 		{
-			m_transform.setBaseWindow(SIV3D_ENGINE(Renderer)->getLetterboxComposition());
-		}
-	
-		{
+			m_highTemporalResolutionCursor.update();
 			const Point screenPos = GetCursorScreenPos();
 			const Point rawClientPos = GetCursorRawClientPos(m_window);
 			updateHighTemporalResolutionCursorPos(rawClientPos);
 			
 			m_state.advanceRaw(screenPos, rawClientPos);
-			m_state.refreshTransformed(m_transform);
 		}
 
+		m_state.refreshTransformed(m_transform);
 		m_captured = false;
 	}
 
@@ -155,6 +162,11 @@ namespace s3d
 
 	Array<std::pair<int64, Point>> CCursor::getHighTemporalResolutionCursorPos() const
 	{
+		if (m_state.isReplaying())
+		{
+			return{};
+		}
+
 		return m_highTemporalResolutionCursor.get();
 	}
 
@@ -166,6 +178,11 @@ namespace s3d
 
 	void CCursor::setPos(const Point pos)
 	{
+		if (m_state.isReplaying())
+		{
+			return;
+		}
+
 		const Vec2 rawPos = m_transform.all.transformPoint(Vec2{ pos });
 		
 		::glfwSetCursorPos(m_window, rawPos.x, rawPos.y);
@@ -251,7 +268,7 @@ namespace s3d
 
 	void CCursor::clipToWindow(const bool clip)
 	{
-		if (clip == m_clippedToWindow)
+		if (m_state.isReplaying() || (clip == m_clippedToWindow))
 		{
 			return;
 		}

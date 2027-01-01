@@ -11,7 +11,7 @@
 
 # pragma once
 # include <cstddef> // std::nullptr_t
-# include <cassert>
+# include "Platform.hpp"
 # include "Concepts.hpp"
 
 namespace s3d

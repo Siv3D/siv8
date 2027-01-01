@@ -53,6 +53,8 @@ namespace s3d
 	class StringView;
 
 	/// @brief 文字コードの変換
+	/// @remark 出力先 `dst` を指定する場合、入力と `dst` の記憶領域は重ねないでください。
+	/// `FromUTF32()` と `ToUTF32()` に限り、入力に `dst` の全体または一部を指定できます。
 	namespace Unicode
 	{
 		////////////////////////////////////////////////////////////////
@@ -70,7 +72,6 @@ namespace s3d
 		/// @brief ASCII 文字列を String に変換し、出力先を上書きします。
 		/// @param asciiText ASCII 文字で構成された文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void FromAscii(std::string_view asciiText, String& dst);
 
@@ -89,7 +90,6 @@ namespace s3d
 		/// @brief UTF-8 文字列を String に変換し、出力先を上書きします。
 		/// @param s 変換する UTF-8 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void FromUTF8(std::string_view s, String& dst);
 
@@ -108,7 +108,6 @@ namespace s3d
 		/// @brief UTF-16LE 文字列を String に変換し、出力先を上書きします。
 		/// @param s 変換する UTF-16LE 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void FromUTF16(std::u16string_view s, String& dst);
 
@@ -127,7 +126,6 @@ namespace s3d
 		/// @brief UTF-16BE 文字列を String に変換し、出力先を上書きします。
 		/// @param s 変換する UTF-16BE 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void FromUTF16BE(std::u16string_view s, String& dst);
 
@@ -147,7 +145,6 @@ namespace s3d
 		/// @brief ワイド文字列を String に変換し、出力先を上書きします。
 		/// @param s 変換するワイド文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		/// @remark Windows では UTF-16、それ以外では UTF-32 として解釈します。
 		void FromWstring(std::wstring_view s, String& dst);
@@ -186,7 +183,6 @@ namespace s3d
 		/// @brief ASCII 文字列を std::string に変換し、出力先を上書きします。
 		/// @param asciiText ASCII 文字で構成された文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void ToAscii(StringView asciiText, std::string& dst);
 
@@ -205,7 +201,6 @@ namespace s3d
 		/// @brief String を UTF-8 文字列に変換し、出力先を上書きします。
 		/// @param s 変換する文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void ToUTF8(StringView s, std::string& dst);
 
@@ -224,7 +219,6 @@ namespace s3d
 		/// @brief String を UTF-16 文字列に変換し、出力先を上書きします。
 		/// @param s 変換する文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void ToUTF16(StringView s, std::u16string& dst);
 
@@ -243,7 +237,6 @@ namespace s3d
 		/// @brief UTF-8 文字列を std::wstring に変換し、出力先を上書きします。
 		/// @param s 変換する文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		/// @remark Windows では UTF-16、それ以外では UTF-32 を出力します。
 		void ToWstring(std::string_view s, std::wstring& dst);
@@ -258,7 +251,6 @@ namespace s3d
 		/// @brief String を std::wstring に変換し、出力先を上書きします。
 		/// @param s 変換する文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		/// @remark Windows では UTF-16、それ以外では UTF-32 を出力します。
 		void ToWstring(StringView s, std::wstring& dst);
@@ -297,7 +289,6 @@ namespace s3d
 		/// @brief UTF-8 文字列を UTF-16 文字列に変換し、出力先を上書きします。
 		/// @param s UTF-8 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void UTF8ToUTF16(std::string_view s, std::u16string& dst);
 
@@ -310,7 +301,6 @@ namespace s3d
 		/// @brief UTF-8 文字列を UTF-32 文字列に変換し、出力先を上書きします。
 		/// @param s UTF-8 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void UTF8ToUTF32(std::string_view s, std::u32string& dst);
 
@@ -329,7 +319,6 @@ namespace s3d
 		/// @brief UTF-16 文字列を UTF-8 文字列に変換し、出力先を上書きします。
 		/// @param s UTF-16 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void UTF16ToUTF8(std::u16string_view s, std::string& dst);
 
@@ -342,7 +331,6 @@ namespace s3d
 		/// @brief UTF-16 文字列を UTF-32 文字列に変換し、出力先を上書きします。
 		/// @param s UTF-16 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void UTF16ToUTF32(std::u16string_view s, std::u32string& dst);
 
@@ -361,7 +349,6 @@ namespace s3d
 		/// @brief UTF-32 文字列を UTF-8 文字列に変換し、出力先を上書きします。
 		/// @param s UTF-32 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void UTF32ToUTF8(std::u32string_view s, std::string& dst);
 
@@ -374,7 +361,6 @@ namespace s3d
 		/// @brief UTF-32 文字列を UTF-16 文字列に変換し、出力先を上書きします。
 		/// @param s UTF-32 文字列
 		/// @param dst 格納先の文字列
-		/// @pre 入力と dst の記憶領域は重なってはいけません。
 		/// @remark 空または不正な入力では dst を空にします。埋め込みの NUL は保持されます。
 		void UTF32ToUTF16(std::u32string_view s, std::u16string& dst);
 

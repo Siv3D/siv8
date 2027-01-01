@@ -13,6 +13,7 @@
 # include "Common.hpp"
 # include "Optional.hpp"
 # include "2DShapes.hpp"
+# include "ScopedCullingRect2D.hpp"
 
 namespace s3d
 {
@@ -27,6 +28,7 @@ namespace s3d
 	/// 高解像度のシーンでは、描画先のピクセル数を Graphics2D::GetRenderTargetSize() で取得できます。
 	/// @remark 描画変換がなければビューポートの左上が描画座標 (0, 0) です。シーン全体が矩形に合わせて縮小されることはありません。
 	/// @remark 入れ子では内側の設定が優先され、破棄時に直前の設定に戻ります。ScopedRenderTarget2D の開始時は新しい描画先全体になります。
+	/// @remark ビューポートを設定すると、スコープ内ではカリング矩形が一時的に解除されます。
 	/// @par 円の左半分だけを塗り、枠は全周に描く例
 	/// @code
 	/// # include <Siv3D.hpp>
@@ -48,7 +50,7 @@ namespace s3d
 	/// 	}
 	/// }
 	/// @endcode
-	/// @see ScopedScissorRect2D, Graphics2D::GetViewport()
+	/// @see ScopedScissorRect2D, ScopedCullingRect2D, Graphics2D::GetViewport()
 	class ScopedViewport2D
 	{
 	public:
@@ -135,6 +137,6 @@ namespace s3d
 
 		Optional<Optional<Rect>> m_oldViewport;
 
-		void clear() noexcept;
+		ScopedCullingRect2D m_culling;
 	};
 }

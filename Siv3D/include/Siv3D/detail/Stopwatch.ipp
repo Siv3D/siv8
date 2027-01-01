@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 
 namespace s3d
 {
@@ -212,7 +211,7 @@ namespace s3d
 	template <detail::ClockSource Source>
 	inline void BasicStopwatch<Source>::setSpeed(const double speed) noexcept
 	{
-		assert(std::isfinite(speed) && (0.0 <= speed));
+		SIV3D_ASSERT(std::isfinite(speed) && (0.0 <= speed));
 
 		if (speed == m_speed)
 		{

@@ -73,6 +73,17 @@ namespace s3d
 			}
 
 			// 穴の割り当ては、描画用 Float2 頂点や三角形を作らずに元の輪郭で判定する。
+			const auto distanceToOuter = [](const Vec2 point, const Component& component)
+			{
+				const auto& outer = component.polygon.outer();
+				double d = Inf<double>;
+				for (size_t j = 0; j < outer.size(); ++j)
+				{
+					d = Min(d, Geometry2D::Distance(point, Line{ outer[j], outer[(j + 1) % outer.size()] }));
+				}
+				return d;
+			};
+
 			for (size_t holeIndex = 0; holeIndex < holes.size(); ++holeIndex)
 			{
 				size_t owner = outers.size();
@@ -99,14 +110,17 @@ namespace s3d
 						continue;
 					}
 
-					const auto& outer = polygon.outer();
-					double d = Inf<double>;
-
-					for (size_t j = 0; j < outer.size(); ++j)
+					// 穴を含む外周が複数あるときだけ、辺までの距離を比較する。
+					if (owner == outers.size())
 					{
-						d = Min(d, Geometry2D::Distance(point, Line{ outer[j], outer[(j + 1) % outer.size()] }));
+						owner = i;
+						continue;
 					}
-
+					if (distance == Inf<double>)
+					{
+						distance = distanceToOuter(point, outers[owner]);
+					}
+					const double d = distanceToOuter(point, component);
 					if (d < distance)
 					{
 						distance = d;

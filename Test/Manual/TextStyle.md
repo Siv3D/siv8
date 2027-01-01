@@ -40,8 +40,8 @@ void Main()
 	Scene::Configure(SceneConfig::Fixed({ 1200, 840 }));
 	Scene::SetBackground(ColorF{ U"#101128" });
 
-	const Font a{ FontMethod::MSDF, 48, 12, Typeface::Black };
-	const Font b{ FontMethod::MSDF, 60, 12, Typeface::Black };
+	const Font a{ FontMethod::MSDF, 48, 12, Typeface::ChangaOne_Italic };
+	const Font b{ FontMethod::MSDF, 60, 12, Typeface::ChangaOne_Italic };
 	const Font label{ 19, Typeface::Bold };
 	const ColorF violet{ U"#8463FF" }, pink{ U"#FF367B" }, cyan{ U"#28E5F5" };
 	const TextEffect::BasicTextEffect white{ Palette::White };

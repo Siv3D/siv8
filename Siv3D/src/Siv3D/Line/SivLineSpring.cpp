@@ -11,10 +11,10 @@
 
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/LineCap.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Renderer2D/Vertex2DBuilder.hpp>
-# include <algorithm>
 # include <array>
 # include <cmath>
 
@@ -87,7 +87,7 @@ namespace s3d
 				const double angle = std::atan2(height, run);
 				const auto quality = Vertex2DBuilder::CalculateCircleArcQuality(
 					static_cast<float>(radius * renderer->getRMSScaling()), static_cast<float>(angle));
-				const int32 steps = std::min(MaxArcSteps, (quality - 1));
+				const int32 steps = Min(MaxArcSteps, (quality - 1));
 				offsets[steps] = (-normal * radius);
 				for (int32 i = 1; i <= steps; ++i)
 				{
@@ -163,9 +163,9 @@ namespace s3d
 		}
 
 		const double radius = (thickness * 0.5);
-		const double lead = ((style.leadLength <= 0) ? 0.0 : std::max(style.leadLength, radius));
+		const double lead = ((style.leadLength <= 0) ? 0.0 : Max(style.leadLength, radius));
 		const double distance = length();
-		const int32 turns = std::min(style.turns, MaxTurns);
+		const int32 turns = Min(style.turns, MaxTurns);
 		const double span = (distance - 2 * lead);
 		if ((turns <= 0) || (style.width <= 0) || (span <= (2 * thickness * turns)))
 		{
@@ -174,7 +174,7 @@ namespace s3d
 
 		// Fade the amplitude before the inner edges of successive turns would cross.
 		const double pitch = (span / turns);
-		const double height = (style.width * 0.5 * std::min(1.0, (pitch / thickness - 2)));
+		const double height = (style.width * 0.5 * Min(1.0, (pitch / thickness - 2)));
 		const Vec2 axis = ((end - start) / distance);
 		if (joinStyle == JoinStyle::Round)
 		{

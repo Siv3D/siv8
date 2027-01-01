@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Array.hpp>
+# include <Siv3D/Optional.hpp>
 
 namespace s3d
 {
@@ -32,7 +33,16 @@ namespace s3d
 
 		virtual bool encodeAAC(const Wave& wave, IWriter& writer, AACQuality quality) const = 0;
 
+		// write() 1 回につき ADTS ヘッダのない AAC-LC 1 パケットを渡す。
+		// leadingFrames は OS が報告した遅延や明示的に追加した無音など、長さが分かる先頭の余白。不明な場合は none。
+		virtual bool encodeAACPackets(const Wave& wave, IWriter& writer, AACQuality quality, Optional<uint32>& leadingFrames) const = 0;
+
 		virtual Array<uint32> getAvailableAACSampleRates(uint32 channels = 2) const = 0;
+
+		virtual Array<uint32> getAvailableAACPacketSampleRates(uint32 channels = 2) const
+		{
+			return getAvailableAACSampleRates(channels);
+		}
 
 		virtual bool encodeMP3(const Wave& wave, IWriter& writer, MP3Quality quality) const = 0;
 

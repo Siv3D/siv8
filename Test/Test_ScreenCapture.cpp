@@ -17,10 +17,11 @@
 # include <Siv3D/Renderer/IRenderer.hpp>
 # include <Siv3D/Scene/SceneStyle.hpp>
 # include <Siv3D/Scene/SceneTime.hpp>
+# include <Siv3D/Scene/SceneUtility.hpp>
 # include <Siv3D/ScreenCapture/CScreenCapture.hpp>
 
 # if SIV3D_PLATFORM(WINDOWS)
-# include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
+# include "D3D11TestHelper.hpp"
 # endif
 
 namespace
@@ -63,7 +64,7 @@ namespace
 		uint32 getSceneSampleCount() const noexcept override { return 1; }
 		const Size& getSceneSize() const noexcept override { return m_size; }
 		const Size& getSceneBufferSize() const noexcept override { return m_size; }
-		std::pair<double, RectF> getLetterboxComposition() const noexcept override { return { 1.0, RectF{ m_size } }; }
+		LetterboxComposition getLetterboxComposition() const noexcept override { return { 1.0, RectF{ m_size } }; }
 		void updateSceneSize() override {}
 		void setVSyncEnabled(bool) override {}
 		bool isVSyncEnabled() const override { return false; }
@@ -168,7 +169,8 @@ TEST_CASE("ScreenCapture.automation_shares_app_readback_without_retry")
 		CAPTURE(success);
 		const FilePath directory = Test::OutputPath(success ? U"screen-capture/shared/" : U"screen-capture/failed/");
 		REQUIRE(FileSystem::CreateDirectories(directory));
-		const JSON plan = JSON::Parse(R"({"version":1,"frames":1,"capture":[0]})");
+		JSON plan = JSON::Parse(R"({"frames":1,"capture":[0]})");
+		plan["version"] = CAppAutomation::Version;
 		REQUIRE(plan.saveMinified(directory + U"plan.json"));
 
 		CaptureRenderer renderer;
@@ -214,8 +216,9 @@ TEST_CASE("ScreenCapture.recording_and_snapshot_share_one_image")
 {
 	const FilePath directory = Test::OutputPath(U"screen-capture/sequence/");
 	REQUIRE(FileSystem::CreateDirectories(directory));
-	const JSON plan = JSON::Parse(R"({"version":2,"frames":5,"fixedFPS":60,"capture":[2,4],
+	JSON plan = JSON::Parse(R"({"frames":5,"fixedFPS":60,"capture":[2,4],
 		"record":{"start":1,"count":2,"format":"png"}})");
+	plan["version"] = CAppAutomation::Version;
 	REQUIRE(plan.save(directory + U"plan.json"));
 
 	CaptureRenderer renderer;
@@ -244,6 +247,7 @@ TEST_CASE("ScreenCapture.recording_and_snapshot_share_one_image")
 	CHECK(renderer.captureCalls == 0);
 	const JSON result = JSON::Load(directory + U"result.json");
 	REQUIRE(result.isObject());
+	CHECK(result["version"].get<int32>() == CAppAutomation::Version);
 	CHECK(result["completedFrames"].get<int32>() == 5);
 	CHECK(result["captures"].size() == 2);
 	CHECK(result["record"]["start"].get<int32>() == 1);
@@ -416,7 +420,7 @@ TEST_CASE("ScreenCapture.failed_save_does_not_redirect_or_block_other_requests")
 
 TEST_CASE("ScreenCapture.D3D11.alternating_destinations_share_staging_texture")
 {
-	const auto& device = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer))->getDevice();
+	const auto& device = Test::RequireD3D11Renderer()->getDevice();
 	const Size appSize{ 7, 3 };
 	const Size otherSize{ 13, 5 };
 	auto app = D3D11InternalTexture2D::CreateRenderTexture(device.getDevice(), appSize);
@@ -454,8 +458,8 @@ TEST_CASE("ScreenCapture.D3D11.failed_map_preserves_readback")
 	{
 		HRESULT result = E_FAIL;
 		D3D11_MAPPED_SUBRESOURCE mapped{};
-		int maps = 0;
-		int unmaps = 0;
+		int32 maps = 0;
+		int32 unmaps = 0;
 
 		HRESULT Map(ID3D11Resource*, UINT, D3D11_MAP, UINT, D3D11_MAPPED_SUBRESOURCE* out)
 		{
@@ -531,7 +535,7 @@ TEST_CASE("ScreenCapture.D3D11.failed_map_preserves_readback")
 
 TEST_CASE("ScreenCapture.D3D11.failed_staging_resize_preserves_readback")
 {
-	auto* renderer = static_cast<CRenderer_D3D11*>(SIV3D_ENGINE(Renderer));
+	auto* renderer = Test::RequireD3D11Renderer();
 	const auto& device = renderer->getDevice();
 	const Size size{ 7, 3 };
 	auto source = D3D11InternalTexture2D::CreateRenderTexture(device.getDevice(), size);

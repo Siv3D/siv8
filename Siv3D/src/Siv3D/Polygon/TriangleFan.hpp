@@ -14,6 +14,28 @@ namespace s3d::detail
 	// BuildPolygon() は頂点数自体を IndexType で受け取れる範囲に制限する。
 	inline constexpr size_t MaxPolygonVertexCount = std::numeric_limits<Vertex2D::IndexType>::max();
 
+	// 外周とすべての穴を合わせた頂点数が描画時の上限に収まるかを調べる。
+	template <class InnerRing>
+	[[nodiscard]]
+	inline bool FitsPolygonVertexLimit(const size_t outerVertexCount, const Array<InnerRing>& holes) noexcept
+	{
+		if (MaxPolygonVertexCount < outerVertexCount)
+		{
+			return false;
+		}
+
+		size_t remaining = (MaxPolygonVertexCount - outerVertexCount);
+		for (const auto& hole : holes)
+		{
+			if (remaining < hole.size())
+			{
+				return false;
+			}
+			remaining -= hole.size();
+		}
+		return true;
+	}
+
 	// 頂点 0 を共有する三角形ファン。頂点数は 3 以上で、各添字が IndexType に収まること。
 	[[nodiscard]]
 	inline Array<TriangleIndex> MakeTriangleFan(const size_t vertexCount)

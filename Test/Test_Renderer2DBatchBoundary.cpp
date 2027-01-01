@@ -424,7 +424,7 @@ TEST_CASE("Renderer2D.round_arc_directions")
 			CHECK(reference.image[40][200] != Palette::Black);
 			if (angle == 0.0)
 			{
-				CHECK(reference.triangleCount == 18);
+				CHECK(reference.triangleCount == 20);
 			}
 			else if ((coloring == 2) && (Abs(angle) == 180_deg))
 			{

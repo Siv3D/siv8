@@ -34,10 +34,10 @@ namespace s3d
 	PlatformShaderDesc::operator VertexShader() const
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
-		assert(m_hlsl);
+		SIV3D_ASSERT(m_hlsl);
 		return *m_hlsl;
 	# elif SIV3D_PLATFORM(MACOS)
-		assert(m_msl);
+		SIV3D_ASSERT(m_msl);
 		return *m_msl;
 	# else
 		return{};
@@ -53,10 +53,10 @@ namespace s3d
 	PlatformShaderDesc::operator PixelShader() const
 	{
 	# if SIV3D_PLATFORM(WINDOWS)
-		assert(m_hlsl);
+		SIV3D_ASSERT(m_hlsl);
 		return *m_hlsl;
 	# elif SIV3D_PLATFORM(MACOS)
-		assert(m_msl);
+		SIV3D_ASSERT(m_msl);
 		return *m_msl;
 	# else
 		return{};

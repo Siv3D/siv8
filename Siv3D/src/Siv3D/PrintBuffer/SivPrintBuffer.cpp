@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <utility>
 # include <Siv3D/PrintBuffer.hpp>
 # include <Siv3D/Print.hpp>
 
@@ -22,23 +23,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		PrintBuffer::PrintBuffer()
-			: formatData{ std::make_unique<FormatData>() } {}
-
 		PrintBuffer::PrintBuffer(PrintBuffer&& other) noexcept
-			: formatData{ std::move(other.formatData) } {}
+			: m_formatData{ std::move(other.m_formatData) }
+			, m_active{ std::exchange(other.m_active, false) } {}
 
 		PrintBuffer::PrintBuffer(const char32* s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		PrintBuffer::PrintBuffer(const StringView s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		PrintBuffer::PrintBuffer(const String& s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		PrintBuffer::PrintBuffer(String&& s)
-			: formatData{ std::make_unique<FormatData>(std::move(s)) } {}
+			: m_formatData{ std::move(s) } {}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -48,9 +47,9 @@ namespace s3d
 
 		PrintBuffer::~PrintBuffer()
 		{
-			if (formatData)
+			if (m_active)
 			{
-				Print.writeln(formatData->string);
+				Print.writeln(m_formatData.string);
 			}
 		}
 
@@ -62,19 +61,19 @@ namespace s3d
 
 		PrintBuffer& PrintBuffer::operator <<(const char32* s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 
 		PrintBuffer& PrintBuffer::operator <<(const StringView s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 
 		PrintBuffer& PrintBuffer::operator <<(const String& s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 	}

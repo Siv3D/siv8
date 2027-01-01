@@ -12,6 +12,7 @@
 # include "Siv3DTest.hpp"
 # include <cmath>
 # include <limits>
+# include <ranges>
 # include <sstream>
 
 TEST_CASE("JSON")
@@ -254,14 +255,14 @@ TEST_CASE("JSON.numbersAndConversions")
 	CHECK(json[4].get<double>() == 1.25);
 	CHECK(std::signbit(json[5].get<double>()));
 	CHECK(JSON::Parse(json.formatUTF8Minified()) == json);
-	CHECK_FALSE(JSON("12").getOpt<int>());
-	CHECK_FALSE(JSON(nullptr).getOpt<int>());
+	CHECK_FALSE(JSON("12").getOpt<int32>());
+	CHECK_FALSE(JSON(nullptr).getOpt<int32>());
 	CHECK_FALSE(JSON(12).getOpt<String>());
-	CHECK_THROWS_AS(JSON("12").get<int>(), Error);
-	CHECK(JSON("12").getOr<int>(7) == 7);
-	CHECK(JSON(12).getOr<int>(7) == 12);
-	CHECK(JSON::Parse("[1,2,3]").get<Array<int>>() == Array<int>{ 1, 2, 3 });
-	CHECK_FALSE(JSON::Parse("[1,\"x\",3]").getOpt<Array<int>>());
+	CHECK_THROWS_AS(JSON("12").get<int32>(), Error);
+	CHECK(JSON("12").getOr<int32>(7) == 7);
+	CHECK(JSON(12).getOr<int32>(7) == 12);
+	CHECK(JSON::Parse("[1,2,3]").get<Array<int32>>() == Array<int32>{ 1, 2, 3 });
+	CHECK_FALSE(JSON::Parse("[1,\"x\",3]").getOpt<Array<int32>>());
 }
 
 TEST_CASE("JSON.floatToInteger")
@@ -307,8 +308,8 @@ TEST_CASE("JSON.floatToInteger")
 	CHECK_THROWS_AS(FromJSON<uint8>(values[1]), Error);
 	CHECK_FALSE(FromJSONOpt<uint8>(values[1]));
 	CHECK(FromJSONOr(values[1], uint8{ 7 }) == 7);
-	CHECK(values[2].get<int>() == 1);
-	CHECK(values.get<Array<int>>() == Array<int>{ 256, 256, 1 });
+	CHECK(values[2].get<int32>() == 1);
+	CHECK(values.get<Array<int32>>() == Array<int32>{ 256, 256, 1 });
 	CHECK_FALSE(values.getOpt<Array<uint8>>());
 }
 
@@ -337,16 +338,16 @@ TEST_CASE("JSON.mutationAndReferences")
 	JSON alias = json["values"];
 	JSON copy = alias.clone();
 	alias[0] = 9;
-	CHECK(json["values"][0].get<int>() == 9);
-	CHECK(copy[0].get<int>() == 7);
+	CHECK(json["values"][0].get<int32>() == 9);
+	CHECK(copy[0].get<int32>() == 7);
 	const JSON& constRoot = json;
 	JSON constAlias = constRoot["values"];
 	constAlias[0] = 10;
-	CHECK(json["values"][0].get<int>() == 9);
-	CHECK(constAlias[0].get<int>() == 10);
+	CHECK(json["values"][0].get<int32>() == 9);
+	CHECK(constAlias[0].get<int32>() == 10);
 	JSON rootCopy = json;
 	rootCopy["values"][0] = 11;
-	CHECK(json["values"][0].get<int>() == 9);
+	CHECK(json["values"][0].get<int32>() == 9);
 	json["values"].clear();
 	CHECK(json["values"].isArray());
 	CHECK(json["values"].size() == 0);
@@ -359,22 +360,115 @@ TEST_CASE("JSON.iteration")
 	for (auto [key, value] : object)
 	{
 		keys.push_back(key);
-		value = (value.get<int>() * 2);
+		value = (value.get<int32>() * 2);
 	}
 	CHECK(keys == Array<String>{ U"z", U"a", U"日本語" });
-	CHECK(object["a"].get<int>() == 4);
+	CHECK(object["a"].get<int32>() == 4);
 	const JSON array = JSON::Parse("[10,20,30]");
 	auto it = array.begin();
 	CHECK(it.key() == U"0");
-	CHECK((it++).value().get<int>() == 10);
+	CHECK((it++).value().get<int32>() == 10);
 	CHECK(it.key() == U"1");
-	CHECK((++it).value().get<int>() == 30);
+	CHECK((++it).value().get<int32>() == 30);
 	CHECK((it--).key() == U"2");
 	CHECK((--it).key() == U"0");
 	it = array.end();
 	CHECK((--it).key() == U"2");
 	const JSON empty = JSON::EmptyArray();
 	CHECK(empty.begin() == empty.end());
+}
+
+TEST_CASE("JSON.arrayView.readAndEdit")
+{
+	static_assert(std::ranges::forward_range<JSON::ArrayView>);
+	static_assert(std::ranges::sized_range<JSON::ConstArrayView>);
+	static_assert(std::same_as<std::ranges::range_reference_t<JSON::ArrayView>, JSON>);
+	static_assert(std::same_as<std::ranges::range_reference_t<JSON::ConstArrayView>, const JSON>);
+
+	JSON data = JSON::Parse(R"({"players":[{"name":"A","scores":[3,5]},{"name":"B","scores":[]}]})");
+	const JSON& config = data;
+	const auto players = config[U"players"].arrayView();
+	REQUIRE(players.size() == 2);
+	Array<String> names;
+	int32 total = 0;
+	for (const auto& player : players)
+	{
+		names << player[U"name"].getString();
+		for (const auto& score : player[U"scores"].arrayView())
+		{
+			total += score.get<int32>();
+		}
+	}
+	CHECK(names == Array<String>{ U"A", U"B" });
+	CHECK(total == 8);
+
+	const auto first = *players.begin();
+	CHECK(&first.base() == &config["players"][0].base());
+	JSON detached = first;
+	detached["name"] = "local";
+	CHECK(first["name"] == "A");
+
+	const auto snapshot = first.clone();
+	for (auto player : data[U"players"].arrayView())
+	{
+		player[U"ready"] = true;
+	}
+	CHECK(first["ready"].get<bool>());
+	CHECK(config["players"][1]["ready"].get<bool>());
+	CHECK_FALSE(snapshot.contains("ready"));
+
+	JSON local = config["players"];
+	for (auto player : local.arrayView())
+	{
+		player["ready"] = false;
+	}
+	CHECK_FALSE(local[0]["ready"].get<bool>());
+	CHECK(first["ready"].get<bool>());
+}
+
+TEST_CASE("JSON.arrayView.referencesAndLifetime")
+{
+	JSON values = JSON::Parse("[null,1,true]");
+	const auto view = values.arrayView();
+	auto it = view.begin();
+	CHECK((*it++).isNull());
+	*it = 2;
+	CHECK(values[1] == 2);
+	values[2] = "updated";
+	CHECK((*++it).getString() == U"updated");
+	CHECK(++it == view.end());
+
+	auto owned = JSON::Parse("[42,43]").arrayView();
+	auto copied = owned;
+	*owned.begin() = 7;
+	owned = view;
+	CHECK((*copied.begin()) == 7);
+	CHECK((*owned.begin()).isNull());
+
+	const JSON original = JSON::Parse("[4,5]");
+	const auto retained = std::move(original).arrayView();
+	CHECK((*retained.begin()) == 4);
+	CHECK(&(*retained.begin()).base() != &original[0].base());
+}
+
+TEST_CASE("JSON.arrayView.emptyAndWrongType")
+{
+	const JSON empty = JSON::EmptyArray();
+	const auto view = empty.arrayView();
+	CHECK(view.isEmpty());
+	CHECK(view.empty());
+	CHECK(view.begin() == view.end());
+	CHECK(JSON::EmptyArray().arrayView().size() == 0);
+
+	for (const JSON& value : { JSON(nullptr), JSON(1), JSON(false), JSON("text"),
+		JSON::EmptyObject(), JSON::EmptyBinary(), JSON::Invalid() })
+	{
+		CHECK_THROWS_AS(value.arrayView(), Error);
+		JSON copy = value;
+		CHECK_THROWS_AS(copy.arrayView(), Error);
+		CHECK_THROWS_AS(std::move(copy).arrayView(), Error);
+		CHECK(copy.getType() == value.getType());
+	}
 }
 
 TEST_CASE("JSON.binaryFormatsAndFlatten")
@@ -384,7 +478,7 @@ TEST_CASE("JSON.binaryFormatsAndFlatten")
 	CHECK(JSON::FromCBOR(json.toCBOR()) == json);
 	CHECK(JSON::FromMessagePack(json.toMessagePack()) == json);
 	CHECK(json.flatten().unflatten() == json);
-	CHECK(json.flatten()["/nested/a~1b/~0key"].get<int>() == 7);
+	CHECK(json.flatten()["/nested/a~1b/~0key"].get<int32>() == 7);
 	for (const Blob& bytes : { Blob{}, Blob{ "\xC1", 1 } })
 	{
 		CHECK(JSON::FromBSON(bytes).isInvalid());
@@ -398,24 +492,24 @@ TEST_CASE("JSON.binaryFormatsAndFlatten")
 
 TEST_CASE("JSON.templatesAndStringInputs")
 {
-	int fallback = 42;
-	const int constFallback = 43;
-	CHECK(JSON("x").getOr<int>(fallback) == 42);
-	CHECK(JSON("x").getOr<int>(constFallback) == 43);
+	int32 fallback = 42;
+	const int32 constFallback = 43;
+	CHECK(JSON("x").getOr<int32>(fallback) == 42);
+	CHECK(JSON("x").getOr<int32>(constFallback) == 43);
 	CHECK(FromJSONOr(JSON("x"), fallback) == 42);
-	CHECK(FromJSONOr<int>(JSON("x"), fallback) == 42);
-	CHECK(FromJSONOr<int>(JSON("x"), constFallback) == 43);
+	CHECK(FromJSONOr<int32>(JSON("x"), fallback) == 42);
+	CHECK(FromJSONOr<int32>(JSON("x"), constFallback) == 43);
 	CHECK(FromJSONOr(JSON("x"), 44) == 44);
 	CHECK(JSON(1).getOr<String>(U"fallback") == U"fallback");
 	const String text = U"fallback";
 	CHECK(JSON(1).getOr<String>(text) == text);
 	CHECK(JSON(U"value").getOr<String>(text) == U"value");
 
-	const Array<int> values{ 2, 3, 5 };
+	const Array<int32> values{ 2, 3, 5 };
 	CHECK(JSON(values.begin(), values.end()) == JSON(values));
 	CHECK(JSON(values.end(), values.end()) == JSON::EmptyArray());
 	std::istringstream stream{ "2 3 5" };
-	CHECK(JSON(std::istream_iterator<int>{ stream }, std::istream_iterator<int>{}) == JSON(values));
+	CHECK(JSON(std::istream_iterator<int32>{ stream }, std::istream_iterator<int32>{}) == JSON(values));
 
 	const char32* pointer = U"日本語 😀";
 	char32 mutableString[] = U"日本語 😀";
@@ -432,6 +526,8 @@ TEST_CASE("JSON.checkedAccessAndEmptyPop")
 {
 	const JSON object = JSON::Parse("{\"present\":null}");
 	CHECK(object["present"].isNull());
+	CHECK(object["present"].getOr<int32>(123) == 123);
+	CHECK_THROWS_AS(object["absent"].getOr<int32>(123), Error);
 	CHECK_THROWS_AS(object["absent"], Error);
 	CHECK_THROWS_AS(object[U"absent"], Error);
 	const JSON constArray = JSON::EmptyArray();
@@ -442,12 +538,12 @@ TEST_CASE("JSON.checkedAccessAndEmptyPop")
 	CHECK(empty.size() == 0);
 	JSON scalar = 42;
 	CHECK_THROWS_AS(scalar.pop_back(), Error);
-	CHECK(scalar.get<int>() == 42);
+	CHECK(scalar.get<int32>() == 42);
 	CHECK_THROWS_AS(scalar.getString(), Error);
 	CHECK_THROWS_AS(scalar.getUTF8(), Error);
 	CHECK_THROWS_AS(scalar.getBinary(), Error);
 	const JSON malformedString = std::string("\xFF", 1);
-	CHECK_THROWS_AS(malformedString.get<int>(), Error);
+	CHECK_THROWS_AS(malformedString.get<int32>(), Error);
 }
 
 TEST_CASE("JSON.nullCommentsDuplicatesAndClear")
@@ -465,7 +561,7 @@ TEST_CASE("JSON.nullCommentsDuplicatesAndClear")
 	CHECK(JSON(""));
 	CHECK(JSON::EmptyArray());
 	CHECK(JSON::EmptyObject());
-	CHECK(JSON::Parse("/* config */ {\"x\":1, // first\n\"x\":2}")["x"].get<int>() == 2);
+	CHECK(JSON::Parse("/* config */ {\"x\":1, // first\n\"x\":2}")["x"].get<int32>() == 2);
 	CHECK(JSON::Parse("/* unterminated").isInvalid());
 	CHECK(JSON::Parse("[1,/* comment */]").isInvalid());
 	for (const JSON& initial : { JSON(12), JSON(1.5), JSON(true), JSON("abc"), JSON::EmptyObject(), JSON::EmptyArray(), JSON::EmptyBinary() })
@@ -575,7 +671,7 @@ TEST_CASE("JSON.saveAndFormatting")
 	CHECK(JSON::Parse(json.format(U'\t', 1)) == json);
 	CHECK(JSON::Parse(json.formatUTF8(U' ', 0)) == json);
 	const std::string ascii = json.formatUTF8Minified(EnsureAscii::Yes);
-	CHECK(std::all_of(ascii.begin(), ascii.end(), [](const unsigned char c) { return (c < 128); }));
+	CHECK(std::all_of(ascii.begin(), ascii.end(), [](const uint8 c) { return (c < 128); }));
 	CHECK_FALSE(json.save(Test::OutputPath(U"json/")));
 	CHECK_FALSE(json.saveMinified(Test::OutputPath(U"json/")));
 
@@ -585,6 +681,25 @@ TEST_CASE("JSON.saveAndFormatting")
 	CHECK(Blob{ path } == before);
 	CHECK_THROWS(invalidString.saveMinified(path));
 	CHECK(Blob{ path } == before);
+}
+
+TEST_CASE("JSON.save.rejectsInvalidBeforeOpening")
+{
+	const FilePath path = Test::OutputPath(U"json/invalid.json");
+	const JSON valid = JSON::Parse(R"({"items":[null,"<discarded>"]})");
+	REQUIRE(valid.save(path));
+	const Blob before{ path };
+	JSON nested = valid;
+	CHECK_FALSE(nested["items"][0].parse("["));
+	REQUIRE(nested["items"][0].isInvalid());
+	for (const auto& invalid : { JSON::Invalid(), nested })
+	{
+		CHECK_FALSE(invalid.save(path));
+		CHECK(Blob{ path } == before);
+		CHECK_FALSE(invalid.saveMinified(path));
+		CHECK(Blob{ path } == before);
+	}
+	CHECK(JSON::Load(path) == valid);
 }
 
 TEST_CASE("JSON.binaryDataAndFormatLimits")
@@ -601,7 +716,12 @@ TEST_CASE("JSON.binaryDataAndFormatLimits")
 	const JSON unsignedObject = JSON::Parse("{\"x\":18446744073709551615}");
 	const Blob unsignedBSON = unsignedObject.toBSON();
 	CHECK(unsignedBSON[4] == Byte{ 0x11 });
-	CHECK(JSON::FromBSON(unsignedBSON) == unsignedObject);
+	for (const auto& restored : { JSON::FromBSON(unsignedBSON), JSON::FromCBOR(unsignedObject.toCBOR()),
+		JSON::FromMessagePack(unsignedObject.toMessagePack()), JSON::Parse(unsignedObject.formatUTF8Minified()) })
+	{
+		REQUIRE(restored["x"].isUint());
+		CHECK(restored["x"].get<uint64>() == std::numeric_limits<uint64>::max());
+	}
 
 	// flatten represents empty containers as null; this operation is intentionally lossy.
 	const JSON emptyContainers = JSON::Parse("{\"a\":[],\"o\":{}}");
@@ -616,14 +736,14 @@ TEST_CASE("JSON.binaryDataAndFormatLimits")
 TEST_CASE("JSON.generatedRoundTrips")
 {
 	JSON array = JSON::EmptyArray();
-	for (int i = 0; i < 256; ++i)
+	for (int32 i = 0; i < 256; ++i)
 	{
 		JSON item;
 		item["id"] = i;
 		item["text"] = (U"項目 😀 " + ToString(i));
 		item["number"] = (i * -0.125);
 		item["enabled"] = ((i % 2) == 0);
-		item["values"] = Array<int>{ i, -i, (i * i) };
+		item["values"] = Array<int32>{ i, -i, (i * i) };
 		item["optional"] = nullptr;
 		array.push_back(item);
 	}
@@ -639,20 +759,63 @@ TEST_CASE("JSON.generatedRoundTrips")
 	CHECK(deep.formatUTF8Minified() == nested);
 }
 
+TEST_CASE("JSON.copyingAndAssigningChildren")
+{
+	JSON data = JSON::Parse(R"({"a":[1],"b":[2]})");
+	JSON child = data["a"];
+	JSON alias = child;
+	alias.push_back(3);
+	CHECK(data["a"] == JSON::Parse("[1,3]"));
+
+	child = data["b"];
+	CHECK(alias == JSON::Parse("[2]"));
+	alias[0] = 4;
+	CHECK(data["a"][0] == 4);
+	CHECK(data["b"][0] == 2);
+}
+
+TEST_CASE("JSON.assignmentFromConstChild")
+{
+	const JSON src = JSON::Parse(R"({"items":[{"id":1}]})");
+	JSON dst;
+	dst = src[U"items"];
+	dst[0]["id"] = 2;
+	CHECK(src["items"][0]["id"] == 1);
+	dst[0] = src["items"][0];
+	CHECK(dst[0]["id"] == 1);
+	dst = src.cbegin().value();
+	CHECK(dst == src["items"]);
+	dst = *src["items"].arrayView().begin();
+	CHECK(dst["id"] == 1);
+}
+
+TEST_CASE("JSON.push_back.overlappingSource")
+{
+	JSON value;
+	value.push_back(value);
+	CHECK(value == JSON::Parse("[null]"));
+	value.push_back(value);
+	CHECK(value == JSON::Parse("[null,[null]]"));
+
+	JSON parent = JSON::Parse(R"({"items":null})");
+	parent["items"].push_back(parent);
+	CHECK(parent == JSON::Parse(R"({"items":[{"items":null}]})"));
+}
+
 TEST_CASE("JSON.assignmentAndSwap")
 {
 	JSON original = JSON::Parse("{\"a\":1,\"b\":[2,3]}");
 	JSON copied;
 	copied = original;
 	copied["a"] = 4;
-	CHECK(original["a"].get<int>() == 1);
+	CHECK(original["a"].get<int32>() == 1);
 	JSON moved;
 	moved = std::move(copied);
-	CHECK(moved["a"].get<int>() == 4);
+	CHECK(moved["a"].get<int32>() == 4);
 	CHECK(copied.isNull());
 	JSON& self = moved;
 	moved = std::move(self);
-	CHECK(moved["a"].get<int>() == 4);
+	CHECK(moved["a"].get<int32>() == 4);
 	JSON child = original["b"];
 	JSON destination;
 	destination = std::move(child);
@@ -664,21 +827,21 @@ TEST_CASE("JSON.assignmentAndSwap")
 	JSON second = original["b"];
 	first.swap(second);
 	first[0] = 8;
-	CHECK(original["b"][0].get<int>() == 8);
-	CHECK(original["a"][0].get<int>() == 2);
+	CHECK(original["b"][0].get<int32>() == 8);
+	CHECK(original["a"][0].get<int32>() == 2);
 	JSON object = JSON::EmptyObject();
-	for (int i = 0; i < 64; ++i)
+	for (int32 i = 0; i < 64; ++i)
 	{
 		object[ToString(i)] = i;
 	}
 	object["copy"] = object["0"].clone();
-	CHECK(object["copy"].get<int>() == 0);
+	CHECK(object["copy"].get<int32>() == 0);
 	JSON overlap = JSON::Parse("{\"child\":{\"value\":1}}");
 	overlap = overlap["child"];
-	CHECK(overlap["value"].get<int>() == 1);
+	CHECK(overlap["value"].get<int32>() == 1);
 	JSON parent = JSON::Parse("{\"child\":1}");
 	parent["child"] = std::move(parent);
-	CHECK(parent["child"]["child"].get<int>() == 1);
+	CHECK(parent["child"]["child"].get<int32>() == 1);
 }
 
 TEST_CASE("JSON.stringEscapesAndByteBoundaries")
@@ -701,7 +864,7 @@ TEST_CASE("JSON.stringEscapesAndByteBoundaries")
 	CHECK(JSON::Parse("1.7976931348623157e308").get<double>() == std::numeric_limits<double>::max());
 	CHECK(JSON::Parse("4.9406564584124654e-324").get<double>() == std::numeric_limits<double>::denorm_min());
 	const JSON literal = U"{\"value\":42}"_json;
-	CHECK(literal["value"].get<int>() == 42);
+	CHECK(literal["value"].get<int32>() == 42);
 	CHECK("null"_json.isNull());
 	CHECK(JSON{ 42 } == JSON::Parse("[42]"));
 	CHECK(JSON{ { "x", 42 } } == JSON::Parse("{\"x\":42}"));

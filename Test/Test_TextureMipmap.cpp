@@ -267,3 +267,35 @@ TEST_CASE("Texture.bcn_from_dds_reader")
 	CHECK(texture.size() == size);
 	CHECK(texture.mipLevels() == 4);
 }
+
+TEST_CASE("Texture.bcn_saved_dds")
+{
+	const Size size{ 12, 8 };
+	const Image source{ size, Color{ 128, 128 } }; // Premultiplied white at half opacity.
+	const FilePath path = Test::OutputPath(U"Texture/sprite.dds");
+	REQUIRE(source.save(path));
+
+	// Stored levels take precedence over the requested mipmap setting.
+	const Texture texture{ path, TextureDesc::NoMipmap };
+	REQUIRE(texture);
+	CHECK(texture.format() == TextureFormat::BC7_RGBA_Unorm);
+	CHECK(texture.size() == size);
+	CHECK(texture.mipSize(1) == Size{ 6, 4 });
+	CHECK(texture.mipSize(2) == Size{ 3, 2 });
+	CHECK(texture.mipSize(3) == Size{ 1, 1 });
+
+	const Image decoded{ path };
+	REQUIRE(decoded.size() == size);
+	const Color pixel = decoded[0][0];
+	CHECK(InRange<int32>(pixel.r, 126, 130));
+	CHECK(InRange<int32>(pixel.a, 126, 130));
+	Test::CheckMipColors(texture, std::array{ pixel, pixel, pixel, pixel });
+
+	const Blob base = BCnEncoder{}.encodeBC7(source, GenerateMipmaps::No);
+	REQUIRE(base);
+	const Texture srgb{ MemoryViewReader{ base.data(), base.size() }, TextureDesc::MipmapSRGB };
+	REQUIRE(srgb);
+	CHECK(srgb.format() == TextureFormat::BC7_RGBA_Unorm_SRGB);
+	CHECK(srgb.size() == size);
+	CHECK(srgb.mipLevels() == 1);
+}

@@ -12,8 +12,10 @@
 # pragma once
 # include "Common.hpp"
 # include "LineStyle.hpp"
+# include "Stroke.hpp"
 # include "PointsAndVectors.hpp"
 # include "Colors.hpp"
+# include "Brush2D.hpp"
 # include "Array.hpp"
 # include "ArrayAlgorithm.hpp"
 # include "ArrayRandom.hpp"
@@ -38,6 +40,8 @@ namespace s3d
 	/// 折れ線を再利用すると、描画ごとの分割を省けます。拡大率に合わせて分割するには、曲線の `draw()` が適しています。
 	/// @remark 要素を所有します。ポインタ・イテレータ・span の取得は左辺値に限定され、元の要素の寿命と無効化規則に従います。
 	/// @remark 右辺値の要素アクセスは値を返し、const 右辺値からの借用はできません。
+	/// @pre 描画時は頂点座標・線幅・dotOffset・矢じりの寸法などに有限の値を使い、計算結果が double の範囲に収まること。
+	/// draw 系の関数では変換も有限で、描画座標と線幅が float の範囲に収まること。
 	class LineString
 	{
 	public:
@@ -1067,7 +1071,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 配列の末尾に別の LineString を追加します。
-		/// @param other 追加する LineString
+		/// @param other 追加する LineString。自分自身を指定した場合は、元の要素を複製して追加します。
 		/// @return *this
 		constexpr LineString& append(const LineString& other) &;
 
@@ -1111,19 +1115,21 @@ namespace s3d
 		/// @brief 操作後のオブジェクトをムーブして返します。
 		constexpr LineString append(size_type count, const value_type& value) &&;
 
-		/// @brief 配列をムーブして末尾に追加します。自己ムーブでは変更しません。
+		/// @brief 折れ線の頂点をムーブして末尾に追加します。
+		/// @param other 追加する折れ線。自分自身を指定した場合は何も追加しません。
 		/// @return *this
 		constexpr LineString& append(LineString&& other) &;
 
-		/// @brief 配列をムーブして末尾に追加します。自己ムーブでは変更しません。
+		/// @brief 折れ線の頂点をムーブして末尾に追加します。
+		/// @param other 追加する折れ線。自分自身を指定した場合は何も追加しません。
 		/// @return 操作後のオブジェクト
 		constexpr LineString append(LineString&& other) &&;
 
-		/// @brief 配列をムーブして末尾に追加します。自己ムーブでは変更しません。
+		/// @brief 配列の要素をムーブして末尾に追加します。
 		/// @return *this
 		constexpr LineString& append(container_type&& other) &;
 
-		/// @brief 配列をムーブして末尾に追加します。自己ムーブでは変更しません。
+		/// @brief 配列の要素をムーブして末尾に追加します。
 		/// @return 操作後のオブジェクト
 		constexpr LineString append(container_type&& other) &&;
 
@@ -1275,7 +1281,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭の Min(n, size()) 個を除いた列を返します。
-		/// @remark 個数と位置の単位は要素です。右辺値では元の記憶領域を再利用します。
+		/// @remark 右辺値では元の記憶領域を再利用します。
 		[[nodiscard]]
 		constexpr LineString drop(size_type n) const&;
 
@@ -1291,7 +1297,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 先頭から条件を満たす間の要素を除いた列を返します。
-		/// @remark 個数と位置の単位は要素です。右辺値では元の記憶領域を再利用します。
+		/// @remark 右辺値では元の記憶領域を再利用します。
 		template <class Fty>
 		[[nodiscard]]
 		constexpr LineString drop_while(Fty f) const&
@@ -1516,11 +1522,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @remark 呼び出しは std::invoke に従います。結果は所有可能な値型である必要があり、void は受け付けません。
-		/// @brief 各要素に関数を適用した戻り値からなる新しい配列を返します。
+		/// @brief 各頂点に関数を適用して新しい配列を作成します。
 		/// @tparam Fty 各要素に適用する関数の型
-		/// @param f 各要素に適用する関数
-		/// @return 各要素に関数を適用した戻り値からなる新しい配列
+		/// @param f 各頂点の const 参照を受け取り、配列に格納できる値を返す関数
+		/// @return 適用結果を元の順序で値として格納した配列
+		/// @remark `&Vec2::x` のようなメンバポインタも指定できます。
 		template <class Fty>
 		[[nodiscard]]
 		constexpr auto map(Fty f) const
@@ -1548,7 +1554,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief index から末尾までを返します。index > size() は std::out_of_range を送出します。
-		/// @remark 個数と位置の単位は要素です。右辺値では元の記憶領域を再利用します。
+		/// @remark 右辺値では元の記憶領域を再利用します。
 		[[nodiscard]]
 		constexpr LineString slice(size_type index) const&;
 
@@ -2851,7 +2857,6 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 始端は LineCap::Flat です。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const LineString& paintArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 矢印を画像に描き込みます。
@@ -2863,7 +2868,6 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const LineString& paintArrow(Image& dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
@@ -2907,7 +2911,6 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawDoubleHeadedArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		/// @pre 幾何入力と計算途中の値は有限で表現可能であること。
 		const LineString& paintDoubleHeadedArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
@@ -2944,9 +2947,9 @@ namespace s3d
 		const LineString& draw(const ColorF& colorStart, const ColorF& colorEnd) const;
 
 		/// @brief 連続する線分を描画します。
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(const PatternParameters& pattern) const;
+		const LineString& draw(const Brush2D& brush) const;
 
 		/// @brief 連続する線分を描画します。
 		/// @param thickness 線の太さ
@@ -2963,9 +2966,9 @@ namespace s3d
 
 		/// @brief 連続する線分を描画します。
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(double thickness, const PatternParameters& pattern) const;
+		const LineString& draw(double thickness, const Brush2D& brush) const;
 
 		/// @brief 連続する線分を描画します。
 		/// @param lineCap 線端の形状
@@ -2985,9 +2988,9 @@ namespace s3d
 		/// @brief 連続する線分を描画します。
 		/// @param lineCap 線端の形状
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(LineCap lineCap, double thickness, const PatternParameters& pattern) const;
+		const LineString& draw(LineCap lineCap, double thickness, const Brush2D& brush) const;
 
 		/// @brief 連続する線分を描画します。
 		/// @param startCap 始点側の線端の形状
@@ -3010,9 +3013,9 @@ namespace s3d
 		/// @param startCap 始点側の線端の形状
 		/// @param endCap 終点側の線端の形状
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& draw(LineCap startCap, LineCap endCap, double thickness, const PatternParameters& pattern) const;
+		const LineString& draw(LineCap startCap, LineCap endCap, double thickness, const Brush2D& brush) const;
 
 		/// @brief 頂点ごとの色で連続する線分を描画します。
 		/// @param colors 頂点ごとの色
@@ -3045,11 +3048,37 @@ namespace s3d
 		/// @param style 線のスタイル。パターンと位相の単位は Line と共通です。
 		/// @param thickness 太さ。絶対値を使用します。
 		/// @param color 色
-		/// @pre 座標・太さ・dotOffset・変換が有限で、計算結果を double と描画用 float で表現できること。
 		/// @remark Solid の線端は通常の draw() と共通です。非実線では長さが 0、太さが 0、または連結前の破線・点が 4096 個を超える場合は描画しません。
 		/// @remark 非実線の cap は経路全体の端に適用し、Round は Square と同じ扱いです。各破線の切り口は Flat、RoundDot は経路上の丸い点です。角や急な曲がりでは輪郭が歪み、重なる部分は複数回合成されます。
 		/// @return *this
 		const LineString& draw(const LineStyle& style, double thickness, const ColorF& color = Palette::White) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	drawStroke
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @anchor linestring_draw_stroke
+		/// @brief 各点に全幅を指定して開いた折れ線を描きます。
+		/// @param widths 元の点と同じ順に並べた全幅。点数と一致しない場合は描画しません。
+		/// @param color 線の色
+		/// @param options 線端の設定
+		/// @remark 同じ位置が連続するときは最後の幅を使います。幅の配列は保持しません。
+		/// @remark 異なる位置が 2 点未満なら描画しません。鋭角や短い辺では角を面取りし、ほぼ反転する位置では接続を切ります。
+		/// @see StrokeOptions
+		/// @return *this
+		const LineString& drawStroke(std::span<const double> widths, const ColorF& color = Palette::White, const StrokeOptions& options = {}) const;
+
+		/// @brief 折れ線に沿った距離に比例して全幅を変えながら、開いた折れ線を描きます。
+		/// @param startWidth 始点の全幅
+		/// @param endWidth 終点の全幅
+		/// @param color 線の色
+		/// @param options 線端の設定
+		/// @remark 線端の張り出しは距離に含めません。`path.drawStroke(18, 0, ink, { .startCap = LineCap::Round })` では道のりの中点で全幅が 9 になります。
+		/// @see StrokeOptions, @ref linestring_draw_stroke "折れ線の接合と描画条件"
+		/// @return *this
+		const LineString& drawStroke(double startWidth, double endWidth, const ColorF& color = Palette::White, const StrokeOptions& options = {}) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -3071,7 +3100,6 @@ namespace s3d
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と、矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @pre 座標と引数は有限で、幾何・変換の中間計算は表現可能であること。
 		/// @see @ref bezier2_draw_arrow "矢じりの配置・縮小・省略と半透明描画"
 		/// @remark 空、1 点、または全点が同じ場合は描画しません。
 		/// @remark 閉じる線分は追加しません。末尾に始点を置くと一周の矢印になります。
@@ -3088,7 +3116,6 @@ namespace s3d
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 両端に共通の、軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
 		/// @param color 色
-		/// @pre 幾何・変換の入力条件は drawArrow() と共通です。
 		/// @see @ref curve_draw_double_headed_arrow "両端矢印の配置・縮小・省略"
 		/// @remark 点が 2 個未満、またはすべて同じ位置なら描画しません。端点を結ぶ閉じる線分は追加しません。
 		/// @return *this
@@ -3106,9 +3133,9 @@ namespace s3d
 		const LineString& drawClosed(const ColorF& color = Palette::White) const;
 
 		/// @brief 終点と始点を結んだ連続する線分を描画します。
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& drawClosed(const PatternParameters& pattern) const;
+		const LineString& drawClosed(const Brush2D& brush) const;
 
 		/// @brief 終点と始点を結んだ連続する線分を描画します。
 		/// @param thickness 線の太さ
@@ -3118,9 +3145,9 @@ namespace s3d
 
 		/// @brief 終点と始点を結んだ連続する線分を描画します。
 		/// @param thickness 線の太さ
-		/// @param pattern パターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const LineString& drawClosed(double thickness, const PatternParameters& pattern) const;
+		const LineString& drawClosed(double thickness, const Brush2D& brush) const;
 
 		/// @brief 頂点ごとの色で、終点と始点を結んだ連続する線分を描画します。
 		/// @param colors 頂点ごとの色

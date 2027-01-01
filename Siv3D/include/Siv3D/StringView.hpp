@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 # include <cstring>
 # include <optional>
 # include <ranges>
@@ -1273,11 +1272,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @remark 呼び出しは std::invoke に従います。結果は所有可能な値型である必要があり、void は受け付けません。
 		/// @brief 文字列の各要素に関数を適用した戻り値からなる配列を返します。
 		/// @tparam Fty 各文字に適用する関数の型
-		/// @param f 各文字に適用する関数
-		/// @return 文字列の各要素に関数を適用した戻り値からなる配列
+		/// @param f 各文字を受け取り、配列に格納できる値を返す関数
+		/// @return 各文字に `f` を適用した結果の配列
 		template <class Fty>
 		[[nodiscard]]
 		constexpr auto map(Fty f) const
@@ -1359,6 +1357,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceFirst()
 		[[nodiscard]]
 		String replacedFirst(const RegExp& regexp, StringView replacement) const;
 
@@ -1372,6 +1371,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacement マッチした部分文字列を置換する文字列
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, StringView replacement) const;
 
@@ -1379,6 +1379,7 @@ namespace s3d
 		/// @param regexp 置換対象の正規表現
 		/// @param replacementFunc マッチした部分文字列を置換する関数
 		/// @return 新しい文字列
+		/// @see RegExp::replaceAll()
 		[[nodiscard]]
 		String replacedAll(const RegExp& regexp, FunctionRef<String(const MatchResults&)> replacementFunc) const;
 
@@ -1548,12 +1549,14 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 指定した位置で文字列を分割します。
-		/// @param pos 位置
-		/// @return 分割された前方と後方の文字列ビューのペア。pos が文字列の長さ以上の場合 `{ *this, U"" }`
+		struct SplitResult;
+
+		/// @brief 指定した位置で文字列を 2 つに分割します。
+		/// @param pos 後半の先頭位置（0 から始まる UTF-32 コード単位のインデックス）
+		/// @return 前半と後半の文字列ビュー。pos が文字列の長さ以上の場合は `{ *this, U"" }`
 		/// @remark 結果は元の文字列を借用します。この StringView オブジェクト自体の寿命には依存しません。
 		[[nodiscard]]
-		constexpr std::pair<StringView, StringView> splitAt(size_type pos) const noexcept;
+		constexpr SplitResult splitAt(size_type pos) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1919,6 +1922,20 @@ namespace s3d
 		static void ThrowRepeatLengthError();
 
 		string_view_type m_view;
+	};
+
+	/// @brief StringView::splitAt() で分割した 2 つの文字列ビュー
+	struct StringView::SplitResult
+	{
+		/// @brief 分割位置より前の文字列ビュー
+		StringView prefix;
+
+		/// @brief 分割位置から末尾までの文字列ビュー
+		StringView suffix;
+
+		/// @brief 前半と後半がそれぞれ等しいかを返します。
+		[[nodiscard]]
+		constexpr bool operator ==(const SplitResult&) const = default;
 	};
 
 	inline namespace Literals

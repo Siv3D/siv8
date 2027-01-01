@@ -76,20 +76,20 @@ namespace s3d
 			// `not (x >= 0.0)` は `x < 0.0` と数学的に同値だが、NaN 混入時に外部(false)側へ
 			// 落ちるため、誤って true を返さない。`x < 0.0` に書き換えないこと。
 			// ビット OR は分岐を作らないための意図的な選択(短絡評価は不要)。
-			if (static_cast<unsigned>((not (c0 >= 0.0)) | (not (c1 >= 0.0)) | (not (c2 >= 0.0))))
+			if (static_cast<uint32>((not (c0 >= 0.0)) | (not (c1 >= 0.0)) | (not (c2 >= 0.0))))
 			{
 				// 厳密に外部
 				return false;
 			}
 
-			const unsigned hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0));
+			const uint32 hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0));
 
 			if constexpr (Boundary == PointContainmentBoundaryPolicy::Excluded)
 			{
 				// 境界上 ⇔ 実辺(ゼロ長でない辺)の支持直線上
-				const bool onBoundary = (static_cast<unsigned>((c0 == 0.0) & IsDistinct(p0, p1))
-					| static_cast<unsigned>((c1 == 0.0) & IsDistinct(p1, p2))
-					| static_cast<unsigned>((c2 == 0.0) & IsDistinct(p2, p0)));
+				const bool onBoundary = (static_cast<uint32>((c0 == 0.0) & IsDistinct(p0, p1))
+					| static_cast<uint32>((c1 == 0.0) & IsDistinct(p1, p2))
+					| static_cast<uint32>((c2 == 0.0) & IsDistinct(p2, p0)));
 
 				// 内部 ⇔ 非縮退(正の cross が存在)かつ境界上でない
 				return (hasPositive && (not onBoundary));
@@ -120,19 +120,19 @@ namespace s3d
 			const double c2 = (Orient * EdgeSide(p2, p3, point));
 			const double c3 = (Orient * EdgeSide(p3, p0, point));
 
-			if (static_cast<unsigned>((not (c0 >= 0.0)) | (not (c1 >= 0.0)) | (not (c2 >= 0.0)) | (not (c3 >= 0.0))))
+			if (static_cast<uint32>((not (c0 >= 0.0)) | (not (c1 >= 0.0)) | (not (c2 >= 0.0)) | (not (c3 >= 0.0))))
 			{
 				return false;
 			}
 
-			const unsigned hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0) | (c3 > 0.0));
+			const uint32 hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0) | (c3 > 0.0));
 
 			if constexpr (Boundary == PointContainmentBoundaryPolicy::Excluded)
 			{
-				const bool onBoundary = (static_cast<unsigned>((c0 == 0.0) & IsDistinct(p0, p1))
-					| static_cast<unsigned>((c1 == 0.0) & IsDistinct(p1, p2))
-					| static_cast<unsigned>((c2 == 0.0) & IsDistinct(p2, p3))
-					| static_cast<unsigned>((c3 == 0.0) & IsDistinct(p3, p0)));
+				const bool onBoundary = (static_cast<uint32>((c0 == 0.0) & IsDistinct(p0, p1))
+					| static_cast<uint32>((c1 == 0.0) & IsDistinct(p1, p2))
+					| static_cast<uint32>((c2 == 0.0) & IsDistinct(p2, p3))
+					| static_cast<uint32>((c3 == 0.0) & IsDistinct(p3, p0)));
 
 				return (hasPositive && (not onBoundary));
 			}
@@ -161,8 +161,8 @@ namespace s3d
 			const double c1 = EdgeSide(p1, p2, point);
 			const double c2 = EdgeSide(p2, p0, point);
 
-			const unsigned hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0));
-			const unsigned hasNegative = ((c0 < 0.0) | (c1 < 0.0) | (c2 < 0.0));
+			const uint32 hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0));
+			const uint32 hasNegative = ((c0 < 0.0) | (c1 < 0.0) | (c2 < 0.0));
 
 			if (hasPositive && hasNegative)
 			{
@@ -173,9 +173,9 @@ namespace s3d
 			if constexpr (Boundary == PointContainmentBoundaryPolicy::Excluded)
 			{
 				// 境界上 ⇔ 実辺(ゼロ長でない辺)の支持直線上
-				const bool onBoundary = (static_cast<unsigned>((c0 == 0.0) & IsDistinct(p0, p1))
-					| static_cast<unsigned>((c1 == 0.0) & IsDistinct(p1, p2))
-					| static_cast<unsigned>((c2 == 0.0) & IsDistinct(p2, p0)));
+				const bool onBoundary = (static_cast<uint32>((c0 == 0.0) & IsDistinct(p0, p1))
+					| static_cast<uint32>((c1 == 0.0) & IsDistinct(p1, p2))
+					| static_cast<uint32>((c2 == 0.0) & IsDistinct(p2, p0)));
 
 				// 内部 ⇔ 非縮退(いずれかの符号が存在)かつ境界上でない
 				return ((hasPositive | hasNegative) && (not onBoundary));
@@ -204,8 +204,8 @@ namespace s3d
 			const double c2 = EdgeSide(p2, p3, point);
 			const double c3 = EdgeSide(p3, p0, point);
 
-			const unsigned hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0) | (c3 > 0.0));
-			const unsigned hasNegative = ((c0 < 0.0) | (c1 < 0.0) | (c2 < 0.0) | (c3 < 0.0));
+			const uint32 hasPositive = ((c0 > 0.0) | (c1 > 0.0) | (c2 > 0.0) | (c3 > 0.0));
+			const uint32 hasNegative = ((c0 < 0.0) | (c1 < 0.0) | (c2 < 0.0) | (c3 < 0.0));
 
 			if (hasPositive && hasNegative)
 			{
@@ -214,10 +214,10 @@ namespace s3d
 
 			if constexpr (Boundary == PointContainmentBoundaryPolicy::Excluded)
 			{
-				const bool onBoundary = (static_cast<unsigned>((c0 == 0.0) & IsDistinct(p0, p1))
-					| static_cast<unsigned>((c1 == 0.0) & IsDistinct(p1, p2))
-					| static_cast<unsigned>((c2 == 0.0) & IsDistinct(p2, p3))
-					| static_cast<unsigned>((c3 == 0.0) & IsDistinct(p3, p0)));
+				const bool onBoundary = (static_cast<uint32>((c0 == 0.0) & IsDistinct(p0, p1))
+					| static_cast<uint32>((c1 == 0.0) & IsDistinct(p1, p2))
+					| static_cast<uint32>((c2 == 0.0) & IsDistinct(p2, p3))
+					| static_cast<uint32>((c3 == 0.0) & IsDistinct(p3, p0)));
 
 				return ((hasPositive | hasNegative) && (not onBoundary));
 			}
@@ -251,8 +251,8 @@ namespace s3d
 
 			if constexpr (Boundary != PointContainmentBoundaryPolicy::Unspecified)
 			{
-				const unsigned inYRange = (crossesRay | (a.y == point.y) | (b.y == point.y));
-				const unsigned inXRange = (((a.x <= point.x) & (point.x <= b.x)) | ((b.x <= point.x) & (point.x <= a.x)));
+				const uint32 inYRange = (crossesRay | (a.y == point.y) | (b.y == point.y));
+				const uint32 inXRange = (((a.x <= point.x) & (point.x <= b.x)) | ((b.x <= point.x) & (point.x <= a.x)));
 
 				onBoundary |= ((cross == 0.0) & inYRange & inXRange);
 			}

@@ -14,10 +14,17 @@
 
 namespace s3d
 {
-	enum class ProfilerStat : uint8
+	// Count issued triangle-list draws, including the prefix of an interrupted replay.
+	struct ProfilerStat
 	{
-		Renderer2D_DrawCalls,
+		int64 drawCalls = 0;
 
-		Renderer2D_TriangleCount,
+		int64 triangleCount = 0;
+
+		void addDraw(const uint32 indexOrVertexCount) noexcept
+		{
+			++drawCalls;
+			triangleCount += (indexOrVertexCount / 3);
+		}
 	};
 }

@@ -1,4 +1,4 @@
-﻿//-----------------------------------------------
+//-----------------------------------------------
 //
 //	This file is part of the Siv3D Engine.
 //
@@ -11,87 +11,150 @@
 
 # include "RegExpDetail.hpp"
 # include <Siv3D/EngineLog.hpp>
-# include <Siv3D/ScopeExit.hpp>
-# include <Siv3D/Unicode.hpp>
 
 namespace s3d
 {
-	namespace detail
+	namespace
 	{
-		static MatchResults MatchOrSearch(regex_t* regex, const bool search, const StringView s)
+		struct RegexInput
 		{
-			if (regex == nullptr)
+			const OnigUChar* begin;
+			const OnigUChar* end;
+
+			explicit RegexInput(const StringView s) noexcept
+				: begin{ reinterpret_cast<const OnigUChar*>(s.empty() ? U"" : s.data()) }
+				, end{ begin + s.size_bytes() } {}
+		};
+
+		struct MatchRegion
+		{
+			OnigRegion region;
+
+			MatchRegion()
 			{
-				return{};
+				::onig_region_init(&region);
 			}
 
-			const UChar* pString = reinterpret_cast<const UChar*>(s.data());
-			const size_t stringLength = (s.size() * sizeof(char32));
+			MatchRegion(const MatchRegion&) = delete;
+			MatchRegion& operator =(const MatchRegion&) = delete;
 
-			const unsigned char* pStart = pString;
-			const unsigned char* pEnd = pString + stringLength;
-			const unsigned char* pRange = pEnd;
-
-			OnigRegion* region = ::onig_region_new();
-			ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
-
-			const int r = search ? ::onig_match(regex, pString, pEnd, pStart, region, ONIG_OPTION_NONE)
-				: ::onig_search(regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
-
-			if (r >= 0)
+			~MatchRegion()
 			{
-				Array<StringView> matches;
+				::onig_region_free(&region, 0);
+			}
 
-				for (int32 i = 0; i < region->num_regs; ++i)
+			[[nodiscard]]
+			size_t begin(const int32 group = 0) const noexcept
+			{
+				return (region.beg[group] / sizeof(char32));
+			}
+
+			[[nodiscard]]
+			size_t end(const int32 group = 0) const noexcept
+			{
+				return (region.end[group] / sizeof(char32));
+			}
+
+			[[nodiscard]]
+			MatchResults captures(const StringView s) const
+			{
+				Array<StringView> matches(Arg::reserve = static_cast<size_t>(region.num_regs));
+
+				for (int32 i = 0; i < region.num_regs; ++i)
 				{
-					if ((region->beg[i] == ONIG_REGION_NOTPOS)
-						|| (region->end[i] == ONIG_REGION_NOTPOS))
+					if (region.beg[i] == ONIG_REGION_NOTPOS)
 					{
 						matches.emplace_back();
 						continue;
 					}
 
-					const size_t begIndex = (region->beg[i] / sizeof(char32));
-					const size_t endIndex = (region->end[i] / sizeof(char32));
-					const size_t length = (endIndex - begIndex);
-					matches.push_back(s.substr(begIndex, length));
+					const size_t pos = begin(i);
+					matches.push_back(s.substr(pos, (end(i) - pos)));
 				}
 
-				return MatchResults(std::move(matches));
+				return MatchResults{ std::move(matches) };
 			}
-			else
+		};
+
+		template <class Fty>
+		[[nodiscard]]
+		static bool ForEachMatch(const OnigRegex regex, const StringView s, Fty&& onMatch)
+		{
+			const RegexInput input{ s };
+			MatchRegion match;
+			const OnigUChar* start = input.begin;
+
+			for (;;)
 			{
-				return{};
+				const int32 position = ::onig_search(regex, input.begin, input.end, start, input.end, &match.region, ONIG_OPTION_NONE);
+
+				if (position < 0)
+				{
+					return (position == ONIG_MISMATCH);
+				}
+
+				onMatch(match);
+
+				// \K can move the reported beginning past characters consumed by the pattern.
+				start = (input.begin + match.region.end[0]);
+				if (position == match.region.end[0])
+				{
+					if (start == input.end)
+					{
+						return true;
+					}
+
+					start += sizeof(char32);
+				}
 			}
+		}
+
+		template <class Fty>
+		[[nodiscard]]
+		static String ReplaceAll(const OnigRegex regex, const StringView s, Fty&& replacement)
+		{
+			String result;
+			size_t copied = 0;
+
+			const bool success = ForEachMatch(regex, s, [&](const MatchRegion& match)
+			{
+				// A \K inside a lookbehind can include text already replaced.
+				if (copied < match.begin())
+				{
+					result.append(s.substr(copied, (match.begin() - copied)));
+				}
+
+				result.append(replacement(match));
+				copied = match.end();
+			});
+
+			if (not success)
+			{
+				return s.toString();
+			}
+
+			result.append(s.substr(copied));
+			return result;
 		}
 	}
 
 	RegExp::RegExpDetail::RegExpDetail(const StringView pattern)
 	{
-		const UChar* pPattern = reinterpret_cast<const UChar*>(pattern.data());
-		const size_t patternLength = (pattern.size() * sizeof(char32));
-
+		const RegexInput input{ pattern };
 		OnigErrorInfo error;
-		if (const int r = ::onig_new(&m_regex, pPattern, pPattern + patternLength,
+		if (const int32 r = ::onig_new(&m_regex, input.begin, input.end,
 			ONIG_OPTION_DEFAULT, ONIG_ENCODING_UTF32_LE, ONIG_SYNTAX_RUBY, &error);
 			r != ONIG_NORMAL)
 		{
-			char s[ONIG_MAX_ERROR_MESSAGE_LEN];
-			::onig_error_code_to_str(reinterpret_cast<UChar*>(s), r, &error);
-			LOG_FAIL(fmt::format("❌ RegExp: Failed to create a regex object ({0})", s));
-			return;
+			char message[ONIG_MAX_ERROR_MESSAGE_LEN];
+			::onig_error_code_to_str(reinterpret_cast<OnigUChar*>(message), r, &error);
+			LOG_FAIL(fmt::format("❌ RegExp: Failed to create a regex object ({})", message));
 		}
 	}
 
 	RegExp::RegExpDetail::~RegExpDetail()
 	{
-		if (not isValid())
-		{
-			return;
-		}
-
 		::onig_free(m_regex);
-		m_regex = nullptr;
 	}
 
 	bool RegExp::RegExpDetail::isValid() const noexcept
@@ -101,260 +164,77 @@ namespace s3d
 
 	bool RegExp::RegExpDetail::fullMatch(const StringView s) const
 	{
-		if (not isValid())
-		{
-			return false;
-		}
-
-		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
-		const size_t stringLength = (s.size() * sizeof(char32));
-
-		const unsigned char* pStart = pString;
-		const unsigned char* pEnd = pString + stringLength;
-
-		OnigRegion* region = ::onig_region_new();
-		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
-
-		const int r = ::onig_match(m_regex, pString, pEnd, pStart, region, ONIG_OPTION_NONE);
-
-		if (0 <= r)
-		{
-			const size_t begIndex = (region->beg[0] / sizeof(char32));
-			const size_t endIndex = (region->end[0] / sizeof(char32));
-			return ((begIndex == 0) && (endIndex == s.size()));
-		}
-		else
-		{
-			return false;
-		}
+		const RegexInput input{ s };
+		return (0 <= ::onig_match(m_regex, input.begin, input.end, input.begin, nullptr, ONIG_OPTION_MATCH_WHOLE_STRING));
 	}
 
 	MatchResults RegExp::RegExpDetail::match(const StringView s) const
 	{
-		return detail::MatchOrSearch(m_regex, false, s);
+		const RegexInput input{ s };
+		MatchRegion match;
+		if (::onig_match(m_regex, input.begin, input.end, input.begin, &match.region, ONIG_OPTION_NONE) < 0)
+		{
+			return{};
+		}
+
+		return match.captures(s);
 	}
 
 	MatchResults RegExp::RegExpDetail::search(const StringView s) const
 	{
-		return detail::MatchOrSearch(m_regex, true, s);
+		const RegexInput input{ s };
+		MatchRegion match;
+		if (::onig_search(m_regex, input.begin, input.end, input.begin, input.end, &match.region, ONIG_OPTION_NONE) < 0)
+		{
+			return{};
+		}
+
+		return match.captures(s);
 	}
 
 	Array<MatchResults> RegExp::RegExpDetail::findAll(const StringView s) const
 	{
-		if (not isValid())
+		Array<MatchResults> results;
+		const bool success = ForEachMatch(m_regex, s, [&](const MatchRegion& match)
+		{
+			results.push_back(match.captures(s));
+		});
+
+		if (not success)
 		{
 			return{};
 		}
 
-		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
-		const size_t stringLength = (s.size() * sizeof(char32));
-
-		const unsigned char* pStart = pString;
-		const unsigned char* pPreviousStart = pStart;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
-
-		OnigRegion* region = ::onig_region_new();
-		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
-
-		Array<MatchResults> results;
-
-		for (;;)
-		{
-			Array<StringView> matches;
-
-			const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
-
-			if (0 <= r)
-			{
-				for (int32 i = 0; i < region->num_regs; ++i)
-				{
-					if ((region->beg[i] == ONIG_REGION_NOTPOS)
-						|| (region->end[i] == ONIG_REGION_NOTPOS))
-					{
-						matches.emplace_back();
-						continue;
-					}
-
-					const size_t begIndex = (region->beg[i] / sizeof(char32));
-					const size_t endIndex = (region->end[i] / sizeof(char32));
-					const size_t length = (endIndex - begIndex);
-					matches.push_back(s.substr(begIndex, length));
-				}
-
-				results.push_back(MatchResults{ std::move(matches) });
-
-				const size_t begIndex0 = (region->beg[0] / sizeof(char32));
-				const size_t endIndex0 = (region->end[0] / sizeof(char32));
-				const size_t length0 = (endIndex0 - begIndex0);
-				pStart = pString + (begIndex0 + length0) * sizeof(char32);
-
-				if (pStart == pPreviousStart)
-				{
-					pStart += sizeof(char32);
-				}
-
-				pPreviousStart = pStart;
-			}
-			else
-			{
-				return results;
-			}
-		}
+		return results;
 	}
 
 	String RegExp::RegExpDetail::replaceFirst(const StringView s, const StringView replacement) const
 	{
-		if (not isValid())
-		{
-			return{};
-		}
-
-		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
-		const size_t stringLength = (s.size() * sizeof(char32));
-
-		const unsigned char* pStart = pString;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
-
-		OnigRegion* region = ::onig_region_new();
-		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
-
-		const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
-
-		if (0 <= r)
-		{
-			const size_t begIndex = (region->beg[0] / sizeof(char32));
-			const size_t endIndex = (region->end[0] / sizeof(char32));
-			const size_t length = (endIndex - begIndex);
-
-			String result = s.substr(0, begIndex).toString();
-			result.append(replacement);
-			result.append(s.substr(begIndex + length));
-
-			return result;
-		}
-		else
+		const RegexInput input{ s };
+		MatchRegion match;
+		if (::onig_search(m_regex, input.begin, input.end, input.begin, input.end, &match.region, ONIG_OPTION_NONE) < 0)
 		{
 			return s.toString();
 		}
+
+		String result;
+		result.reserve(s.size() - (match.end() - match.begin()) + replacement.size());
+		result.append(s.substr(0, match.begin()));
+		result.append(replacement);
+		result.append(s.substr(match.end()));
+		return result;
 	}
 
 	String RegExp::RegExpDetail::replaceAll(const StringView s, const StringView replacement) const
 	{
-		if (not isValid())
-		{
-			return{};
-		}
-
-		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
-		const size_t stringLength = (s.size() * sizeof(char32));
-
-		const unsigned char* pStart = pString;
-		const unsigned char* pPreviousStart = pStart;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
-
-		OnigRegion* region = ::onig_region_new();
-		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
-
-		String result;
-
-		for (;;)
-		{
-			const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
-
-			if (0 <= r)
-			{
-				const size_t begIndex = (region->beg[0] / sizeof(char32));
-				const size_t endIndex = (region->end[0] / sizeof(char32));
-				const size_t length = (endIndex - begIndex);
-
-				result.append(s.substr(((pPreviousStart - pString) / sizeof(char32)), (begIndex - (pPreviousStart - pString) / sizeof(char32))));
-				result.append(replacement);
-
-				pStart = (pString + (begIndex + length) * sizeof(char32));
-
-				if (pStart == pPreviousStart)
-				{
-					pStart += sizeof(char32);
-				}
-
-				pPreviousStart = pStart;
-			}
-			else
-			{
-				result.append(s.substr((pPreviousStart - pString) / sizeof(char32)));
-				return result;
-			}
-		}
+		return ReplaceAll(m_regex, s, [replacement](const MatchRegion&) { return replacement; });
 	}
 
 	String RegExp::RegExpDetail::replaceAll(const StringView s, const FunctionRef<String(const MatchResults&)> replacementFunc) const
 	{
-		if (not isValid())
+		return ReplaceAll(m_regex, s, [&](const MatchRegion& match)
 		{
-			return{};
-		}
-
-		const UChar* pString = reinterpret_cast<const UChar*>(s.data());
-		const size_t stringLength = (s.size() * sizeof(char32));
-
-		const unsigned char* pStart = pString;
-		const unsigned char* pPreviousStart = pStart;
-		const unsigned char* pEnd = pString + stringLength;
-		const unsigned char* pRange = pEnd;
-
-		OnigRegion* region = ::onig_region_new();
-		ScopeExit cleanup = [=]() { ::onig_region_free(region, 1); };
-
-		String result;
-
-		for (;;)
-		{
-			const int r = ::onig_search(m_regex, pString, pEnd, pStart, pRange, region, ONIG_OPTION_NONE);
-
-			if (0 <= r)
-			{
-				Array<StringView> matches;
-
-				for (int32 i = 0; i < region->num_regs; ++i)
-				{
-					if ((region->beg[i] == ONIG_REGION_NOTPOS)
-						|| (region->end[i] == ONIG_REGION_NOTPOS))
-					{
-						matches.emplace_back();
-						continue;
-					}
-
-					const size_t begIndex = (region->beg[i] / sizeof(char32));
-					const size_t endIndex = (region->end[i] / sizeof(char32));
-					const size_t length = (endIndex - begIndex);
-					matches.push_back(s.substr(begIndex, length));
-				}
-
-				const MatchResults matchResults{ std::move(matches) };
-
-				result.append(s.substr(((pPreviousStart - pString) / sizeof(char32)), (region->beg[0] / sizeof(char32) - (pPreviousStart - pString) / sizeof(char32))));
-				result.append(replacementFunc(matchResults));
-
-				const size_t begIndex = (region->beg[0] / sizeof(char32));
-				const size_t endIndex = (region->end[0] / sizeof(char32));
-				const size_t length = (endIndex - begIndex);
-				pStart = (pString + (begIndex + length) * sizeof(char32));
-
-				if (pStart == pPreviousStart)
-				{
-					pStart += sizeof(char32);
-				}
-
-				pPreviousStart = pStart;
-			}
-			else
-			{
-				result.append(s.substr((pPreviousStart - pString) / sizeof(char32)));
-				return result;
-			}
-		}
+			return replacementFunc(match.captures(s));
+		});
 	}
 }

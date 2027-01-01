@@ -10,10 +10,10 @@
 # include "IRenderer2D.hpp"
 # include "CircleArcArrow.hpp"
 # include "SuperEllipseTessellation.hpp"
-# include <Siv3D/Image.hpp>
+# include "ShadowTexture.hpp"
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/LineCap.hpp>
-# include <Siv3D/Resource.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Geometry2D/BezierTessellation.hpp>
 # include <Siv3D/Geometry2D/PathArrowGeometry.hpp>
@@ -42,7 +42,7 @@ namespace s3d::detail::SuperEllipseTessellation
 				const Vec2 root{ dx * inverseSum, dy * inverseSum };
 				return (root * root);
 			}
-			const double ratio = (std::min(dx, dy) / std::max(dx, dy));
+			const double ratio = (Min(dx, dy) / Max(dx, dy));
 			const double power = std::pow(ratio, ((1.0 < n) ? inverseGradientExponent : (n * inverseGradientExponent)));
 			const double smaller = ((1.0 < n) ? power : (power * ratio));
 			const double sum = (1.0 + ((1.0 < n) ? (power * ratio) : power));
@@ -52,7 +52,7 @@ namespace s3d::detail::SuperEllipseTessellation
 		}
 	}
 
-	void Tessellate(Quarter& output, const double a, const double b, const double n,
+	static void Subdivide(Quarter& output, const double a, const double b, const double n,
 		const double scale, const double strokeMargin)
 	{
 		output.limited = false;
@@ -88,7 +88,7 @@ namespace s3d::detail::SuperEllipseTessellation
 			const Vec2 d = (output.points[to] - output.points[from]), m = (middle - output.points[from]);
 			const double cross = (d.cross(m) * metricA * metricB);
 			// Both this octant and its diagonal reflection must meet the target.
-			const double lengthSq = std::min((d.x * d.x * aa + d.y * d.y * bb), (d.x * d.x * bb + d.y * d.y * aa));
+			const double lengthSq = Min((d.x * d.x * aa + d.y * d.y * bb), (d.x * d.x * bb + d.y * d.y * aa));
 			if (not ((cross * cross) > (TargetError * TargetError * lengthSq))) return;
 			if (depth == MaxDepth)
 			{
@@ -130,6 +130,42 @@ namespace s3d::detail::SuperEllipseTessellation
 		}
 	}
 
+	void Tessellate(Quarter& output, const double a, const double b, const double n,
+		const double scale, const double strokeMargin)
+	{
+		// Translation and paint do not affect the subdivision. Cache only the
+		// first quadrant, keeping each caller's output independent of eviction.
+		struct Entry
+		{
+			std::array<double, 5> key;
+			Quarter quarter;
+		};
+		static thread_local std::array<Entry, 4> entries{};
+		static thread_local size_t next = 0;
+
+		const std::array<double, 5> key{ a, b, n, scale, strokeMargin };
+		const auto copy = [](Quarter& dst, const Quarter& src)
+		{
+			dst.count = src.count;
+			dst.limited = src.limited;
+			std::copy_n(src.points.begin(), src.count, dst.points.begin());
+		};
+		for (const auto& entry : entries)
+		{
+			if (entry.key == key)
+			{
+				copy(output, entry.quarter);
+				return;
+			}
+		}
+
+		Subdivide(output, a, b, n, scale, strokeMargin);
+		auto& entry = entries[next];
+		next = ((next + 1) % entries.size());
+		entry.key = key;
+		copy(entry.quarter, output);
+	}
+
 	void WriteContour(Array<Vec2>& destination, const Quarter& quarter, const Vec2 center)
 	{
 		destination.resize((quarter.count - 1) * 4);
@@ -145,8 +181,8 @@ namespace s3d
 		void Tessellate(Array<Vec2>& destination, const detail::BezierTessellation::Curve& source,
 			ISiv3DRenderer2D& renderer, const double targetError, const int32 maxSegments)
 		{
-			assert(0 < targetError);
-			assert(1 <= maxSegments && maxSegments <= 4096);
+			SIV3D_ASSERT(0 < targetError);
+			SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 			const Mat3x2 affine = renderer.getLocalTransform() * renderer.getCameraTransform();
 			const auto metric = detail::BezierTessellation::TransformMetric(source, affine, renderer.getSceneScale());
 			detail::BezierTessellation::Workspace workspace;
@@ -171,8 +207,8 @@ namespace s3d
 			const LineCap startCap, const float thickness, const SizeF& headSize, const Float4& color,
 			const double targetError, const int32 maxSegments)
 		{
-			assert(0 < targetError);
-			assert(1 <= maxSegments && maxSegments <= 4096);
+			SIV3D_ASSERT(0 < targetError);
+			SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 			const auto head = detail::FindBezierArrowHead(curve, headSize.y);
 			if (not head) return;
 			if (head->parameter == 0.0)
@@ -206,8 +242,8 @@ namespace s3d
 		void DrawBezierDoubleHeadedArrow(ISiv3DRenderer2D& renderer, Array<Vec2>& points, const Bezier& curve,
 			const float thickness, const SizeF& headSize, const Float4& color, const double targetError, const int32 maxSegments)
 		{
-			assert(0 < targetError);
-			assert(1 <= maxSegments && maxSegments <= 4096);
+			SIV3D_ASSERT(0 < targetError);
+			SIV3D_ASSERT(1 <= maxSegments && maxSegments <= 4096);
 			const auto heads = detail::FindBezierDoubleArrowHeads(curve, headSize.y);
 			if (not heads) return;
 			Tessellate(points, curve.subcurve(heads->start.parameter, heads->end.parameter), renderer, targetError, maxSegments);
@@ -285,9 +321,9 @@ namespace s3d
 		DrawFrame(*this, m_curvePoints, shape, thickness, color);
 	}
 
-	void ISiv3DRenderer2D::addSuperEllipseFrame(const SuperEllipse& shape, const float thickness, const PatternParameters& pattern)
+	void ISiv3DRenderer2D::addSuperEllipseFrame(const SuperEllipse& shape, const float thickness, const Brush2D& brush)
 	{
-		DrawFrame(*this, m_curvePoints, shape, thickness, pattern);
+		DrawFrame(*this, m_curvePoints, shape, thickness, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -542,31 +578,19 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
-	//	CreateShadowTexture
+	//	initShadowTexture
 	//
 	////////////////////////////////////////////////////////////////
 
-	std::unique_ptr<Texture> ISiv3DRenderer2D::CreateShadowTexture()
+	void ISiv3DRenderer2D::initShadowTexture()
 	{
-		const Image boxShadowImage{ Resource(U"engine/texture/box-shadow/256.png") };
+		// Mips would mix adjacent profiles. Coverage is linear, premultiplied white.
+		m_shadowTexture.emplace(ShadowTexture::Generate(), TextureDesc::NoMipmap);
 
-		const Array<Image> boxShadowImageMips =
+		if (m_shadowTexture->isEmpty())
 		{
-			Image{ Resource(U"engine/texture/box-shadow/128.png") },
-			Image{ Resource(U"engine/texture/box-shadow/64.png") },
-			Image{ Resource(U"engine/texture/box-shadow/32.png") },
-			Image{ Resource(U"engine/texture/box-shadow/16.png") },
-			Image{ Resource(U"engine/texture/box-shadow/8.png") },
-		};
-
-		auto shadowTexture = std::make_unique<Texture>(boxShadowImage, boxShadowImageMips);
-
-		if (shadowTexture->isEmpty())
-		{
-			throw InternalEngineError{ "Failed to create a box-shadow texture" };
+			throw InternalEngineError{ "Failed to create the 2D shadow texture" };
 		}
-
-		return shadowTexture;
 	}
 
 	void ISiv3DRenderer2D::setRenderTarget(const Optional<ColorRenderTarget>& renderTarget)
@@ -602,6 +626,10 @@ namespace s3d
 				throw Error{ "Multiple 2D render targets must have the same sample count" };
 			}
 			sampleCount = targetSampleCount;
+			if ((sampleCount == MSAASampleCount::NoMSAA) && hasScopedTexture(target.id()))
+			{
+				ThrowRenderTargetFeedback();
+			}
 			if (next.count && (next.size() != target.size()))
 			{
 				throw Error{ "Multiple 2D render targets must have the same size" };
@@ -635,14 +663,11 @@ namespace s3d
 		if (m_renderTargets != renderTargets)
 		{
 			m_renderTargets = renderTargets;
-			m_feedbackTargetCount = 0;
-			for (uint32 i = 0; i < renderTargets.count; ++i)
+			m_targetSampleCount = renderTargets ? renderTargets.colors[0]->getMSAASampleCount() : MSAASampleCount::NoMSAA;
+			m_feedbackTargetCount = ((m_targetSampleCount == MSAASampleCount::NoMSAA) ? renderTargets.count : 0);
+			for (uint32 i = 0; i < m_feedbackTargetCount; ++i)
 			{
-				const auto& target = *renderTargets.colors[i];
-				if (target.getMSAASampleCount() == MSAASampleCount::NoMSAA)
-				{
-					m_feedbackTargetIDs[m_feedbackTargetCount++] = target.id();
-				}
+				m_feedbackTargetIDs[i] = renderTargets.colors[i]->id();
 			}
 			m_lastValidatedInput = Texture::IDType::Invalid();
 		}

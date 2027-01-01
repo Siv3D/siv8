@@ -11,6 +11,7 @@
 
 # pragma once
 # include <Siv3D/Array.hpp>
+# include <Siv3D/Optional.hpp>
 # include <Siv3D/FormatLiteral.hpp>
 # include <Siv3D/Error.hpp>
 # include <Siv3D/EngineLog.hpp>
@@ -45,7 +46,9 @@ namespace s3d
 			uint32 channels = 2;
 			size_t defaultInputChunkFrames = 1024 * 4;
 
-			void (*configureConverter)(AudioConverterRef converter, uint32 sampleRate, uint32 channels, AudioQuality quality, const Array<AudioEncoderCapability>& capabilities) = nullptr;
+			// 各操作の例外処理内で初回の対応形式の列挙を行う。
+			const Array<AudioEncoderCapability>& (*getCapabilities)() = nullptr;
+			void (*configureConverter)(AudioConverterRef converter, AudioQuality quality) = nullptr;
 			void (*writePacket)(IWriter& writer, uint32 sampleRate, uint32 channels, const void* data, uint32 sizeBytes, const AudioStreamPacketDescription* packetDesc) = nullptr;
 		};
 
@@ -57,11 +60,9 @@ namespace s3d
 
 		bool EncodeWaveToCompressedAudio(
 			const StereoSampleFloat32* wave, size_t frameCount, uint32 sampleRate, IWriter& writer,
-			const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities,
-			AudioQuality quality, size_t inputChunkFrames) noexcept;
+			const AudioEncoderCodecConfig& codec,
+			AudioQuality quality, size_t inputChunkFrames, Optional<uint32>* leadingFrames = nullptr) noexcept;
 
-		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, uint32 channels) noexcept;
-
-		bool IsSampleRateSupported(const AudioEncoderCodecConfig& codec, const Array<AudioEncoderCapability>& capabilities, uint32 sampleRate, uint32 channels) noexcept;
+		Array<uint32> GetAvailableSampleRates(const AudioEncoderCodecConfig& codec, uint32 channels) noexcept;
 	}
 }

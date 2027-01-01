@@ -10,9 +10,11 @@
 //-----------------------------------------------
 
 # include "Mesh3DCommon.hpp"
+# include <Siv3D/Utility.hpp>
 # include <algorithm>
 # include <array>
 # include <cmath>
+# include <compare>
 # include <limits>
 # include <unordered_map>
 
@@ -51,8 +53,8 @@ namespace s3d::Mesh3DDetail
 		[[nodiscard]]
 		static constexpr uint64 MakeEdgeKey(const uint32 a, const uint32 b) noexcept
 		{
-			const uint32 low = std::min(a, b);
-			const uint32 high = std::max(a, b);
+			const uint32 low = Min(a, b);
+			const uint32 high = Max(a, b);
 			return ((static_cast<uint64>(low) << 32) | high);
 		}
 
@@ -123,6 +125,14 @@ namespace s3d::Mesh3DDetail
 		[[nodiscard]]
 		static const DodecahedronData& GetDodecahedronData()
 		{
+			struct AdjacentFace
+			{
+				float angle;
+				uint32 index;
+
+				auto operator <=>(const AdjacentFace&) const = default;
+			};
+
 			static const DodecahedronData data = []
 			{
 				DodecahedronData result;
@@ -141,7 +151,7 @@ namespace s3d::Mesh3DDetail
 					const Float3 helper = ((std::abs(axis.y) < 0.9f) ? Float3::UnitY() : Float3::UnitX());
 					const Float3 u = helper.cross(axis).normalized();
 					const Float3 v = axis.cross(u);
-					std::array<std::pair<float, uint32>, 5> adjacentFaces;
+					std::array<AdjacentFace, 5> adjacentFaces{};
 					size_t adjacentCount = 0;
 
 					for (uint32 faceIndex = 0; faceIndex < IcosahedronFaces.size(); ++faceIndex)
@@ -161,7 +171,7 @@ namespace s3d::Mesh3DDetail
 					std::sort(adjacentFaces.begin(), adjacentFaces.end());
 					for (size_t i = 0; i < adjacentFaces.size(); ++i)
 					{
-						result.faces[vertexIndex][i] = adjacentFaces[i].second;
+						result.faces[vertexIndex][i] = adjacentFaces[i].index;
 					}
 				}
 
@@ -479,8 +489,8 @@ namespace s3d::Mesh3DDetail
 					.pos = (positions[i] * radius),
 					.normal = normal,
 					.tex = Float2{
-						std::clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(tangent) * inverseFaceRadius)), 0.0f, 1.0f),
-						std::clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(bitangent) * inverseFaceRadius)), 0.0f, 1.0f)
+						Clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(tangent) * inverseFaceRadius)), 0.0f, 1.0f),
+						Clamp((0.5f + (0.5f * vertexOffsetFromCenter.dot(bitangent) * inverseFaceRadius)), 0.0f, 1.0f)
 					},
 					.tangent = Float4{ tangent, 1.0f }
 				};

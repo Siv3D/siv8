@@ -11,11 +11,11 @@
 
 # pragma once
 # include <algorithm>
-# include <cassert>
 # include <cstring>
 # include <functional>
 # include <Siv3D/Color.hpp>
 # include <Siv3D/2DShapes.hpp>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d::detail::ImageRegion
 {
@@ -35,7 +35,7 @@ namespace s3d::detail::ImageRegion
 			offset = 0;
 		}
 
-		length = std::min(length, (limit - offset));
+		length = Min(length, (limit - offset));
 		return (0 < length);
 	}
 
@@ -103,7 +103,7 @@ namespace s3d::detail::ImageRegion
 
 		// Views can only be obtained from Image, so overlapping views have the
 		// same row stride. Directional row moves preserve the original pixels.
-		assert(srcStride == dstStride);
+		SIV3D_ASSERT(srcStride == dstStride);
 		if (src == dst)
 		{
 			return;

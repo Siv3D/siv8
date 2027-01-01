@@ -9,26 +9,74 @@
 //
 //-----------------------------------------------
 
-# include <Siv3D/MessageBox.hpp>
-# include <Siv3D/Window.hpp>
+# include "MessageBoxDetail.hpp"
 
 namespace s3d
 {
-	namespace System
+	namespace
 	{
-		MessageBoxResult MessageBoxOK(const StringView text, const MessageBoxStyle style)
+		using detail::MessageBoxButtons;
+
+		[[nodiscard]]
+		static MessageBoxResult Show(const StringView title, const StringView text, const MessageBoxStyle style, const MessageBoxButtons buttons)
 		{
-			return MessageBoxOK(Window::GetTitle(), text, style);
+			if (MessageBoxStyle::Error < style)
+			{
+				return MessageBoxResult::Failed;
+			}
+
+			return detail::ValidateMessageBoxResult(buttons, detail::ShowNativeMessageBox(title, text, style, buttons));
+		}
+	}
+
+	namespace Dialog
+	{
+		////////////////////////////////////////////////////////////////
+		//
+		//	ShowMessage
+		//
+		////////////////////////////////////////////////////////////////
+
+		MessageBoxResult ShowMessage(const StringView text, const MessageBoxStyle style)
+		{
+			return ShowMessage(detail::DefaultMessageBoxTitle(MessageBoxButtons::Ok, style), text, style);
 		}
 
-		MessageBoxResult MessageBoxOKCancel(const StringView text, const MessageBoxStyle style)
+		MessageBoxResult ShowMessage(const StringView title, const StringView text, const MessageBoxStyle style)
 		{
-			return MessageBoxOKCancel(Window::GetTitle(), text, style);
+			return Show(title, text, style, MessageBoxButtons::Ok);
 		}
 
-		MessageBoxResult MessageBoxYesNo(const StringView text, const MessageBoxStyle style)
+		////////////////////////////////////////////////////////////////
+		//
+		//	AskOkCancel
+		//
+		////////////////////////////////////////////////////////////////
+
+		MessageBoxResult AskOkCancel(const StringView text, const MessageBoxStyle style)
 		{
-			return MessageBoxYesNo(Window::GetTitle(), text, style);
+			return AskOkCancel(detail::DefaultMessageBoxTitle(MessageBoxButtons::OkCancel, style), text, style);
+		}
+
+		MessageBoxResult AskOkCancel(const StringView title, const StringView text, const MessageBoxStyle style)
+		{
+			return Show(title, text, style, MessageBoxButtons::OkCancel);
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	AskYesNo
+		//
+		////////////////////////////////////////////////////////////////
+
+		MessageBoxResult AskYesNo(const StringView text, const MessageBoxStyle style)
+		{
+			return AskYesNo(detail::DefaultMessageBoxTitle(MessageBoxButtons::YesNo, style), text, style);
+		}
+
+		MessageBoxResult AskYesNo(const StringView title, const StringView text, const MessageBoxStyle style)
+		{
+			return Show(title, text, style, MessageBoxButtons::YesNo);
 		}
 	}
 }

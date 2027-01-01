@@ -135,7 +135,8 @@ TEST_CASE("Renderer2D.textured_circle_mesh_matches_circle")
 	const Float4 color{ 0.25f, 0.5f, 0.75f, 0.5f };
 	for (const auto [radius, intervals] : { std::pair{ 0.0f, 8 }, { 1.0f, 8 }, { 2.0f, 8 },
 		{ 2.01f, 12 }, { 4.0f, 12 }, { 4.01f, 16 }, { 7.99f, 16 }, { 8.0f, 20 },
-		{ 15.99f, 20 }, { 16.0f, 24 }, { 80.0f, 56 }, { 471.9f, 248 }, { 472.0f, 252 }, { 10000.0f, 252 } })
+		{ 15.99f, 20 }, { 16.0f, 24 }, { 80.0f, 56 }, { 112.0f, 68 }, { 118.0f, 72 },
+		{ 471.9f, 140 }, { 472.0f, 140 }, { 1557.0f, 248 }, { 1558.0f, 252 }, { 10000.0f, 252 } })
 	for (const float scale : { 0.25f, 1.0f, 4.0f })
 	for (const float sign : { -1.0f, 1.0f })
 	for (int32 paint = 0; paint < 4; ++paint)
@@ -267,7 +268,7 @@ TEST_CASE("Renderer2D.textured_circle_scene_resolution")
 	const Texture texture = MakeTexture();
 	REQUIRE(texture);
 	const Size logical{ 480, 280 };
-	for (const double radius : { 1.0, 32.0, 512.0 })
+	for (const double radius : { 1.0, 32.0, 512.0, 2048.0 })
 	{
 		CAPTURE(radius);
 		const auto draw = [&]
@@ -281,7 +282,7 @@ TEST_CASE("Renderer2D.textured_circle_scene_resolution")
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
-		if (radius < 512)
+		if (radius < 2048)
 		{
 			CHECK(high.triangles > base.triangles);
 		}
@@ -404,7 +405,7 @@ TEST_CASE("Renderer2D.textured_circle_gradient_scene_resolution")
 	const Texture white{ Image{ 2, 2, Palette::White } };
 	REQUIRE(white);
 	const Size logical{ 480, 280 };
-	for (const double radius : { 1.0, 32.0, 512.0 })
+	for (const double radius : { 1.0, 32.0, 512.0, 2048.0 })
 	for (const auto direction : Directions)
 	{
 		CAPTURE(radius, static_cast<int32>(direction));
@@ -419,7 +420,7 @@ TEST_CASE("Renderer2D.textured_circle_gradient_scene_resolution")
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
-		if (radius < 512) CHECK(high.triangles > base.triangles);
+		if (radius < 2048) CHECK(high.triangles > base.triangles);
 		else
 		{
 			CHECK(base.triangles == 252);
@@ -657,7 +658,7 @@ TEST_CASE("Renderer2D.textured_circle_pie_scene_resolution")
 	const Texture texture = MakeTexture();
 	REQUIRE(texture);
 	const Size logical{ 480, 280 };
-	for (const double radius : { 32.0, 512.0 })
+	for (const double radius : { 32.0, 512.0, 2048.0 })
 	for (const double sweep : { -0.2, 0.2, Math::TwoPi })
 	{
 		CAPTURE(radius, sweep);
@@ -672,7 +673,7 @@ TEST_CASE("Renderer2D.textured_circle_pie_scene_resolution")
 		const Size pixels = Scene::RenderResolution();
 		REQUIRE(pixels.x > logical.x);
 		const auto high = Capture(draw);
-		if (radius < 512) CHECK(high.triangles > base.triangles);
+		if (radius < 2048) CHECK(high.triangles > base.triangles);
 		else
 		{
 			CHECK(high.triangles == base.triangles);

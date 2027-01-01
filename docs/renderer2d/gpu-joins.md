@@ -21,9 +21,13 @@ one write-only reservation. It needs no heap storage, polyline simplification,
 or miter splitting. An empty optional requests fallback before reservation.
 An engaged zero signals allocation failure and suppresses a second attempt.
 
-- **Convex rings** require every inset edge to project positively onto its
-  original direction. This detects both hole collapse and an individual
-  short edge disappearing earlier.
+- **Triangles** retain a similar triangular hole while the inner width is
+  below the inradius (`2 * area / perimeter`). At or above that width, the
+  three inset edges vanish together. The builder fills the same convex outer
+  contour with a fan of `vertexCount - 2` triangles for all three join styles.
+- **Convex quads** require every inset edge to project positively onto its
+  original direction. Both a vanished hole and an individual short edge
+  disappearing earlier require fallback.
 - **Simple concave quads** have three strict turns of one sign and one of
   the other. At the reflex corner the outer intersection anchors an inward
   fan. Its join uses the inner width. To keep translucent coverage single,

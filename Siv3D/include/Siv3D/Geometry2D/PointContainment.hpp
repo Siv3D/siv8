@@ -68,16 +68,10 @@ namespace s3d
 		/// @tparam PointType 多角形の頂点の型
 		/// @param vertices 多角形の外周頂点
 		/// @param point 判定する点
-		/// @return 点が多角形の内部にある場合 true, それ以外の場合は false
+		/// @return 多角形の内部なら true、外部なら false。境界上の点の扱いは `Options.boundary` で指定します。既定の `Unspecified` では結果は未規定です。
+		/// @see PointContainmentBoundaryPolicy, PointContainmentShape
 		///
-		/// @remark `PointContainmentBoundaryPolicy::Included` の場合、境界上の点を true として扱います。
-		/// @remark `PointContainmentBoundaryPolicy::Excluded` の場合、境界上の点を false として扱います。
-		/// @remark `PointContainmentBoundaryPolicy::Unspecified` の場合、境界上の点の結果は保証されません。
-		/// @remark `PointContainmentShape::ConvexClockwise` / `ConvexCounterClockwise` は最速の半平面判定を使用します。
-		///         このパスでは `Unspecified` / `Included` は同一のコードになり、境界上の点は
-		///         (厳密な `double` 比較が成立する範囲で)内部として扱われます。
-		/// @remark `PointContainmentShape::Convex`(巻き方向不明)は外積符号の一貫性判定を使用します。
-		/// @remark `PointContainmentShape::General` は非凸多角形にも対応する ray casting 判定を使用します。
+		/// @remark 凸多角形で巻き方向が分かっている場合は、`ConvexClockwise` / `ConvexCounterClockwise` を指定すると判定を高速化できます。
 		/// @remark `vertices.size() < 3` の場合は false を返します。
 		/// @remark 座標比較は厳密な `double` 比較に基づきます。浮動小数点誤差を含む境界上判定は保証されません。
 		///
@@ -104,17 +98,14 @@ namespace s3d
 		/// @param p1 三角形の頂点 1
 		/// @param p2 三角形の頂点 2
 		/// @param point 判定する点
-		/// @return 点が三角形の内部にある場合 true, それ以外の場合は false
+		/// @return 三角形の内部なら true、外部なら false。境界上の点の扱いは `Options.boundary` で指定します。既定の `Unspecified` では結果は未規定です。
+		/// @see PointContainmentBoundaryPolicy, PointContainmentShape
 		///
-		/// @remark `PointContainmentBoundaryPolicy` の意味は多頂点版と同じです(Included: 境界上 true /
-		///         Excluded: 境界上 false / Unspecified: 境界上の結果は未規定)。
 		/// @remark 多頂点版と異なり、縮退した入力(頂点が同一直線上・重複・一致)に全設定で対応します。
 		///         縮退した三角形は内部が空集合の図形として扱われます。すなわち `Included` では
 		///         点が縮退図形(線分または点)上にある場合に true、`Excluded` では常に false、
-		///         `Unspecified` では図形上の点の結果は未規定です。縮退・非縮退を問わず、厳密に
-		///         外部の点(支持直線の延長上を含む)には false を返します。
-		/// @remark 3 頂点は常に凸であるため、`PointContainmentShape` はどれを指定しても正しく動作します。
-		///         既定値は `Convex` です(4 頂点版・多頂点版の既定 `General` とは異なります)。
+		///         `Unspecified` では図形上の点の結果は未規定です。線分の延長上でも、線分の外なら常に false です。
+		/// @remark 三角形は常に凸なので、`Options.shape` の既定値は `Convex` です。
 		///         巻き方向が既知なら `ConvexClockwise` / `ConvexCounterClockwise` の指定で
 		///         さらに高速になります。
 		/// @remark 座標比較は厳密な `double` 比較に基づきます。浮動小数点誤差を含む境界上判定は保証されません。
@@ -134,17 +125,15 @@ namespace s3d
 		/// @param p2 四角形の頂点 2
 		/// @param p3 四角形の頂点 3
 		/// @param point 判定する点
-		/// @return 点が四角形の内部にある場合 true, それ以外の場合は false
+		/// @return 四角形の内部なら true、外部なら false。境界上の点の扱いは `Options.boundary` で指定します。既定の `Unspecified` では結果は未規定です。
+		/// @see PointContainmentBoundaryPolicy, PointContainmentShape
 		///
-		/// @remark `PointContainmentBoundaryPolicy` の意味は多頂点版と同じです(Included: 境界上 true /
-		///         Excluded: 境界上 false / Unspecified: 境界上の結果は未規定)。
 		/// @remark `PointContainmentShape::General` は凹四角形にも対応します。
 		/// @remark 多頂点版と異なり、外周順を保つ縮退(隣接する頂点の重複によるゼロ長辺、平坦な頂点、
 		///         全頂点の同一直線上・同一点への退化)に全設定で対応します。内部が空になる縮退図形は
 		///         `Included` では図形(線分または点)上の点に true、`Excluded` では常に false を返し、
 		///         `Unspecified` では図形上の点の結果は未規定です。隣接する頂点の重複により実質三角形と
-		///         なる場合など、内部が空でない入力では通常どおり内部判定が行われます。縮退・非縮退を
-		///         問わず、厳密に外部の点には false を返します。
+		///         なる場合など、内部が空でない入力では通常どおり内部判定が行われます。
 		/// @remark 座標比較は厳密な `double` 比較に基づきます。浮動小数点誤差を含む境界上判定は保証されません。
 		///
 		/// @pre 自己交差する四角形、および頂点列が外周順を保たない入力(例: 辺を折り返す

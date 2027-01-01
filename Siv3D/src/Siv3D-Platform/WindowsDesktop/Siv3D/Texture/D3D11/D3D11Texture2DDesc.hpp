@@ -66,7 +66,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		D3D11_TEXTURE2D_DESC makeD3D11_TEXTURE2D_DESC(uint32 bindFlags, D3D11_USAGE usage, uint32 CPUAccessFlags = 0, const std::pair<uint32, uint32>& multiSample = { 1, 0 }, uint32 miscFlags = 0) const noexcept;
+		D3D11_TEXTURE2D_DESC makeD3D11_TEXTURE2D_DESC(uint32 bindFlags, D3D11_USAGE usage, uint32 CPUAccessFlags = 0, DXGI_SAMPLE_DESC sampleDesc = { 1, 0 }, uint32 miscFlags = 0) const noexcept;
 
 		[[nodiscard]]
 		D3D11_SHADER_RESOURCE_VIEW_DESC makeD3D11_SHADER_RESOURCE_VIEW_DESC() const noexcept;

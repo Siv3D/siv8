@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <limits>
 
 TEST_CASE("LineString.constructor")
 {
@@ -856,6 +857,28 @@ TEST_CASE("LineString.computeLength")
 	const LineString line{ Vec2{ 0, 0 }, Vec2{ 3, 0 }, Vec2{ 3, 4 } };
 	CHECK((line.computeLength()) == (7));
 	CHECK((line.computeLength(CloseRing::Yes)) == (12));
+}
+
+TEST_CASE("LineString.sliceByDistance.closed")
+{
+	const LineString ring{ { 0, 0 }, { 10, 0 }, { 10, 10 }, { 0, 10 } };
+	const LineString loop{ { 0, 0 }, { 10, 0 }, { 10, 10 }, { 0, 10 }, { 0, 0 } };
+	const LineString corner{ { 0, 5 }, { 0, 0 }, { 5, 0 } };
+	CHECK(ring.sliceByDistance(-40.0, CloseRing::Yes) == loop);
+	CHECK(ring.sliceByDistance(-5.0, 10.0, CloseRing::Yes) == corner);
+	CHECK(ring.sliceByDistance(5.0, -10.0, CloseRing::Yes) == corner);
+	CHECK(ring.sliceByDistance(5.0, 40.0, CloseRing::Yes) == LineString{ { 5, 0 }, { 5, 0 } });
+	CHECK(ring.sliceByDistance(5.0, 0.0, CloseRing::Yes) == LineString{ { 5, 0 }, { 5, 0 } });
+
+	// Rounding up to a whole turn must preserve the exact starting vertex.
+	const LineString path{ { 0.1, 0 }, { 0.1, 10 }, { 10, 10 }, { 10, 0 } };
+	constexpr double beforeStart = -std::numeric_limits<double>::epsilon();
+	CHECK(path.sliceByDistance(beforeStart, CloseRing::Yes) == path.sliceByDistance(0.0, CloseRing::Yes));
+	CHECK(path.sliceByDistance(beforeStart, 5.0, CloseRing::Yes) == LineString{ { 0.1, 0 }, { 0.1, 5 } });
+
+	const LineString collapsed{ { 1, 2 }, { 1, 2 } };
+	CHECK(collapsed.sliceByDistance(0.0, CloseRing::Yes).isEmpty());
+	CHECK(collapsed.sliceByDistance(0.0, 5.0, CloseRing::Yes).isEmpty());
 }
 
 TEST_CASE("LineString.simplified")

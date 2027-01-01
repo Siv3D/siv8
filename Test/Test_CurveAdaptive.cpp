@@ -7,7 +7,7 @@
 
 # include "Siv3DTest.hpp"
 # include "BezierTessellationStudy.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 # include <chrono>
 # include <iostream>
 

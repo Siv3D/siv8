@@ -126,6 +126,13 @@ namespace s3d
 		[[nodiscard]]
 		explicit constexpr ColorF(StringView code) noexcept;
 
+		/// @brief 16 進数のカラーコードとアルファ値から ColorF を作成します。
+		/// @param code 16 進数のカラーコード
+		/// @param _a アルファ値
+		/// @remark `ColorF{ code }.withAlpha(_a)` と同じです。
+		[[nodiscard]]
+		constexpr ColorF(StringView code, double _a) noexcept;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	elem

@@ -67,7 +67,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	[[nodiscard]]
-	FontFaceProperties GetFontFaceProperties(const ::FT_Face face, const FT_Fixed* namedStyleCoords)
+	FontFaceProperties GetFontFaceProperties(const ::FT_Face face, const ::FT_MM_Var* mmVar, const ::FT_UInt instanceIndex)
 	{
 		if (not face)
 		{
@@ -119,46 +119,46 @@ namespace s3d
 		properties.unitsPerEM	= face->units_per_EM;
 		properties.isBold		= ((face->style_flags & FT_STYLE_FLAG_BOLD) != 0);
 
+		if (mmVar)
 		{
-			::FT_MM_Var* mmVar = nullptr;
+			// FreeType のインスタンス番号は 1 始まり。0 は各軸の既定値を使う。
+			const ::FT_Fixed* namedStyleCoords = ((0 < instanceIndex) && (instanceIndex <= mmVar->num_namedstyles))
+				? mmVar->namedstyle[instanceIndex - 1].coords : nullptr;
 
-			if (::FT_Get_MM_Var(face, &mmVar) == 0)
+			for (::FT_UInt axisIndex = 0; axisIndex < mmVar->num_axis; ++axisIndex)
 			{
-				for (::FT_UInt axisIndex = 0; axisIndex < mmVar->num_axis; ++axisIndex)
+				const ::FT_Var_Axis& mmVarAxis = mmVar->axis[axisIndex];
+
+				FontVariationAxis axis;
+
+				// name
+				if (mmVarAxis.name)
 				{
-					const ::FT_Var_Axis& mmVarAxis = mmVar->axis[axisIndex];
-
-					FontVariationAxis axis;
-
-					// name
-					if (mmVarAxis.name)
-					{
-						axis.name = Unicode::FromUTF8(mmVarAxis.name);
-					}
-
-					// tag
-					{
-						char32 tag[4]{};
-						tag[0] = static_cast<char>(mmVarAxis.tag >> 24);
-						tag[1] = static_cast<char>(mmVarAxis.tag >> 16);
-						tag[2] = static_cast<char>(mmVarAxis.tag >> 8);
-						tag[3] = static_cast<char>(mmVarAxis.tag >> 0);
-						axis.tag = String{ tag[0], tag[1], tag[2], tag[3] };
-					}
-
-					axis.minValue		= (mmVarAxis.minimum / 65536.0f);
-					axis.defaultValue	= (mmVarAxis.def / 65536.0f);
-					axis.maxValue		= (mmVarAxis.maximum / 65536.0f);
-					axis.value			= (namedStyleCoords ? (namedStyleCoords[axisIndex] / 65536.0f) : axis.defaultValue);
-
-					if ((axis.tag == U"wght")
-						&& (700 <= axis.value))
-					{
-						properties.isBold = true;
-					}
-
-					properties.variationAxes << axis;
+					axis.name = Unicode::FromUTF8(mmVarAxis.name);
 				}
+
+				// tag
+				{
+					char32 tag[4]{};
+					tag[0] = static_cast<char>(mmVarAxis.tag >> 24);
+					tag[1] = static_cast<char>(mmVarAxis.tag >> 16);
+					tag[2] = static_cast<char>(mmVarAxis.tag >> 8);
+					tag[3] = static_cast<char>(mmVarAxis.tag >> 0);
+					axis.tag = String{ tag[0], tag[1], tag[2], tag[3] };
+				}
+
+				axis.minValue		= (mmVarAxis.minimum / 65536.0f);
+				axis.defaultValue	= (mmVarAxis.def / 65536.0f);
+				axis.maxValue		= (mmVarAxis.maximum / 65536.0f);
+				axis.value			= (namedStyleCoords ? (namedStyleCoords[axisIndex] / 65536.0f) : axis.defaultValue);
+
+				if ((axis.tag == U"wght")
+					&& (700 <= axis.value))
+				{
+					properties.isBold = true;
+				}
+
+				properties.variationAxes << axis;
 			}
 		}
 
@@ -174,5 +174,60 @@ namespace s3d
 		properties.hasGlyphNames	= FT_HAS_GLYPH_NAMES(face);
 
 		return properties;
+	}
+
+	bool LoadGlyphForImage(const ::FT_Face face, const GlyphIndex glyphIndex, const FontFaceInfo& info,
+		const FontMethod method, const ReadingDirection direction)
+	{
+		const bool vertical = (direction == ReadingDirection::TopToBottom);
+		if ((method == FontMethod::Bitmap) && info.properties.hasColor)
+		{
+			// COLRv1 の画素は HarfBuzz が描く。FreeType は従来どおり送りと縦位置の取得に使う。
+			const FT_Int32 flags = (info.properties.isCOLRv1 ? (vertical ? FT_LOAD_VERTICAL_LAYOUT : FT_LOAD_NO_BITMAP) : FT_LOAD_COLOR);
+			return (::FT_Load_Glyph(face, glyphIndex, flags) == 0);
+		}
+
+		uint32 flags = FT_LOAD_NO_HINTING;
+		if ((method == FontMethod::MSDF) || (not info.options.preferEmbeddedBitmap))
+		{
+			flags |= FT_LOAD_NO_BITMAP;
+		}
+		if (vertical)
+		{
+			flags |= FT_LOAD_VERTICAL_LAYOUT;
+		}
+		if (::FT_Load_Glyph(face, glyphIndex, flags))
+		{
+			return false;
+		}
+		if (info.options.bold)
+		{
+			::FT_GlyphSlot_Embolden(face->glyph);
+		}
+		if (info.options.italic)
+		{
+			::FT_GlyphSlot_Oblique(face->glyph);
+		}
+		return true;
+	}
+
+	void SetVerticalGlyphMetrics(GlyphInfo& glyph, const ::FT_Glyph_Metrics& metrics, const bool colrv1)
+	{
+		glyph.left		= (metrics.vertBearingX / 64.0f);
+		glyph.top		= (metrics.vertBearingY / 64.0f);
+		glyph.advance	= (metrics.vertAdvance / 64.0f);
+
+		if (colrv1)
+		{
+			if (glyph.top == 0.0f)
+			{
+				glyph.top = ((glyph.advance - glyph.height) / 2.0f);
+			}
+		}
+		else if ((glyph.left == 0.0f) && (glyph.top == 0.0f) && (glyph.advance == 0.0f))
+		{
+			glyph.left		= -(glyph.width / 2.0f);
+			glyph.advance	= glyph.height;
+		}
 	}
 }

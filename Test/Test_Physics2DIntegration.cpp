@@ -13,15 +13,7 @@
 # include <chrono>
 # include <iostream>
 # include <random>
-
-// Keep the C header's inline assertions consistent with the Box2D library.
-# if SIV3D_BUILD(RELEASE) && !defined(NDEBUG)
-	# define NDEBUG
-	# include "../Siv3D/src/ThirdParty/box2d/include/box2d/box2d.h"
-	# undef NDEBUG
-# else
-	# include "../Siv3D/src/ThirdParty/box2d/include/box2d/box2d.h"
-# endif
+# include "../Siv3D/src/ThirdParty/box2d/include/box2d/box2d.h"
 
 TEST_CASE("Physics2DSIMD.automatic_and_forced_fallback_preserve_state_and_events")
 {

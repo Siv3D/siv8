@@ -34,6 +34,9 @@ namespace s3d
 		[[nodiscard]]
 		StringView getName() const override;
 
+		[[nodiscard]]
+		Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept override;
+
 		void init() override;
 
 		void waitForFrame() override;
@@ -63,7 +66,7 @@ namespace s3d
 		const Size& getSceneBufferSize() const noexcept override;
 
 		[[nodiscard]]
-		std::pair<double, RectF> getLetterboxComposition() const noexcept override;
+		LetterboxComposition getLetterboxComposition() const noexcept override;
 
 		void updateSceneSize() override;
 

@@ -18,9 +18,15 @@
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "PolygonDetail.hpp"
 # include "GeometryCommon.hpp"
+# include "BoostGeometryBuffer.hpp"
 # include "Triangulate.hpp"
 # include "PolygonParser.hpp"
 # include <Siv3D/LineString/SimplifyLineString.hpp>
+
+SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
+# include <boost/geometry/algorithms/union.hpp>
+# include <boost/geometry/geometries/box.hpp>
+SIV3D_DISABLE_MSVC_WARNINGS_POP()
 
 namespace s3d
 {
@@ -220,39 +226,30 @@ namespace s3d
 
 	Polygon::PolygonDetail::PolygonDetail(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const SkipValidation skipValidation)
 	{
-		if (initialize(outer, std::move(holes), skipValidation))
-		{
-			m_boundingRect = Geometry2D::BoundingRect(m_polygon.outer);
-		}
+		initialize(outer, std::move(holes), skipValidation);
 	}
 
 	Polygon::PolygonDetail::PolygonDetail(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const RectF& boundingRect, const SkipValidation skipValidation)
 	{
-		if (initialize(outer, std::move(holes), skipValidation))
-		{
-			m_boundingRect = boundingRect;
-		}
+		initialize(outer, std::move(holes), skipValidation, &boundingRect);
 	}
 
-	bool Polygon::PolygonDetail::initialize(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const SkipValidation skipValidation)
+	bool Polygon::PolygonDetail::initialize(const std::span<const Vec2> outer, Array<Array<Vec2>> holes, const SkipValidation skipValidation, const RectF* boundingRect)
 	{
-		auto polygon = MakePolygonData(outer, std::move(holes));
-
-		if (not skipValidation)
-		{
-			if (detail::ValidatePolygon(polygon.outer, polygon.inners) != PolygonFailureType::Ok)
-			{
-				return false;
-			}
-		}
-
-		if (not Triangulate(polygon.outer, polygon.inners, m_indices))
+		if ((not skipValidation) && (detail::ValidatePolygon(outer, holes) != PolygonFailureType::Ok))
 		{
 			return false;
 		}
 
-		m_vertices = MakeVertices(polygon.outer, polygon.inners);
-		m_polygon = std::move(polygon);
+		// append() に失敗した場合に元の多角形を保つ。Triangulate() は成功時だけ添字を更新する。
+		if (not Triangulate(outer, holes, m_indices))
+		{
+			return false;
+		}
+
+		m_vertices = MakeVertices(outer, holes);
+		m_polygon = MakePolygonData(outer, std::move(holes));
+		m_boundingRect = (boundingRect ? *boundingRect : Geometry2D::BoundingRect(m_polygon.outer));
 		return true;
 	}
 
@@ -863,6 +860,16 @@ namespace s3d
 
 	Optional<PolygonData> Polygon::PolygonDetail::simplified(const double maxDistance) const
 	{
+		return detail::SimplifyPolygonRings(m_polygon.outer, m_polygon.inners, maxDistance);
+	}
+
+	Optional<PolygonData> detail::SimplifyPolygonRings(const std::span<const Vec2> outer, const Array<Array<Vec2>>& holes, const double maxDistance)
+	{
+		if (maxDistance <= 0.0)
+		{
+			return none;
+		}
+
 		struct RingChange
 		{
 			size_t index; // 0: outer, 1...: holes
@@ -884,39 +891,41 @@ namespace s3d
 				changes.push_back({ index, std::move(simplified) });
 			}
 		};
-		SimplifyRing(m_polygon.outer, 0);
-		for (size_t i = 0; i < m_polygon.inners.size(); ++i)
+		SimplifyRing(outer, 0);
+		for (size_t i = 0; i < holes.size(); ++i)
 		{
-			SimplifyRing(m_polygon.inners[i], (i + 1));
+			SimplifyRing(holes[i], (i + 1));
 		}
 		if (changes.isEmpty())
 		{
 			return none;
 		}
 
-		// Reuse one converted geometry for all topology checks. Swapping a batch
-		// back restores the accepted geometry.
-		auto polygon = detail::ToCwOpenPolygon(m_polygon.outer, m_polygon.inners);
+		// Reuse the output rings for validation. Swapping a batch back restores the accepted geometry.
+		auto polygon = MakePolygonData(outer, holes);
 		auto SwapChanges = [&](const size_t begin, const size_t end)
 		{
 			for (size_t i = begin; i < end; ++i)
 			{
 				auto& change = changes[i];
-				Array<Vec2>& ring = ((change.index == 0)
-					? static_cast<Array<Vec2>&>(polygon.outer())
-					: static_cast<Array<Vec2>&>(polygon.inners()[change.index - 1]));
+				Array<Vec2>& ring = ((change.index == 0) ? polygon.outer : polygon.inners[change.index - 1]);
 				ring.swap(change.vertices);
 			}
 		};
 
-		Array<std::pair<size_t, size_t>> batches{ { 0, changes.size() } };
+		struct Batch
+		{
+			size_t begin;
+			size_t end;
+		};
+		Array<Batch> batches{ { 0, changes.size() } };
 		bool changed = false;
 		while (not batches.isEmpty())
 		{
 			const auto [begin, end] = batches.back();
 			batches.pop_back();
 			SwapChanges(begin, end);
-			if (detail::ValidatePolygon(polygon) == PolygonFailureType::Ok)
+			if (detail::ValidatePolygon(polygon.outer, polygon.inners) == PolygonFailureType::Ok)
 			{
 				changed = true;
 				continue;
@@ -937,14 +946,7 @@ namespace s3d
 			return none;
 		}
 
-		PolygonData result;
-		result.outer = std::move(polygon.outer());
-		result.inners.reserve(polygon.inners().size());
-		for (auto& hole : polygon.inners())
-		{
-			result.inners.emplace_back(std::move(hole));
-		}
-		return result;
+		return polygon;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -967,9 +969,7 @@ namespace s3d
 		}
 
 		const auto& result = results.front();
-		*this = PolygonDetail{ detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes };
-
-		return true;
+		return initialize(detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes);
 	}
 
 	bool Polygon::PolygonDetail::append(const Polygon& other)
@@ -984,9 +984,7 @@ namespace s3d
 		}
 
 		const auto& result = results.front();
-		*this = PolygonDetail{ detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes };
-
-		return true;
+		return initialize(detail::OpenRingView(result.outer()), detail::CopyPolygonHoles(result), SkipValidation::Yes);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1005,14 +1003,14 @@ namespace s3d
 		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, offset, color.toFloat4());
 	}
 
-	void Polygon::PolygonDetail::draw(const Optional<Float2>& offset, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::draw(const Optional<Float2>& offset, const Brush2D& brush) const
 	{
 		if (m_indices.isEmpty())
 		{
 			return;
 		}
 
-		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, offset, pattern);
+		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, offset, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1027,10 +1025,10 @@ namespace s3d
 			static_cast<float>(s), static_cast<float>(c), Float2{ pos }, color.toFloat4());
 	}
 
-	void Polygon::PolygonDetail::drawTransformed(const double s, const  double c, const Vec2& pos, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::drawTransformed(const double s, const  double c, const Vec2& pos, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addPolygonTransformed(m_vertices, m_indices,
-			static_cast<float>(s), static_cast<float>(c), Float2{ pos }, pattern);
+			static_cast<float>(s), static_cast<float>(c), Float2{ pos }, brush);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1062,7 +1060,7 @@ namespace s3d
 		}
 	}
 
-	void Polygon::PolygonDetail::drawFrame(const Optional<Float2>& offset, const double thickness, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::drawFrame(const Optional<Float2>& offset, const double thickness, const Brush2D& brush) const
 	{
 		if (not m_polygon.outer)
 		{
@@ -1073,7 +1071,7 @@ namespace s3d
 			m_polygon.outer, offset,
 			Abs(static_cast<float>(thickness)), false,
 			CloseRing::Yes,
-			pattern);
+			brush);
 
 		for (const auto& inner : m_polygon.inners)
 		{
@@ -1081,7 +1079,7 @@ namespace s3d
 				inner, offset,
 				Abs(static_cast<float>(thickness)), false,
 				CloseRing::Yes,
-				pattern);
+				brush);
 		}
 	}
 
@@ -1117,7 +1115,7 @@ namespace s3d
 		}
 	}
 
-	void Polygon::PolygonDetail::drawWireframe(const Optional<Float2>& offset, const double thickness, const PatternParameters& pattern) const
+	void Polygon::PolygonDetail::drawWireframe(const Optional<Float2>& offset, const double thickness, const Brush2D& brush) const
 	{
 		if (m_indices.isEmpty())
 		{
@@ -1136,7 +1134,7 @@ namespace s3d
 				points, offset,
 				Abs(static_cast<float>(thickness)), false,
 				CloseRing::Yes,
-				pattern);
+				brush);
 
 			++pIndex;
 		}

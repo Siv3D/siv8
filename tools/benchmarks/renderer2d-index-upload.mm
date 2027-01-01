@@ -17,6 +17,7 @@
 # include <Siv3D/LineCap.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/JoinStyle.hpp>
+# include <Siv3D/MSAASampleCount.hpp>
 # include <algorithm>
 # include <chrono>
 # include <cmath>
@@ -243,7 +244,7 @@ int main()
 		for (const auto axes : { Float2{ 120, 120 }, Float2{ 120, 60 }, Float2{ 120, 12 } })
 		for (const auto preset : { LineStyle::DashedFlat, LineStyle::RoundDot })
 		{
-			const std::string name = ("StyledArc_" + std::to_string(int(axes.y)) + "_" + std::to_string(int(preset.type)));
+			const std::string name = ("StyledArc_" + std::to_string(int32(axes.y)) + "_" + std::to_string(int32(preset.type)));
 			MeasureBuilder(device, name.c_str(), [&](const BufferCreatorFunc& allocate)
 			{
 				return Vertex2DBuilder::BuildArcStyled(allocate, preset(0.25), { 10, 20 }, axes.x, axes.y,
@@ -253,7 +254,7 @@ int main()
 		for (const float radius : { 0.0f, 2.0f, 20.0f, 50.0f })
 		for (const auto preset : { LineStyle::DashedFlat, LineStyle::RoundDot })
 		{
-			const std::string name = ("StyledRoundRect_" + std::to_string(int(radius)) + "_" + std::to_string(int(preset.type)));
+			const std::string name = ("StyledRoundRect_" + std::to_string(int32(radius)) + "_" + std::to_string(int32(preset.type)));
 			MeasureBuilder(device, name.c_str(), [&](const BufferCreatorFunc& allocate)
 			{
 				return Vertex2DBuilder::BuildRoundRectFrameStyled(allocate, preset(-0.5), { 13, 23, 207, 117 }, Max(radius - 3, 0.0f),
@@ -404,10 +405,42 @@ int main()
 						ColorFillDirection::LeftRight, Float4{ 1, 0, 0, 0.5f }, Float4{ 0, 0, 1, 0.5f }, 1);
 				});
 		}
-		MeasureBuilder(device, "RectShadowHollow", [&](const BufferCreatorFunc& allocate)
+		struct ShadowCase { const char* name; Float2 halfSize; float radius, blur; bool fill = true, compareRotation = false; };
+		constexpr ShadowCase shadowCases[]{
+			{ "Shadow_LineSquare", { 12.5f, 2.5f }, 0, 16, true, true },
+			{ "Shadow_LineRound", { 12.5f, 2.5f }, 2.5f, 16, true, true },
+			{ "Shadow_Rect", { 100, 60 }, 0, 20 },
+			{ "Shadow_RectHollow", { 100, 60 }, 0, 20, false },
+			{ "Shadow_ThinRect", { 72, 6 }, 0, 40 },
+			{ "Shadow_ThinPill", { 72, 4 }, 4, 24 },
+			{ "Shadow_NearDisk", { 4.01f, 4 }, 4, 24 },
+			{ "Shadow_RoundRect", { 72, 32 }, 16, 24 },
+			{ "Shadow_RoundRectArc", { 76, 42 }, 40, 24 },
+			{ "Shadow_Circle", { 12, 12 }, 12, 6 },
+			{ "Shadow_CircleHollow", { 12, 12 }, 12, 6, false },
+			{ "Shadow_SmallCircle", { 4, 4 }, 4, 24 },
+			{ "Shadow_LargeCircle", { 1250, 1250 }, 1250, 3 },
+			{ "Shadow_MicroRect", { 72, 32 }, 0, 1.5f },
+			{ "Shadow_MicroRoundRect", { 72, 32 }, 12, 2 },
+			{ "Shadow_MicroOverlap", { 0.5f, 0.5f }, 0.5f, 0.01f },
+		};
+		Array<Vertex2D> shadowVertices;
+		for (const auto& c : shadowCases)
 		{
-			return Vertex2DBuilder::BuildRectShadow(allocate, { 10, 20, 210, 140 }, 20, Float4{ 0, 0, 0, 0.5f }, false);
-		});
+			MeasureBuilder(device, c.name, [&](const BufferCreatorFunc& allocate)
+			{
+				return Vertex2DBuilder::BuildShadow(allocate, { 160, 120 }, c.halfSize, c.radius, c.blur,
+					Float4{ 0, 0, 0, 0.5f }, c.fill, 1, 1, MSAASampleCount::X4MSAA);
+			});
+			if (c.compareRotation)
+			{
+				MeasureBuilder(device, (std::string(c.name) + "_rotated").c_str(), [&](const BufferCreatorFunc& allocate)
+				{
+					return Vertex2DBuilder::BuildRotatedShadow(allocate, shadowVertices, { 160, 120 }, c.halfSize,
+						{ 0.8f, 0.6f }, c.radius, c.blur, Float4{ 0, 0, 0, 0.5f }, c.fill, 1, 1, MSAASampleCount::X4MSAA);
+				});
+			}
+		}
 		MeasureBuilder(device, "EllipseArcGradient", [&](const BufferCreatorFunc& allocate)
 		{
 			return Vertex2DBuilder::BuildEllipseArc(allocate, LineCap::Flat, LineCap::Flat, { 100, 100 }, 80, 40,
@@ -434,7 +467,7 @@ int main()
 		}
 		for (const float radius : { 1.0f, 40.0f, 1000.0f })
 		{
-			const std::string suffix = std::to_string(static_cast<int>(radius));
+			const std::string suffix = std::to_string(static_cast<int32>(radius));
 			MeasureBuilder(device, ("CircleFrame" + suffix).c_str(), [&](const BufferCreatorFunc& allocate)
 			{
 				return Vertex2DBuilder::BuildCircleFrame(allocate, { 160, 120 }, radius * 0.9f, radius * 0.2f,
@@ -445,14 +478,6 @@ int main()
 				return Vertex2DBuilder::BuildEllipseFrame(allocate, { 160, 120 }, radius, radius * 0.5f, radius * 0.1f, radius * 0.1f,
 					Float4{ 1, 1, 1, 1 }, Float4{ 1, 1, 1, 1 }, 1);
 			});
-			for (const bool fill : { false, true })
-			{
-				MeasureBuilder(device, ((fill ? "ShadowFill" : "ShadowRing") + suffix).c_str(), [&](const BufferCreatorFunc& allocate)
-				{
-					return Vertex2DBuilder::BuildCircleShadow(allocate, Circle{ 160, 120, radius }, radius * 0.25f,
-						Float4{ 0, 0, 0, 0.5f }, 1, fill);
-				});
-			}
 		}
 		for (const size_t count : { 3u, 40u, 512u })
 		for (const bool sharp : { false, true })

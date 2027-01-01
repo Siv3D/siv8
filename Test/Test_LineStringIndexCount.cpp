@@ -15,6 +15,12 @@ namespace
 {
 	enum class Coloring { Solid, Gradient, PerPoint, Pattern };
 
+	constexpr int32 CapTriangles(const LineCap cap)
+	{
+		// At width 20, each semicircle spans two quadrants of five intervals.
+		return ((cap == LineCap::Square) ? 2 : ((cap == LineCap::Round) ? 10 : 0));
+	}
+
 	LineString MakeLongLine(const size_t pointCount)
 	{
 		// Only the two vertical ends are visible. Extra points extend an off-screen
@@ -96,8 +102,9 @@ TEST_CASE("LineString.index_count_with_caps")
 			CHECK(reference.image[150][30] == Palette::Red);
 			CHECK(reference.image[150][70] == Palette::Blue);
 			const int64 capTriangles = (reference.triangleCount - 4 - 2 * (256 - 1));
-			CHECK(capTriangles == ((cap == LineCap::Flat) ? 0 : ((cap == LineCap::Square) ? 4 : 18)));
-			for (const size_t pointCount : { 10914u, 10915u, 10922u })
+			CHECK(capTriangles == (2 * CapTriangles(cap)));
+			// Two round caps take the first two strips to 65,532 and 65,538 indices.
+			for (const size_t pointCount : { 10913u, 10914u, 10922u })
 			{
 				INFO(pointCount);
 				const LineString line = MakeLongLine(pointCount);
@@ -107,15 +114,15 @@ TEST_CASE("LineString.index_count_with_caps")
 			}
 		}
 
-		// One round cap produces exactly 65,535 indices at 10,919 points.
+		// With one round cap these straddle the 16-bit limit at 65,532 and 65,538 indices.
 		const auto reference = CaptureLine([&] { DrawLine(shortLine, coloring, LineCap::Round, LineCap::Flat); });
-		for (const size_t pointCount : { 10919u, 10920u })
+		for (const size_t pointCount : { 10918u, 10919u })
 		{
 			INFO(pointCount);
 			const LineString line = MakeLongLine(pointCount);
 			const auto actual = CaptureLine([&] { DrawLine(line, coloring, LineCap::Round, LineCap::Flat); });
 			CHECK((actual.image == reference.image));
-			CHECK(actual.triangleCount == (4 + 2 * static_cast<int64>(pointCount - 1) + 9));
+			CHECK(actual.triangleCount == (4 + 2 * static_cast<int64>(pointCount - 1) + CapTriangles(LineCap::Round)));
 		}
 	}
 }
@@ -144,7 +151,7 @@ TEST_CASE("LineString.rejected_body_has_no_caps")
 		// A single point (including one obtained by simplification) still has caps.
 		const auto single = CaptureLine([&] { DrawLine(LineString{ Vec2{ 100, 100 } }, coloring, LineCap::Round, LineCap::Round); });
 		CHECK(single.image[100][100] == Palette::Green);
-		CHECK(single.triangleCount == 22);
+		CHECK(single.triangleCount == (4 + 2 * CapTriangles(LineCap::Round)));
 		const auto collapsed = CaptureLine([&] { DrawLine(LineString(3, Vec2{ 100, 100 }), coloring, LineCap::Round, LineCap::Round); });
 		CHECK((collapsed.image == single.image));
 		CHECK(collapsed.triangleCount == single.triangleCount);
@@ -178,8 +185,7 @@ TEST_CASE("LineString.cap_combinations")
 					// The outer corners distinguish square caps from round caps.
 					CHECK(actual.image[91][startX - 9] == ((startCap == LineCap::Square) ? Palette::Green : Palette::Black));
 					CHECK(actual.image[91][endX + 9] == ((endCap == LineCap::Square) ? Palette::Green : Palette::Black));
-					const auto capTriangles = [](const LineCap cap) { return ((cap == LineCap::Square) ? 2 : ((cap == LineCap::Round) ? 9 : 0)); };
-					CHECK(actual.triangleCount == (4 + (singlePoint ? 0 : 4) + capTriangles(startCap) + capTriangles(endCap)));
+					CHECK(actual.triangleCount == (4 + (singlePoint ? 0 : 4) + CapTriangles(startCap) + CapTriangles(endCap)));
 				}
 			}
 		}

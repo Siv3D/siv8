@@ -60,7 +60,7 @@ namespace s3d
 		PrintBuffer Print_impl::operator <<(const Concept::Formattable auto& value) const
 		{
 			PrintBuffer buf;
-			Formatter(*buf.formatData, value);
+			buf << value;
 			return buf;
 		}
 	}

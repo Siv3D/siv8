@@ -77,7 +77,7 @@ namespace s3d
 			}
 		}
 
-		static int ShowException(const DWORD code, struct _EXCEPTION_POINTERS*)
+		static int32 ShowException(const DWORD code, struct _EXCEPTION_POINTERS*)
 		{
 			const std::string message{ ExceptionToString(code) };
 

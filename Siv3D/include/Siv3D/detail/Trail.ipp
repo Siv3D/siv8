@@ -31,6 +31,9 @@ namespace s3d
 
 	inline Trail& Trail::clear() noexcept
 	{
+		m_active = {};
+		m_closed.clear();
+		m_oldest = 0;
 		m_first = m_size = 0;
 		m_time = m_rounding = 0.0;
 		m_tailTime.reset();
@@ -48,17 +51,18 @@ namespace s3d
 		return (m_size == 0);
 	}
 
-	inline const Trail::Point& Trail::operator [](const size_t index) const noexcept
+	inline Trail::Point Trail::operator [](const size_t index) const noexcept
 	{
-		return m_buffer[slot(index)].point;
+		const auto& point = m_buffer[slot(index)];
+		return{ point.pos, ColorF{ point.color }, point.width };
 	}
 
-	inline const Trail::Point& Trail::front() const noexcept
+	inline Trail::Point Trail::front() const noexcept
 	{
-		return m_buffer[m_first].point;
+		return (*this)[0];
 	}
 
-	inline const Trail::Point& Trail::back() const noexcept
+	inline Trail::Point Trail::back() const noexcept
 	{
 		return (*this)[m_size - 1];
 	}

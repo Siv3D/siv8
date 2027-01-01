@@ -12,7 +12,6 @@
 # include "P2PreparedData.hpp"
 # include <Siv3D/Polygon/Triangulate.hpp>
 # include <algorithm>
-# include <cassert>
 # include <cmath>
 # include <limits>
 
@@ -36,7 +35,7 @@ namespace s3d::detail
 				{
 					++i;
 				}
-				assert(source.vertices[i] == from);
+				SIV3D_ASSERT(source.vertices[i] == from);
 				for (Index j = 1; j < source.count; ++j)
 				{
 					vertices[count++] = source.vertices[(i + j) % source.count];
@@ -61,8 +60,8 @@ namespace s3d::detail
 
 			// QuickHull can weld points or drop a nearly straight corner. Accept only
 			// a cyclic shift of this boundary, never its approximation or convex envelope.
-			const b2Hull hull = b2ComputeHull(input, static_cast<int>(face.count));
-			if (hull.count != static_cast<int>(face.count))
+			const b2Hull hull = b2ComputeHull(input, static_cast<int32>(face.count));
+			if (hull.count != static_cast<int32>(face.count))
 			{
 				return false;
 			}

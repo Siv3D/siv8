@@ -11,6 +11,7 @@
 
 # include <sstream>
 # include "Siv3DTest.hpp"
+# include "ThirdParty/nanobench/nanobench.h"
 
 namespace
 {
@@ -61,6 +62,8 @@ namespace
 	static_assert(std::same_as<decltype(String{}.append(U'a')), String>);
 	static_assert(std::same_as<decltype(String{} += U'a'), String>);
 	static_assert(std::same_as<decltype(String{} << U'a'), String>);
+	static_assert(std::same_as<decltype(String{}.splitAt(0)), String::SplitResult>);
+	static_assert(not std::is_convertible_v<String::SplitResult, std::pair<String, String>>);
 	static_assert(noexcept(std::declval<const String&>().subview()));
 	static_assert(noexcept(std::declval<String&>().pop_front()));
 	static_assert(noexcept(std::declval<String&>().pop_front_N(1)));
@@ -485,7 +488,15 @@ TEST_CASE("String.slicing_split_and_trim")
 	REQUIRE((parts.size()) == (size_t{ 3 }));
 	CHECK((parts[0].data()) == (csv.data()));
 	CHECK((parts[1].data()) == (csv.data() + 6));
-	CHECK((csv.splitAt(5)) == (std::pair<String, String>{ U"alpha", U",beta," }));
+	CHECK((csv.splitAt(5)) == (String::SplitResult{ .prefix = U"alpha", .suffix = U",beta," }));
+	CHECK((csv.splitAt(0)) == (String::SplitResult{ U"", csv }));
+	CHECK((csv.splitAt(csv.size())) == (String::SplitResult{ csv, U"" }));
+	CHECK((csv.splitAt(String::npos)) == (String::SplitResult{ csv, U"" }));
+	CHECK(String{}.splitAt(0) == String::SplitResult{});
+
+	const auto [prefix, suffix] = String{ u }.splitAt(2);
+	CHECK(prefix == U"a\U0001F600");
+	CHECK(suffix == U"bc");
 
 	const String ml = U"alpha\r\nbeta\rgamma\n";
 	const auto lines = ml.splitLines();
@@ -767,65 +778,76 @@ TEST_CASE("String.encoding_format_and_operators")
 	CHECK((U"[{}]"_fmt(String{ U"abc" })) == (U"[abc]"));
 }
 
-# if SIV3D_RUN_BENCHMARK
-
 [[nodiscard]]
-static std::u32string RandomString(const size_t length)
+static std::u32string RandomString(const size_t length, DefaultRNG& rng)
 {
 	std::u32string s;
 	s.reserve(length);
 	for (size_t i = 0; i < length; ++i)
 	{
-		s.push_back(static_cast<char32_t>(Random(0x110000)));
+		s.push_back(static_cast<char32>(Random(0x10000, 0x10FFFF, rng)));
 	}
 	return s;
 }
 
-TEST_CASE("String.levenshteinDistanceFrom.Benchmark")
+TEST_CASE("String.levenshteinDistanceFrom.Benchmark", "[.benchmark]")
 {
-	const ScopedLogSilencer logSilencer;
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
+
+	DefaultRNG rng{ uint64{ 42 } };
+	Bench bench;
+	bench.title("String::levenshteinDistanceFrom");
 
 	for (const size_t len : { size_t{ 0 }, size_t{ 10 }, size_t{ 100 }, size_t{ 1000 }, size_t{ 4000 } })
 	{
-		const String a = RandomString(len);
-		const String b = RandomString(len);
-		const std::string label = ("s" + std::to_string(len));
-		Bench{}.title("String::levenshteinDistanceFrom").run(label, [&]() { doNotOptimizeAway(a.levenshteinDistanceFrom(b)); });
+		const String a = RandomString(len, rng);
+		const String b = RandomString(len, rng);
+		const std::string n = std::to_string(len);
+		bench.run("random/" + n, [&]() { doNotOptimizeAway(a.levenshteinDistanceFrom(b)); });
+
+		if (len)
+		{
+			const String repeated(len, U'a');
+			String edited = repeated;
+			edited[len / 2] = U'b';
+			bench.run("single edit/" + n, [&]() { doNotOptimizeAway(repeated.levenshteinDistanceFrom(edited)); });
+		}
 	}
 }
 
-TEST_CASE("String.operator ==.Benchmark")
+TEST_CASE("String.operator ==.Benchmark", "[.benchmark]")
 {
-	const ScopedLogSilencer logSilencer;
+	using ankerl::nanobench::Bench;
+	using ankerl::nanobench::doNotOptimizeAway;
 
 	constexpr size_t Lengths[] = { 0, 3, 5, 8, 10, 15, 20, 31, 32, 100, 445, 999, 9999 };
 
 	const auto runBenchSuite = [&](const char* title, const auto makeString)
 	{
+		DefaultRNG rng{ uint64{ 42 } };
+		Bench bench;
+		bench.title(title);
+
 		for (const size_t len : Lengths)
 		{
-			const auto s = makeString(RandomString(len));
-			const std::string n = std::to_string(len);
-			Bench{}.title(title).run(("s" + n), [&]() { doNotOptimizeAway(s == s); });
-
+			const auto s = makeString(RandomString(len, rng));
 			auto t = s;
-			if (not t.empty())
-			{
-				++t.back();
-			}
-			Bench{}.title(title).run(("t" + n), [&]() { doNotOptimizeAway(s == t); });
+			const std::string n = std::to_string(len);
+			bench.run("equal/" + n, [&]() { doNotOptimizeAway(s == t); });
 
-			auto u = s;
-			if (not u.empty())
+			if (len)
 			{
-				++u.front();
+				t.back() = U'X';
+				bench.run("last differs/" + n, [&]() { doNotOptimizeAway(s == t); });
+
+				t.back() = s.back();
+				t.front() = U'X';
+				bench.run("first differs/" + n, [&]() { doNotOptimizeAway(s == t); });
 			}
-			Bench{}.title(title).run(("u" + n), [&]() { doNotOptimizeAway(s == u); });
 		}
 	};
 
 	runBenchSuite("std::u32string::operator ==", [](std::u32string s) { return s; });
 	runBenchSuite("String::operator ==", [](std::u32string s) { return String{ std::move(s) }; });
 }
-
-# endif

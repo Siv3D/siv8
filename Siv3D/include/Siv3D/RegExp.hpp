@@ -23,7 +23,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief 正規表現
+	/// @brief Oniguruma の Ruby 構文を使う正規表現
+	/// @remark コピーはコンパイル済みのパターンを共有します。ムーブ元は無効な正規表現になります。
+	/// @remark パターンが無効な場合や照合中にエラーが発生した場合、fullMatch() は false、match() と search() は空の MatchResults、
+	///         findAll() は空の配列、replaceFirst() と replaceAll() は元の文字列を返します。
+	/// @remark 置換文字列はそのまま挿入します。例えば `$1` はキャプチャの内容に展開されません。
 	class RegExp
 	{
 	public:
@@ -34,12 +38,13 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief デフォルトコンストラクタ
+		/// @brief 無効な正規表現を作成します。
 		[[nodiscard]]
-		RegExp();
+		RegExp() = default;
 
-		/// @brief 正規表現パターンを作成します。
+		/// @brief 正規表現パターンをコンパイルします。
 		/// @param pattern 正規表現の文字列
+		/// @remark コンパイルに失敗すると isValid() が false を返します。
 		[[nodiscard]]
 		explicit RegExp(StringView pattern);
 
@@ -50,7 +55,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 正規表現パターンが有効かを返します。
-		/// @return 正規表現パターンが有効な場合 true, それ以外の場合は false
+		/// @return 正規表現パターンが有効な場合は true、それ以外の場合は false
 		[[nodiscard]]
 		bool isValid() const noexcept;
 
@@ -61,8 +66,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 正規表現パターンが有効かを返します。
-		/// @return 正規表現パターンが有効な場合 true, それ以外の場合は false
-		/// @remark isValid() と同じです。
+		/// @return isValid() の戻り値
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
@@ -72,9 +76,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列全体が正規表現パターンにマッチしているかを返します。
-		/// @param s 文字列
-		/// @return 文字列全体が正規表現パターンにマッチしている場合 true, それ以外の場合は false
+		/// @brief 文字列全体を照合します。
+		/// @param s 照合する文字列
+		/// @return 先頭から末尾まで照合できれば true、それ以外の場合は false
+		/// @remark 例えば `U"a|ab"_re.fullMatch(U"ab")` は true です。`\K` より前に照合した部分も判定に含めます。
 		[[nodiscard]]
 		bool fullMatch(StringView s) const;
 
@@ -84,9 +89,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の先頭が正規表現パターンにマッチしているかを返します。
-		/// @param s 文字列
-		/// @return マッチオブジェクト
+		/// @brief 文字列の先頭から照合します。
+		/// @param s 照合する文字列
+		/// @return 一致した部分とキャプチャを参照する MatchResults。一致しなければ空の MatchResults
 		[[nodiscard]]
 		MatchResults match(StringView s) const;
 
@@ -96,9 +101,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列の一部が正規表現パターンにマッチしているかを返します。
-		/// @param s 文字列
-		/// @return マッチオブジェクト
+		/// @brief 文字列内で最初に一致する部分を検索します。
+		/// @param s 検索する文字列
+		/// @return 一致した部分とキャプチャを参照する MatchResults。一致しなければ空の MatchResults
 		[[nodiscard]]
 		MatchResults search(StringView s) const;
 
@@ -108,9 +113,11 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列内で正規表現パターンにマッチするすべての部分文字列を返します。
-		/// @param s 文字列
-		/// @return マッチオブジェクトの配列
+		/// @brief 一致する部分を先頭から順にすべて検索します。
+		/// @param s 検索する文字列
+		/// @return 一致ごとの MatchResults の配列。一致しなければ空の配列
+		/// @remark 次の検索は照合で消費した範囲の直後から始めます。1 文字も消費せずに一致した場合は、そこから 1 コードポイント進めます。
+		///         末尾での空一致は 1 回だけ数えて終了します。
 		[[nodiscard]]
 		Array<MatchResults> findAll(StringView s) const;
 
@@ -120,10 +127,10 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列内で正規表現パターンにマッチする最初の部分文字列を置換します。
-		/// @param s 文字列
-		/// @param replacement マッチした部分文字列を置換する文字列
-		/// @return 置換後の文字列
+		/// @brief 最初に一致した部分を置換します。
+		/// @param s 置換対象の文字列
+		/// @param replacement 挿入する文字列
+		/// @return 置換後の文字列。一致しなければ元の文字列
 		[[nodiscard]]
 		String replaceFirst(StringView s, StringView replacement) const;
 
@@ -133,17 +140,20 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 文字列内で正規表現パターンにマッチするすべての部分文字列を置換します。
-		/// @param s 文字列
-		/// @param replacement マッチした部分文字列を置換する文字列
-		/// @return 置換後の文字列
+		/// @brief 一致したすべての部分を置換します。
+		/// @param s 置換対象の文字列
+		/// @param replacement 挿入する文字列
+		/// @return 置換後の文字列。一致しなければ元の文字列
+		/// @see findAll() 検索順と長さ 0 の一致の扱い
 		[[nodiscard]]
 		String replaceAll(StringView s, StringView replacement) const;
 
-		/// @brief 文字列内で正規表現パターンにマッチするすべての部分文字列を置換します。
-		/// @param s 文字列
-		/// @param replacementFunc マッチした部分文字列を置換する関数
-		/// @return 置換後の文字列
+		/// @brief 一致したすべての部分を関数の戻り値で置換します。
+		/// @param s 置換対象の文字列
+		/// @param replacementFunc 一致ごとに MatchResults を受け取り、挿入する文字列を返す関数。照合中に入力文字列を変更しないでください。
+		/// @return 置換後の文字列。一致しなければ元の文字列
+		/// @remark 関数が投げた例外はそのまま伝播します。例外や照合エラーが発生しても、すでに実行した関数の副作用は取り消されません。
+		/// @see findAll() 検索順と長さ 0 の一致の扱い
 		[[nodiscard]]
 		String replaceAll(StringView s, FunctionRef<String(const MatchResults&)> replacementFunc) const;
 

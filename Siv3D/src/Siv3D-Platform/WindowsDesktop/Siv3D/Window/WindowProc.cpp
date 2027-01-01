@@ -17,15 +17,49 @@
 # include <Siv3D/CursorStyle/ICursorStyle.hpp>
 # include <Siv3D/Mouse/CMouse.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
-# include <Siv3D/UserAction/IUSerAction.hpp>
+# include <Siv3D/UserAction/IUserAction.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/DragDrop/CDragDrop.hpp>
+# include <Siv3D/TextInput/CTextInput.hpp>
 # include "CWindow.hpp"
 # include <windowsx.h>
 # include <ThirdParty/Wintab/WINTAB.H>
 
 namespace s3d
 {
+	namespace
+	{
+		// Owned by the HWND thread. The worker waits for this thread to leave
+		// all nested message loops and disable callbacks before releasing components.
+		bool g_callbacksEnabled = false;
+		bool g_beginDragPending = false;
+	}
+
+	void SetWindowCallbacksEnabled(const bool enabled) noexcept
+	{
+		g_callbacksEnabled = enabled;
+		g_beginDragPending = false;
+	}
+
+	void ProcessPendingDrag() noexcept
+	{
+		if (not std::exchange(g_beginDragPending, false))
+		{
+			return;
+		}
+
+		// Preparation can throw after the asynchronous request has been accepted.
+		// Keep the pump alive so the worker can still shut down.
+		try
+		{
+			static_cast<CDragDrop*>(SIV3D_ENGINE(DragDrop))->process();
+		}
+		catch (const std::exception& error)
+		{
+			::OutputDebugStringA(error.what());
+		}
+	}
+
 	LRESULT CALLBACK WindowProc(const HWND hWnd, const UINT message, const WPARAM wParam, LPARAM lParam)
 	{
 		auto* pWindow = reinterpret_cast<CWindow*>(::GetWindowLongPtrW(hWnd, GWLP_USERDATA));
@@ -50,34 +84,24 @@ namespace s3d
 		if ((message == WindowThreadMessage) && pWindow)
 		{
 			pWindow->dispatchCommand(*reinterpret_cast<WindowThreadCommand*>(lParam));
-			return 0;
+			return TRUE; // Accepted, possibly deferred until the outer state update commits.
 		}
 		if (message == WM_NCDESTROY)
 		{
 			::SetWindowLongPtrW(hWnd, GWLP_USERDATA, 0);
 		}
 
-		// エンジンコンポーネントにアクセスできるか
-		const bool engineAvailable = Siv3DEngine::isAvailable();
-
-		if (engineAvailable)
-		{
-		//	if (auto textinput = static_cast<CTextInput*>(SIV3D_ENGINE(TextInput)))
-		//	{
-		//		if (textinput->process(message, wParam, &lParam))
-		//		{
-		//			return 0;
-		//		}
-		//	}
-
-			if (auto dragDrop = static_cast<CDragDrop*>(SIV3D_ENGINE(DragDrop)))
-			{
-				dragDrop->process();
-			}
-		}
+		const bool engineAvailable = (pWindow && g_callbacksEnabled);
 
 		switch (message)
 		{
+		case BeginDragMessage:
+			{
+				// A nested Win32 loop may dispatch this message while a window
+				// command is still on the stack. Start DoDragDrop at the outer pump.
+				g_beginDragPending = engineAvailable;
+				return 0;
+			}
 		case WM_DESTROY:
 			{
 				LOG_DEBUG("WM_DESTROY");
@@ -115,13 +139,23 @@ namespace s3d
 
 				return 0;
 			}
+		case WM_ACTIVATEAPP:
+			{
+				if (engineAvailable && (not wParam) && pWindow->isShowingMessageBox() && ::IsWindowVisible(hWnd))
+				{
+					SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::WindowDeactivated);
+				}
+
+				break;
+			}
 		case WM_SETFOCUS:
 			{
 				LOG_DEBUG("WM_SETFOCUS");
 
-				if (engineAvailable && pWindow)
+				if (engineAvailable)
 				{
 					pWindow->onFocus(true);
+					static_cast<CTextInput*>(SIV3D_ENGINE(TextInput))->onFocus(true);
 				}
 
 				break;
@@ -130,8 +164,9 @@ namespace s3d
 			{
 				LOG_DEBUG("WM_KILLFOCUS");
 
-				if (engineAvailable && pWindow)
+				if (engineAvailable)
 				{
+					static_cast<CTextInput*>(SIV3D_ENGINE(TextInput))->onFocus(false);
 					pWindow->onFocus(false);
 				}
 
@@ -159,7 +194,14 @@ namespace s3d
 				if (const uint32 hitTest = (lParam & 0xFFFF);
 					(hitTest == HTCLIENT))
 				{
-					SIV3D_ENGINE(CursorStyle)->onSetCursor();
+					if (pWindow->isShowingMessageBox())
+					{
+						::SetCursor(::LoadCursorW(nullptr, IDC_ARROW));
+					}
+					else
+					{
+						SIV3D_ENGINE(CursorStyle)->onSetCursor();
+					}
 
 					return 1;
 				}
@@ -182,13 +224,13 @@ namespace s3d
 			}
 		case WM_SYSKEYDOWN:
 			{
-				if (pWindow)
+				if (pWindow && (wParam == VK_RETURN) && (HIWORD(lParam) & KF_ALTDOWN))
 				{
-					if ((wParam == VK_RETURN) && (lParam & (1 << 29))) // Alt + Enter
+					if (not (HIWORD(lParam) & KF_REPEAT))
 					{
 						pWindow->requestToggleFullscreen();
-						return 0;
 					}
+					return 0;
 				}
 
 				break;
@@ -197,31 +239,28 @@ namespace s3d
 			{
 				break;
 			}
-		//case WM_KEYDOWN:
-		//	{
-		//		LOG_VERBOSE(U"WM_KEYDOWN");
+		case WM_KEYDOWN:
+		case WM_CHAR:
+		case WM_UNICHAR:
+		case WM_IME_SETCONTEXT:
+		case WM_IME_STARTCOMPOSITION:
+		case WM_IME_COMPOSITION:
+		case WM_IME_ENDCOMPOSITION:
+		case WM_IME_NOTIFY:
+		case WM_IME_REQUEST:
+		case WM_INPUTLANGCHANGE:
+			{
+				if (engineAvailable)
+				{
+					auto* input = static_cast<CTextInput*>(SIV3D_ENGINE(TextInput));
+					if (const auto result = input->handleMessage(message, wParam, lParam))
+					{
+						return *result;
+					}
+				}
 
-				//if (engineAvailable)
-				//{
-				//	const bool repeatFlag = ((HIWORD(lParam) & KF_REPEAT) == KF_REPEAT);
-
-				//	if (not repeatFlag)
-				//	{
-				//		static_cast<CKeyboard*>(SIV3D_ENGINE(Keyboard))->onKeyEvent(static_cast<uint8>(wParam), true, false);
-				//	}
-				//}
-
-		//		break;
-		//	}
-		//case WM_KEYUP:
-		//	{
-				//if (engineAvailable)
-				//{
-				//	static_cast<CKeyboard*>(SIV3D_ENGINE(Keyboard))->onKeyEvent(static_cast<uint8>(wParam), false, true);
-				//}
-
-		//		break;
-		//	}
+				break;
+			}
 		case WM_SYSCOMMAND:
 			{
 				LOG_DEBUG("WM_SYSCOMMAND");
@@ -242,39 +281,6 @@ namespace s3d
 
 				return true;
 			}
-		//case WM_CHAR:
-		//	{
-		//		LOG_DEBUG("WM_CHAR");
-	
-				//if (engineAvailable)
-				//{
-				//	if (auto p = SIV3D_ENGINE(TextInput))
-				//	{
-				//		p->pushChar(static_cast<uint32>(wParam));
-				//	}
-				//}
-
-		//		return 0;
-		//	}
-		//case WM_UNICHAR:
-		//	{
-		//		LOG_DEBUG("WM_UNICHAR");
-
-		//		if (wParam == UNICODE_NOCHAR)
-		//		{
-		//			return true;
-		//		}
-
-				//if (engineAvailable)
-				//{
-				//	if (auto p = SIV3D_ENGINE(TextInput))
-				//	{
-				//		p->pushChar(static_cast<uint32>(wParam));
-				//	}
-				//}
-			
-		//		return 0;
-		//	}
 		case WM_DEVICECHANGE:
 			{
 				LOG_DEBUG(fmt::format("WM_DEVICECHANGE {:#X}", wParam));
@@ -331,7 +337,7 @@ namespace s3d
 			{
 				if (engineAvailable)
 				{
-					SIV3D_ENGINE(Mouse)->onScroll(0, static_cast<short>(HIWORD(wParam)) / -double(WHEEL_DELTA));
+					SIV3D_ENGINE(Mouse)->onScroll(0, static_cast<int16>(HIWORD(wParam)) / -double(WHEEL_DELTA));
 				}
 		
 				return 0;
@@ -340,7 +346,7 @@ namespace s3d
 			{
 				if (engineAvailable)
 				{
-					SIV3D_ENGINE(Mouse)->onScroll(static_cast<short>(HIWORD(wParam)) / double(WHEEL_DELTA), 0);
+					SIV3D_ENGINE(Mouse)->onScroll(static_cast<int16>(HIWORD(wParam)) / double(WHEEL_DELTA), 0);
 				}
 
 				return 0;

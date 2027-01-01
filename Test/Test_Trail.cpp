@@ -8,6 +8,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include "../Siv3D/src/Siv3D/Renderer2D/Culling2D.hpp"
 # include "../Siv3D/src/Siv3D/Trail/TrailMeshBuilder.hpp"
 
 TEST_CASE("Trail.PointsAndLifetime")
@@ -52,12 +53,12 @@ TEST_CASE("Trail.ReuseWrappedStorageAndGrow")
 {
 	Trail trail{ 4.0 };
 	trail.reserve(4);
-	for (int i = 0; i < 11; ++i)
+	for (int32 i = 0; i < 11; ++i)
 	{
 		trail.update({ i, 0 }, 1.0);
 	}
 	REQUIRE(trail.size() == 4);
-	for (int i = 11; i < 500; ++i)
+	for (int32 i = 11; i < 500; ++i)
 	{
 		trail.add({ i, 0 });
 	}
@@ -78,18 +79,38 @@ TEST_CASE("Trail.ReuseWrappedStorageAndGrow")
 
 namespace
 {
+	using s3d::detail::Culling2D;
+	using s3d::detail::TrailBoundsStatus;
+	using s3d::detail::TrailMeshBuilder;
+
 	Mesh2D MakeRibbon(const Trail& trail, const double width, const TrailStyle& style = {},
-		const ColorF& color = Palette::White, const float rasterScale = 1.0f)
+		const ColorF& color = Palette::White, const float rasterScale = 1.0f, const Culling2D& culling = {})
 	{
 		Mesh2D mesh;
-		int batches = 0;
-		s3d::detail::TrailMeshBuilder::Build(trail, width, color, style, true, mesh, [&](const Mesh2D& batch)
+		int32 batches = 0;
+		TrailMeshBuilder::Build(trail, width, color, style, true, mesh, [&](const Mesh2D& batch)
 		{
 			++batches;
 			REQUIRE(batch.validate());
-		}, rasterScale);
+		}, rasterScale, culling);
 		REQUIRE(batches == (mesh.indices.empty() ? 0 : 1));
 		return mesh;
+	}
+
+	struct SegmentBounds
+	{
+		RectF current, rebuilt;
+		TrailBoundsStatus status;
+	};
+
+	Array<SegmentBounds> GetBounds(const Trail& trail, const Culling2D& culling, const double width = 1.0, const TrailStyle& style = {})
+	{
+		Array<SegmentBounds> result;
+		TrailMeshBuilder::VisitBounds(trail, width, style, [&](const RectF& current, const RectF& rebuilt, TrailBoundsStatus status)
+		{
+			result.push_back({ current, rebuilt, status });
+		}, culling);
+		return result;
 	}
 
 	float TailX(const Trail& trail)
@@ -112,6 +133,33 @@ namespace
 	}
 }
 
+TEST_CASE("Trail.PointSnapshotsPreserveGeometryAndStoreFloatColors")
+{
+	Trail trail{ 1s };
+	static_assert(std::same_as<decltype(trail[0]), Trail::Point>);
+	static_assert(std::same_as<decltype(trail.front()), Trail::Point>);
+	static_assert(std::same_as<decltype(trail.back()), Trail::Point>);
+	const Vec2 pos{ 1000000.001, 0.1 };
+	const ColorF color{ 0.1, 1.75, -0.1, 0.7 };
+	const HSV hsv{ 23, 0.7, 0.8 };
+	const auto stored = [](const ColorF& c) { return ColorF{ Vec4{ c.toFloat4() } }; };
+	trail.add(pos, color, 0.1);
+	const auto& point = trail.front();
+	trail.add(pos, Palette::Orange).add(pos.movedBy(0.001, 0), hsv);
+	REQUIRE(trail.size() == 2);
+	CHECK(point.pos == pos);
+	CHECK(point.width == 0.1);
+	CHECK(point.color == stored(color));
+	CHECK(trail[0].color == stored(Palette::Orange));
+	CHECK(trail.back().color == stored(hsv));
+
+	trail.clear().add({ 0, 0 }, color).update(500ms).add({ 10, 0 }, Palette::Orange).update(750ms);
+	const ColorF tint{ 0.35, 0.5, 0.7, 0.8 };
+	const auto mesh = MakeRibbon(trail, 1, { .scale = nullptr, .alpha = nullptr }, tint);
+	REQUIRE(mesh.vertices.size() == 4);
+	CHECK(mesh.vertices.front().color == (stored(point.color.lerp(trail.front().color, 0.5)) * tint).toFloat4());
+}
+
 TEST_CASE("Trail.SeparateSegmentsAndZeroWidth")
 {
 	Trail trail;
@@ -128,6 +176,243 @@ TEST_CASE("Trail.SeparateSegmentsAndZeroWidth")
 	CHECK(mesh.vertices[4].tex.x == 0);
 	CHECK(mesh.vertices[6].pos == mesh.vertices[7].pos);
 	CHECK(mesh.indices[2].i0 == 4);
+}
+
+TEST_CASE("Trail.LatestWidthCanShrinkAfterRebuild")
+{
+	const Culling2D view{ RectF{ 80, -1, 5, 2 } };
+	Trail trail;
+	trail.rebuildBounds().add({ 100, 0 }).add({ 110, 0 }, Palette::White, 20).rebuildBounds();
+	const auto before = GetBounds(trail, view);
+	REQUIRE(before.size() == 1);
+	CHECK(before[0].status == TrailBoundsStatus::Retained);
+
+	// The pending width is still replaceable. The break makes the next identical position a new point.
+	trail.add({ 110, 0 }).startNewSegment().startNewSegment().add({ 110, 0 });
+	REQUIRE(trail.size() == 3);
+	CHECK(MakeRibbon(trail, 1, {}, Palette::White, 1, view).isEmpty());
+	trail.add({ 120, 0 }, Palette::White, 30).startNewSegment().add({ 150, 0 });
+	const auto after = GetBounds(trail, view);
+	REQUIRE(after.size() == 2);
+	CHECK(after[0].status == TrailBoundsStatus::Culled);
+	CHECK(after[0].current == after[0].rebuilt);
+	CHECK(after[1].status == TrailBoundsStatus::Retained);
+}
+
+TEST_CASE("Trail.RebuildOnlyChangesTheExpiredEnvelope")
+{
+	Trail trail{ 1s };
+	trail.add({ 0, 0 }, Palette::White, 4).update(500ms).add({ 100, 0 }, Palette::White, 0).update(875ms);
+	REQUIRE(trail.size() == 1);
+	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr, .maxScale = 1 };
+	const Culling2D left{ RectF{ 0, -1, 5, 2 } };
+	const auto before = GetBounds(trail, left, 1, solid);
+	REQUIRE(before.size() == 1);
+	CHECK(before[0].status == TrailBoundsStatus::RebuildToCull);
+	const TrailStyle tiled{ .scale = [](double) { return 3.0; }, .maxScale = 3, .tileLength = 16 };
+	const auto scaled = GetBounds(trail, left, 1, tiled);
+	REQUIRE(scaled.size() == 1);
+	CHECK(scaled[0].current.bottomY() == Catch::Approx(12).margin(1e-4));
+	CHECK(scaled[0].rebuilt.bottomY() == Catch::Approx(3).margin(1e-4));
+	CHECK_FALSE(MakeRibbon(trail, 1, solid, Palette::White, 1, left).isEmpty());
+	CHECK(&trail.rebuildBounds() == &trail);
+	const auto after = GetBounds(trail, left, 1, solid);
+	REQUIRE(after.size() == 1);
+	CHECK(after[0].status == TrailBoundsStatus::Culled);
+	CHECK(after[0].current == before[0].rebuilt);
+	CHECK(after[0].rebuilt == after[0].current);
+	CHECK(MakeRibbon(trail, 1, solid, Palette::White, 1, left).isEmpty());
+	CHECK(trail.remainingLife(0) == 0.125);
+
+	// Replacing the last sample also changes the clipped tail's width from 1 to 1.75.
+	trail.add({ 100, 0 }).setLifeTime(2s);
+	const Culling2D edge{ RectF{ 75, 1.5, 1, 1 } };
+	const auto widened = GetBounds(trail, edge, 1, solid);
+	REQUIRE(widened.size() == 1);
+	CHECK(widened[0].current.bottomY() >= 1.75);
+	const auto kept = MakeRibbon(trail, 1, solid, Palette::White, 1, edge);
+	REQUIRE(kept.vertices.size() == 4);
+	CHECK(kept.vertices[0].pos == Float2(75, -0.875f));
+
+	// Culling the oldest segment must not transfer its tail or UV phase to the next.
+	trail.startNewSegment().add({ -4, 0 }).add({ 4, 0 }).reserve(100);
+	const auto next = MakeRibbon(trail, 1, tiled, Palette::White, 1, left);
+	REQUIRE(next.vertices.size() == 4);
+	CHECK(next.vertices[0].pos.x == -4);
+	CHECK(next.vertices[0].tex.x == 0);
+	CHECK(next.vertices[2].tex.x == 0.5f);
+	Trail reference{ 2s };
+	reference.add({ -4, 0 }).add({ 4, 0 });
+	const auto expected = MakeRibbon(reference, 1, tiled);
+	REQUIRE(next.vertices.size() == expected.vertices.size());
+	REQUIRE(next.indices.size() == expected.indices.size());
+	for (size_t i = 0; i < next.vertices.size(); ++i)
+	{
+		CHECK(next.vertices[i].pos == expected.vertices[i].pos);
+		CHECK(next.vertices[i].color == expected.vertices[i].color);
+		CHECK(next.vertices[i].tex == expected.vertices[i].tex);
+	}
+	for (size_t i = 0; i < next.indices.size(); ++i)
+	{
+		CHECK(next.indices[i].i0 == expected.indices[i].i0);
+		CHECK(next.indices[i].i1 == expected.indices[i].i1);
+		CHECK(next.indices[i].i2 == expected.indices[i].i2);
+	}
+}
+
+TEST_CASE("Trail.SegmentsSurviveRollingExpiryCopyAndMove")
+{
+	Trail trail{ 4s };
+	trail.reserve(8);
+	for (int32 i = 0; i < 256; ++i)
+	{
+		trail.update(1s).startNewSegment().add({ i * 10, 0 }).add({ i * 10 + 4, 0 });
+	}
+	trail.reserve(16);
+	Trail copy;
+	copy = trail;
+	Trail moved;
+	moved = std::move(copy);
+	REQUIRE(copy.isEmpty());
+	const Culling2D view{ RectF{ 2531, -1, 1, 2 } };
+	for (auto* t : { &trail, &moved })
+	{
+		REQUIRE(t->size() == 8);
+		const auto mesh = MakeRibbon(*t, 1, {}, Palette::White, 1, view);
+		REQUIRE(mesh.vertices.size() == 4);
+		CHECK(mesh.vertices.front().pos.x == 2530);
+		t->update(3s);
+		REQUIRE(t->size() == 2);
+		CHECK(t->front().pos.x == 2550);
+		CHECK(GetBounds(t->rebuildBounds(), view).size() == 1);
+		t->clear();
+		CHECK(GetBounds(*t, view).empty());
+	}
+}
+
+TEST_CASE("Trail.CullingSizesTheMeshForRetainedSegments")
+{
+	Trail trail;
+	constexpr size_t hidden = 30'000;
+	trail.reserve(hidden + 3);
+	for (size_t i = 0; i < hidden; ++i)
+	{
+		trail.add({ i, 100 });
+	}
+	trail.startNewSegment().add({ 0, 0 }).startNewSegment().add({ -12, 0 }).add({ 12, 0 });
+	const Culling2D view{ RectF{ 19, -1, 2, 2 }, Mat3x2::Translate(20, 0) };
+	const auto mesh = MakeRibbon(trail, 2, {}, Palette::White, 1, view);
+	REQUIRE(mesh.vertices.size() == 4);
+	CHECK(mesh.vertices.capacity() < hidden);
+	CHECK(mesh.indices.capacity() < hidden);
+	CHECK(mesh.vertices[0].pos == Float2(-12, -1));
+	CHECK(mesh.vertices[2].pos == Float2(12, -1));
+}
+
+TEST_CASE("Trail.MaxScaleOnlyExpandsTheCullingBounds")
+{
+	Trail trail;
+	trail.add({ 0, 0 }).add({ 10, 0 }, Palette::White, 2);
+	const Culling2D view{ RectF{ 5, 9, 1, 1 } };
+	CHECK(TrailStyle{}.maxScale == 2.0);
+	// The default margin is 3 (draw width) * 2 (point width) * 2, even for a constant scale.
+	for (const auto& style : { TrailStyle{}, TrailStyle{ .scale = nullptr } })
+	{
+		const auto bounds = GetBounds(trail, view, 3, style);
+		REQUIRE(bounds.size() == 1);
+		CHECK(bounds[0].status == TrailBoundsStatus::Retained);
+		CHECK(bounds[0].current.bottomY() == Catch::Approx(12).margin(1e-4));
+		const auto mesh = MakeRibbon(trail, 3, style, Palette::White, 1, view);
+		REQUIRE(mesh.vertices.size() == 4);
+		CHECK(mesh.vertices[2].pos.y == -3);
+	}
+	CHECK(MakeRibbon(trail, 3, { .scale = nullptr, .maxScale = 1 }, Palette::White, 1, view).isEmpty());
+
+	const TrailStyle wide{ .scale = [](double) { return 3.5; }, .maxScale = 3.5 };
+	const Culling2D outer{ RectF{ 5, 20, 1, 1 } };
+	const auto bounds = GetBounds(trail, outer, 3, wide);
+	REQUIRE(bounds.size() == 1);
+	CHECK(bounds[0].status == TrailBoundsStatus::Retained);
+	CHECK(bounds[0].current.bottomY() == Catch::Approx(21).margin(1e-4));
+	const auto mesh = MakeRibbon(trail, 3, wide, Palette::White, 1, outer);
+	REQUIRE(mesh.vertices.size() == 4);
+	CHECK(mesh.vertices[2].pos.y == -10.5f);
+	// With culling disabled the default estimate cannot limit the actual curve.
+	const auto full = MakeRibbon(trail, 3, { .scale = wide.scale });
+	REQUIRE(full.vertices.size() == 4);
+	CHECK(full.vertices[2].pos == mesh.vertices[2].pos);
+}
+
+TEST_CASE("Trail.CullingSkipsCurveCallsForExcludedSegments")
+{
+	Trail trail{ 1s };
+	trail.add({ 0, 0 }).update(500ms).add({ 1, 0 }).startNewSegment().add({ 20, 0 }).add({ 24, 0 });
+	const Culling2D distant{ RectF{ 100, 0, 10, 10 } };
+	static Array<double> calls;
+	calls.clear();
+	const TrailStyle custom{
+		.scale = [](double t) { calls << t; return 2.0; },
+		.alpha = [](double t) { calls << -t; return 1.0; }
+	};
+	const Culling2D first{ RectF{ 0, 1.5, 1, 1 } };
+	const auto debug = GetBounds(trail, first, 1, custom);
+	REQUIRE(debug.size() == 2);
+	CHECK(debug[0].status == TrailBoundsStatus::Retained);
+	CHECK(debug[1].status == TrailBoundsStatus::Culled);
+	const auto disabled = GetBounds(trail, {}, 1, custom);
+	REQUIRE(disabled.size() == 2);
+	CHECK(disabled[0].status == TrailBoundsStatus::Unchecked);
+	CHECK(disabled[0].current == debug[0].current);
+	const Culling2D emptyView{ RectF{ 0, 0, 0, 10 } };
+	const auto excluded = GetBounds(trail, emptyView, 1, custom);
+	REQUIRE(excluded.size() == 2);
+	CHECK(excluded[0].status == TrailBoundsStatus::Culled);
+	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, emptyView).isEmpty());
+	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, distant).isEmpty());
+	CHECK(MakeRibbon(trail, 1, { .alpha = custom.alpha }, Palette::White, 1, distant).isEmpty());
+	CHECK(calls.empty());
+	CHECK(MakeRibbon(trail, 1, custom, Palette::White, 1, first).vertices.size() == 4);
+	CHECK(calls == Array<double>{ 0.5, -0.5, 1, -1 });
+	calls.clear();
+	CHECK(MakeRibbon(trail, 1, custom).vertices.size() == 8);
+	CHECK(calls == Array<double>{ 0.5, -0.5, 1, -1, 1, -1, 1, -1 });
+}
+
+TEST_CASE("Trail.BoundsContainFloatVertices")
+{
+	const auto check = [](const Trail& trail, const double width)
+	{
+		const Culling2D view{ RectF{ -10, -10, 20, 20 } };
+		for (const auto cap : { LineCap::Flat, LineCap::Square, LineCap::Round })
+		{
+			const TrailStyle style{ .scale = nullptr, .maxScale = 1, .startCap = cap, .endCap = cap };
+			const auto mesh = MakeRibbon(trail, width, style);
+			REQUIRE_FALSE(mesh.isEmpty());
+			const auto bounds = GetBounds(trail, view, width, style);
+			REQUIRE(bounds.size() == 1);
+			const auto& rect = bounds[0].current;
+			for (const auto& vertex : mesh.vertices)
+			{
+				CHECK(rect.leftX() <= vertex.pos.x);
+				CHECK(vertex.pos.x <= rect.rightX());
+				CHECK(rect.topY() <= vertex.pos.y);
+				CHECK(vertex.pos.y <= rect.bottomY());
+			}
+		}
+	};
+	Trail trail;
+	// At large coordinates a float vertex can round farther out than the full stroke width.
+	for (const int32 sign : { -1, 1 })
+	{
+		const double x = (sign * 1048576.061);
+		trail.clear().add({ x, 0 }).add({ x, 10 });
+		check(trail, 0.01);
+		trail.startNewSegment().add({ 0, 0 }); // Also exercise closed segment storage.
+		check(trail, 0.01);
+	}
+	// A 120 degree join can extend a few double ULPs past x = -40 + 40.
+	trail.clear().add({ -109.2820323027551, -40 }).add({ -40, 0 }).add({ -109.2820323027551, 40 });
+	check(trail, 40);
 }
 
 TEST_CASE("Trail.ColorWidthAndAgeAreIndependentOfArcLength")
@@ -190,7 +475,7 @@ TEST_CASE("Trail.SparseTailFollowsTimeBetweenRecordedPoints")
 	CHECK(fading.vertices[0].pos == Float2(20, 0));
 	CHECK(fading.vertices[0].color.w == 0);
 
-	for (int frame = 0; frame < 45; ++frame)
+	for (int32 frame = 0; frame < 45; ++frame)
 	{
 		split.update(1.0 / 60);
 	}
@@ -243,7 +528,7 @@ TEST_CASE("Trail.CornersAndReversals")
 	CHECK(reverse.vertices[2].pos == reverse.vertices[5].pos);
 	CheckWinding(reverse);
 
-	for (const int side : { -1, 1 })
+	for (const int32 side : { -1, 1 })
 	{
 		trail.clear().add({ 0, 0 }).add({ 10, 0 }).add({ 0, side });
 		const auto sharp = MakeRibbon(trail, 4);
@@ -257,6 +542,34 @@ TEST_CASE("Trail.CornersAndReversals")
 		CheckWinding(MakeRibbon(trail, 1));
 		trail.clear().add({ -10, (10 * side) }).add({ 0, 0 }).add({ 10, 0 }).add({ 10, (10 * side) });
 		CheckWinding(MakeRibbon(trail, 40));
+	}
+}
+
+TEST_CASE("Trail.BevelOpensContinuouslyAtTheMiterLimit")
+{
+	const TrailStyle solid{ .scale = nullptr, .alpha = nullptr };
+	for (const int32 side : { -1, 1 })
+	{
+		const auto bend = [&](const double degrees)
+		{
+			const double angle = Math::ToRadians(degrees * side);
+			Trail trail;
+			trail.add({ -100, 0 }).add({ 0, 0 }).add({ 100 * std::cos(angle), 100 * std::sin(angle) });
+			return MakeRibbon(trail, 40, solid);
+		};
+
+		const auto before = bend(119.99);
+		const auto after = bend(120.01);
+		REQUIRE(before.vertices.size() == 6);
+		REQUIRE(after.vertices.size() == 8);
+		for (const size_t i : { 2, 3, 4, 5 })
+		{
+			const auto& vertex = after.vertices[i];
+			CHECK(vertex.pos.distanceFrom(before.vertices[2 + (i % 2)].pos) < 0.05f);
+			CHECK(vertex.tex.x == 0.5f);
+		}
+		CheckWinding(before);
+		CheckWinding(after);
 	}
 }
 
@@ -341,7 +654,7 @@ TEST_CASE("Trail.LargeBatchesShareOneCrossSection")
 		trail.add({ i, 0 });
 	}
 	size_t triangles = 0;
-	int batches = 0;
+	int32 batches = 0;
 	Vertex2D previous{};
 	Mesh2D mesh;
 	s3d::detail::TrailMeshBuilder::Build(trail, 8, Palette::Red, style, true, mesh,
@@ -369,7 +682,7 @@ TEST_CASE("Trail.ReusedMeshDoesNotCarryDisconnectedSections")
 	Trail trail;
 	Mesh2D mesh;
 	struct Batch { size_t vertices, triangles; float firstX; };
-	const auto check = [&](std::initializer_list<Batch> expected)
+	const auto check = [&](std::initializer_list<Batch> expected, const Culling2D& culling = {})
 	{
 		auto next = expected.begin();
 		s3d::detail::TrailMeshBuilder::Build(trail, 2, Palette::White, {}, false, mesh, [&](const Mesh2D& batch)
@@ -380,7 +693,7 @@ TEST_CASE("Trail.ReusedMeshDoesNotCarryDisconnectedSections")
 			CHECK(batch.indices.size() == next->triangles);
 			CHECK(batch.vertices.front().pos.x == next->firstX);
 			++next;
-		});
+		}, 1.0f, culling);
 		CHECK(next == expected.end());
 	};
 
@@ -393,6 +706,8 @@ TEST_CASE("Trail.ReusedMeshDoesNotCarryDisconnectedSections")
 	}
 	trail.startNewSegment().add({ -20, 0 }).add({ -10, 0 });
 	check({ { 2 * count, 2 * (count - 1), 0 }, { 4, 2, -20 } });
+	trail.startNewSegment().add({ 1, 0 }).add({ 2, 0 });
+	check({ { 2 * count, 2 * (count - 1), 0 }, { 4, 2, 1 } }, Culling2D{ RectF{ 0, -5, 3, 10 } });
 
 	// Same vertex count, different triangle counts in the reused arrays.
 	trail.clear().add({ 1, 0 }).add({ 2, 0 }).startNewSegment().add({ 3, 0 }).add({ 4, 0 });
@@ -403,6 +718,37 @@ TEST_CASE("Trail.ReusedMeshDoesNotCarryDisconnectedSections")
 	check({});
 	CHECK(mesh.vertices.empty());
 	CHECK(mesh.indices.empty());
+}
+
+TEST_CASE("Trail.CameraBoundaryMatchesFullDraw")
+{
+	// Float rounding in the shader can leave a line visible just outside the ideal camera region.
+	const BasicCamera2D camera{ { 1200006.875, 0 }, 10.1 };
+	Trail trail;
+	trail.add({ 1199943.25, -5 }).add({ 1199943.25, 5 });
+	trail.startNewSegment().add({ 1200006.875, -5 }).add({ 1200006.875, 5 });
+	const auto render = [&](const Optional<RectF>& rect)
+	{
+		const RenderTexture output{ Size{ 1280, 64 }, Palette::Black };
+		{
+			const ScopedRenderTarget2D target{ output };
+			const ScopedCullingRect2D culling{ rect };
+			const Transformer2D transform{ camera.getMat3x2(output.size()), Transformer2D::Target::SetCamera };
+			trail.draw(0.18, Palette::White, { .scale = nullptr, .maxScale = 1 });
+		}
+		Image pixels;
+		REQUIRE(output.readAsImage(pixels));
+		return pixels;
+	};
+	const auto full = render(none);
+	// Require a visible control line even on devices where the edge line falls outside.
+	bool drawn = false;
+	for (int32 x = 635; x < 645; ++x)
+	{
+		drawn |= (full[32][x].r != 0);
+	}
+	REQUIRE(drawn);
+	CHECK(full == render(RectF{ 0, 0, 1280, 64 }));
 }
 
 TEST_CASE("Trail.TranslucentCapsMeetBodyWithoutOverdraw")
@@ -435,6 +781,7 @@ TEST_CASE("Trail.RenderTextureTilingAndSamplerRestoration")
 	trail.add({ 0, 4 }).add({ 32, 4 });
 	{
 		const ScopedRenderTarget2D target{ output };
+		const ScopedCullingRect2D culling{ RectF{ 15, 0, 2, 12 } };
 		const ScopedRenderStates2D states{ BlendState::Default2D, SamplerState::ClampNearest };
 		trail.draw(8, texture, Palette::White, { .tileLength = 8 });
 		CHECK(Graphics2D::GetPSSamplerState() == SamplerState::ClampNearest);

@@ -110,7 +110,7 @@ TEMPLATE_TEST_CASE("DisjointSet.balanced_tree_queries", "", int8, uint8, int16, 
 		}
 	}
 
-	for (int pass = 0; pass < 2; ++pass)
+	for (int32 pass = 0; pass < 2; ++pass)
 	{
 		for (size_t i = N; i > 0; --i)
 		{
@@ -155,7 +155,7 @@ TEMPLATE_TEST_CASE("DisjointSet.resize_and_reset", "", int8, uint8, int16, uint1
 	CHECK(sets.size(1) == 3);
 	CHECK(sets.countSets() == 5);
 
-	for (int pass = 0; pass < 2; ++pass)
+	for (int32 pass = 0; pass < 2; ++pass)
 	{
 		sets.reset();
 		CHECK(sets.size() == 7);

@@ -11,6 +11,7 @@
 
 # include "Siv3DTest.hpp"
 # include <cmath>
+# include <cstring>
 
 TEST_CASE("RenderTextureOps.copy_and_resample_regions")
 {
@@ -162,6 +163,7 @@ namespace
 
 TEST_CASE("RenderTextureOps.copy_preserves_saved_texels_all_formats")
 {
+	RenderTextureOps::Workspace work;
 	for (uint8 i = FromEnum(TexturePixelFormat::R8_Unorm); i <= FromEnum(TexturePixelFormat::R32G32B32A32_Float); ++i)
 	{
 		const TextureFormat format{ static_cast<TexturePixelFormat>(i) };
@@ -177,7 +179,80 @@ TEST_CASE("RenderTextureOps.copy_preserves_saved_texels_all_formats")
 		Array<Byte> actual(bytes.size());
 		REQUIRE(output.read(std::span{ actual }));
 		CHECK(actual == bytes);
+
+		RenderTextureOps::CopyWithin(output, Rect{ 0, 0, 6, 4 }, Point{ 1, 1 }, work);
+		auto expected = bytes;
+		const size_t stride = (7 * format.pixelSize());
+		for (size_t y = 0; y < 4; ++y)
+		{
+			std::memcpy(expected.data() + (y + 1) * stride + format.pixelSize(), bytes.data() + y * stride, 6 * format.pixelSize());
+		}
+		REQUIRE(output.read(std::span{ actual }));
+		CHECK(actual == expected);
+
+		// The original input still holds the same bytes for a disjoint copy.
+		RenderTextureOps::CopyWithin(input, Rect{ 0, 0, 3, 5 }, Point{ 4, 0 }, work);
+		expected = bytes;
+		for (size_t y = 0; y < 5; ++y)
+		{
+			std::memcpy(expected.data() + y * stride + 4 * format.pixelSize(), bytes.data() + y * stride, 3 * format.pixelSize());
+		}
+		REQUIRE(input.read(std::span{ actual }));
+		CHECK(actual == expected);
 	}
+}
+
+TEST_CASE("RenderTextureOps.copy_within_regions")
+{
+	const Image before{ Size{ 12, 8 }, Arg::generator = [](const int32 x, const int32 y)
+		{
+			return Color{ x * 19, y * 29, x + y, 123 };
+		} };
+	RenderTextureOps::Workspace work;
+	const Rect src{ 2, 2, 4, 3 };
+	for (const Point dst : { Point{ 1, 2 }, Point{ 3, 2 }, Point{ 2, 1 }, Point{ 2, 3 },
+		Point{ 0, 0 }, Point{ 4, 4 }, Point{ 5, 4 }, Point{ 6, 2 }, Point{ 2, 5 }, Point{ 6, 5 }, Point{ 8, 5 }, src.pos })
+	{
+		CAPTURE(dst);
+		Image expected = before;
+		before(src).overwrite(expected, dst);
+		const RenderTexture texture{ before };
+		RenderTextureOps::CopyWithin(texture, src, dst, work);
+		Image actual;
+		REQUIRE(texture.readAsImage(actual));
+		CHECK(actual == expected);
+	}
+}
+
+TEST_CASE("RenderTextureOps.copy_within_active_target_and_mips")
+{
+	REQUIRE(System::Update());
+	const Transformer2D local{ Mat3x2::Identity(), Transformer2D::Target::SetLocal };
+	const Transformer2D camera{ Mat3x2::Identity(), Transformer2D::Target::SetCamera };
+	const ScopedRenderStates2D states{ BlendState::Opaque };
+	const RenderTexture texture{ Size{ 8, 4 }, Palette::Black, TextureFormat::R8G8B8A8_Unorm, TextureDesc::Mipmap };
+	{
+		const ScopedRenderTarget2D target{ texture };
+		const ScopedViewport2D viewport{ Rect{ 1, 0, 7, 4 } };
+		RenderTextureOps::Workspace work;
+		Rect{ 0, 0, 4, 4 }.draw(Palette::Red);
+		RenderTextureOps::CopyWithin(texture, Rect{ 1, 0, 4, 4 }, Point{ 3, 0 }, work);
+		Rect{ 0, 0, 2, 4 }.draw(Palette::Blue);
+		RenderTextureOps::CopyWithin(texture, Rect{ 1, 0, 2, 4 }, Point{ 2, 0 }, work);
+		// Adjacent regions share an edge but no texels. Read the preceding copy's result.
+		RenderTextureOps::CopyWithin(texture, Rect{ 2, 0, 2, 4 }, Point{ 4, 0 }, work);
+		work.release();
+		Rect{ 0, 0, 1, 4 }.draw(Palette::White);
+	}
+	Image expected{ texture.size(), Palette::Black };
+	expected(1, 0, 1, 4).fill(Palette::White);
+	expected(2, 0, 4, 4).fill(Palette::Blue);
+	expected(6, 0, 1, 4).fill(Palette::Red);
+	Image actual;
+	REQUIRE(texture.readAsImage(actual));
+	CHECK(actual == expected);
+	REQUIRE(texture.readAsImage(actual, 1));
+	CHECK(actual == Image{ 4, 2, Palette::Black });
 }
 
 TEST_CASE("RenderTextureOps.gaussian_matches_discrete_convolution")
@@ -288,6 +363,7 @@ TEST_CASE("RenderTextureOps.narrow_channels_and_format_changes")
 
 TEST_CASE("RenderTextureOps.single_pass_downsample_preserves_output_region")
 {
+	REQUIRE(System::Update());
 	const auto pixels = MakePattern(Size{ 17, 13 });
 	const RenderTexture source{ pixels };
 	const Rect sourceRect{ 2, 1, 11, 9 };
@@ -311,6 +387,10 @@ TEST_CASE("RenderTextureOps.single_pass_downsample_preserves_output_region")
 	Grid<float> actual;
 	REQUIRE(reference.read(expected));
 	REQUIRE(output.read(actual));
+	REQUIRE(System::Update());
+	const auto& metrics = Profiler::GetFrameMetrics();
+	CHECK(metrics.drawCalls == 2);
+	CHECK(metrics.triangleCount == 2);
 	for (int32 y = 0; y < actual.height(); ++y)
 	{
 		for (int32 x = 0; x < actual.width(); ++x)
@@ -429,7 +509,7 @@ TEST_CASE("RenderTextureOps.downsample_reduces_checkerboard")
 
 TEST_CASE("RenderTextureOps.aliasing_uses_the_original_input")
 {
-	for (int32 op = 0; op < 7; ++op)
+	for (int32 op = 0; op < 8; ++op)
 	{
 		CAPTURE(op);
 		const auto pixels = MakePattern(Size{ 21, 17 });
@@ -501,6 +581,15 @@ TEST_CASE("RenderTextureOps.validation_and_empty_regions_do_not_write")
 	const RenderTexture shared = source;
 	CHECK_NOTHROW(RenderTextureOps::Copy(source, shared));
 	CHECK_THROWS_AS(RenderTextureOps::Copy(source, Rect{ 0, 0, 3, 3 }, shared, Rect{ 1, 1, 3, 3 }), Error);
+	CHECK_THROWS_AS(RenderTextureOps::Copy(source, Rect{ 0, 0, 3, 3 }, shared, Rect{ 3, 0, 3, 3 }), Error);
+	CHECK_THROWS_AS(RenderTextureOps::CopyWithin(RenderTexture{}, Rect{ 0, 0 }, Point{ 0, 0 }, work), Error);
+	CHECK_THROWS_AS(RenderTextureOps::CopyWithin(destination, Rect{ 0, 0, -1, 2 }, Point{ 0, 0 }, work), Error);
+	CHECK_THROWS_AS(RenderTextureOps::CopyWithin(destination, Rect{ 0, 4, 2, 2 }, Point{ 0, 0 }, work), Error);
+	CHECK_THROWS_AS(RenderTextureOps::CopyWithin(destination, Rect{ 6, 0, 2, 2 }, Point{ 6, 0 }, work), Error);
+	CHECK_THROWS_AS(RenderTextureOps::CopyWithin(destination, Rect{ 2, 2 }, Point{ 6, 0 }, work), Error);
+	CHECK_THROWS_AS(RenderTextureOps::CopyWithin(destination, Rect{ 0, 1 }, Point{ 7, 5 }, work), Error);
+	CHECK_NOTHROW(RenderTextureOps::CopyWithin(destination, Rect{ 0, 1 }, Point{ 7, 4 }, work));
+	CHECK_NOTHROW(RenderTextureOps::CopyWithin(destination, Rect{ 2, 0 }, Point{ 5, 5 }, work));
 	for (const double invalid : { -1.0, 257.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN() })
 	{
 		CHECK_THROWS_AS(RenderTextureOps::GaussianBlur(source, destination, invalid, work), Error);
@@ -554,10 +643,10 @@ TEST_CASE("RenderTextureOps.preserves_mips_and_converts_linear_color")
 		const Color expected = ColorF{ 0.25, 0.5, 0.75, 0.5 }.linearToSRGB().toColor();
 		for (const auto p : actual)
 		{
-			CHECK(std::abs(int(p.r) - expected.r) <= 1);
-			CHECK(std::abs(int(p.g) - expected.g) <= 1);
-			CHECK(std::abs(int(p.b) - expected.b) <= 1);
-			CHECK(std::abs(int(p.a) - expected.a) <= 1);
+			CHECK(std::abs(int32(p.r) - expected.r) <= 1);
+			CHECK(std::abs(int32(p.g) - expected.g) <= 1);
+			CHECK(std::abs(int32(p.b) - expected.b) <= 1);
+			CHECK(std::abs(int32(p.a) - expected.a) <= 1);
 		}
 	}
 	const RenderTexture copied{ output.size(), Palette::Red, output.format(), TextureDesc::Mipmap };
@@ -653,10 +742,16 @@ TEST_CASE("RenderTextureOps.multisample_input_uses_last_resolve")
 	Image actual;
 	REQUIRE(output.readAsImage(actual));
 	CHECK(actual == Image{ 8, 8, Palette::Red });
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 0);
+	CHECK(Profiler::GetFrameMetrics().triangleCount == 0);
 	source.resolve();
 	RenderTextureOps::Resample(source, output);
 	REQUIRE(output.readAsImage(actual));
 	CHECK(actual == Image{ 8, 8, Palette::Blue });
+	REQUIRE(System::Update());
+	CHECK(Profiler::GetFrameMetrics().drawCalls == 1);
+	CHECK(Profiler::GetFrameMetrics().triangleCount == 1);
 }
 
 TEST_CASE("RenderTextureOps.custom_shaders_constants_and_mrt_survive")
@@ -716,6 +811,11 @@ Output TestPS() { Output o; o.a = color; o.b = color.bgra; return o; }
 	CHECK(image == Image{ 8, 8, Palette::Red });
 	REQUIRE(filtered.readAsImage(image));
 	CHECK(image == Image{ 8, 8, Palette::Red });
+	REQUIRE(System::Update());
+	// Two MRT draws and two blur passes. The copy and clears issue no draws.
+	const auto& metrics = Profiler::GetFrameMetrics();
+	CHECK(metrics.drawCalls == 4);
+	CHECK(metrics.triangleCount == 4);
 }
 
 TEST_CASE("RenderTextureOps.linear_resample_clamps_cropped_edges")

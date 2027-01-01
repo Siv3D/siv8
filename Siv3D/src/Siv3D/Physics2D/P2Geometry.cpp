@@ -12,7 +12,7 @@
 # include "P2PreparedData.hpp"
 # include "P2ChainData.hpp"
 # include <box2d/constants.h>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 
 namespace s3d
 {
@@ -65,7 +65,7 @@ namespace s3d
 		[[nodiscard]]
 		P2Geometry::Value RoundedBox(const RoundRect& rect)
 		{
-			const double limit = (std::min(rect.w, rect.h) * 0.5);
+			const double limit = (Min(rect.w, rect.h) * 0.5);
 			if (!(0 < limit) || (rect.r < 0))
 			{
 				throw Error{ "Physics2D: expected positive dimensions and a non-negative corner radius." };
@@ -83,8 +83,8 @@ namespace s3d
 		[[nodiscard]]
 		b2Polygon Convex(const std::span<const b2Vec2> points)
 		{
-			const auto hull = b2ComputeHull(points.data(), static_cast<int>(points.size()));
-			if ((hull.count != static_cast<int>(points.size())) || !b2ValidateHull(&hull))
+			const auto hull = b2ComputeHull(points.data(), static_cast<int32>(points.size()));
+			if ((hull.count != static_cast<int32>(points.size())) || !b2ValidateHull(&hull))
 			{
 				throw Error{ "Physics2D: the convex shape is degenerate or too thin." };
 			}

@@ -56,16 +56,13 @@ namespace s3d
 			/// @brief タイル (0, 0) の左上の頂点です。描画座標で指定します。
 			Vec2 origin{ 0, 0 };
 
-			/// @brief タイル内の円弧の向きの配置方法です。
+			/// @brief タイル内の円弧の向きの決め方です。`Layout` に定義された値を指定します。
 			Layout layout = Layout::Random;
 
-			/// @brief ランダム配置の seed です。すべての uint32 値を使用できます。
-			/// @remark layout が Random の場合に使用します。ほかの配置には影響しません。
+			/// @brief layout が Random のときの配置を決めるシード値です。任意の uint32 を使えます。
 			uint32 seed = 0;
 
 			/// @brief 模様の描画パラメータに変換します。
-			/// @pre 各数値は有限で、各メンバに記載された条件を満たす必要があります。
-			/// layout は Layout に定義された値を指定します。
 			/// @return 円弧の配置、線幅、およびタイルの向きを格納した描画パラメータ。
 			[[nodiscard]]
 			operator PatternParameters() const noexcept;

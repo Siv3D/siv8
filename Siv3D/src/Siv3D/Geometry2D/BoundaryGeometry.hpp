@@ -10,6 +10,7 @@
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/Geometry2D/Geometry2DCommon.hpp>
+# include <Siv3D/MathConstants.hpp>
 # include "PolygonGeometry.hpp"
 
 namespace s3d::detail
@@ -31,6 +32,29 @@ namespace s3d::detail
 			Circle circle;
 			ArcRegion region = ArcRegion::Full;
 		};
+
+		struct ArcAngles
+		{
+			double beginAngle, endAngle;
+		};
+
+		[[nodiscard]]
+		constexpr ArcAngles ArcAngleRange(const ArcRegion region) noexcept
+		{
+			switch (region)
+			{
+			case ArcRegion::TopLeft:
+				return { Math::Pi, (1.5 * Math::Pi) };
+			case ArcRegion::TopRight:
+				return { (1.5 * Math::Pi), (2.0 * Math::Pi) };
+			case ArcRegion::BottomRight:
+				return { 0.0, (0.5 * Math::Pi) };
+			case ArcRegion::BottomLeft:
+				return { (0.5 * Math::Pi), Math::Pi };
+			default:
+				return { 0.0, (2.0 * Math::Pi) };
+			}
+		}
 
 		[[nodiscard]]
 		inline Line TriangleDegenerateExtent(const Triangle& triangle) noexcept

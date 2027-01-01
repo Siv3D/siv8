@@ -37,7 +37,7 @@ namespace s3d
 		/// @brief 数値が範囲外である
 		NumericOverflow,
 
-		/// @brief 型に対する不適切な値である（unsigned int に対する負の数値など）
+		/// @brief 型に対する不適切な値である（uint32 に対する負の数値など）
 		InvalidValueForType,
 	};
 

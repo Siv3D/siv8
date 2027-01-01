@@ -143,7 +143,7 @@ enum DXGI_FORMAT
 	DXGI_FORMAT_FORCE_UINT = 0xffffffff
 };
 
-// https://github.com/bkaradzic/metal-cpp/blob/metal-cpp_macOS15.2_iOS18.2/Metal/MTLPixelFormat.hpp
+// MTL::PixelFormat (Siv3D/src/ThirdParty/Metal/MTLPixelFormat.hpp)
 enum MTLPixelFormat
 {
 	A8Unorm = 1,

@@ -15,6 +15,8 @@
 # include <Siv3D/Image.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/Window/CWindow.hpp>
 
 namespace s3d
 {
@@ -54,6 +56,12 @@ namespace s3d
 		m_currentCursor		= m_systemCursors[FromEnum(CursorStyle::Arrow)];
 		m_defaultCursor		= m_currentCursor;
 		m_requestedCursor	= m_defaultCursor;
+
+		// The window is still hidden. Prepare WM_SETCURSOR without changing the desktop cursor.
+		static_cast<CWindow*>(SIV3D_ENGINE(Window))->invokeOnWindowThread([this, arrow = m_currentCursor]
+		{
+			m_windowCursor = arrow;
+		});
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -66,9 +74,7 @@ namespace s3d
 	{
 		if (m_currentCursor != m_requestedCursor)
 		{
-			m_currentCursor = m_requestedCursor;
-			
-			::SetCursor(m_currentCursor);
+			selectCursor(m_requestedCursor);
 		}
 		else if (m_requestedCursor == nullptr)
 		{
@@ -203,26 +209,8 @@ namespace s3d
 		if (auto it = m_customCursors.find(name);
 			it != m_customCursors.end())
 		{
-			const HICON hIcon = it->second.get();
-
-			if (m_defaultCursor == hIcon)
-			{
-				m_defaultCursor = m_systemCursors[FromEnum(CursorStyle::Arrow)];
-			}
-
-			if (m_requestedCursor == hIcon)
-			{
-				m_requestedCursor = m_defaultCursor;
-			}
-
-			{
-				std::lock_guard lock{ m_mutex };
-				m_garbage.emplace_back(std::move(it->second));
-			}
-
+			detachCursor(it->second.get());
 			m_customCursors.erase(it);
-
-			::SetCursor(nullptr);
 		}
 	}
 
@@ -234,30 +222,12 @@ namespace s3d
 
 	void CCursorStyle::clearCustomStyles()
 	{
+		for (const auto& cursor : m_customCursors)
 		{
-			std::lock_guard lock{ m_mutex };
-
-			for (auto& cursor : m_customCursors)
-			{
-				const HICON hIcon = cursor.second.get();
-
-				if (m_defaultCursor == hIcon)
-				{
-					m_defaultCursor = m_systemCursors[FromEnum(CursorStyle::Arrow)];
-				}
-
-				if (m_requestedCursor == hIcon)
-				{
-					m_requestedCursor = m_defaultCursor;
-				}
-
-				m_garbage.emplace_back(std::move(cursor.second));
-			}
+			detachCursor(cursor.second.get());
 		}
 
 		m_customCursors.clear();
-
-		::SetCursor(nullptr);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -294,11 +264,23 @@ namespace s3d
 
 	void CCursorStyle::onSetCursor()
 	{
-		::SetCursor(m_currentCursor);
+		::SetCursor(m_windowCursor);
+	}
 
+	////////////////////////////////////////////////////////////////
+	//
+	//	shutdownOnWindowThread
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CCursorStyle::shutdownOnWindowThread() noexcept
+	{
+		// Callback dispatch has stopped. Deselect any custom cursor before its owner is released.
+		const HICON previous = m_windowCursor;
+		m_windowCursor = m_systemCursors[FromEnum(CursorStyle::Arrow)];
+		if ((previous != m_windowCursor) && (::GetCursor() == previous))
 		{
-			std::lock_guard lock{ m_mutex };
-			m_garbage.clear();
+			::SetCursor(m_windowCursor);
 		}
 	}
 
@@ -307,6 +289,30 @@ namespace s3d
 	//	(private function)
 	//
 	////////////////////////////////////////////////////////////////
+
+	void CCursorStyle::selectCursor(const HICON cursor)
+	{
+		static_cast<CWindow*>(SIV3D_ENGINE(Window))->invokeOnWindowThread([this, cursor]
+		{
+			m_windowCursor = cursor;
+			::SetCursor(cursor);
+		});
+		m_currentCursor = cursor;
+	}
+
+	void CCursorStyle::detachCursor(const HICON cursor)
+	{
+		// A default style is always a system cursor or Hidden. Complete the switch
+		// on the HWND thread before erasing the old handle from m_customCursors.
+		if (m_requestedCursor == cursor)
+		{
+			m_requestedCursor = m_defaultCursor;
+		}
+		if (m_currentCursor == cursor)
+		{
+			selectCursor(m_defaultCursor);
+		}
+	}
 
 	void CCursorStyle::CursorDeleter(const HICON h)
 	{

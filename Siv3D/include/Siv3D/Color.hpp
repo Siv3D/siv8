@@ -178,6 +178,20 @@ namespace s3d
 		[[nodiscard]]
 		explicit constexpr Color(StringView code) noexcept;
 
+		/// @brief 16 進数のカラーコードとアルファ値から Color を作成します。
+		/// @param code 16 進数のカラーコード
+		/// @param _a アルファ値 [0, 255]
+		/// @remark `Color{ code }.withAlpha(_a)` と同じです。
+		[[nodiscard]]
+		constexpr Color(StringView code, value_type _a) noexcept;
+
+		/// @brief 16 進数のカラーコードとアルファ値から Color を作成します。
+		/// @param code 16 進数のカラーコード
+		/// @param _a アルファ値 [0, 255]
+		/// @remark `Color{ code }.withAlpha(_a)` と同じです。
+		[[nodiscard]]
+		constexpr Color(StringView code, Concept::Integral auto _a) noexcept;
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	operator =

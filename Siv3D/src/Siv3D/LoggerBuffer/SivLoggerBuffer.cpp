@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <utility>
 # include <Siv3D/LoggerBuffer.hpp>
 # include <Siv3D/Logger.hpp>
 
@@ -22,23 +23,21 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		LoggerBuffer::LoggerBuffer()
-			: formatData{ std::make_unique<FormatData>() } {}
-
 		LoggerBuffer::LoggerBuffer(LoggerBuffer&& other) noexcept
-			: formatData{ std::move(other.formatData) } {}
+			: m_formatData{ std::move(other.m_formatData) }
+			, m_active{ std::exchange(other.m_active, false) } {}
 
 		LoggerBuffer::LoggerBuffer(const char32* s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		LoggerBuffer::LoggerBuffer(const StringView s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		LoggerBuffer::LoggerBuffer(const String& s)
-			: formatData{ std::make_unique<FormatData>(s) } {}
+			: m_formatData{ s } {}
 
 		LoggerBuffer::LoggerBuffer(String&& s)
-			: formatData{ std::make_unique<FormatData>(std::move(s)) } {}
+			: m_formatData{ std::move(s) } {}
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -48,9 +47,9 @@ namespace s3d
 
 		LoggerBuffer::~LoggerBuffer()
 		{
-			if (formatData)
+			if (m_active)
 			{
-				Logger.writeln(formatData->string);
+				Logger.writeln(m_formatData.string);
 			}
 		}
 
@@ -62,19 +61,19 @@ namespace s3d
 
 		LoggerBuffer& LoggerBuffer::operator <<(const char32* s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 
 		LoggerBuffer& LoggerBuffer::operator <<(const StringView s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 
 		LoggerBuffer& LoggerBuffer::operator <<(const String& s)
 		{
-			formatData->string.append(s);
+			m_formatData.string.append(s);
 			return *this;
 		}
 	}

@@ -28,7 +28,9 @@ namespace s3d
 
 		void init() override;
 
-		void update() override;
+		void update(const AutomationInput* playback = nullptr) override;
+
+		void onDialogClosed();
 
 		InputState& getInputState(uint32 index) noexcept override;
 

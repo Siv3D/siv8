@@ -10,6 +10,8 @@
 //-----------------------------------------------
 
 # pragma once
+# include <memory>
+# include <ranges>
 # include <variant>
 # include "Common.hpp"
 # include "Array.hpp"
@@ -19,6 +21,7 @@
 # include "Optional.hpp"
 # include "IntToString.hpp"
 # include "JSONValueType.hpp"
+# include "JSONPointer.hpp"
 # include "PredefinedYesNo.hpp"
 // Keep the underlying library's literals out of the global namespace.
 # ifndef JSON_USE_GLOBAL_UDLS
@@ -33,7 +36,6 @@ namespace s3d
 	class JSON;
 	class JSONIterator;
 	class JSONConstIterator;
-	class JSONPointer;
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -42,8 +44,10 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 挿入順を保持する JSON データ。
-	/// @remark `operator []` とイテレータから得る子要素は親の値への参照です。親の破棄、代入、要素の追加・削除で無効になることがあります。
-	/// @remark 参照をコピーしても所有権は得られません。独立した値が必要な場合は `clone()` を使用してください。
+	/// @remark 読み取りには `const JSON` を使います。存在しないキーを `[]` で指定すると、非 const では null の要素を追加し、const では Error を送出します。
+	/// @remark `[]`、`at()`、`find()`、イテレータから得る子要素は親の値への参照です。親の破棄、代入、要素の追加・削除で無効になることがあります。
+	/// @remark `JSON child = data[U"items"];` は子要素を参照します。`child = other;` と代入すると、参照中の子要素に `other` の内容を書き込みます。
+	/// @remark 親と独立した値を作るには `clone()` を、配列の値だけを走査するには `arrayView()` を使用します。
 	/// @remark const の親から得た参照を非 const の変数にコピーすると、非 const の要素アクセスや変更時に参照先を複製して独立した値になります。
 	class JSON
 	{
@@ -57,6 +61,15 @@ namespace s3d
 
 		/// @brief 子要素を読み取り専用で走査するイテレータ型
 		using const_iterator	= JSONConstIterator;
+
+		template <bool Const>
+		class BasicArrayView;
+
+		/// @brief JSON 配列の要素を編集できるビュー
+		using ArrayView = BasicArrayView<false>;
+
+		/// @brief JSON 配列の要素を読み取り専用で走査するビュー
+		using ConstArrayView = BasicArrayView<true>;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -243,7 +256,9 @@ namespace s3d
 		/// 	while (System::Update()) {}
 		/// }
 		/// @endcode
-		JSON& operator =(auto&& value);
+		template <class Type>
+			requires (not std::same_as<std::remove_cvref_t<Type>, JSON>)
+		JSON& operator =(Type&& value);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -251,8 +266,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief JSON オブジェクトを複製します。
-		/// @return 複製された JSON オブジェクト
+		/// @brief 参照の場合も、子要素を含む値全体を複製します。
+		/// @return 元の値から独立した JSON
 		/// @remark 関数内で作成した JSON から子オブジェクトを返す場合、`clone()` を使用してください。
 		[[nodiscard]]
 		JSON clone() const;
@@ -408,6 +423,7 @@ namespace s3d
 
 		/// @brief 値が null でも Invalid でもないかを返します。
 		/// @return 値が null でも Invalid でもない場合 true, それ以外の場合は false
+		/// @remark `if (JSON(false))` の条件は成立します。格納した真偽値は `get<bool>()` で取得します。
 		[[nodiscard]]
 		explicit operator bool() const noexcept;
 
@@ -448,6 +464,63 @@ namespace s3d
 		/// @remark `hasElement` と同じです。
 		[[nodiscard]]
 		bool contains(StringView key) const;
+
+		/// @brief 指定したパスに値が存在するかを返します。
+		/// @param path JSON Pointer
+		/// @return 値が存在する場合は true。値が null の場合も true
+		/// @remark 値も必要な場合は find() で存在確認と取得を一度に行えます。
+		[[nodiscard]]
+		bool contains(const JSONPointer& path) const;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	find
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定したパスにある値を取得します。要素の追加や配列の拡張は行いません。
+		/// @anchor json_pointer_access
+		/// @param path JSON Pointer。ルートを指す場合はこの値自身を取得します。
+		/// @return 既存の値を参照する JSON。キーがない、添字が不正、または途中でたどれない場合は none
+		/// @remark 配列の添字は 0 または先頭に 0 のない 10 進整数です。オブジェクトでは数字や - もキーとして扱います。
+		/// @remark 結果は親の破棄や構造変更で無効になることがあります。値を独立して保持するには clone() を使います。
+		/// @remark 値を持つ `Optional<JSON>` 同士の代入は、以前の検索結果が参照する値を書き換えることがあります。検索ごとに変数を初期化してください。
+		/// @remark 変更可能な参照への代入は親に反映されます。読み取り専用の子を非 const 変数にコピーしてから変更可能な参照を取得すると、子の内容が複製されます。
+		[[nodiscard]]
+		Optional<JSON> find(const JSONPointer& path) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 指定したパスにある値を読み取り専用で取得します。
+		/// @param path JSON Pointer
+		/// @return 既存の値を参照する JSON。パスをたどれない場合は none
+		/// @see @ref json_pointer_access "JSON Pointer による参照"
+		[[nodiscard]]
+		Optional<JSON> find(const JSONPointer& path) const& SIV3D_LIFETIMEBOUND;
+
+		Optional<JSON> find(const JSONPointer&) const&& = delete;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	at
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 指定したパスにある既存の値を取得します。
+		/// @param path JSON Pointer
+		/// @return 変更可能な値を参照する JSON
+		/// @throws Error パスをたどれない場合
+		/// @see @ref json_pointer_access "JSON Pointer による参照"
+		[[nodiscard]]
+		JSON at(const JSONPointer& path) & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 指定したパスにある既存の値を読み取り専用で取得します。
+		/// @param path JSON Pointer
+		/// @return 読み取り専用の値を参照する JSON
+		/// @throws Error パスをたどれない場合
+		/// @see @ref json_pointer_access "JSON Pointer による参照"
+		[[nodiscard]]
+		const JSON at(const JSONPointer& path) const& SIV3D_LIFETIMEBOUND;
+
+		const JSON at(const JSONPointer&) const&& = delete;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -519,11 +592,16 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 値を Type 型として取得します。取得できなかった場合は defaultValue を返します。
+		/// @brief 値を Type 型として取得します。
 		/// @tparam Type 値の型
-		/// @tparam U 取得できなかった場合に返す値の型
-		/// @param defaultValue 取得できなかった場合に返す値（変数または一時値）
-		/// @return 値
+		/// @tparam U 既定値の型
+		/// @param defaultValue 既定値（変数または一時値）
+		/// @return 変換した値。変換できない場合は `defaultValue`
+		/// @remark `config[U"mute"].getOr<bool>(false)` では `[]` が先に実行されます。省略可能な項目は `find()` で検索します。
+		/// @code
+		/// const auto mute = config.find(U"/mute"_jsonPointer);
+		/// const bool muted = (mute && mute->getOr<bool>(false));
+		/// @endcode
 		/// @see JSON::get() 数値変換の規則
 		template <class Type, class U>
 		[[nodiscard]]
@@ -597,8 +675,8 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 配列の末尾に要素を追加します。
-		/// @param value 追加する要素
+		/// @brief 配列の末尾に値のコピーを追加します。
+		/// @param value 追加する値
 		/// @remark 値が null の場合は配列になります。
 		void push_back(const JSON& value);
 
@@ -640,6 +718,53 @@ namespace s3d
 		/// @param index インデックス
 		/// @throw Error JSON の値が配列でない場合、またはインデックスが範囲外の場合
 		void erase(size_t index);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	arrayView
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 配列の値だけを先頭から順に走査します。
+		/// @anchor json_array_view
+		/// @return 各要素を参照する `JSON` を返すビュー。要素の変更は配列に反映されます。
+		/// @throw Error 配列でない場合
+		/// @remark 添字を文字列に変換する処理を省きます。添字も必要な場合は `for (const auto& [index, value] : array)` を使います。
+		/// @remark 子配列を走査するときは親を変数に保持してください。走査中は配列への要素の追加・削除を避け、要素を独立して保持するには `clone()` を使います。
+		/// @code
+		/// for (const auto& player : data[U"players"].arrayView())
+		/// {
+		///     Print << player[U"name"].getString();
+		/// }
+		/// for (auto player : data[U"players"].arrayView())
+		/// {
+		///     player[U"ready"] = true;
+		/// }
+		/// @endcode
+		[[nodiscard]]
+		ArrayView arrayView() & SIV3D_LIFETIMEBOUND;
+
+		/// @brief 配列の値だけを読み取り専用で走査します。
+		/// @return 各要素を参照する `const JSON` を返すビュー
+		/// @throw Error 配列でない場合
+		/// @remark `for (const auto& item : array.arrayView())` と書くと、子要素の読み取り時にも複製が発生しません。
+		/// @see @ref json_array_view "配列の走査と寿命"
+		[[nodiscard]]
+		ConstArrayView arrayView() const& SIV3D_LIFETIMEBOUND;
+
+		/// @brief 子要素または一時的な JSON 配列の値だけを走査します。
+		/// @return 子要素なら親の配列を参照し、所有する配列ならその内容をムーブして保持するビュー
+		/// @throw Error 配列でない場合
+		/// @see @ref json_array_view "配列の走査と寿命"
+		[[nodiscard]]
+		ArrayView arrayView() &&;
+
+		/// @brief 子要素または一時的な JSON 配列の値だけを読み取り専用で走査します。
+		/// @return 子要素なら親の配列を参照し、所有する配列ならその内容を複製して保持するビュー
+		/// @throw Error 配列でない場合
+		/// @see @ref json_array_view "配列の走査と寿命"
+		[[nodiscard]]
+		ConstArrayView arrayView() const&&;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -770,8 +895,8 @@ namespace s3d
 		/// @param indent インデントの文字（空白またはタブ）
 		/// @param spaceCount インデントの文字数（INT_MAX 以下）
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
-		/// @remark 書式化で例外が発生した場合は、ファイルを開かずに例外を送出します。書き込み開始後に失敗した場合、元の内容は復元されません。
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @remark 保存先を開く前に値全体を検査し、書式化します。Invalid が含まれる場合は false を返し、書式化で発生した例外はそのまま送出します。
 		bool save(FilePathView path, char32 indent = U' ', size_t spaceCount = 2, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -783,8 +908,8 @@ namespace s3d
 		/// @brief JSON データを最小限の形式でファイルに保存します。
 		/// @param path 保存するファイルのパス
 		/// @param ensureAscii ASCII 文字のみにエンコードするか
-		/// @return ファイルを開き、書き込みとクローズに成功した場合は true、それ以外の場合は false
-		/// @see 例外と保存失敗時のファイルの扱いは `save()` と同じです。
+		/// @return 保存に成功した場合は true、それ以外の場合は false
+		/// @see 保存前の検査と例外の扱いは save() と同じです。
 		bool saveMinified(FilePathView path, EnsureAscii ensureAscii = EnsureAscii::No) const;
 
 		////////////////////////////////////////////////////////////////
@@ -1039,6 +1164,92 @@ namespace s3d
 		const json_base& getConstRef() const;
 	};
 
+	namespace detail
+	{
+		template <class Element>
+		class JSONArrayIterator
+		{
+		public:
+
+			using iterator_concept = std::forward_iterator_tag;
+			using value_type = JSON;
+			using difference_type = std::ptrdiff_t;
+
+			JSONArrayIterator() = default;
+
+			explicit JSONArrayIterator(Element* current) noexcept
+				: m_current{ current } {}
+
+			[[nodiscard]]
+			std::conditional_t<std::is_const_v<Element>, const JSON, JSON> operator *() const
+			{
+				return JSON(std::ref(*m_current));
+			}
+
+			JSONArrayIterator& operator ++() noexcept
+			{
+				++m_current;
+				return *this;
+			}
+
+			JSONArrayIterator operator ++(int) noexcept
+			{
+				const auto old = *this;
+				++(*this);
+				return old;
+			}
+
+			friend bool operator ==(const JSONArrayIterator&, const JSONArrayIterator&) = default;
+
+		private:
+
+			Element* m_current = nullptr;
+		};
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	JSON::BasicArrayView
+	//
+	////////////////////////////////////////////////////////////////
+
+	/// @brief 配列の値だけを走査するビュー
+	/// @see JSON::arrayView()
+	template <bool Const>
+	class JSON::BasicArrayView : public std::ranges::view_interface<BasicArrayView<Const>>
+	{
+		using Element = std::conditional_t<Const, const json_base, json_base>;
+		using ArrayType = std::conditional_t<Const, const json_base::array_t, json_base::array_t>;
+
+	public:
+
+		using iterator = detail::JSONArrayIterator<Element>;
+
+		/// @brief 先頭を指すイテレータを返します。
+		[[nodiscard]]
+		iterator begin() const noexcept;
+
+		/// @brief 終端を指すイテレータを返します。
+		[[nodiscard]]
+		iterator end() const noexcept;
+
+		/// @brief 配列の要素数を返します。
+		[[nodiscard]]
+		size_t size() const noexcept;
+
+		/// @brief 配列が空であるかを返します。
+		[[nodiscard]]
+		bool isEmpty() const noexcept;
+
+	private:
+
+		friend class JSON;
+
+		explicit BasicArrayView(Element& value, bool takeOwnership);
+
+		std::shared_ptr<ArrayType> m_array;
+	};
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	ToJSON
@@ -1079,7 +1290,7 @@ namespace s3d
 	/// @brief JSON 値を指定した型に変換します。
 	/// @tparam Type 変換先の型
 	/// @param json JSON 値
-	/// @param defaultValue 既定値（右辺値）。変換に失敗したときだけムーブされることがあります。
+	/// @param defaultValue 既定値（右辺値）。変換に成功した場合はムーブしません。
 	/// @return 変換した値。変換できない場合は `defaultValue`
 	/// @see JSON::get() 数値変換の規則
 	template <class Type>

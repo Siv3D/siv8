@@ -11,6 +11,7 @@
 
 # include <Siv3D/Mesh2D.hpp>
 # include <Siv3D/Colors.hpp>
+# include <Siv3D/Line.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Shape2D.hpp>
@@ -61,7 +62,7 @@ namespace s3d
 			return{ (indices.data() + startTriangle), actualTriangleCount };
 		}
 
-		static void DrawTriangles(const Array<Vertex2D>& vertices, const std::span<const TriangleIndex> indices, const Optional<Vec2>& offset, const Texture* texture)
+		static void DrawTriangles(const std::span<const Vertex2D> vertices, const std::span<const TriangleIndex> indices, const Optional<Vec2>& offset, const Texture* texture)
 		{
 			if (vertices.empty() || indices.empty())
 			{
@@ -76,6 +77,176 @@ namespace s3d
 			{
 				SIV3D_ENGINE(Renderer2D)->addMesh2D(vertices, indices, offset);
 			}
+		}
+
+		static void DrawBrush(const Mesh2D& mesh, const Brush2D& brush, const Optional<Float2>& offset, const RectF* map)
+		{
+			if (mesh.vertices && mesh.indices)
+			{
+				SIV3D_ENGINE(Renderer2D)->addMesh2D(brush, mesh.vertices, mesh.indices, offset, map);
+			}
+		}
+
+		static void DrawTriangleSubset(const Mesh2D& mesh, const size_t startTriangle, const size_t triangleCount, const Optional<Vec2>& offset, const Texture* texture)
+		{
+			const auto indices = GetTriangleSubset(mesh.indices, startTriangle, triangleCount);
+			if (indices.empty())
+			{
+				return;
+			}
+
+			// 大きなメッシュの小区間だけを調べる。添字の走査と補正は最大 128 三角形に制限する。
+			constexpr size_t MaxSubsetTriangles = 128;
+			const std::span<const Vertex2D> vertices = mesh.vertices;
+			if ((vertices.size() < 256) || (Mesh2D::MaxVertexCount < vertices.size())
+				|| (indices.size() == mesh.indices.size()) || (MaxSubsetTriangles < indices.size())
+				|| ((vertices.size() / 16) < indices.size()))
+			{
+				DrawTriangles(vertices, indices, offset, texture);
+				return;
+			}
+
+			using Index = TriangleIndex::value_type;
+			Index first = indices.front().i0, last = first;
+			for (const auto& triangle : indices)
+			{
+				first = Min(first, Min(triangle.i0, triangle.i1, triangle.i2));
+				last = Max(last, Max(triangle.i0, triangle.i1, triangle.i2));
+			}
+
+			// 転送量が半分以下になる場合だけ切り出す。カスタム VS が参照する頂点 ID は変えない。
+			const size_t vertexCount = (last - first + 1);
+			if ((vertices.size() <= last) || ((vertices.size() / 2) < vertexCount)
+				|| SIV3D_ENGINE(Renderer2D)->getCustomVS())
+			{
+				DrawTriangles(vertices, indices, offset, texture);
+				return;
+			}
+
+			const auto subset = vertices.subspan(first, vertexCount);
+			if (first == 0)
+			{
+				DrawTriangles(subset, indices, offset, texture);
+				return;
+			}
+
+			TriangleIndex rebased[MaxSubsetTriangles];
+			for (size_t i = 0; i < indices.size(); ++i)
+			{
+				const auto& t = indices[i];
+				rebased[i] = { static_cast<Index>(t.i0 - first), static_cast<Index>(t.i1 - first), static_cast<Index>(t.i2 - first) };
+			}
+			DrawTriangles(subset, { rebased, indices.size() }, offset, texture);
+		}
+
+		static Mesh2D& ClearBand(Mesh2D& mesh)
+		{
+			mesh.vertices.clear();
+			mesh.indices.clear();
+			return mesh;
+		}
+
+		static void ConnectBand(Mesh2D& mesh, const size_t rows, const BandSplit split)
+		{
+			using Index = TriangleIndex::value_type;
+			const size_t cells = (rows - 1);
+			const bool fan = (split == BandSplit::WeightedFan);
+			auto& vertices = mesh.vertices;
+			auto& indices = mesh.indices;
+			indices.resize(cells * (fan ? 4 : 2));
+
+			for (size_t i = 0; i < cells; ++i)
+			{
+				const Index a = static_cast<Index>(2 * i);
+				const Index b = static_cast<Index>(a + 1);
+				const Index c = static_cast<Index>(a + 2);
+				const Index d = static_cast<Index>(a + 3);
+
+				if (split == BandSplit::Fixed)
+				{
+					indices[2 * i] = { a, b, d };
+					indices[2 * i + 1] = { a, d, c };
+					continue;
+				}
+
+				// 描画に使う座標で判定する。符号付き面積の積は double で求める。
+				const Vec2 A{ vertices[a].pos }, B{ vertices[b].pos };
+				const Vec2 C{ vertices[c].pos }, D{ vertices[d].pos };
+				const double ad = ((B - A).cross(D - A) * (D - A).cross(C - A));
+
+				if ((not fan) && (0 <= ad))
+				{
+					indices[2 * i] = { a, b, d };
+					indices[2 * i + 1] = { a, d, c };
+					continue;
+				}
+
+				const double bc = ((B - A).cross(C - A) * (D - B).cross(C - B));
+				const bool crossed = ((ad < 0) && (bc < 0));
+
+				if (not fan)
+				{
+					indices[2 * i] = crossed ? TriangleIndex{ a, a, a } : TriangleIndex{ a, b, c };
+					indices[2 * i + 1] = crossed ? TriangleIndex{ a, a, a } : TriangleIndex{ b, d, c };
+					continue;
+				}
+
+				// 無効になる対角線の重みを連続的に 0 にする。幅 0 の端では両中点を等しく扱う。
+				const double p = Max(ad, 0.0);
+				const double q = Max(bc, 0.0);
+				const double t = ((0 < (p + q)) ? (p / (p + q)) : 0.5);
+				const double weight = (t * t * (3 - 2 * t));
+				const Vec2 center = (((B + C) * (1 - weight) + (A + D) * weight) * 0.5);
+				const Index m = static_cast<Index>(2 * rows + i);
+				vertices[m].set(Float2{ center }, 0.5f, static_cast<float>((i + 0.5) / cells), DefaultVertexColor);
+
+				if (crossed)
+				{
+					// 区間ごとの三角形数と drawSubset() の開始位置を保つ。
+					std::fill_n((indices.begin() + 4 * i), 4, TriangleIndex{ a, a, a });
+					continue;
+				}
+
+				indices[4 * i] = { a, b, m };
+				indices[4 * i + 1] = { b, d, m };
+				indices[4 * i + 2] = { d, c, m };
+				indices[4 * i + 3] = { c, a, m };
+			}
+		}
+
+		template <class GetSection>
+		static Mesh2D& SetBand(Mesh2D& mesh, const size_t count, const BandOptions& options, GetSection getSection)
+		{
+			const size_t extra = (options.closeRing ? 1 : 0);
+			const bool fan = (options.split == BandSplit::WeightedFan);
+			const size_t maxRows = (fan ? ((Mesh2D::MaxVertexCount + 1) / 3) : (Mesh2D::MaxVertexCount / 2));
+
+			if ((count < (2 + extra)) || ((maxRows - extra) < count))
+			{
+				return ClearBand(mesh);
+			}
+
+			const size_t rows = (count + extra);
+			const size_t cells = (rows - 1);
+			auto& vertices = mesh.vertices;
+			vertices.resize(2 * rows + (fan ? cells : 0));
+
+			for (size_t i = 0; i < count; ++i)
+			{
+				const Line section = getSection(i);
+				const float v = (static_cast<float>(i) / cells);
+				vertices[2 * i].set(Float2{ section.start }, 0.0f, v, DefaultVertexColor);
+				vertices[2 * i + 1].set(Float2{ section.end }, 1.0f, v, DefaultVertexColor);
+			}
+
+			if (options.closeRing)
+			{
+				vertices[2 * count].set(vertices[0].pos, 0.0f, 1.0f, DefaultVertexColor);
+				vertices[2 * count + 1].set(vertices[1].pos, 1.0f, 1.0f, DefaultVertexColor);
+			}
+
+			ConnectBand(mesh, rows, options.split);
+			return mesh;
 		}
 
 		template <class PositionGenerator>
@@ -342,8 +513,8 @@ namespace s3d
 				{
 					const float angle = (StartAngle + Math::TwoPiF * angularIndex / angularDivisions);
 					const auto sinCos = FastMath::SinCos(angle);
-					const float x = (radius * sinCos.second);
-					const float y = (radius * sinCos.first);
+					const float x = (radius * sinCos.cos);
+					const float y = (radius * sinCos.sin);
 					const Float2 normalizedPos{ x, y };
 
 					mesh.vertices[ringOffset + angularIndex].set(
@@ -684,6 +855,26 @@ namespace s3d
 		DrawTriangles(vertices, indices, offset, &texture);
 	}
 
+	void Mesh2D::draw(const Brush2D& brush) const
+	{
+		DrawBrush(*this, brush, none, nullptr);
+	}
+
+	void Mesh2D::draw(const Vec2& offset, const Brush2D& brush) const
+	{
+		DrawBrush(*this, brush, Float2{ offset }, nullptr);
+	}
+
+	void Mesh2D::draw(const Brush2D& brush, const RectF& map) const
+	{
+		DrawBrush(*this, brush, none, &map);
+	}
+
+	void Mesh2D::draw(const Vec2& offset, const Brush2D& brush, const RectF& map) const
+	{
+		DrawBrush(*this, brush, Float2{ offset }, &map);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	drawSubset
@@ -692,22 +883,63 @@ namespace s3d
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), none, nullptr);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, none, nullptr);
 	}
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount, const Vec2& offset) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), offset, nullptr);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, offset, nullptr);
 	}
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount, const Texture& texture) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), none, &texture);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, none, &texture);
 	}
 
 	void Mesh2D::drawSubset(const size_t startTriangle, const size_t triangleCount, const Vec2& offset, const Texture& texture) const
 	{
-		DrawTriangles(vertices, GetTriangleSubset(indices, startTriangle, triangleCount), offset, &texture);
+		DrawTriangleSubset(*this, startTriangle, triangleCount, offset, &texture);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Band
+	//
+	////////////////////////////////////////////////////////////////
+
+	Mesh2D Mesh2D::Band(const std::span<const Line> sections, const BandOptions& options)
+	{
+		Mesh2D mesh;
+		mesh.setBand(sections, options);
+		return mesh;
+	}
+
+	Mesh2D Mesh2D::Band(const std::span<const Vec2> first, const std::span<const Vec2> second, const BandOptions& options)
+	{
+		Mesh2D mesh;
+		mesh.setBand(first, second, options);
+		return mesh;
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	setBand
+	//
+	////////////////////////////////////////////////////////////////
+
+	Mesh2D& Mesh2D::setBand(const std::span<const Line> sections, const BandOptions& options)
+	{
+		return SetBand(*this, sections.size(), options, [&](const size_t i) { return sections[i]; });
+	}
+
+	Mesh2D& Mesh2D::setBand(const std::span<const Vec2> first, const std::span<const Vec2> second, const BandOptions& options)
+	{
+		if (first.size() != second.size())
+		{
+			return ClearBand(*this);
+		}
+
+		return SetBand(*this, first.size(), options, [&](const size_t i) { return Line{ first[i], second[i] }; });
 	}
 
 	////////////////////////////////////////////////////////////////

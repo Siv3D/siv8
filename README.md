@@ -1,6 +1,12 @@
 # Siv3D v0.8 (Under Development)
 Siv3D v0.8 の開発リポジトリ | Development repository for Siv3D v0.8
 
+このリポジトリの Siv3D を使って、AI コーディングエージェントと一緒にゲームやアプリを作れます。
+
+- [ゲーム・アプリを作る | Build a game or app](app-dev/README.md#ai-とゲームを作る)
+- [作例を試す | Run a sample](app-dev/samples/README.md)
+- [エンジンを開発する | Develop the engine](docs/README.md)
+
 ## System requirements
 
 | Platform | Development OS | Build tools | App deployment target |
@@ -9,17 +15,19 @@ Siv3D v0.8 の開発リポジトリ | Development repository for Siv3D v0.8
 | macOS (Apple silicon) | macOS 26.6+ | Xcode 27.0+ with Metal Toolchain | macOS 14.6+ |
 | Linux | TBA | TBA | TBA |
 
+The [Windows renderer](docs/renderer2d/README.md#windows-device-requirements)
+requires Direct3D feature level 11_0 or higher and the Direct3D 11.1
+`ID3D11DeviceContext1` interface with `ConstantBufferOffsetting` support.
+
 ## Set up Boost
 
-The Windows and macOS builds require the [Boost 1.88.0](https://www.boost.org/releases/1.88.0/) headers.
+The Windows and macOS builds require the [Boost 1.90.0](https://www.boost.org/releases/1.90.0/) headers.
 Download and extract the source archive, then copy its `boost/` directory into
-`Dependencies/boost_1_88_0/` at the repository root. Verify that
-`Dependencies/boost_1_88_0/boost/version.hpp` exists. You do not need to build Boost.
+`Dependencies/boost_1_90_0/` at the repository root. Verify that
+`Dependencies/boost_1_90_0/boost/version.hpp` exists. Git ignores the local headers.
+Siv3D uses Boost as a header-only dependency on both platforms.
 
 ## Documentation
 
-- [アプリ・ゲームを作る | Build an app or game](app-dev/README.md)
-- [エンジンを開発する | Develop the engine](docs/README.md)
 - [検査・計測・プレビュー | Development tools](tools/README.md)
-- [Mesh3D](docs/mesh3d/README.md)
 - [Unfinished work](TODO.md)

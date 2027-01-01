@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-# include <algorithm>
 # include <array>
 # include <charconv>
 # include <cmath>
@@ -21,6 +20,7 @@
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/Unicode.hpp>
+# include <Siv3D/Utility.hpp>
 # include "Mesh3DCommon.hpp"
 
 namespace s3d
@@ -451,8 +451,8 @@ namespace s3d
 		{
 			try
 			{
-				const double metallic = std::clamp(material.metallic, 0.0, 1.0);
-				const double roughness = std::clamp(material.roughness, 0.0, 1.0);
+				const double metallic = Clamp(material.metallic, 0.0, 1.0);
+				const double roughness = Clamp(material.roughness, 0.0, 1.0);
 				const double diffuseFactor = (1.0 - metallic);
 				const double specularFactor = (1.0 - metallic);
 				const double specularR = (0.04 * specularFactor + material.baseColor.r * metallic);
@@ -460,10 +460,10 @@ namespace s3d
 				const double specularB = (0.04 * specularFactor + material.baseColor.b * metallic);
 				const double specularExponent = (roughness == 0.0)
 					? 1000.0
-					: std::clamp((2.0 / (roughness * roughness) - 2.0), 0.0, 1000.0);
+					: Clamp((2.0 / (roughness * roughness) - 2.0), 0.0, 1000.0);
 				const double alpha = (material.alphaMode == MaterialAlphaMode::Opaque)
 					? 1.0
-					: std::clamp(material.baseColor.a, 0.0, 1.0);
+					: Clamp(material.baseColor.a, 0.0, 1.0);
 
 				std::string output;
 				output.reserve(512);
@@ -501,7 +501,7 @@ namespace s3d
 
 		// Identifiers use ASCII tokens; percent escaping is our reversible naming
 		// convention, not an OBJ escape syntax. ID prefixes prevent collisions.
-		bool IsNameByte(const unsigned char ch) noexcept
+		bool IsNameByte(const uint8 ch) noexcept
 		{
 			return (('a' <= ch && ch <= 'z') || ('A' <= ch && ch <= 'Z')
 				|| ('0' <= ch && ch <= '9') || ch == '_' || ch == '-' || ch == '.');
@@ -513,7 +513,7 @@ namespace s3d
 			constexpr char Hex[] = "0123456789ABCDEF";
 			std::string result;
 			result.reserve(utf8.size());
-			for (const unsigned char ch : utf8)
+			for (const uint8 ch : utf8)
 			{
 				if (IsNameByte(ch))
 				{
@@ -548,7 +548,7 @@ namespace s3d
 			}
 			for (const char32 ch : name)
 			{
-				if ((127 < ch) || ((ch != U'%') && (not IsNameByte(static_cast<unsigned char>(ch)))))
+				if ((127 < ch) || ((ch != U'%') && (not IsNameByte(static_cast<uint8>(ch)))))
 				{
 					return false;
 				}

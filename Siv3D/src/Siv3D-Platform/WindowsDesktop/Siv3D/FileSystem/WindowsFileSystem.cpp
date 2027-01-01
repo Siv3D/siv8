@@ -62,7 +62,7 @@ namespace s3d
 
 			specialFolderPaths = []()
 			{
-				static constexpr int ids[] = {
+				static constexpr int32 ids[] = {
 					CSIDL_DESKTOP,
 					CSIDL_MYDOCUMENTS,
 					CSIDL_LOCAL_APPDATA,
@@ -199,7 +199,7 @@ namespace s3d
 
 		bool DirectorySizeRecursive(const std::wstring& directoryPath, uint64& result)
 		{
-			assert(directoryPath.ends_with(L'/'));
+			SIV3D_ASSERT(directoryPath.ends_with(L'/'));
 
 			WIN32_FIND_DATAW data;
 			HANDLE sh;
@@ -270,7 +270,7 @@ namespace s3d
 
 		bool DirectoryContentsDetail(const std::wstring& directoryPath, Array<FilePath>& paths, const Recursive recursive)
 		{
-			assert(directoryPath.ends_with(L'/'));
+			SIV3D_ASSERT(directoryPath.ends_with(L'/'));
 
 			WIN32_FIND_DATAW data;
 			HANDLE hFind;

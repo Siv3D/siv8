@@ -128,6 +128,8 @@
 # include <Siv3D/StringViewAlgorithm.hpp> // StringView の検索・抽出・変換
 # include <Siv3D/StringRandom.hpp> // String の文字のランダムな選択とシャッフル
 # include <Siv3D/StringViewRandom.hpp> // StringView の文字のランダムな選択とシャッフル
+# include <Siv3D/TextBoundary.hpp> // 書記素の範囲と改行候補・日本語の禁則処理（Unicode::GraphemeRanges・LineBreaks）
+# include <Siv3D/BudouX.hpp> // 日本語の文節の推定と文節を優先する改行候補
 # include <Siv3D/NaturalSort.hpp> // 数字を含む文字列の自然順比較（NaturalSortCompare・NaturalSortLess）
 
 // 正規表現
@@ -192,6 +194,7 @@
 
 // 数学関数と数値計算
 # include <Siv3D/MathConstants.hpp> // 円周率などの数学定数（Math::Pi）と度からラジアンへの変換（_deg）
+# include <Siv3D/SinCosResult.hpp> // 正弦と余弦をまとめた計算結果
 # include <Siv3D/Math.hpp> // 三角関数・指数・対数・丸めなどの数学関数
 # include <Siv3D/FastMath.hpp> // 正弦・余弦・逆平方根の高速近似
 # include <Siv3D/QuarterArcTable.hpp> // 4 分の 1 円弧上の単位ベクトル表
@@ -257,13 +260,15 @@
 # include <Siv3D/Hertz.hpp> // 周波数と周期の変換（_Hz）
 
 // 経過時間とカウントダウン
+# include <Siv3D/FixedStepClock.hpp> // 固定刻みの更新回数と描画補間、更新上限を超えた時間
 # include <Siv3D/Stopwatch.hpp> // シーンの経過時間、ポーズ中も進む AppStopwatch、フレーム内の処理時間を測る RealtimeStopwatch
 # include <Siv3D/Timer.hpp> // シーン・アプリ・実時間でのカウントダウン（Timer・AppTimer・RealtimeTimer）
 # include <Siv3D/ISteadyClock.hpp> // 独自の時計から時刻を取得するためのインタフェース
 
 // フレーム統計と処理時間の計測
-# include <Siv3D/Profiler.hpp> // フレームレートの取得（Profiler::FPS）
+# include <Siv3D/Profiler.hpp> // フレームレート・描画統計・GPU メモリ使用状況の取得
 # include <Siv3D/FrameMetrics.hpp> // フレームごとの描画回数・三角形数・CPU 時間
+# include <Siv3D/GPUMemoryInfo.hpp> // GPU メモリの使用量と予算の目安
 # include <Siv3D/MillisecClock.hpp> // 経過ミリ秒の計測と出力
 # include <Siv3D/MicrosecClock.hpp> // 経過マイクロ秒の計測と出力
 # include <Siv3D/HardwareTickClock.hpp> // ハードウェアカウンターの経過ティック数を計測（ticks）
@@ -275,7 +280,7 @@
 ////////////////////////////////////////////////////////////////
 
 // 補間と追従
-# include <Siv3D/Interpolation.hpp> // 線形補間・範囲変換・目標への移動（Math::Lerp・Map・MoveTowards など）
+# include <Siv3D/Interpolation.hpp> // 角度差・補間・追従（Math::DeltaAngle・Lerp・Map・MoveTowards・Damp など）
 # include <Siv3D/Smooth.hpp> // 現在値と速度を更新しながら目標に滑らかに追従（SmoothVec2 など）
 
 // 進捗と時間変化
@@ -345,9 +350,10 @@
 
 // データ圧縮とアーカイブ
 # include <Siv3D/Compression.hpp> // Zstandard によるデータやファイルの圧縮・展開
-//# include <Siv3D/Zlib.hpp>
-//# include <Siv3D/ZIPReader.hpp>
-//# include <Siv3D/ZIPWriter.hpp>
+# include <Siv3D/Zlib.hpp> // zlib 形式の圧縮・展開
+# include <Siv3D/ZIPTypes.hpp> // ZIP の項目情報・設定・エラー
+# include <Siv3D/ZIPReader.hpp> // パスワード付き ZIP の読み込み・展開
+# include <Siv3D/ZIPWriter.hpp> // ZIP の新規作成・AES-256 暗号化
 //# include <Siv3D/FileArchive.hpp>
 //# include <Siv3D/ArchivedFileReader.hpp>
 
@@ -367,8 +373,8 @@
 # include <Siv3D/JSONValueType.hpp> // JSON 値の型
 # include <Siv3D/JSONIterator.hpp> // キーと値を取得しながら子要素を走査
 # include <Siv3D/JSONSerialization.hpp> // Siv3D の型と JSON の相互変換
-# include <Siv3D/JSONPointer.hpp> // 公開定義なし [ToDo]
-//# include <Siv3D/JSONValidator.hpp>
+# include <Siv3D/JSONPointer.hpp> // JSON 内の位置を示すパスの作成・解析（JSON Pointer）
+# include <Siv3D/JSONSchema.hpp> // JSON スキーマの読み込み・データの検証とエラーの取得
 
 // INI
 # include <Siv3D/INI.hpp> // セクションとキーで管理する設定ファイルの読み書き
@@ -393,13 +399,20 @@
 # include <Siv3D/TOMLParseErrorReason.hpp> // TOML のパースエラーの位置とヒント
 
 // XML
-//# include <Siv3D/XMLReader.hpp>
+# include <Siv3D/XML.hpp> // XML 文書の読み込み・参照・保存
+# include <Siv3D/XMLElement.hpp> // XML 要素の検索・走査と値の型変換
+# include <Siv3D/XMLAttribute.hpp> // XML 属性の参照と値の型変換
+# include <Siv3D/XMLNode.hpp> // テキストやコメントを含む XML ノードと走査範囲
+# include <Siv3D/XMLNodeType.hpp> // XML ノードの種類
+# include <Siv3D/XMLReadOptions.hpp> // XML の入力サイズ・深さ・ノード数の上限
+# include <Siv3D/XMLParseErrorCode.hpp> // XML の読み込みエラーの種類
+# include <Siv3D/XMLParseErrorReason.hpp> // XML の読み込みエラーの理由と発生位置
 
 // HTML
 //# include <Siv3D/HTMLWriter.hpp>
 
 // GeoJSON
-//# include <Siv3D/GeoJSON.hpp>
+# include <Siv3D/GeoJSON.hpp> // GeoJSON の読み込み・地物の参照と 2D 図形への変換
 
 ////////////////////////////////////////////////////////////////
 //
@@ -448,12 +461,19 @@
 // 図形の塗りつぶしや枠に使う模様
 # include <Siv3D/Pattern/PatternParameters.hpp> // 模様の座標変換や背景色などの描画パラメータ
 # include <Siv3D/Pattern/PatternType.hpp> // 描画する模様の種類
+# include <Siv3D/Pattern/LinearGradient.hpp> // 始点から終点へ 2 色が変化する線形グラデーション
+# include <Siv3D/Pattern/RadialGradient.hpp> // 中心から外側へ 2 色が変化する放射グラデーション
+# include <Siv3D/Brush2D.hpp> // 図形の塗りや枠、線に使う模様・多色グラデーション
+# include <Siv3D/GradientRamp.hpp> // 配色を共有して図形を塗る多色の線形・放射グラデーション
 # include <Siv3D/Pattern/PolkaDot.hpp> // 水玉を正方格子状に並べた模様
 # include <Siv3D/Pattern/Halftone.hpp> // 水玉の大きさが徐々に変わるハーフトーン
 # include <Siv3D/Pattern/Stripe.hpp> // 等間隔の縞模様（ストライプ）
 # include <Siv3D/Pattern/Wave.hpp> // 正弦波の波線を並べた模様（Pattern::Wave）
+# include <Siv3D/Pattern/Zigzag.hpp> // 山形の折れ線を並べたジグザグ模様
 # include <Siv3D/Pattern/Ripple.hpp> // 同心円を並べた波紋模様
 # include <Siv3D/Pattern/Burst.hpp> // 中心から放射状に広がる縞模様
+# include <Siv3D/Pattern/Spiral.hpp> // 中心から渦を巻く帯の模様
+# include <Siv3D/Pattern/PolarGrid.hpp> // 同心円と放射線による極座標の格子模様
 # include <Siv3D/Pattern/Weave.hpp> // 縦横の帯が交互に重なる平織り模様
 # include <Siv3D/Pattern/Truchet.hpp> // タイルの円弧が隣同士でつながる模様
 # include <Siv3D/Pattern/Grid.hpp> // 縦横の格子模様（Pattern::Grid）
@@ -461,6 +481,10 @@
 # include <Siv3D/Pattern/Checker.hpp> // 2 色を交互に並べた市松模様
 # include <Siv3D/Pattern/Triangle.hpp> // 正三角形を敷き詰めた模様（Pattern::Triangle）
 # include <Siv3D/Pattern/HexGrid.hpp> // 正六角形の格子模様（ハニカム）
+# include <Siv3D/Pattern/Brick.hpp> // れんがや板材を段ごとにずらして積む模様
+# include <Siv3D/Pattern/Scales.hpp> // 青海波やうろこのように円弧を重ねた模様
+# include <Siv3D/Pattern/Motif.hpp> // 星やハートなどの図形を並べた模様
+# include <Siv3D/Pattern/PixelTile.hpp> // 自作の 8×8 ドット絵を敷き詰める模様
 
 ////////////////////////////////////////////////////////////////
 //
@@ -472,7 +496,7 @@
 # include <Siv3D/2DShapes.hpp> // Rect・Circle・Triangle などの基本図形と交差・包含判定を集約 [ToDo]
 # include <Siv3D/Line.hpp> // 始点と終点で表す線分
 # include <Siv3D/Rect.hpp> // 位置とサイズを整数で表す長方形
-# include <Siv3D/RectF.hpp> // 位置とサイズを double で表す長方形
+# include <Siv3D/RectF.hpp> // 位置とサイズを double で表す長方形、図形の影（drawShadow）の共通仕様
 # include <Siv3D/RoundRect.hpp> // 角の半径を指定する角丸長方形
 # include <Siv3D/Circle.hpp> // 中心と半径で表す円
 # include <Siv3D/Ellipse.hpp> // 中心と縦横の半径で表す楕円
@@ -492,6 +516,7 @@
 # include <Siv3D/LinePattern.hpp> // 実線・点線・破線などの種類
 # include <Siv3D/LineCap.hpp> // 線端の形状（平ら・四角・丸）
 # include <Siv3D/JoinStyle.hpp> // 線のつなぎ目の形状
+# include <Siv3D/Stroke.hpp> // 折れ線やベジェ曲線の可変幅描画・先細り・左右の色
 # include <Siv3D/CircularDashStyle.hpp> // 円周に沿って並べる破線の設定
 # include <Siv3D/RectangularDashStyle.hpp> // 長方形の枠に沿って並べる破線の設定
 # include <Siv3D/SpringStyle.hpp> // 線分や距離ジョイントに描くばねの形状
@@ -506,7 +531,8 @@
 // スプライン補間と経路
 # include <Siv3D/Spline.hpp> // スプライン補間（Spline::Hermite・Spline::CatmullRom）
 # include <Siv3D/Spline2D.hpp> // 通過点の列または 3 次ベジェ曲線の列から作る経路
-# include <Siv3D/Spline2DMeasure.hpp> // 経路の始点からの距離で位置を繰り返し検索（等速移動など）
+# include <Siv3D/Spline2DBuilder.hpp> // 直線・2 次・3 次ベジェ曲線をつないで経路や閉じた輪郭を作る
+# include <Siv3D/Spline2DMeasure.hpp> // 経路上の距離から位置・接線を検索、点を経路に射影して道のりを取得
 # include <Siv3D/SplineLocation.hpp> // 区間番号と区間内のパラメータで表す経路上の位置
 # include <Siv3D/SplineClosestPoint2D.hpp> // 経路上で指定した点に最も近い位置と座標
 # include <Siv3D/CatmullRomParameterization.hpp> // Catmull–Rom 曲線の通過点間の曲がり方
@@ -551,7 +577,7 @@
 // 多角形の処理
 # include <Siv3D/Geometry2D/PolygonBoolean.hpp> // 多角形の集合演算（And・Or・Xor）とくり抜き（差集合の Subtract）
 # include <Siv3D/Geometry2D/ComposePolygons.hpp> // 外周と穴のリングから多角形を組み立てる
-# include <Siv3D/Geometry2D/IsClockwise.hpp> // 画面上で点列が時計回りかを判定
+# include <Siv3D/Geometry2D/IsClockwise.hpp> // 点列の向きの判定・時計回りへの反転
 # include <Siv3D/Geometry2D/PoleOfInaccessibility.hpp> // 多角形の内部で境界から最も遠い点（到達不能極）を近似
 
 // 点群を囲む図形
@@ -605,7 +631,7 @@
 # include <Siv3D/System.hpp> // メインループの更新と終了（System::Update・Exit）、URL やファイルを開く（OpenInBrowser・LaunchFile） [ToDo]
 # include <Siv3D/UserAction.hpp> // 閉じるボタンや Esc キーなどアプリの終了条件
 # include <Siv3D/CommandLine.hpp> // コマンドライン引数の取得（System::GetCommandLineArgs）
-# include <Siv3D/EngineOption.hpp> // Windows 版の Direct3D 11 ドライバの選択（SIV3D_SET）
+# include <Siv3D/EngineOption.hpp> // 起動時の設定（SIV3D_SET）。低遅延・安定表示の選択、Windows 版の Direct3D 11 ドライバーの選択
 
 // ユーザと実行環境
 # include <Siv3D/UserInfo.hpp> // ユーザ名・言語・ロケールの取得（System::GetUserInfo）
@@ -663,6 +689,7 @@
 
 // キーボード・マウス・カーソル
 # include <Siv3D/Keyboard.hpp> // KeySpace などのキー定数と入力のあったキーの一覧
+# include <Siv3D/TextInput.hpp> // 文字入力の開始・停止、確定文字と IME の変換中の文字列、候補の表示位置
 # include <Siv3D/Mouse.hpp> // マウスボタン（MouseL・MouseR など）とホイールの回転量
 # include <Siv3D/Cursor.hpp> // マウスカーソルの位置と移動量（Cursor::Pos・Cursor::Delta）
 # include <Siv3D/CursorStyle.hpp> // マウスカーソルの形状の登録と切り替え
@@ -710,9 +737,9 @@
 # include <Siv3D/DroppedText.hpp> // ドロップされたテキストの内容・位置・時刻
 
 // メッセージボックス
-# include <Siv3D/MessageBox.hpp> // メッセージや確認ダイアログを表示（System::MessageBoxYesNo など） [ToDo]
+# include <Siv3D/MessageBox.hpp> // メッセージを表示・操作を確認（Dialog::ShowMessage, AskOkCancel, AskYesNo）
 # include <Siv3D/MessageBoxStyle.hpp> // 情報・警告・エラーなどの表示スタイル
-# include <Siv3D/MessageBoxResult.hpp> // メッセージボックスで選択したボタン
+# include <Siv3D/MessageBoxResult.hpp> // メッセージボックスで選択したボタンや表示失敗
 
 // 通知
 # include <Siv3D/Notifications.hpp> // OS の通知の許可要求・表示・取り消し・応答の取得
@@ -759,14 +786,15 @@
 # include <Siv3D/IPv4Address.hpp> // IPv4 アドレスの判定と文字列変換
 # include <Siv3D/IPv4Endpoint.hpp> // IPv4 アドレスとポート番号の組
 
-// URL と HTTP
+// URL、HTTP、WebSocket
 # include <Siv3D/URL.hpp> // URL を表す文字列と文字列ビュー（URL・URLView）
 # include <Siv3D/HTTPStatusCode.hpp> // HTTP ステータスコードと成功・リダイレクト・エラーの判定
-//# include <Siv3D/HTTPResponse.hpp>
-//# include <Siv3D/HTTPAsyncStatus.hpp>
-//# include <Siv3D/HTTPProgress.hpp>
-//# include <Siv3D/AsyncHTTPTask.hpp>
-//# include <Siv3D/SimpleHTTP.hpp>
+# include <Siv3D/HTTPRequest.hpp> // HTTP の要求、ヘッダ、認証、タイムアウト（HTTPOptions）
+# include <Siv3D/HTTPResponse.hpp> // HTTP の応答と通信エラー、本文の取得と JSON 解析
+# include <Siv3D/HTTPProgress.hpp> // HTTP の送受信の進捗
+# include <Siv3D/AsyncHTTPTask.hpp> // 非同期 HTTP 通信の中止と結果の取得
+# include <Siv3D/SimpleHTTP.hpp> // HTTP 通信（GET・POST・JSON 送信）
+# include <Siv3D/WebSocket.hpp> // WebSocket クライアント（テキスト・バイナリ・JSON 送信とイベント受信）
 
 // Web サービス
 # include <Siv3D/Twitter.hpp> // X（旧 Twitter）の投稿・検索画面などをブラウザで開く
@@ -798,20 +826,27 @@
 # include <Siv3D/Image.hpp> // CPU 上の画像の生成・読み込み・画素編集・保存 [ToDo]
 # include <Siv3D/ImageView.hpp> // Image の矩形領域を参照する読み取り専用ビュー
 # include <Siv3D/MutableImageView.hpp> // Image の矩形領域を直接編集できるビュー
-//# include <Siv3D/ImageROI.hpp>
 
 // 画素の合成と画像への描画
 # include <Siv3D/ImagePixel.hpp> // 画素の上書きとアルファ合成
 # include <Siv3D/ImageDraw.hpp> // Image への図形の描画と塗りつぶし
 
 // 画像処理
-# include <Siv3D/ImageProcessing.hpp> // 画像の拡大縮小とミップマップの段数・サイズの計算
-//# include <Siv3D/ImageAddressMode.hpp>
-//# include <Siv3D/BorderType.hpp>
-//# include <Siv3D/AdaptiveThresholdMethod.hpp>
-//# include <Siv3D/FloodFillConnectivity.hpp>
-//# include <Siv3D/InterpolationAlgorithm.hpp>
-//# include <Siv3D/EdgePreservingFilterType.hpp>
+# include <Siv3D/ImageProcessing.hpp> // 画素の生成、拡大縮小、ミップマップの段数とサイズ
+# include <Siv3D/ImageBorder.hpp> // 画像外の画素の扱い
+# include <Siv3D/ImageTransform.hpp> // 切り出し・反転・回転・補間・アフィン変換・射影変換
+# include <Siv3D/ImageColor.hpp> // 色調補正・二値化・モザイク・塗りつぶし
+# include <Siv3D/ImageDither.hpp> // 減色時のディザ方式
+# include <Siv3D/ImageQuantization.hpp> // 画像の減色とカラーパレットの生成・適用
+# include <Siv3D/PaletteMapper.hpp> // 複数の画像を同じパレットで減色
+# include <Siv3D/ImageFilter.hpp> // ぼかし・鮮鋭化・膨張・収縮・輪郭・距離場
+# include <Siv3D/ColorGradient.hpp> // 任意の位置と色で作るグラデーション
+# include <Siv3D/ImageContours.hpp> // 二値化した画像から外周と穴の輪郭を抽出
+# include <Siv3D/ImageMask.hpp> // アルファマスク・色付け・重ね合わせ・透明余白の切り詰め
+# include <Siv3D/AlphaSampler2D.hpp> // 画像のアルファを重みにした画素の抽選
+# include <Siv3D/SpriteSheetLayout.hpp> // 等寸のコマと余白を持つスプライトシートの配置
+# include <Siv3D/ShapeMask.hpp> // 図形の塗りや枠から白いマスク画像を生成
+# include <Siv3D/ProceduralImage.hpp> // 粒子・アイテム・UI 用の画像と連番を生成（光点、光跡、玉ボケ、星、花びら、筆跡、粉、風、煙、炎、結晶、宝石など）・着色・縁取り
 //# include <Siv3D/BoxFilterSize.hpp>
 
 // 物体検出と領域抽出
@@ -837,32 +872,32 @@
 # include <Siv3D/IImageDecoder.hpp> // 独自の画像デコーダを実装するインタフェース
 # include <Siv3D/IImageEncoder.hpp> // 独自の画像エンコーダを実装するインタフェース
 
-// 静止画のコーデック
+// 画像のコーデック
 # include <Siv3D/ImageFormat/PNGDecoder.hpp> // PNG 画像の読み込み（16 ビットグレースケールにも対応）
-# include <Siv3D/ImageFormat/PNGEncoder.hpp> // PNG 画像の書き出しと圧縮レベルの指定
+# include <Siv3D/ImageFormat/PNGEncoder.hpp> // PNG 静止画の保存・圧縮レベルの指定と APNG の一括保存
 # include <Siv3D/PNGFilter.hpp> // PNG の圧縮前に使う可逆フィルタの候補
 # include <Siv3D/ImageFormat/JPEGDecoder.hpp> // JPEG 画像の読み込み
 # include <Siv3D/ImageFormat/JPEGEncoder.hpp> // JPEG 画像の書き出しと画質の指定
 # include <Siv3D/ImageFormat/BMPDecoder.hpp> // BMP 画像の読み込み
 # include <Siv3D/ImageFormat/BMPEncoder.hpp> // BMP 画像の書き出し
 # include <Siv3D/ImageFormat/GIFDecoder.hpp> // GIF 画像の読み込み
-//# include <Siv3D/ImageFormat/GIFEncoder.hpp>
+# include <Siv3D/ImageFormat/GIFEncoder.hpp> // GIF 静止画の保存とアニメーション GIF の一括保存
 # include <Siv3D/ImageFormat/TGADecoder.hpp> // TGA 画像の読み込み
 # include <Siv3D/ImageFormat/TGAEncoder.hpp> // TGA 画像の書き出し
-//# include <Siv3D/WebPMethod.hpp>
-//# include <Siv3D/ImageFormat/WebPDecoder.hpp>
-//# include <Siv3D/ImageFormat/WebPEncoder.hpp>
-//# include <Siv3D/ImageFormat/TIFFDecoder.hpp>
-//# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
-//# include <Siv3D/PPMType.hpp>
-//# include <Siv3D/ImageFormat/PPMDecoder.hpp>
-//# include <Siv3D/ImageFormat/PPMEncoder.hpp>
+# include <Siv3D/PPMType.hpp> // PPM・PGM・PBM のテキスト形式とバイナリ形式
+# include <Siv3D/ImageFormat/PPMDecoder.hpp> // PPM・PGM・PBM 画像の読み込み
+# include <Siv3D/ImageFormat/PPMEncoder.hpp> // PPM・PGM・PBM 画像の書き出し
+# include <Siv3D/TIFFCompression.hpp> // TIFF の可逆圧縮方式
+# include <Siv3D/ImageFormat/TIFFDecoder.hpp> // TIFF 画像の読み込み（16 ビットグレースケールにも対応）
+# include <Siv3D/ImageFormat/TIFFEncoder.hpp> // TIFF 画像の書き出しと圧縮方式の指定
+# include <Siv3D/ImageFormat/WebPDecoder.hpp> // WebP 静止画とアニメーション WebP の先頭フレームの読み込み
+# include <Siv3D/ImageFormat/WebPEncoder.hpp> // WebP 静止画の可逆・非可逆保存とアニメーション WebP の一括保存
 //# include <Siv3D/ImageFormat/JPEG2000Decoder.hpp>
 //# include <Siv3D/ImageFormat/JPEG2000Encoder.hpp>
 
 // アニメーション画像
-# include <Siv3D/AnimatedImageDecoder.hpp> // GIF・APNG の全フレームを一括で読み込む（DecodeAnimatedImage）
-# include <Siv3D/AnimatedImageReader.hpp> // GIF・APNG を 1 フレームずつ読み込む（readFrame）
+# include <Siv3D/AnimatedImageDecoder.hpp> // GIF・APNG・アニメーション WebP の全フレームを一括で読み込む（DecodeAnimatedImage）
+# include <Siv3D/AnimatedImageReader.hpp> // GIF・APNG・アニメーション WebP を 1 フレームずつ読み込む（readFrame）
 # include <Siv3D/AnimatedImage.hpp> // アニメーション画像の全フレームと再生情報
 # include <Siv3D/AnimatedImageFrame.hpp> // 合成済みの 1 フレームの画像と表示時間
 # include <Siv3D/AnimatedImageInfo.hpp> // フレーム数・再生時間・再生回数などの情報
@@ -871,16 +906,25 @@
 # include <Siv3D/AnimatedImageReadResult.hpp> // 1 フレームの読み込み結果
 # include <Siv3D/AnimatedImageReadStatus.hpp> // フレームの読み込み状態（成功・終端・エラー）
 # include <Siv3D/AnimatedImageDecodeError.hpp> // アニメーション画像のデコード失敗の原因
-//# include <Siv3D/AnimatedGIFWriter.hpp>
+# include <Siv3D/AnimatedImageEncodeError.hpp> // アニメーション画像の書き出し失敗の原因
+# include <Siv3D/AnimatedGIFOptions.hpp> // アニメーション GIF のパレット・減色の設定
+# include <Siv3D/AnimatedGIFWriter.hpp> // アニメーション GIF を 1 フレームずつ書き出す
+# include <Siv3D/AnimatedPNGOptions.hpp> // APNG のフィルタ・圧縮レベルなどの設定
+# include <Siv3D/AnimatedPNGWriter.hpp> // APNG を 1 フレームずつ書き出す
+# include <Siv3D/AnimatedWebPOptions.hpp> // アニメーション WebP の圧縮方式・画質などの設定
+# include <Siv3D/AnimatedWebPWriter.hpp> // アニメーション WebP を 1 フレームずつ書き出す
 
 // SVG
 # include <Siv3D/SVG.hpp> // SVG ファイルや文字列の読み込みと画像化（SVG::render）
 # include <Siv3D/ImageFormat/SVGDecoder.hpp> // SVG を Image に変換するデコーダ
 
+// QR コード
+# include <Siv3D/QR.hpp> // 文字列・バイナリから QR コードを生成し、画像や SVG に変換
+
 // テクスチャ圧縮
 # include <Siv3D/BCnData.hpp> // BCn 圧縮データとテクスチャ形式
 # include <Siv3D/ImageFormat/BCnDecoder.hpp> // BCn 画像の展開と圧縮データの直接取得
-# include <Siv3D/ImageFormat/BCnEncoder.hpp> // 画像を BC1・BC3・BC4・BC5・BC7 形式に圧縮
+# include <Siv3D/ImageFormat/BCnEncoder.hpp> // DDS の保存と圧縮（既定の BC7 と BC1・BC3・BC4・BC5）
 # include <Siv3D/BC7Preset.hpp> // BC7 圧縮の速度と品質のプリセット
 
 // PDF
@@ -896,18 +940,37 @@
 ////////////////////////////////////////////////////////////////
 
 // 波形とサンプリング周波数
-# include <Siv3D/Wave.hpp> // ステレオ音声の波形データの生成・読み込み・編集・保存 [ToDo]
-# include <Siv3D/WaveProcessing.hpp> // 波形のサンプリング周波数を変換（WaveProcessing::Resample） [ToDo]
+# include <Siv3D/Wave.hpp> // ステレオ音声の波形データの生成・読み込み・編集・保存
+# include <Siv3D/WaveView.hpp> // サンプリング周波数を保って波形の区間をコピーせずに参照
+# include <Siv3D/WaveProcessing.hpp> // 波形の合成・音量解析・無音除去・波形表示用の集計・リサンプリング
+
+// 音声再生
+# include <Siv3D/AudioPlaybackOptions.hpp> // 再生時の音量・左右のバランス・再生速度
+# include <Siv3D/AudioFadeCurve.hpp> // クロスフェードの音量変化の曲線
+# include <Siv3D/AudioMixer.hpp> // 音声出力の事前準備・バスごとの音量調整・マスター音量・ミュート
+# include <Siv3D/SoundEffect.hpp> // 効果音の多重再生と 1 音ごとの操作
+# include <Siv3D/AudioTrack.hpp> // BGM やセリフの再生・一時停止・シーク・区間ループ・ストリーミング・フェード
+# include <Siv3D/AudioTrackGroup.hpp> // 複数の曲の同期再生・アレンジのクロスフェード
 
 // ステレオサンプル
 # include <Siv3D/StereoSamples.hpp> // 整数と浮動小数点のステレオサンプル型を集約
 # include <Siv3D/StereoSampleInt16.hpp> // 左右各 16 ビット整数の音声サンプル
 # include <Siv3D/StereoSampleFloat32.hpp> // 左右各 32 ビット浮動小数点の音声サンプル
 
+// MIDI とサウンドフォント
+# include <Siv3D/MIDITypes.hpp> // MIDI のイベント・ノート・読み込み条件・診断情報
+# include <Siv3D/MIDITimeline.hpp> // 演奏位置と同期したノート・ループ区間の取得
+# include <Siv3D/MIDISequence.hpp> // 標準 MIDI ファイルの読み書き・譜面やテンポの取得
+# include <Siv3D/MIDISequenceBuilder.hpp> // MIDI の作成と編集
+# include <Siv3D/GMInstrument.hpp> // General MIDI の楽器
+# include <Siv3D/SoundFont.hpp> // 標準・外部サウンドフォントの音色検索・単音や MIDI の波形合成
+
 // 音声ファイルの読み書き
 # include <Siv3D/AudioFormat.hpp> // WAV・MP3 などの音声形式
-# include <Siv3D/AudioDecoder.hpp> // 音声形式の判定・Wave への読み込み・デコーダの登録 [ToDo]
-# include <Siv3D/AudioEncoder.hpp> // Wave の保存・メモリへのエンコード・エンコーダの登録 [ToDo]
+# include <Siv3D/AudioInfo.hpp> // 音声ファイルの形式・サンプリング周波数・チャンネル数・フレーム数
+# include <Siv3D/AudioLoopInfo.hpp> // 音声ファイルに記録されたループ区間
+# include <Siv3D/AudioDecoder.hpp> // 音声情報の取得・Wave への読み込み・デコーダの登録
+# include <Siv3D/AudioEncoder.hpp> // Wave の保存・メモリへのエンコード・エンコーダの登録
 # include <Siv3D/IAudioDecoder.hpp> // 独自の音声デコーダを実装するインタフェース
 # include <Siv3D/IAudioEncoder.hpp> // 独自の音声エンコーダを実装するインタフェース
 
@@ -915,17 +978,25 @@
 # include <Siv3D/AudioFormat/WAVDecoder.hpp> // WAV 音声の読み込み
 # include <Siv3D/AudioFormat/WAVEncoder.hpp> // WAV 音声の書き出し
 # include <Siv3D/WAVSaveFormat.hpp> // WAV のサンプル形式とモノラル・ステレオの選択
+# include <Siv3D/AudioFormat/AIFFDecoder.hpp> // AIFF・AIFF-C 音声の読み込み
+# include <Siv3D/AudioFormat/AIFFEncoder.hpp> // AIFF 音声の書き出し
+# include <Siv3D/AIFFSaveFormat.hpp> // AIFF のビット深度とモノラル・ステレオの選択
 # include <Siv3D/AudioFormat/MP3Decoder.hpp> // MP3 音声の読み込み
 # include <Siv3D/AudioFormat/MP3Encoder.hpp> // MP3 音声の書き出し
 # include <Siv3D/MP3Quality.hpp> // MP3 のエンコード品質
-//# include <Siv3D/AudioFormat/AACDecoder.hpp>
-# include <Siv3D/AudioFormat/AACEncoder.hpp> // AAC 音声の書き出し
+# include <Siv3D/AudioFormat/AACDecoder.hpp> // AAC-LC 音声（ADTS・M4A）の読み込み
+# include <Siv3D/AudioFormat/AACEncoder.hpp> // AAC（ADTS）音声の書き出し
+# include <Siv3D/AudioFormat/M4AEncoder.hpp> // M4A（AAC-LC）音声の書き出し
 # include <Siv3D/AACQuality.hpp> // AAC のエンコード品質
-//# include <Siv3D/AudioFormat/OggVorbisDecoder.hpp>
-//# include <Siv3D/AudioFormat/OggVorbisEncoder.hpp>
-//# include <Siv3D/AudioFormat/OpusDecoder.hpp>
-//# include <Siv3D/AudioFormat/OpusEncoder.hpp>
-//# include <Siv3D/AudioFormat/FLACDecoder.hpp>
+# include <Siv3D/AudioFormat/OggVorbisDecoder.hpp> // Ogg Vorbis 音声の読み込み
+# include <Siv3D/AudioFormat/OggVorbisEncoder.hpp> // Ogg Vorbis 音声の書き出し
+# include <Siv3D/OggVorbisQuality.hpp> // Ogg Vorbis のエンコード品質
+# include <Siv3D/AudioFormat/OpusDecoder.hpp> // Ogg Opus 音声の読み込み
+# include <Siv3D/AudioFormat/OpusEncoder.hpp> // Ogg Opus 音声の書き出し
+# include <Siv3D/OpusQuality.hpp> // Opus のエンコード品質
+# include <Siv3D/AudioFormat/FLACDecoder.hpp> // FLAC 音声の読み込み
+# include <Siv3D/AudioFormat/FLACEncoder.hpp> // FLAC 音声の書き出し
+# include <Siv3D/FLACSaveFormat.hpp> // FLAC のビット深度とモノラル・ステレオの選択
 //# include <Siv3D/AudioFormat/MIDIDecoder.hpp>
 //# include <Siv3D/AudioFormat/WMADecoder.hpp>
 
@@ -946,6 +1017,7 @@
 // テクスチャと部分描画
 # include <Siv3D/Texture.hpp> // 画像を GPU に保持して繰り返し描画
 # include <Siv3D/TextureRegion.hpp> // 元のテクスチャを共有して一部を切り出し・拡大縮小
+# include <Siv3D/SpriteSheet.hpp> // スプライトシートのコマ選択と連番アニメーション
 # include <Siv3D/TexturedQuad.hpp> // テクスチャを貼り付けた四角形
 # include <Siv3D/TexturedCircle.hpp> // テクスチャを貼り付けた円や扇形の描画
 # include <Siv3D/TexturedRoundRect.hpp> // テクスチャを貼り付けた角丸長方形
@@ -963,7 +1035,11 @@
 # include <Siv3D/MSRenderTexture.hpp> // MSAA 対応のオフスクリーン描画先（resolve で結果を反映）
 # include <Siv3D/ColorRenderTarget.hpp> // RenderTexture と MSRenderTexture に共通の描画先ハンドル
 # include <Siv3D/RenderTextureOps.hpp> // テクスチャのコピー・リサンプリング・ぼかし（GaussianBlur など）
+# include <Siv3D/Layer2D.hpp> // 図形や文字をまとめて記録し、全体に色を乗算したりフェードしたりできるレイヤー
+# include <Siv3D/GlowQuality.hpp> // 発光の描画品質（Fast・Balanced・High、解像度倍率と MSAA）
 # include <Siv3D/GlowLayer2D.hpp> // 指定した図形やテクスチャをまとめて発光させるレイヤー
+# include <Siv3D/ShadowQuality.hpp> // 影の描画品質（Fast・Balanced・High）
+# include <Siv3D/ShadowLayer2D.hpp> // 図形・テクスチャ・文字の不透明度から影や単色の光彩を描くレイヤー
 
 ////////////////////////////////////////////////////////////////
 //
@@ -980,6 +1056,7 @@
 # include <Siv3D/ScopedColorMul2D.hpp> // 描画色と不透明度を一括で乗算
 # include <Siv3D/ScopedColorAdd2D.hpp> // 描画色に加算する色
 # include <Siv3D/ScopedScissorRect2D.hpp> // 矩形で描画をクリッピング（シザー）
+# include <Siv3D/ScopedCullingRect2D.hpp> // 指定範囲の外にある描画を省く（カリング）
 # include <Siv3D/ScopedViewport2D.hpp> // 描画の原点と描画範囲を変更（ビューポート）
 # include <Siv3D/ScopedRenderTarget2D.hpp> // 描画先をレンダーテクスチャなどに切り替え
 # include <Siv3D/Transformer2D.hpp> // 描画とカーソルの座標変換（移動・回転・拡大縮小）
@@ -1028,6 +1105,7 @@
 # include <Siv3D/IConstantBuffer.hpp> // 定数バッファの実装インタフェース
 //# include <Siv3D/ConstantBufferBinding.hpp>
 # include <Siv3D/ScopedCustomShader2D.hpp> // 2D 描画の頂点・ピクセルシェーダーを一時的に変更
+# include <Siv3D/ScopedTexture2D.hpp> // 2D 描画のシェーダに補助テクスチャを一時的に設定
 # include <Siv3D/ScopedConstantBuffer2D.hpp> // 2D 描画の定数バッファを一時的に設定
 //# include <Siv3D/ScopedCustomShader3D.hpp>
 
@@ -1042,7 +1120,7 @@
 
 // フォントの読み込みと書体
 # include <Siv3D/Font.hpp> // フォントの読み込み・フォールバックの追加・文字列の描画
-# include <Siv3D/Typeface.hpp> // 日本語・絵文字・アイコンなどの組み込み書体
+# include <Siv3D/Typeface.hpp> // 日本語・ゲーム向け英数字・絵文字・アイコンなどの組み込み書体
 # include <Siv3D/FontMethod.hpp> // ビットマップと MSDF の描画方式の選択
 # include <Siv3D/FontOptions.hpp> // 書体のインデックス・太字・斜体などの設定
 # include <Siv3D/FontFaceProperties.hpp> // 書体名・収録グリフ数・対応機能などの情報
@@ -1050,7 +1128,14 @@
 
 // 文字列のレイアウトと装飾
 # include <Siv3D/DrawableText.hpp> // 文字列の配置・描画と矩形内での折り返し・省略
-# include <Siv3D/TextLayoutResult.hpp> // 矩形内に配置したテキストの領域や省略の有無
+# include <Siv3D/DrawableRichText.hpp> // 書式や画像を含む文章を位置・矩形指定で描画
+# include <Siv3D/TextDrawOptions.hpp> // 矩形内でのテキストの文字サイズ・折り返し・省略の設定
+# include <Siv3D/TextDrawResult.hpp> // 矩形内でのテキストの描画結果・配置領域・省略範囲
+# include <Siv3D/TextIcon.hpp> // 文字に合わせて配置するアイコン画像・素材の差し替え
+# include <Siv3D/RichText.hpp> // 書体・サイズ・色の異なる文字列とアイコンの連結、背景色・下線・取り消し線
+# include <Siv3D/TextLine.hpp> // 横書き 1 行の字形と位置の取得・計測・描画
+# include <Siv3D/TextLayout.hpp> // 複数行のテキストの折り返し・配置・計測・描画
+# include <Siv3D/TextLayoutResult.hpp> // テキストの矩形内配置の計測結果
 # include <Siv3D/ReadingDirection.hpp> // テキストを読む方向（横書き・縦書き・右から左）
 # include <Siv3D/TextStyle.hpp> // MSDF 文字の輪郭・影・発光（Outline・Shadow・Glow）
 
@@ -1065,6 +1150,7 @@
 # include <Siv3D/ResolvedGlyph.hpp> // フォールバックを考慮したフォントとグリフのインデックス
 # include <Siv3D/OutlineGlyph.hpp> // 字形の輪郭を表す点列
 # include <Siv3D/PolygonGlyph.hpp> // 字形を表す多角形
+# include <Siv3D/MeshGlyph.hpp> // 字形を押し出した立体メッシュ
 # include <Siv3D/BitmapGlyph.hpp> // グリフのビットマップ画像
 # include <Siv3D/MSDFGlyph.hpp> // 字形の輪郭までの符号付き距離を格納した MSDF 画像
 
@@ -1120,7 +1206,7 @@
 # include <Siv3D/TrailMotion.hpp> // 時刻の関数から一定周期で点を生成して軌跡を描画
 
 // 2D パーティクル
-# include <Siv3D/ParticleSystem2D.hpp> // 粒子の発生・更新・描画と発生源（ParticleEmitter2D）
+# include <Siv3D/ParticleSystem2D.hpp> // 粒子の発生・更新・描画、発生源（ParticleEmitter2D）、絵柄と連番の選択（ParticleFrame2D）
 # include <Siv3D/ParticleStyle2D.hpp> // 寿命に沿った粒子の色や大きさの変化（ParticleCurve）
 
 ////////////////////////////////////////////////////////////////

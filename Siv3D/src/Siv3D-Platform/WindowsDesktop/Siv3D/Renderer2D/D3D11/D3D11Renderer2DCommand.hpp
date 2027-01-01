@@ -138,5 +138,11 @@ namespace s3d
 		uint32 startIndex = 0;
 
 		uint32 indexCount = 0;
+
+		void advance() noexcept
+		{
+			startIndex += indexCount;
+			indexCount = 0;
+		}
 	};
 }

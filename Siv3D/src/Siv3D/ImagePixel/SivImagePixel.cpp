@@ -259,7 +259,7 @@ namespace s3d
                     return;
                 }
 
-                assert(false && "Invalid ImagePixel::BlendMode");
+                SIV3D_ASSERT(false && "Invalid ImagePixel::BlendMode");
                 writeSourceOver(dst, count);
             }
 
@@ -281,7 +281,7 @@ namespace s3d
                     return;
                 }
 
-                assert(false && "Invalid ImagePixel::BlendMode");
+                SIV3D_ASSERT(false && "Invalid ImagePixel::BlendMode");
                 writeSourceOverWithCoverage(dst, coverage, count);
             }
 

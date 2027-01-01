@@ -13,10 +13,11 @@
 # include <Siv3D/Common.hpp>
 # include <Siv3D/Mat3x2.hpp>
 # include <Siv3D/Optional.hpp>
-# include <Siv3D/2DShapes.hpp>
 
 namespace s3d
 {
+	struct LetterboxComposition;
+
 	struct CursorTransform
 	{
 		Mat3x2 local		= Mat3x2::Identity();
@@ -33,7 +34,7 @@ namespace s3d
 
 		bool setCamera(const Mat3x2& matrix) noexcept;
 
-		bool setBaseWindow(const std::pair<double, RectF>& letterboxComposition) noexcept;
+		bool setBaseWindow(const LetterboxComposition& letterboxComposition) noexcept;
 
 	private:
 

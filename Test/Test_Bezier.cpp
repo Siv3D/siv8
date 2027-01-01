@@ -7,6 +7,27 @@
 
 # include "Siv3DTest.hpp"
 
+TEST_CASE("Bezier3.FromLine")
+{
+	constexpr Vec2 a{ -2.5, 7 }, b{ 5, -3 };
+	constexpr auto line = Bezier3::FromLine(a, b);
+	constexpr auto reverse = Bezier3::FromLine(b, a);
+	static_assert(line.p0 == a && line.p3 == b);
+
+	for (const double t : { 0.0, 0.25, 0.5, 0.75, 1.0 })
+	{
+		CAPTURE(t);
+		const Vec2 expected = a.lerp(b, t);
+		CHECK(line.pointAt(t).distanceFrom(expected) < 1e-12);
+		CHECK(reverse.pointAt(1 - t).distanceFrom(expected) < 1e-12);
+		CHECK(line.derivativeAt(t).distanceFrom(b - a) < 1e-12);
+	}
+
+	constexpr auto point = Bezier3::FromLine(a, a);
+	static_assert(point.p0 == a && point.p1 == a && point.p2 == a && point.p3 == a);
+	CHECK(point.computeLength() == 0);
+}
+
 TEST_CASE("Bezier3.ArcLength.DistanceAndStationaryPoints")
 {
 	const Bezier3 nonlinear{ { 0, 0 }, { 0, 0 }, { 0, 0 }, { 100, 0 } };

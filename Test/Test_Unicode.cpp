@@ -64,7 +64,7 @@ namespace
 		constexpr char16 valid[] = u"\0A\x7F\x80\x7FF\x800\xD7FF\xE000\xFDD0\xFFFF\U00010000\U0010FFFF\0";
 		CHECK(check(std::u16string{ valid, (std::size(valid) - 1) }));
 
-		for (const size_t position : { 0, 15, 16, 31, 32, 63, 64 })
+		for (const size_t position : { 0, 15, 16, 31, 32, 63, 64, 127, 128, 255, 256 })
 		{
 			CAPTURE(position);
 			std::u16string prefix(position, u'A');
@@ -139,7 +139,7 @@ TEST_CASE("Unicode.Destination.NormalAndReuse")
 
 TEST_CASE("Unicode.Destination.InvalidInput")
 {
-	for (const size_t padding : { 0, 15, 16, 31, 32, 63, 64 })
+	for (const size_t padding : { 0, 15, 16, 31, 32, 63, 64, 127, 128 })
 	{
 		CAPTURE(padding);
 		const std::string invalid8 = (std::string(padding, 'A') + "\xFF");
@@ -434,7 +434,7 @@ TEST_CASE("Unicode.ValidateUTF32")
 	constexpr char32 valid[] = U"\0A\x7F\x80\x7FF\x800\xD7FF\xE000\xFDD0\xFFFF\U00010000\U0010FFFF\0";
 	CHECK(Unicode::ValidateUTF32(std::u32string_view{ valid, (std::size(valid) - 1) }));
 
-	for (const size_t position : { 0, 15, 16, 31, 32, 63, 64 })
+	for (const size_t position : { 0, 15, 16, 31, 32, 63, 64, 255, 256, 287, 288 })
 	{
 		CAPTURE(position);
 		std::u32string input(position + 1, U'A');
@@ -448,6 +448,11 @@ TEST_CASE("Unicode.ValidateUTF32")
 			const auto result = Unicode::ValidateUTF32(input);
 			REQUIRE_FALSE(result);
 			CHECK(result.error() == position);
+
+			// The first error must also be located precisely inside a longer input.
+			const auto interior = Unicode::ValidateUTF32(input + std::u32string(64, U'B'));
+			REQUIRE_FALSE(interior);
+			CHECK(interior.error() == position);
 		}
 	}
 }

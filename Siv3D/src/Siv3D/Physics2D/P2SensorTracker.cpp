@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # include "P2WorldDetail.hpp"
-# include <algorithm>
 
 namespace s3d
 {
@@ -74,19 +73,6 @@ namespace s3d
 			{
 				dst.sort_by([](const P2BodyID a, const P2BodyID b) { return (a.localID() < b.localID()); }).unique_consecutive();
 			}
-		}
-
-		[[nodiscard]]
-		bool MayHaveChanged(const detail::P2WorldDetail& world, const P2ShapeID id) noexcept
-		{
-			// A few unrelated events need not invalidate every tracker. Cap the work per sensor.
-			if (4 < (world.sensorBegins.size() + world.sensorEnds.size()))
-			{
-				return true;
-			}
-			const auto matches = [id](const P2SensorEvent& event) { return (event.sensor.shape == id); };
-			return (std::any_of(world.sensorBegins.begin(), world.sensorBegins.end(), matches)
-				|| std::any_of(world.sensorEnds.begin(), world.sensorEnds.end(), matches));
 		}
 	}
 
@@ -192,15 +178,16 @@ namespace s3d
 		}
 
 		auto& w = m_sensor.world();
-		// Only the most recent step's events are available. After a gap always read the snapshot.
+		const auto& part = w.shapes.data[detail::P2IDAccess::Index(m_sensor.id())];
+		// Compare the low bits only on consecutive steps. A match after wraparound just causes an extra read.
 		if ((w.updates == m_lastUpdate)
-			|| ((w.updates == (m_lastUpdate + 1)) && (not MayHaveChanged(w, m_sensor.id()))))
+			|| ((w.updates == (m_lastUpdate + 1)) && (part.lastSensorEventStep != static_cast<uint32>(w.updates))))
 		{
 			m_lastUpdate = w.updates;
 			return;
 		}
 
-		GetOverlapBodyIDs(w, w.shapes.data[detail::P2IDAccess::Index(m_sensor.id())], m_next);
+		GetOverlapBodyIDs(w, part, m_next);
 		size_t i = 0, j = 0;
 		while ((i < m_current.size()) && (j < m_next.size()))
 		{

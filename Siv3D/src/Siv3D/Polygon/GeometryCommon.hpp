@@ -16,7 +16,10 @@
 # include <Siv3D/Polygon.hpp>
 
 SIV3D_DISABLE_MSVC_WARNINGS_PUSH(5311)
-# include <boost/geometry.hpp>
+# include <boost/geometry/core/cs.hpp>
+# include <boost/geometry/geometries/ring.hpp>
+# include <boost/geometry/geometries/polygon.hpp>
+# include <boost/geometry/geometries/multi_polygon.hpp>
 # include <boost/geometry/geometries/register/point.hpp>
 # include <boost/geometry/geometries/register/segment.hpp>
 # include <boost/geometry/geometries/register/linestring.hpp>

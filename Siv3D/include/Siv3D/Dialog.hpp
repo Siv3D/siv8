@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
+# include "MessageBox.hpp"
 # include "FileDialogFilter.hpp"
 # include "OpenFileDialogOptions.hpp"
 # include "SaveFileDialogOptions.hpp"
@@ -47,7 +48,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief ファイル保存ダイアログを表示します。
+		/// @brief ファイルの保存先をダイアログで選択します。ファイルへの書き込みは呼び出し側で行います。
 		/// @param options ダイアログのオプション
 		/// @return ユーザーが選択したファイルのパス。選択されなかった場合は none
 		[[nodiscard]]
@@ -95,6 +96,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 		
+		/// @brief ダイアログで選択した音声ファイルを読み込みます。
+		/// @param options フィルタが空の場合、登録済みのデコーダに対応する拡張子を使います。
+		/// @return 読み込んだ波形。キャンセル時や読み込み失敗時は空の波形
 		[[nodiscard]]
 		Wave OpenWave(const OpenFileDialogOptions& options = {});
 
@@ -110,6 +114,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 	
+		/// @brief 画像の保存先をダイアログで選択します。ファイルへの書き込みは呼び出し側で行います。
+		/// @param options ダイアログのオプション。フィルタは画像用のものに置き換えます。
+		/// @return 選択したパス。キャンセル時は none
 		[[nodiscard]]
 		Optional<FilePath> SaveImage(const SaveFileDialogOptions& options = {});
 
@@ -119,6 +126,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 音声の保存先をダイアログで選択します。ファイルへの書き込みは呼び出し側で行います。
+		/// @param options フィルタが空の場合、登録済みのエンコーダに対応する拡張子を使います。
+		/// @return 選択したパス。キャンセル時は none
 		[[nodiscard]]
 		Optional<FilePath> SaveWave(const SaveFileDialogOptions& options = {});
 	}

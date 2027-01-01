@@ -13,9 +13,11 @@
 # include "Array.hpp"
 # include "Duration.hpp"
 # include "Easing.hpp"
+# include "FloatRect.hpp"
 # include "LineCap.hpp"
 # include "Optional.hpp"
 # include "Scene.hpp"
+# include "Vector4D.hpp"
 
 namespace s3d
 {
@@ -34,6 +36,7 @@ namespace s3d
 
 	/// @brief 軌跡の描画設定
 	/// @remark 幅と不透明度の関数には残り寿命の割合（追加時 1.0、消滅時 0.0）を渡します。nullptr で倍率を 1 に固定できます。
+	/// カリングで除外された区間では両方の関数の評価を省くため、呼び出し回数に依存しない関数を指定してください。
 	/// @remark 関数の中で描画中の軌跡を変更しないでください。
 	struct TrailStyle
 	{
@@ -42,6 +45,11 @@ namespace s3d
 
 		/// @brief 不透明度の倍率。結果を 0～1 に制限します。
 		double (*alpha)(double) = EaseInQuad;
+
+		/// @brief カリングと枠の表示に使う幅の倍率の上限。0 以上で、scale が nullptr のときは 1 以上を指定します。
+		/// @remark 描画時の幅は制限しません。実際の倍率がこの値を超えると、見える区間も除外されることがあります。
+		/// 倍率が 1 を超えない場合は 1.0 を指定すると、判定範囲を狭められます。
+		double maxScale = 2.0;
 
 		/// @brief 先端の色。指定すると、区間ごとに尾の描画色から先端の色までを道のりに沿って補間します。
 		Optional<ColorF> endColor;
@@ -76,6 +84,10 @@ namespace s3d
 	/// @remark 反射や自己交差で帯が重なる部分では、半透明の色が重ねて描かれます。
 	/// @remark 中心が明るく両縁が淡い軌跡は、幅方向（V 方向）に明暗を付けたテクスチャを使うと、
 	/// 太さの異なる帯を何本も重ねずに 1 回の draw() で表現できます。
+	/// @remark ScopedCullingRect2D の範囲外と判定できた区間は、draw() で帯の生成を省きます。
+	/// 判定には TrailStyle::maxScale を使います。不透明度は判定に影響しません。
+	/// 空のカリング矩形を指定した場合、draw() はすべての区間を除外します。
+	/// @see drawBounds(), rebuildBounds()
 	class Trail
 	{
 	public:
@@ -107,7 +119,7 @@ namespace s3d
 
 		Trail(Trail&& other) noexcept;
 
-		Trail& operator =(const Trail&) = default;
+		Trail& operator =(const Trail& other);
 
 		Trail& operator =(Trail&& other) noexcept;
 
@@ -135,6 +147,12 @@ namespace s3d
 		/// @return `*this`
 		Trail& clear() noexcept;
 
+		/// @brief 現在の点から区間のカリング用の範囲を再計算します。
+		/// @remark 点が消えても古い範囲が残るため、画面外の帯を余分に描くことがあります。
+		/// drawBounds() で △ が続くときに呼ぶと、その区間の描画を省けます。再計算には最古の区間の点数に比例する時間がかかります。
+		/// @return `*this`
+		Trail& rebuildBounds() noexcept;
+
 		/// @brief 有効な点の個数を返します。
 		[[nodiscard]]
 		size_t size() const noexcept;
@@ -145,17 +163,17 @@ namespace s3d
 
 		/// @brief 古い順に点を取得します。
 		/// @param index 0 以上 size() 未満のインデックス
-		/// @return 点への参照。履歴を変更するまで有効です。
+		/// @return 記録した点のコピー
 		[[nodiscard]]
-		const Point& operator [](size_t index) const noexcept;
+		Point operator [](size_t index) const noexcept;
 
-		/// @brief 最も古い点への参照を返します。軌跡は空であってはいけません。
+		/// @brief 最も古い点のコピーを返します。軌跡は空であってはいけません。
 		[[nodiscard]]
-		const Point& front() const noexcept;
+		Point front() const noexcept;
 
-		/// @brief 最新の点への参照を返します。軌跡は空であってはいけません。
+		/// @brief 最新の点のコピーを返します。軌跡は空であってはいけません。
 		[[nodiscard]]
-		const Point& back() const noexcept;
+		Point back() const noexcept;
 
 		/// @brief 点の残り寿命を秒で返します。
 		/// @param index 0 以上 size() 未満のインデックス
@@ -168,14 +186,14 @@ namespace s3d
 
 		/// @brief 現在の時刻に点を追加します。区間内で直前と同じ位置なら、その点の時刻と色と幅を更新します。
 		/// @param pos 位置
-		/// @param color 基準色
+		/// @param color 基準色。各成分は 0～1 に制限せず、float の精度で記録します。
 		/// @param width 基準となる全幅。0 以上
 		/// @return `*this`
 		Trail& add(Vec2 pos, const ColorF& color = Palette::White, double width = 1.0);
 
 		/// @brief 時間を進め、寿命に達した点を取り除きます。
 		/// @param deltaSec 経過時間（秒）。0 以上
-		/// @remark 更新の分割による誤差を吸収するため、寿命の判定には最大 0.5 ナノ秒の許容差があります。
+		/// @remark 寿命の判定には最大 0.5 ナノ秒の許容差があります。
 		/// @return `*this`
 		Trail& update(double deltaSec = Scene::DeltaTime()) noexcept;
 
@@ -218,18 +236,52 @@ namespace s3d
 		/// @return `*this`
 		const Trail& draw(double width, const Texture& texture, const ColorF& color = Palette::White, const TrailStyle& style = {}) const;
 
+		/// @brief 区間ごとのカリング用の範囲を実線、今再計算した場合の異なる範囲を破線で描きます。
+		/// @param width draw() と同じ全幅の倍率
+		/// @param style draw() と同じ描画設定
+		/// @remark ○ は描画対象、△ は再計算で除外可能、× は除外済み、＝ はカリング無効または判定の対象外を示します。
+		/// 設定した関数は評価せず、TrailStyle::maxScale から幅の上限を求めます。
+		/// 空のカリング矩形を指定した場合も、帯を描ける区間の枠と × を表示します。
+		/// @remark 判定範囲を画面より小さくすると、除外した区間の枠も観察できます。再計算の結果は保存しません。
+		/// @return `*this`
+		/// @see rebuildBounds(), ScopedCullingRect2D
+		const Trail& drawBounds(double width = 1.0, const TrailStyle& style = {}) const;
+
 	private:
 
 		friend struct detail::TrailMeshBuilder;
 
 		struct Entry
 		{
-			Point point;
+			Vec2 pos;
+			Float4 color;
+			double width;
 			double arrival;
 			double time;
 			double distance;
-			Vec2 direction;
+			double invEdgeLength;
 		};
+
+		struct Edges
+		{
+			double left, top, right, bottom;
+		};
+
+		template <class Bounds>
+		struct Segment
+		{
+			Bounds bounds{};
+			double maxWidth = 0.0;
+			size_t count = 0;
+		};
+
+		using ActiveSegment = Segment<Edges>;
+		using ClosedSegment = Segment<FloatRect>;
+
+		// Only the newest point can change width. Fold it in when the next point arrives.
+		ActiveSegment m_active;
+		Array<ClosedSegment> m_closed;
+		size_t m_oldest = 0;
 
 		Array<Entry> m_buffer;
 		size_t m_first = 0;
@@ -242,6 +294,12 @@ namespace s3d
 
 		[[nodiscard]]
 		size_t slot(size_t index) const noexcept;
+
+		[[nodiscard]]
+		Segment<Edges> rebuiltOldest() const noexcept;
+
+		[[nodiscard]]
+		Optional<Entry> interpolatedTail() const noexcept;
 	};
 }
 

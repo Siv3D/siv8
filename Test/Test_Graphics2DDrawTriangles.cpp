@@ -175,6 +175,7 @@ TEST_CASE("Graphics2DDrawTriangles.batch_and_constant_boundaries")
 	manager.flush();
 	manager.pushDraw(3);
 # if SIV3D_PLATFORM(WINDOWS)
+	manager.deferUpdateBuffers(1);
 	manager.deferUpdateBuffers(2);
 # else
 	manager.pushBaseVertex(65535);
@@ -182,6 +183,7 @@ TEST_CASE("Graphics2DDrawTriangles.batch_and_constant_boundaries")
 	const Float4 outer{ 1, 2, 3, 4 }, inner{ 5, 6, 7, 8 };
 	const uint32 saved = manager.beginConstantBufferScope(ShaderStage::Vertex, 2, &outer, sizeof(outer));
 	manager.pushProceduralDraw(3);
+	manager.flush(); // Recording alone must not consume a deferred batch.
 	const uint32 nested = manager.beginConstantBufferScope(ShaderStage::Vertex, 2, &inner, sizeof(inner));
 	manager.pushProceduralDraw(6);
 	manager.endConstantBufferScope(ShaderStage::Vertex, 2, nested);
@@ -214,9 +216,20 @@ TEST_CASE("Graphics2DDrawTriangles.batch_and_constant_boundaries")
 	const auto& commands = manager.getCommands();
 	REQUIRE(commands.back().type == CommandType::Draw);
 # if SIV3D_PLATFORM(WINDOWS)
+	// Only the initial batch and the next indexed draw need buffers.
+	CHECK(commands.count_if([](const auto& command) { return (command.type == CommandType::UpdateBuffers); }) == 2);
 	REQUIRE(commands[commands.size() - 2].type == CommandType::UpdateBuffers);
 	CHECK(commands[commands.size() - 2].index == 2);
 	CHECK(manager.getDraw(commands.back().index).startIndex == 0);
+# else
+	CHECK(manager.getDraw(commands.back().index).baseVertex == 65535);
+# endif
+
+	manager.pushDraw(3);
+	manager.flush();
+	REQUIRE(commands.back().type == CommandType::Draw);
+# if SIV3D_PLATFORM(WINDOWS)
+	CHECK(manager.getDraw(commands.back().index).startIndex == 6);
 # else
 	CHECK(manager.getDraw(commands.back().index).baseVertex == 65535);
 # endif

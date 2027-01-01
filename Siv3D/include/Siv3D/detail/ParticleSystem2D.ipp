@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # pragma once
-# include <algorithm>
+# include "../Utility.hpp"
 
 namespace s3d
 {
@@ -37,7 +37,28 @@ namespace s3d
 
 	constexpr double Particle2D::progress() const noexcept
 	{
-		return ((lifeTime <= age) ? 1.0 : std::max(0.0, (age / lifeTime)));
+		return ((lifeTime <= age) ? 1.0 : Max(0.0, (age / lifeTime)));
+	}
+
+	constexpr ParticleFrame2D::ParticleFrame2D(const Mode mode, const int32 variants, const Hertz frameRate, const bool phaseByTag) noexcept
+		: m_mode{ mode }
+		, m_phaseByTag{ phaseByTag }
+		, m_variants{ variants }
+		, m_frameRate{ frameRate } {}
+
+	constexpr ParticleFrame2D ParticleFrame2D::ByTag() noexcept
+	{
+		return { Mode::ByTag, 1, 0_Hz, false };
+	}
+
+	constexpr ParticleFrame2D ParticleFrame2D::OverLife(const int32 variants) noexcept
+	{
+		return { Mode::OverLife, variants, 0_Hz, false };
+	}
+
+	constexpr ParticleFrame2D ParticleFrame2D::Loop(const Hertz frameRate, const ParticleLoopOptions2D options) noexcept
+	{
+		return { Mode::Loop, options.variants, frameRate, options.phaseByTag };
 	}
 
 	inline ParticleSystem2D& ParticleSystem2D::setEmitterPos(const Vec2 pos) noexcept
@@ -62,6 +83,21 @@ namespace s3d
 		return update(pos, deltaTime.count());
 	}
 
+	inline ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const VelocityFunction velocity, const Duration& deltaTime)
+	{
+		return updateWithVelocity(velocity, deltaTime.count());
+	}
+
+	inline ParticleSystem2D& ParticleSystem2D::updateWithVelocity(const Vec2 pos, const VelocityFunction velocity, const Duration& deltaTime)
+	{
+		return updateWithVelocity(pos, velocity, deltaTime.count());
+	}
+
+	inline const ParticleSystem2D& ParticleSystem2D::draw(const SpriteSheet& sheet, const ParticleStyle2D& style) const
+	{
+		return draw(sheet, ParticleFrame2D::ByTag(), style);
+	}
+
 	inline std::span<const Particle2D> ParticleSystem2D::particles() const& noexcept
 	{
 		return{ m_particles.data(), m_particles.size() };
@@ -84,7 +120,7 @@ namespace s3d
 
 	inline ParticleSystem2D& ParticleSystem2D::reserve(const size_t count)
 	{
-		m_particles.reserve(std::min(count, m_maxParticles));
+		m_particles.reserve(Min(count, m_maxParticles));
 		return *this;
 	}
 

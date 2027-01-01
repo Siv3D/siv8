@@ -11,6 +11,7 @@
 
 # include <Siv3D/LineString.hpp>
 # include <Siv3D/LineCap.hpp>
+# include <Siv3D/Math.hpp>
 # include <Siv3D/Spline.hpp>
 # include <Siv3D/Spline2D.hpp>
 # include <Siv3D/RangeFormatter.hpp>
@@ -96,19 +97,6 @@ namespace s3d
 			}
 
 			return (from + ((to - from) * (distance / segmentLength)));
-		}
-
-		[[nodiscard]]
-		static double WrapDistance(const double distance, const double length)
-		{
-			double result = std::fmod(distance, length);
-
-			if (result < 0.0)
-			{
-				result += length;
-			}
-
-			return result;
 		}
 	}
 
@@ -599,7 +587,7 @@ namespace s3d
 				return{};
 			}
 
-			const double distanceBegin = WrapDistance(distanceFromStart, lineStringLength);
+			const double distanceBegin = Math::Wrap(distanceFromStart, lineStringLength);
 			const double distanceEnd = (distanceBegin + lineStringLength);
 			double accumulatedLength = 0.0;
 
@@ -724,8 +712,8 @@ namespace s3d
 				return{};
 			}
 
-			const double distanceBegin = WrapDistance(from, lineStringLength);
-			double distanceEnd = WrapDistance(to, lineStringLength);
+			const double distanceBegin = Math::Wrap(from, lineStringLength);
+			double distanceEnd = Math::Wrap(to, lineStringLength);
 
 			if (distanceEnd < distanceBegin)
 			{
@@ -1032,9 +1020,9 @@ namespace s3d
 		return draw(LineCap::Square, LineCap::Square, 1.0, colorStart, colorEnd);
 	}
 
-	const LineString& LineString::draw(const PatternParameters& pattern) const
+	const LineString& LineString::draw(const Brush2D& brush) const
 	{
-		return draw(LineCap::Square, LineCap::Square, 1.0, pattern);
+		return draw(LineCap::Square, LineCap::Square, 1.0, brush);
 	}
 
 	const LineString& LineString::draw(const double thickness, const ColorF& color) const
@@ -1047,9 +1035,9 @@ namespace s3d
 		return draw(LineCap::Square, LineCap::Square, thickness, colorStart, colorEnd);
 	}
 
-	const LineString& LineString::draw(const double thickness, const PatternParameters& pattern) const
+	const LineString& LineString::draw(const double thickness, const Brush2D& brush) const
 	{
-		return draw(LineCap::Square, LineCap::Square, thickness, pattern);
+		return draw(LineCap::Square, LineCap::Square, thickness, brush);
 	}
 
 	const LineString& LineString::draw(const LineCap lineCap, const double thickness, const ColorF& color) const
@@ -1062,9 +1050,9 @@ namespace s3d
 		return draw(lineCap, lineCap, thickness, colorStart, colorEnd);
 	}
 
-	const LineString& LineString::draw(const LineCap lineCap, const double thickness, const PatternParameters& pattern) const
+	const LineString& LineString::draw(const LineCap lineCap, const double thickness, const Brush2D& brush) const
 	{
-		return draw(lineCap, lineCap, thickness, pattern);
+		return draw(lineCap, lineCap, thickness, brush);
 	}
 
 	const LineString& LineString::draw(const LineCap startCap, const LineCap endCap, const double thickness, const ColorF& color) const
@@ -1089,13 +1077,13 @@ namespace s3d
 		return *this;
 	}
 
-	const LineString& LineString::draw(const LineCap startCap, const LineCap endCap, const double thickness, const PatternParameters& pattern) const
+	const LineString& LineString::draw(const LineCap startCap, const LineCap endCap, const double thickness, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addLineString(startCap, endCap,
 			m_vertices, s3d::none,
 			Abs(static_cast<float>(thickness)), false,
 			CloseRing::No,
-			pattern);
+			brush);
 
 		return *this;
 	}
@@ -1175,9 +1163,9 @@ namespace s3d
 		return drawClosed(1.0, color);
 	}
 
-	const LineString& LineString::drawClosed(const PatternParameters& pattern) const
+	const LineString& LineString::drawClosed(const Brush2D& brush) const
 	{
-		return drawClosed(1.0, pattern);
+		return drawClosed(1.0, brush);
 	}
 
 	const LineString& LineString::drawClosed(const double thickness, const ColorF& color) const
@@ -1191,13 +1179,13 @@ namespace s3d
 		return *this;
 	}
 
-	const LineString& LineString::drawClosed(const double thickness, const PatternParameters& pattern) const
+	const LineString& LineString::drawClosed(const double thickness, const Brush2D& brush) const
 	{
 		SIV3D_ENGINE(Renderer2D)->addLineString(LineCap::Square, LineCap::Square,
 			m_vertices, s3d::none,
 			Abs(static_cast<float>(thickness)), false,
 			CloseRing::Yes,
-			pattern);
+			brush);
 
 		return *this;
 	}

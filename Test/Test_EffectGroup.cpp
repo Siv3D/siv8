@@ -28,7 +28,7 @@ TEST_CASE("EffectGroup.fixed_steps_count_only_time_since_addition")
 	Array<double> ages;
 	const auto first = [&](double t) { ages << t; return true; };
 	effects.advance(10ms).add(first);
-	shared.advance(0.01).add([&, count = std::make_unique<int>(0)](double t)
+	shared.advance(0.01).add([&, count = std::make_unique<int32>(0)](double t)
 	{
 		ages << t;
 		return (++*count < 2);
@@ -134,20 +134,60 @@ TEST_CASE("EffectGroup.rejects_reentrancy_and_recovers_after_callback_exception"
 	CHECK(effects.size() == 1);
 }
 
-TEST_CASE("EffectGroup.update_keeps_group_alive_after_release")
+TEST_CASE("EffectGroup.copy_move_and_swap_preserve_group_identity")
+{
+	EffectGroup effects;
+	const EffectGroup original = effects;
+	CHECK(effects == original);
+	effects.add([](double) { return true; });
+
+	effects = EffectGroup{};
+	CHECK(effects != original);
+	CHECK(effects.isEmpty());
+	CHECK(original.size() == 1);
+
+	EffectGroup other{ std::move(effects) };
+	REQUIRE(effects == other);
+	effects.pause();
+	CHECK(other.isPaused());
+
+	effects = original;
+	const EffectGroup paused = other;
+	swap(effects, other);
+	CHECK(effects == paused);
+	CHECK(other == original);
+
+	effects = std::move(other);
+	REQUIRE(other == original);
+	other.clear();
+	CHECK(effects == original);
+	CHECK(effects.isEmpty());
+}
+
+TEST_CASE("EffectGroup.update_keeps_the_original_group_alive_after_reassignment")
 {
 	EffectGroup effects{ SortingEnabled::No };
 	bool finished = false;
-	effects.add([&](double) { effects.release(); return false; });
+	Array<double> newAges;
+	effects.add([&](double)
+	{
+		effects = EffectGroup{};
+		effects.add([&](double t) { newAges << t; return false; });
+		return false;
+	});
 	effects.add([&](double) { finished = true; return false; });
-	effects.update(0s);
+	effects.update(250ms);
 	CHECK(finished);
-	CHECK(effects.id().isNull());
+	CHECK(newAges.isEmpty());
+	CHECK(effects.size() == 1);
+	effects.update(125ms);
+	CHECK(newAges == Array<double>{ 0.125 });
+	CHECK(effects.isEmpty());
 }
 
 TEST_CASE("EffectGroup.callback_can_own_another_group")
 {
-	const auto calls = std::make_shared<int>(0);
+	const auto calls = std::make_shared<int32>(0);
 	EffectGroup outer;
 	{
 		EffectGroup inner;
@@ -156,6 +196,6 @@ TEST_CASE("EffectGroup.callback_can_own_another_group")
 	}
 	outer.update(0s);
 	CHECK(*calls == 1);
-	outer.release();
+	outer = EffectGroup{};
 	CHECK(calls.use_count() == 1);
 }

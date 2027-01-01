@@ -28,8 +28,14 @@ namespace s3d
 {
 	namespace
 	{
+		struct EllipseParametricAngles
+		{
+			float start;
+			float sweep;
+		};
+
 		[[nodiscard]]
-		static std::pair<float, float> ToEllipseParametricAngles(const float rx, const float ry, const double startAngle, const double angle) noexcept
+		static EllipseParametricAngles ToEllipseParametricAngles(const float rx, const float ry, const double startAngle, const double angle) noexcept
 		{
 			// Rotate the ray by the sweep itself to preserve small sweeps after many turns.
 			// Scaling by (ry, rx) is equivalent to dividing by (rx, ry) for directions.
@@ -451,7 +457,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Ellipse& Ellipse::draw(const PatternParameters& pattern) const
+	const Ellipse& Ellipse::draw(const Brush2D& brush) const
 	{
 		if ((axes.x == 0.0) || (axes.y == 0.0))
 		{
@@ -462,7 +468,7 @@ namespace s3d
 			center,
 			Abs(static_cast<float>(axes.x)),
 			Abs(static_cast<float>(axes.y)),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -530,12 +536,12 @@ namespace s3d
 		return *this;
 	}
 
-	const Ellipse& Ellipse::drawFrame(const double thickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawFrame(const double thickness, const Brush2D& brush) const
 	{
-		return drawFrame((thickness * 0.5), (thickness * 0.5), pattern);
+		return drawFrame((thickness * 0.5), (thickness * 0.5), brush);
 	}
 
-	const Ellipse& Ellipse::drawFrame(const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawFrame(const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		const float thickness = static_cast<float>(innerThickness + outerThickness);
 
@@ -550,7 +556,7 @@ namespace s3d
 			static_cast<float>(Abs(axes.y)),
 			static_cast<float>(innerThickness),
 			static_cast<float>(outerThickness),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -644,7 +650,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Ellipse& Ellipse::drawRotated(const double rotation, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawRotated(const double rotation, const Brush2D& brush) const
 	{
 		if ((axes.x == 0.0) || (axes.y == 0.0))
 		{
@@ -656,7 +662,7 @@ namespace s3d
 			Abs(static_cast<float>(axes.x)),
 			Abs(static_cast<float>(axes.y)),
 			static_cast<float>(rotation),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -726,12 +732,12 @@ namespace s3d
 		return *this;
 	}
 
-	const Ellipse& Ellipse::drawFrameRotated(const double rotation, const double thickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawFrameRotated(const double rotation, const double thickness, const Brush2D& brush) const
 	{
-		return drawFrameRotated(rotation, (thickness * 0.5), (thickness * 0.5), pattern);
+		return drawFrameRotated(rotation, (thickness * 0.5), (thickness * 0.5), brush);
 	}
 
-	const Ellipse& Ellipse::drawFrameRotated(const double rotation, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawFrameRotated(const double rotation, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		const float thickness = static_cast<float>(innerThickness + outerThickness);
 
@@ -747,7 +753,7 @@ namespace s3d
 			static_cast<float>(rotation),
 			static_cast<float>(innerThickness),
 			static_cast<float>(outerThickness),
-			pattern
+			brush
 		);
 
 		return *this;
@@ -819,9 +825,9 @@ namespace s3d
 		return drawArc(LineCap::Flat, LineCap::Flat, startAngle, angle, innerThickness, outerThickness, startColor, endColor);
 	}
 
-	const Ellipse& Ellipse::drawArc(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawArc(const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
-		return drawArc(LineCap::Flat, LineCap::Flat, startAngle, angle, innerThickness, outerThickness, pattern);
+		return drawArc(LineCap::Flat, LineCap::Flat, startAngle, angle, innerThickness, outerThickness, brush);
 	}
 
 	const Ellipse& Ellipse::drawArc(const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const ColorF& color) const
@@ -839,9 +845,9 @@ namespace s3d
 		return drawArc(lineCap, lineCap, startAngle, angle, innerThickness, outerThickness, startColor, endColor);
 	}
 
-	const Ellipse& Ellipse::drawArc(const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawArc(const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
-		return drawArc(lineCap, lineCap, startAngle, angle, innerThickness, outerThickness, pattern);
+		return drawArc(lineCap, lineCap, startAngle, angle, innerThickness, outerThickness, brush);
 	}
 
 	const Ellipse& Ellipse::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const ColorF& color) const
@@ -870,14 +876,14 @@ namespace s3d
 		return *this;
 	}
 
-	const Ellipse& Ellipse::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawArc(const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Brush2D& brush) const
 	{
 		if ((a == 0.0) || (b == 0.0) || ((innerThickness + outerThickness) <= 0.0)) return *this;
-		if (Math::TwoPi <= Abs(angle)) return drawFrame(innerThickness, outerThickness, pattern);
+		if (Math::TwoPi <= Abs(angle)) return drawFrame(innerThickness, outerThickness, brush);
 		const float rx = Abs(static_cast<float>(a)), ry = Abs(static_cast<float>(b));
 		const auto [start, span] = ToEllipseParametricAngles(rx, ry, startAngle, angle);
 		SIV3D_ENGINE(Renderer2D)->addEllipseArc(startCap, endCap, center, rx, ry, start, span,
-			static_cast<float>(innerThickness), static_cast<float>(outerThickness), pattern);
+			static_cast<float>(innerThickness), static_cast<float>(outerThickness), brush);
 		return *this;
 	}
 
@@ -956,7 +962,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Ellipse& Ellipse::drawPie(const double startAngle, const double angle, const PatternParameters& pattern) const
+	const Ellipse& Ellipse::drawPie(const double startAngle, const double angle, const Brush2D& brush) const
 	{
 		if ((axes.x == 0.0) || (axes.y == 0.0) || (angle == 0.0))
 		{
@@ -965,7 +971,7 @@ namespace s3d
 
 		if (Math::TwoPiF <= Abs(static_cast<float>(angle)))
 		{
-			return draw(pattern);
+			return draw(brush);
 		}
 
 		const float rx = Abs(static_cast<float>(a));
@@ -977,7 +983,7 @@ namespace s3d
 			rx, ry,
 			startAngleF,
 			angleF,
-			pattern
+			brush
 		);
 
 		return *this;

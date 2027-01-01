@@ -14,10 +14,10 @@
 # include <Siv3D/Math.hpp>
 # include <Siv3D/UserAction/IUserAction.hpp>
 # include <Siv3D/Window.hpp>
+# include <Siv3D/Window/WindowUtility.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
-# include "WindowMisc.hpp"
 
 namespace s3d
 {
@@ -73,9 +73,24 @@ namespace s3d
 			}
 		}
 		
-		::glfwPreserveVideoMode_Siv3D(m_glfwWindow);
-		::glfwSetFullscreenToggleEnabled_Siv3D(m_glfwWindow, GLFW_TRUE);
 		::glfwSetWindowUserPointer(m_glfwWindow, this);
+		::glfwPreserveVideoMode_Siv3D(m_glfwWindow, [](GLFWwindow* window, const int action)
+		{
+			// This can run inside NSAlert. Leave Scene synchronization to the frame pump.
+			const auto& self = *GetWindow(window);
+			if ((action == GLFW_CONNECTED) && (not self.m_state.fullscreen))
+			{
+				// Resize callbacks may have already changed virtualSize. The last
+				// synchronized outer bounds include any edits since disconnection.
+				WindowMisc::WindowedPlacement{ self.m_state.bounds, self.m_state.titleBarHeight }.restore(window, true);
+			}
+			else
+			{
+				self.m_windowedPlacement.restore(window, true);
+			}
+		});
+		::glfwSetTextInputEnabled_Siv3D(m_glfwWindow, GLFW_FALSE);
+		::glfwSetFullscreenToggleEnabled_Siv3D(m_glfwWindow, GLFW_TRUE);
 		::glfwSetWindowPosCallback(m_glfwWindow, CWindow::OnMove);
 		::glfwSetWindowSizeCallback(m_glfwWindow, CWindow::OnResize);
 		::glfwSetFramebufferSizeCallback(m_glfwWindow, CWindow::OnFrameBufferSize);
@@ -314,6 +329,49 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	resizeToFit
+	//
+	////////////////////////////////////////////////////////////////
+
+	bool CWindow::resizeToFit(const Size virtualSize)
+	{
+		updateState();
+		if (m_state.fullscreen || m_state.maximized || m_state.minimized)
+		{
+			return false;
+		}
+
+		Rect area;
+		try
+		{
+			area = System::GetCurrentMonitor().workArea;
+		}
+		catch (const Error&)
+		{
+			return false;
+		}
+
+		// Only the framebuffer minimum is in backing pixels. Desktop geometry stays in points.
+		const Size frame = (m_state.bounds.size - m_state.virtualSize);
+		const Size target = WindowMisc::FitVirtualSize(virtualSize, (area.size - frame), 1.0);
+		const Size pixels = Math::Round(target * m_state.scaling).asPoint();
+		if (target.isZero() || (pixels.x < m_state.minFrameBufferSize.x) || (pixels.y < m_state.minFrameBufferSize.y))
+		{
+			return false;
+		}
+
+		// GLFW applies a windowed content rect in one AppKit frame change. Growing at
+		// the old origin first could switch screens and change the backing scale.
+		const Size outer = (target + frame);
+		const Rect bounds{ (area.pos + (area.size - outer) / 2), outer };
+		::glfwSetWindowMonitor(m_glfwWindow, nullptr, bounds.x, (bounds.y + m_state.titleBarHeight),
+			target.x, target.y, GLFW_DONT_CARE);
+		updateState();
+		return ((m_state.virtualSize == target) && (m_state.bounds == bounds));
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	resizeByFrameBufferSize
 	//
 	////////////////////////////////////////////////////////////////
@@ -399,8 +457,7 @@ namespace s3d
 			if (not m_state.fullscreen)
 			{
 				// Save only on entry; monitor changes retain the original windowed geometry.
-				m_storedWindowRect.pos = (m_state.bounds.pos + Point{ 0, m_state.titleBarHeight });
-				m_storedWindowRect.size = m_state.virtualSize;
+				m_windowedPlacement.save(m_glfwWindow, m_state);
 			}
 			
 			// The Cocoa window policy bypasses video-mode selection, including modes
@@ -410,8 +467,7 @@ namespace s3d
 		}
 		else
 		{
-			::glfwSetWindowMonitor(m_glfwWindow, nullptr, m_storedWindowRect.x, m_storedWindowRect.y,
-								   m_storedWindowRect.w, m_storedWindowRect.h, GLFW_DONT_CARE);
+			m_windowedPlacement.restore(m_glfwWindow, false);
 		}
 		
 		updateState();
@@ -629,7 +685,11 @@ namespace s3d
 		{
 			pWindow->m_state.focused = hasFocus;
 			
-			if (not hasFocus) // フォーカスが外れた場合
+			if (hasFocus)
+			{
+				pWindow->restoreFullscreenLevel();
+			}
+			else if (not pWindow->m_showingMessageBox)
 			{
 				SIV3D_ENGINE(UserAction)->reportUserActions(UserAction::WindowDeactivated);
 			}

@@ -49,7 +49,7 @@ namespace s3d
 
 			if (not(std::istringstream{ std::string{ s } } >> to))
 			{
-			# if SIV3D_BUILD(DEBUG)
+			# if SIV3D_LIBRARY_BUILD_DEBUG
 				detail::ThrowParseError(typeid(Type).name(), s, location);
 			# else
 				detail::ThrowParseError(typeid(Type).name(), s);
@@ -83,7 +83,7 @@ namespace s3d
 
 			if (not(std::istringstream{ utf8 } >> to))
 			{
-			# if SIV3D_BUILD(DEBUG)
+			# if SIV3D_LIBRARY_BUILD_DEBUG
 				detail::ThrowParseError(typeid(Type).name(), utf8, location);
 			# else
 				detail::ThrowParseError(typeid(Type).name(), utf8);

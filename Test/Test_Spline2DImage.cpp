@@ -6,25 +6,20 @@
 //-----------------------------------------------
 
 # include "ImageDrawingTestHelper.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 
 using namespace s3d::ImageDrawingTest;
 
 namespace
 {
-	Bezier3 Straight(const Vec2 from, const Vec2 to)
-	{
-		return Bezier3::FromHermite(from, to - from, to, to - from);
-	}
-
 	Spline2D CrossedPath(const CloseRing closed)
 	{
 		return Spline2D::FromBezierSegments(Array<Bezier3>{
-			Straight({ 8.25, 8.75 }, { 56.25, 56.75 }),
-			Straight({ 56.25, 56.75 }, { 56.25, 56.75 }),
-			Straight({ 56.25, 56.75 }, { 8.25, 56.75 }),
-			Straight({ 8.25, 56.75 }, { 56.25, 8.75 }),
-			Straight({ 56.25, 8.75 }, { 8.25, 8.75 }) }, closed);
+			Bezier3::FromLine({ 8.25, 8.75 }, { 56.25, 56.75 }),
+			Bezier3::FromLine({ 56.25, 56.75 }, { 56.25, 56.75 }),
+			Bezier3::FromLine({ 56.25, 56.75 }, { 8.25, 56.75 }),
+			Bezier3::FromLine({ 8.25, 56.75 }, { 56.25, 8.75 }),
+			Bezier3::FromLine({ 56.25, 8.75 }, { 8.25, 8.75 }) }, closed);
 	}
 
 	void WriteOutline(const Spline2D& path, const LineString& outline, Image& image,
@@ -62,7 +57,7 @@ TEST_CASE("Spline2DImage.QualityCapsAndClosure")
 							for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 								for (const bool paint : { false, true })
 								{
-									CAPTURE(index, error, budget, width, static_cast<int>(start), static_cast<int>(end), static_cast<bool>(aa), paint);
+									CAPTURE(index, error, budget, width, static_cast<int32>(start), static_cast<int32>(end), static_cast<bool>(aa), paint);
 									Image actual{ 64, 64, background }, expected = actual;
 									WriteOutline(path, outline, expected, paint, start, end, width, ink, aa);
 									if (paint) CHECK(&path.paint(actual, start, end, width, ink, aa, error, budget) == &path);
@@ -158,10 +153,10 @@ TEST_CASE("Spline2DImage.CompositesJoinsAndIntersectionsOnce")
 TEST_CASE("Spline2DImage.EmptyDegenerateAndInvalid")
 {
 	const Vec2 a{ 8.25, 8.75 }, b{ 56.25, 56.75 };
-	const auto point = Straight(a, a);
+	const auto point = Bezier3::FromLine(a, a);
 	const Array<Spline2D> emptyPaths{ Spline2D{}, Spline2D::FromBezierSegments(Array<Bezier3>{ point }),
 		Spline2D::FromBezierSegments(Array<Bezier3>{ point, point }, CloseRing::Yes),
-		Spline2D::FromBezierSegments(Array<Bezier3>{ Straight(a, b), Straight(b, a) }, CloseRing::Yes) };
+		Spline2D::FromBezierSegments(Array<Bezier3>{ Bezier3::FromLine(a, b), Bezier3::FromLine(b, a) }, CloseRing::Yes) };
 	const Image before{ 64, 64, Color{ 30, 90, 150, 97 } };
 	const auto regular = CrossedPath(CloseRing::No);
 	for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })

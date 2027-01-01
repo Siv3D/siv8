@@ -126,8 +126,49 @@ namespace s3d
 	}
 }
 
+# if SIV3D_PLATFORM(WINDOWS)
+
+# include <Siv3D/Keyboard/CKeyboard.hpp>
+
+namespace s3d
+{
+	TEST_CASE("Keyboard.Windows.dialog_held_keys_wait_for_release")
+	{
+		detail::DialogKeyFilter filter;
+		detail::DialogKeyFilter::State keys{};
+		keys[VK_ESCAPE] = keys[VK_RETURN] = keys[VK_LBUTTON] = 0x80;
+		keys[VK_CAPITAL] = 1; // Toggled, not held.
+		filter.capture(keys);
+
+		const auto released = [](uint8) { return false; };
+		keys[VK_CAPITAL] = 0x81;
+		filter.filter(keys, released);
+		CHECK(keys[VK_ESCAPE] == 0);
+		CHECK(keys[VK_RETURN] == 0);
+		CHECK(keys[VK_LBUTTON] == 0);
+		CHECK(keys[VK_CAPITAL] == 0x81);
+
+		// The first frame can reset the input queue while Enter remains held.
+		keys.fill(0);
+		filter.filter(keys, [](const uint8 vk) { return (vk == VK_RETURN); });
+		keys[VK_ESCAPE] = keys[VK_RETURN] = keys[VK_LBUTTON] = 0x80;
+		filter.filter(keys, released);
+		CHECK(keys[VK_ESCAPE] == 0x80);
+		CHECK(keys[VK_RETURN] == 0);
+		CHECK(keys[VK_LBUTTON] == 0x80);
+
+		filter.filter(keys, released);
+		keys[VK_RETURN] = 0x80;
+		filter.filter(keys, released);
+		CHECK(keys[VK_RETURN] == 0x80);
+	}
+}
+
+# endif
+
 # if SIV3D_PLATFORM(MACOS)
 
+# include <Siv3D-Platform/macOS_Linux/Siv3D/Keyboard/CKeyboard.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/GLFW/GLFW.hpp>
 
@@ -187,11 +228,32 @@ namespace s3d
 		};
 	}
 
+	TEST_CASE("Keyboard.macOS.dialog_discards_the_opening_press")
+	{
+		KeyboardFixture fixture;
+		fixture.keys[GLFW_KEY_ENTER] = GLFW_PRESS;
+		fixture.keyboard->update();
+		fixture.check(KeyEnter, true, true, false);
+
+		// Focus left the game. Keep the current input list valid for a
+		// caller that displayed a dialog while iterating the list.
+		fixture.keys[GLFW_KEY_ENTER] = GLFW_RELEASE;
+		static_cast<CKeyboard&>(*fixture.keyboard).onDialogClosed();
+		CHECK_FALSE(fixture.keyboard->getInputState(KeyEnter.code()).pressed());
+		CHECK(fixture.keyboard->getAllInput() == Array<Input>{ KeyEnter });
+		fixture.keyboard->update();
+		fixture.check(KeyEnter, false, false, false);
+
+		fixture.keys[GLFW_KEY_ENTER] = GLFW_PRESS;
+		fixture.keyboard->update();
+		fixture.check(KeyEnter, true, true, false);
+	}
+
 	TEST_CASE("Keyboard.BackslashAndYenStateTransitions")
 	{
 		KeyboardFixture fixture;
 		CHECK(KeyYen_JIS == KeyBackslash_US);
-		for (const int key : { GLFW_KEY_BACKSLASH, SIV3D_KEY_JIS_YEN })
+		for (const int32 key : { GLFW_KEY_BACKSLASH, SIV3D_KEY_JIS_YEN })
 		{
 			CAPTURE(key);
 			fixture.keys[key] = GLFW_PRESS;
@@ -234,7 +296,7 @@ namespace s3d
 	TEST_CASE("Keyboard.MacF13AndClearAliases")
 	{
 		KeyboardFixture fixture;
-		const std::pair<Input, int> bindings[] = {
+		const std::pair<Input, int32> bindings[] = {
 			{ KeyF13, GLFW_KEY_PRINT_SCREEN },
 			{ KeyClear, GLFW_KEY_NUM_LOCK },
 		};

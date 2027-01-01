@@ -9,9 +9,11 @@
 //
 //-----------------------------------------------
 
+# include <limits>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/BigInt.hpp>
 # include <Siv3D/BigFloat.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/BigInt/BigIntDetail.hpp>
 # include <Siv3D/BigFloat/BigFloatDetail.hpp>
 
@@ -23,9 +25,11 @@ namespace s3d
 		{
 			namespace
 			{
-				static const auto cRad = (boost::math::constants::pi<boost::multiprecision::cpp_dec_float_100>() / 180);
+				using Real = boost::multiprecision::cpp_dec_float_100;
 
-				static const auto cDeg = (180 / boost::math::constants::pi<boost::multiprecision::cpp_dec_float_100>());
+				// Materialize both coefficients so that each conversion only multiplies.
+				static const Real cRad = (boost::math::constants::pi<Real>() / 180);
+				static const Real cDeg = (180 / boost::math::constants::pi<Real>());
 			}
 
 			//////////////////////////////////////////////////
@@ -37,7 +41,13 @@ namespace s3d
 			BigFloat Fmod_impl::operator ()(const BigFloat& x, const BigFloat& y)
 			{
 				BigFloat result;
-				result._detail().value = boost::multiprecision::fmod(x._detail().value, y._detail().value);
+				// Boost 1.90 can shift a negative remainder by |y|. Compute the magnitude first.
+				using boost::multiprecision::abs;
+				result._detail().value = boost::multiprecision::fmod(abs(x._detail().value), abs(y._detail().value));
+				if (x.sign() < 0)
+				{
+					result._detail().value.backend().negate();
+				}
 				return result;
 			}
 
@@ -73,10 +83,21 @@ namespace s3d
 			//
 			//////////////////////////////////////////////////
 
-			BigFloat Ldexp_impl::operator ()(const BigFloat& x, const BigFloat& exp)
+			BigFloat Ldexp_impl::operator ()(const BigFloat& x, int32 exp)
 			{
+				// Keep each factor representable and avoid Boost 1.90's incorrect split of negative odd exponents.
+				constexpr int32 MaxStep = (std::numeric_limits<Real>::max_exponent / 2);
 				BigFloat result;
-				result._detail().value = (x._detail().value * boost::multiprecision::exp2(exp._detail().value));
+				auto& value = result._detail().value;
+				value = x._detail().value;
+
+				do
+				{
+					const int32 step = s3d::Clamp(exp, -MaxStep, MaxStep);
+					value = boost::multiprecision::ldexp(value, step);
+					exp -= step;
+				} while (exp);
+
 				return result;
 			}
 
@@ -137,13 +158,6 @@ namespace s3d
 			//	Pow_impl
 			//
 			//////////////////////////////////////////////////
-
-			BigInt Pow_impl::operator ()(const BigInt& x, const uint32 exp)
-			{
-				BigInt result;
-				result._detail().value = boost::multiprecision::pow(x._detail().value, exp);
-				return result;
-			}
 
 			BigFloat Pow_impl::operator ()(const BigFloat& x, const BigFloat& exp)
 			{
@@ -378,54 +392,6 @@ namespace s3d
 
 			//////////////////////////////////////////////////
 			//
-			//	Max_impl
-			//
-			//////////////////////////////////////////////////
-
-			const BigInt& Max_impl::operator ()(const BigInt& x, const BigInt& y)
-			{
-				return std::max(x, y);
-			}
-
-			const BigFloat& Max_impl::operator ()(const BigFloat& x, const BigFloat& y)
-			{
-				return std::max(x, y);
-			}
-
-			//////////////////////////////////////////////////
-			//
-			//	Min_impl
-			//
-			//////////////////////////////////////////////////
-
-			const BigInt& Min_impl::operator ()(const BigInt& x, const BigInt& y)
-			{
-				return std::min(x, y);
-			}
-
-			const BigFloat& Min_impl::operator ()(const BigFloat& x, const BigFloat& y)
-			{
-				return std::min(x, y);
-			}
-
-			//////////////////////////////////////////////////
-			//
-			//	Clamp_impl
-			//
-			//////////////////////////////////////////////////
-
-			const BigInt& Clamp_impl::operator ()(const BigInt& x, const BigInt& min, const BigInt& max)
-			{
-				return s3d::Clamp(x, min, max);
-			}
-
-			const BigFloat& Clamp_impl::operator ()(const BigFloat& x, const BigFloat& min, const BigFloat& max)
-			{
-				return s3d::Clamp(x, min, max);
-			}
-
-			//////////////////////////////////////////////////
-			//
 			//	Saturate_impl
 			//
 			//////////////////////////////////////////////////
@@ -637,12 +603,7 @@ namespace s3d
 
 			BigFloat Normalize_impl::operator ()(const BigFloat& x)
 			{
-				if (x.isZero())
-				{
-					return 0;
-				}
-
-				return 1;
+				return x.sign();
 			}
 
 			//////////////////////////////////////////////////
@@ -679,28 +640,6 @@ namespace s3d
 				}
 
 				return (x * x * (3 - 2 * x));
-			}
-
-			//////////////////////////////////////////////////
-			//
-			//	GCD_impl
-			//
-			//////////////////////////////////////////////////
-			
-			BigInt GCD_impl::operator ()(const BigInt& a, const BigInt& b)
-			{
-				return a.gcd(b);
-			}
-
-			//////////////////////////////////////////////////
-			//
-			//	LCM_impl
-			//
-			//////////////////////////////////////////////////
-			
-			BigInt LCM_impl::operator ()(const BigInt& a, const BigInt& b)
-			{
-				return a.lcm(b);
 			}
 		}
 	}

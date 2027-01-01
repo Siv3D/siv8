@@ -11,6 +11,7 @@
 # include "ColorRenderTarget.hpp"
 # include "Optional.hpp"
 # include "Rect.hpp"
+# include "ScopedCullingRect2D.hpp"
 # include "detail/RenderTargetState.hpp"
 # include <initializer_list>
 # include <span>
@@ -19,9 +20,11 @@ namespace s3d
 {
 	/// @brief スコープ内の 2D 描画先を変更し、破棄時に以前の描画先と viewport を復元します。
 	/// @remark 開始時の viewport は描画先全体です。色・ブレンド・シザー・各変換は引き継ぎます。
+	/// @remark 描画先を設定するとカリング矩形は一時的に解除されます。必要な場合は内側で ScopedCullingRect2D を使用します。
 	/// @remark テクスチャでは 1 座標単位が 1 ピクセルです。Scene の解像度倍率は適用しません。
 	/// @remark 切り替えは内容を保持します。クリア・resolve・ミップ生成は明示的に行ってください。
 	/// @remark 現在の描画先の RenderTexture を入力として描画しようとすると Error を送出します。MSRenderTexture の入力参照は別画像の resolve 結果なので使用できます。
+	/// @remark ScopedVSTexture2D / ScopedPSTexture2D で設定中の RenderTexture を描画先に指定すると、描画を発行せずに Error を送出します。
 	/// @remark 対象のテクスチャはスコープ中保持されます。スコープはネストした順序で破棄してください。
 	class ScopedRenderTarget2D
 	{
@@ -71,5 +74,7 @@ namespace s3d
 		Optional<detail::RenderTargetState> m_oldRenderTargets;
 
 		Optional<Rect> m_oldViewport;
+
+		ScopedCullingRect2D m_culling;
 	};
 }

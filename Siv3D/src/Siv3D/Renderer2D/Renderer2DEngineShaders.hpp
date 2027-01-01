@@ -25,6 +25,12 @@ namespace s3d
 
 		VertexShader::IDType vsFittedRoundDot;
 
+		VertexShader::IDType vsGradientRamp;
+
+		VertexShader::IDType vsGradientRampLinearUV;
+
+		VertexShader::IDType vsGradientRampRadialUV;
+
 		PixelShader::IDType psShape;
 
 		PixelShader::IDType psTexture;
@@ -40,6 +46,8 @@ namespace s3d
 		PixelShader::IDType psLineRoundDot;
 
 		PixelShader::IDType psFittedRoundDot;
+
+		PixelShader::IDType psGradientRamp;
 
 		PixelShader::IDType psPatternPolkaDot;
 
@@ -67,6 +75,24 @@ namespace s3d
 
 		PixelShader::IDType psPatternBurst;
 
+		PixelShader::IDType psPatternZigzag;
+
+		PixelShader::IDType psPatternBrick;
+
+		PixelShader::IDType psPatternPixelTile;
+
+		PixelShader::IDType psPatternMotif;
+
+		PixelShader::IDType psPatternSpiral;
+
+		PixelShader::IDType psPatternScales;
+
+		PixelShader::IDType psPatternPolarGrid;
+
+		PixelShader::IDType psPatternLinearGradient;
+
+		PixelShader::IDType psPatternRadialGradient;
+
 		void init(const ISiv3DEngineShader& engineShader)
 		{
 			for (size_t i = 0; i < standardPS.size(); ++i)
@@ -76,6 +102,9 @@ namespace s3d
 			vsShape = engineShader.getVS(EngineVS::Shape2D).id();
 			vsPattern = engineShader.getVS(EngineVS::Pattern2D).id();
 			vsFittedRoundDot = engineShader.getVS(EngineVS::FittedRoundDot).id();
+			vsGradientRamp = engineShader.getVS(EngineVS::GradientRamp).id();
+			vsGradientRampLinearUV = engineShader.getVS(EngineVS::GradientRampLinearUV).id();
+			vsGradientRampRadialUV = engineShader.getVS(EngineVS::GradientRampRadialUV).id();
 			psShape = engineShader.getPS(EnginePS::Shape2D).id();
 			psTexture = engineShader.getPS(EnginePS::Texture2D).id();
 			psLineDot = engineShader.getPS(EnginePS::LineDot).id();
@@ -84,6 +113,7 @@ namespace s3d
 			psLineDashDot = engineShader.getPS(EnginePS::LineDashDot).id();
 			psLineRoundDot = engineShader.getPS(EnginePS::LineRoundDot).id();
 			psFittedRoundDot = engineShader.getPS(EnginePS::FittedRoundDot).id();
+			psGradientRamp = engineShader.getPS(EnginePS::GradientRamp).id();
 			psPatternPolkaDot = engineShader.getPS(EnginePS::PatternPolkaDot).id();
 			psPatternStripe = engineShader.getPS(EnginePS::PatternStripe).id();
 			psPatternGrid = engineShader.getPS(EnginePS::PatternGrid).id();
@@ -97,6 +127,15 @@ namespace s3d
 			psPatternTruchet = engineShader.getPS(EnginePS::PatternTruchet).id();
 			psPatternDashedGrid = engineShader.getPS(EnginePS::PatternDashedGrid).id();
 			psPatternBurst = engineShader.getPS(EnginePS::PatternBurst).id();
+			psPatternZigzag = engineShader.getPS(EnginePS::PatternZigzag).id();
+			psPatternBrick = engineShader.getPS(EnginePS::PatternBrick).id();
+			psPatternPixelTile = engineShader.getPS(EnginePS::PatternPixelTile).id();
+			psPatternMotif = engineShader.getPS(EnginePS::PatternMotif).id();
+			psPatternSpiral = engineShader.getPS(EnginePS::PatternSpiral).id();
+			psPatternScales = engineShader.getPS(EnginePS::PatternScales).id();
+			psPatternPolarGrid = engineShader.getPS(EnginePS::PatternPolarGrid).id();
+			psPatternLinearGradient = engineShader.getPS(EnginePS::PatternLinearGradient).id();
+			psPatternRadialGradient = engineShader.getPS(EnginePS::PatternRadialGradient).id();
 		}
 
 		// Includes font shaders, which are submitted through custom-shader scopes.
@@ -139,6 +178,24 @@ namespace s3d
 				return psPatternDashedGrid;
 			case PatternType::Burst:
 				return psPatternBurst;
+			case PatternType::Zigzag:
+				return psPatternZigzag;
+			case PatternType::Brick:
+				return psPatternBrick;
+			case PatternType::PixelTile:
+				return psPatternPixelTile;
+			case PatternType::Motif:
+				return psPatternMotif;
+			case PatternType::Spiral:
+				return psPatternSpiral;
+			case PatternType::Scales:
+				return psPatternScales;
+			case PatternType::PolarGrid:
+				return psPatternPolarGrid;
+			case PatternType::LinearGradient:
+				return psPatternLinearGradient;
+			case PatternType::RadialGradient:
+				return psPatternRadialGradient;
 			default:
 				return psShape;
 			}

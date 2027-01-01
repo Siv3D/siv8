@@ -13,7 +13,7 @@
 # include <Siv3D/Array.hpp>
 # include <Siv3D/Graphics.hpp>
 # include <Siv3D/ShaderStage.hpp>
-# include <algorithm>
+# include <Siv3D/Utility.hpp>
 # include <array>
 # include <bit>
 # include <cstddef>
@@ -50,6 +50,15 @@ namespace s3d
 			const uint32 snapshot = m_current[FromEnum(stage)][slot];
 			retain(snapshot);
 			return snapshot;
+		}
+
+		// 保存値の所有権を残したまま一時的に適用する。戻り値は restore() で戻す。
+		[[nodiscard]]
+		uint32 applySaved(const ShaderStage stage, const uint32 slot, const uint32 snapshot) noexcept
+		{
+			const uint32 previous = save(stage, slot);
+			apply(stage, slot, snapshot);
+			return previous;
 		}
 
 		void restore(const ShaderStage stage, const uint32 slot, const uint32 snapshot) noexcept
@@ -172,7 +181,7 @@ namespace s3d
 			}
 			auto& value = m_snapshots[snapshot];
 			value.bytes.resize(size);
-			value.capacity = std::max(size, capacity);
+			value.capacity = Max(size, capacity);
 			std::memcpy(value.bytes.data(), data, size);
 			value.references = 1;
 			return snapshot;

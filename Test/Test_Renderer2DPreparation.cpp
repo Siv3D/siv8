@@ -113,6 +113,22 @@ TEST_CASE("Renderer2DPreparation.closed_frames_benchmark", "[.benchmark]")
 	}
 }
 
+TEST_CASE("Renderer2DPreparation.line_shadows_benchmark", "[.benchmark]")
+{
+	const BenchmarkScene scene;
+	// Equal lengths isolate rotation. The thin round line exercises overlapping masks at 4x MSAA.
+	const Line horizontal{ 110, 120, 210, 120 };
+	const Line diagonal{ 120, 90, 200, 150 };
+	for (const double thickness : { 1.0, 12.0 })
+	{
+		const double blur = (thickness == 1.0) ? 1.0 : 8.0;
+		MeasureSubmission("ShadowFlat", size_t(thickness), [&] { horizontal.drawShadow(LineCap::Flat, thickness, {}, blur); });
+		MeasureSubmission("ShadowFlatRotated", size_t(thickness), [&] { diagonal.drawShadow(LineCap::Flat, thickness, {}, blur); });
+		MeasureSubmission("ShadowRound", size_t(thickness), [&] { horizontal.drawShadow(LineCap::Round, thickness, {}, blur); });
+		MeasureSubmission("ShadowRoundRotated", size_t(thickness), [&] { diagonal.drawShadow(LineCap::Round, thickness, {}, blur); });
+	}
+}
+
 TEST_CASE("Renderer2DPreparation.gradient_lines_benchmark", "[.benchmark]")
 {
 	const BenchmarkScene scene;

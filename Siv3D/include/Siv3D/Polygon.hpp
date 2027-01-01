@@ -16,6 +16,7 @@
 # include "Geometry2D/Geometry2DConcepts.hpp"
 # include "Optional.hpp"
 # include "PointsAndVectors.hpp"
+# include "Brush2D.hpp"
 # include "2DShapes.hpp"
 # include "StringView.hpp"
 # include "TriangleIndex.hpp"
@@ -27,8 +28,6 @@ namespace s3d
 {
 	struct Mat3x2;
 	struct Mesh2D;
-	struct PatternParameters;
-
 	////////////////////////////////////////////////////////////////
 	//
 	//	Polygon
@@ -40,6 +39,7 @@ namespace s3d
 	/// @remark 外周は、末尾から先頭へ戻る辺を含む符号付き面積の 2 倍 `Σ(x[i] * y[i+1] - x[i+1] * y[i])` が正になる順序で指定します。画面座標では時計回りに見える順序です。
 	/// @remark 各穴は、同じ式の値が負になる順序で指定します。画面座標では反時計回りに見える順序です。各輪郭では先頭頂点を末尾に重複させません。
 	/// @remark 向きは Geometry2D::IsClockwise() で判定できます。単純な非退化輪郭の向きだけを変える場合は頂点列を reverse() します。これは自己交差や重複点の修復にはなりません。
+	/// @remark 三角形のインデックスを指定せずに輪郭から構築するとき、外周とすべての穴の合計頂点数が 65,535 を超えると、`SkipValidation::Yes` でも空の Polygon になります。
 	/// @remark 構築前に Validate() を使うと WrongOrientation、SelfIntersections などの失敗理由を調べられます。Correct() は形状を修復し、複数の多角形を返す場合があります。Loft などで頂点の対応を保ちたい場合、Correct() による修復を単なる向きの反転の代用にしないでください。
 	/// @remark 拡縮で点・線分に縮退しても、空の Polygon にはなりません。
 	/// @remark 変形後も面積を持つ場合は、外周・穴の向きを維持します。向きが反転する拡縮では、各輪郭の先頭頂点を保って残りの頂点順を反転します。
@@ -1163,14 +1163,14 @@ namespace s3d
 		void draw(const Vec2& offset, const ColorF& color = Palette::White) const;
 
 		/// @brief 多角形を描画します。
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Polygon& draw(const PatternParameters& pattern) const;
+		const Polygon& draw(const Brush2D& brush) const;
 
 		/// @brief 移動させた位置に多角形を描画します。
 		/// @param offset 座標のオフセット
-		/// @param pattern 塗りつぶしパターン
-		void draw(const Vec2& offset, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void draw(const Vec2& offset, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1194,15 +1194,15 @@ namespace s3d
 		/// @brief 多角形を回転 + 移動して描画します。
 		/// @param angle 回転角度（ラジアン）
 		/// @param pos 位置
-		/// @param pattern 塗りつぶしパターン 
-		void drawTransformed(double angle, const Vec2& pos, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawTransformed(double angle, const Vec2& pos, const Brush2D& brush) const;
 
 		/// @brief 多角形を回転 + 移動して描画します。
 		/// @param s 回転角度のサイン
 		/// @param c 回転角度のコサイン
 		/// @param pos 位置
-		/// @param pattern 塗りつぶしパターン
-		void drawTransformed(double s, double c, const Vec2& pos, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawTransformed(double s, double c, const Vec2& pos, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1224,15 +1224,15 @@ namespace s3d
 
 		/// @brief 多角形の枠を描画します。
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Polygon& drawFrame(double thickness, const PatternParameters& pattern) const;
+		const Polygon& drawFrame(double thickness, const Brush2D& brush) const;
 
 		/// @brief 移動させた位置に多角形の枠を描画します。
 		/// @param offset 座標のオフセット
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
-		void drawFrame(const Vec2& offset, double thickness, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawFrame(const Vec2& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1254,15 +1254,15 @@ namespace s3d
 
 		/// @brief 多角形をワイヤフレーム表示で描画します。
 		/// @param thickness ワイヤフレームの太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
+		/// @param brush 模様またはグラデーション
 		/// @return *this
-		const Polygon& drawWireframe(double thickness, const PatternParameters& pattern) const;
+		const Polygon& drawWireframe(double thickness, const Brush2D& brush) const;
 
 		/// @brief 移動させた位置に多角形をワイヤフレーム表示で描画します。
 		/// @param offset 座標のオフセット
 		/// @param thickness ワイヤフレームの太さ（ピクセル）
-		/// @param pattern 塗りつぶしパターン
-		void drawWireframe(const Vec2& offset, double thickness, const PatternParameters& pattern) const;
+		/// @param brush 模様またはグラデーション
+		void drawWireframe(const Vec2& offset, double thickness, const Brush2D& brush) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1331,8 +1331,8 @@ namespace s3d
 		/// @brief 頂点配列が多角形として有効かを検証します。
 		/// @param outer 外周の頂点配列（時計回り）
 		/// @param holes 多角形の穴の頂点配列（反時計回り）
-		/// @return 多角形として有効であれば `PolygonFailureType::Ok`, それ以外の場合はエラーの種類
-		/// @remark WrongOrientation は輪郭の向き、SelfIntersections は自己交差を表します。複数の問題がある場合にすべてを列挙する関数ではありません。
+		/// @return 有効なら `PolygonFailureType::Ok`。無効なら、輪郭の向きの誤りや自己交差など、問題の種類を 1 つ返します。
+		/// @remark 輪郭の幾何的な妥当性を検証します。構築時の頂点数の上限は検査しません。
 		[[nodiscard]]
 		static PolygonFailureType Validate(std::span<const Vec2> outer, const Array<Array<Vec2>>& holes = {});
 

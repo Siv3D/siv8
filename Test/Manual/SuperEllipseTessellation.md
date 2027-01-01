@@ -81,13 +81,13 @@ void Main()
 	while (System::Update())
 	{
 		for (size_t i = 0; i < keys.size(); ++i) if (keys[i].down()) n = exponents[i];
-		n = Clamp(n * std::exp((int(KeyRight.pressed()) - int(KeyLeft.pressed())) * Scene::DeltaTime()), 0.25, 128.0);
+		n = Clamp(n * std::exp((int32(KeyRight.pressed()) - int32(KeyLeft.pressed())) * Scene::DeltaTime()), 0.25, 128.0);
 		if (KeySpace.down()) animate = !animate;
 		if (KeyR.down()) reference = !reference;
 		if (KeyA.down()) stretched = !stretched;
 		if (KeyT.down()) thick = !thick;
 		if (KeyB.down()) magnified = !magnified;
-		inspectAngle = Clamp(inspectAngle + (int(KeyUp.pressed()) - int(KeyDown.pressed())) * Scene::DeltaTime() * 0.02,
+		inspectAngle = Clamp(inspectAngle + (int32(KeyUp.pressed()) - int32(KeyDown.pressed())) * Scene::DeltaTime() * 0.02,
 			0.0, Math::QuarterPi);
 		if (KeyH.down())
 		{

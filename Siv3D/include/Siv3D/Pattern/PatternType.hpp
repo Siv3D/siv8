@@ -41,5 +41,23 @@ namespace s3d
 		DashedGrid,
 
 		Burst,
+
+		Zigzag,
+
+		Brick,
+
+		PixelTile,
+
+		Motif,
+
+		Spiral,
+
+		Scales,
+
+		PolarGrid,
+
+		LinearGradient,
+
+		RadialGradient,
 	};
 }

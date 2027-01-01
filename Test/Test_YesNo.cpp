@@ -31,7 +31,7 @@ TEST_CASE("YesNo")
 	static_assert(std::is_nothrow_constructible_v<Flag, const bool&>);
 	static_assert(not std::is_convertible_v<bool, Flag>);
 	static_assert(not std::is_convertible_v<Flag, bool>);
-	static_assert(not std::is_constructible_v<Flag, int>);
+	static_assert(not std::is_constructible_v<Flag, int32>);
 	static_assert(not std::is_constructible_v<Flag, double>);
 	static_assert(not std::is_constructible_v<Flag, const char*>);
 	static_assert(not std::is_constructible_v<Flag, Other>);

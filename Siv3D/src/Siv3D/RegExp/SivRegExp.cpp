@@ -9,7 +9,6 @@
 //
 //-----------------------------------------------
 
-
 # include <Siv3D/RegExp.hpp>
 # include "RegExpDetail.hpp"
 
@@ -21,11 +20,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	RegExp::RegExp()
-		: pImpl{ std::make_shared<RegExpDetail>() } {}
-
 	RegExp::RegExp(const StringView pattern)
-		: pImpl{ std::make_shared<RegExpDetail>(pattern) } {}
+		: pImpl{ std::make_shared<RegExpDetail>(pattern) }
+	{
+		if (not pImpl->isValid())
+		{
+			pImpl.reset();
+		}
+	}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -35,7 +37,7 @@ namespace s3d
 
 	bool RegExp::isValid() const noexcept
 	{
-		return pImpl->isValid();
+		return (pImpl != nullptr);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -46,7 +48,7 @@ namespace s3d
 
 	RegExp::operator bool() const noexcept
 	{
-		return pImpl->isValid();
+		return isValid();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -57,7 +59,7 @@ namespace s3d
 
 	bool RegExp::fullMatch(const StringView s) const
 	{
-		return pImpl->fullMatch(s);
+		return (pImpl && pImpl->fullMatch(s));
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -68,7 +70,7 @@ namespace s3d
 
 	MatchResults RegExp::match(const StringView s) const
 	{
-		return pImpl->match(s);
+		return pImpl ? pImpl->match(s) : MatchResults{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -79,7 +81,7 @@ namespace s3d
 
 	MatchResults RegExp::search(const StringView s) const
 	{
-		return pImpl->search(s);
+		return pImpl ? pImpl->search(s) : MatchResults{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -90,7 +92,7 @@ namespace s3d
 
 	Array<MatchResults> RegExp::findAll(const StringView s) const
 	{
-		return pImpl->findAll(s);
+		return pImpl ? pImpl->findAll(s) : Array<MatchResults>{};
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -101,7 +103,7 @@ namespace s3d
 
 	String RegExp::replaceFirst(const StringView s, const StringView replacement) const
 	{
-		return pImpl->replaceFirst(s, replacement);
+		return pImpl ? pImpl->replaceFirst(s, replacement) : s.toString();
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -112,12 +114,14 @@ namespace s3d
 
 	String RegExp::replaceAll(const StringView s, const StringView replacement) const
 	{
-		return pImpl->replaceAll(s, replacement);
+		return pImpl ? pImpl->replaceAll(s, replacement) : s.toString();
 	}
 
-	String RegExp::replaceAll(StringView s, FunctionRef<String(const MatchResults&)> replacementFunc) const
+	String RegExp::replaceAll(const StringView s, const FunctionRef<String(const MatchResults&)> replacementFunc) const
 	{
-		return pImpl->replaceAll(s, replacementFunc);
+		// A callback can reassign this RegExp while the search is in progress.
+		const auto impl = pImpl;
+		return impl ? impl->replaceAll(s, replacementFunc) : s.toString();
 	}
 
 	inline namespace Literals

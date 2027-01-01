@@ -33,10 +33,17 @@ namespace s3d
 			FunctionRef<void(Array<D3D11Adapter>&)> enumHardwareAdapters,
 			EngineOption::D3D11Driver targetDriverType, bool useDebugLayer);
 
-		// Writes creation diagnostics synchronously; the callback and message views are not retained.
-		// The overload above routes these messages to the engine logger.
+		// Native calls used to create and qualify each candidate before selection.
+		struct DeviceFunctions
+		{
+			PFN_D3D11_CREATE_DEVICE createDevice;
+			HRESULT (*queryContext1)(ID3D11DeviceContext*, ID3D11DeviceContext1**);
+			HRESULT (*queryOptions)(ID3D11Device*, D3D11_FEATURE_DATA_D3D11_OPTIONS&);
+		};
+
+		// Writes creation diagnostics synchronously. The callbacks and message views are not retained.
 		[[nodiscard]]
-		D3D11DeviceInfo CreateDevice(PFN_D3D11_CREATE_DEVICE pD3D11CreateDevice,
+		D3D11DeviceInfo CreateDevice(const DeviceFunctions& functions,
 			FunctionRef<void(Array<D3D11Adapter>&)> enumHardwareAdapters,
 			EngineOption::D3D11Driver targetDriverType, bool useDebugLayer,
 			FunctionRef<void(LogLevel, std::string_view)> writeLog);

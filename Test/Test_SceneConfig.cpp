@@ -94,8 +94,9 @@ TEST_CASE("SceneConfig.fullscreen_policy_changes_and_same_geometry_exit")
 	state.updateWindow(window);
 	CHECK(state.sceneSize == Size{ 800, 600 });
 	CHECK(state.renderResolution() == Size{ 1440, 1080 });
-	CHECK(state.composition().second.pos.epsilonEquals(Vec2{ 240, 0 }, 1e-9));
-	CHECK(state.composition().second.size.epsilonEquals(Vec2{ 1440, 1080 }, 1e-9));
+	const RectF viewRect = state.composition().viewRect;
+	CHECK(viewRect.pos.epsilonEquals(Vec2{ 240, 0 }, 1e-9));
+	CHECK(viewRect.size.epsilonEquals(Vec2{ 1440, 1080 }, 1e-9));
 
 	// Reconfiguration must use the preserved size, not the fullscreen geometry.
 	auto config = state.config;

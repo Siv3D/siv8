@@ -15,6 +15,7 @@
 # include <Siv3D/FontMethod.hpp>
 # include <Siv3D/FontOptions.hpp>
 # include <Siv3D/ReadingDirection.hpp>
+# include <Siv3D/PredefinedYesNo.hpp>
 # include "FontCommon.hpp"
 
 namespace s3d
@@ -29,6 +30,9 @@ namespace s3d
 
 		EnableHinting hinting = EnableHinting::Yes;
 
+		// 単色の字形をこの描画方式で配置するときに、埋め込み画像を使えるか。
+		bool useBitmapStrikes = false;
+
 		FontOptions options = {};
 
 		int16 tabSize = 8;
@@ -36,6 +40,8 @@ namespace s3d
 		float ascender = 0.0f;
 
 		float descender = 0.0f;
+
+		float capHeight = 0.0f;
 
 		float spaceXAdvance = 0.0f;
 
@@ -55,5 +61,11 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	[[nodiscard]]
-	FontFaceProperties GetFontFaceProperties(::FT_Face face, const FT_Fixed* namedStyleCoords);
+	FontFaceProperties GetFontFaceProperties(::FT_Face face, const ::FT_MM_Var* mmVar, ::FT_UInt instanceIndex = 0);
+
+	// 画像を描画するときと、その縦メトリクスだけを補うときで同じ読み込み条件を使う。
+	[[nodiscard]]
+	bool LoadGlyphForImage(::FT_Face face, GlyphIndex glyphIndex, const FontFaceInfo& info, FontMethod method, ReadingDirection direction);
+
+	void SetVerticalGlyphMetrics(GlyphInfo& glyph, const ::FT_Glyph_Metrics& metrics, bool colrv1 = false);
 }

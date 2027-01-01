@@ -318,6 +318,21 @@ namespace s3d::Mesh3DDetail
 		const HeightFieldOptions& options);
 
 	[[nodiscard]]
+	Mesh3DAddResult AppendHeightField(
+		Mesh3D& mesh,
+		const Grid<HeightFieldSample>& samples,
+		SizeF sizeXZ,
+		const HeightFieldOptions& options);
+
+	[[nodiscard]]
+	Mesh3DAddResult AppendHeightField(
+		Mesh3D& mesh,
+		Size gridSize,
+		SizeF sizeXZ,
+		FunctionRef<HeightFieldSample(Point)> sampleFunction,
+		const HeightFieldOptions& options);
+
+	[[nodiscard]]
 	Mesh3DAddResult AppendLoft(
 		Mesh3D& mesh,
 		std::span<const LoftSection> sections,

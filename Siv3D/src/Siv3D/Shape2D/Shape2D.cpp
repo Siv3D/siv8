@@ -743,7 +743,7 @@ namespace s3d
 	{
 		const double majorAxis = Max(Abs(a), Abs(b));
 		const Vertex2D::IndexType quality = (static_cast<Vertex2D::IndexType>(Clamp((majorAxis * curveQuality.value() * 0.044 + 2.5), 2.0, 127.0)) * 2);
-		assert(IsEven(quality));
+		SIV3D_ASSERT(IsEven(quality));
 
 		Array<Float2> vertices(quality * 4);
 		{
@@ -1071,15 +1071,15 @@ namespace s3d
 		return *this;
 	}
 
-	const Shape2D& Shape2D::draw(const PatternParameters& pattern) const
+	const Shape2D& Shape2D::draw(const Brush2D& brush) const
 	{
-		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, none, pattern);
+		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, none, brush);
 		return *this;
 	}
 
-	const Shape2D& Shape2D::draw(const Vec2& offset, const PatternParameters& pattern) const
+	const Shape2D& Shape2D::draw(const Vec2& offset, const Brush2D& brush) const
 	{
-		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, Float2{ offset }, pattern);
+		SIV3D_ENGINE(Renderer2D)->addPolygon(m_vertices, m_indices, Float2{ offset }, brush);
 		return *this;
 	}
 
@@ -1101,17 +1101,17 @@ namespace s3d
 		 return *this;
 	 }
 
-	 const Shape2D& Shape2D::drawFrame(const double thickness, const PatternParameters& pattern) const
-	 {
-		SIV3D_ENGINE(Renderer2D)->addShape2DFrame(m_vertices, none, static_cast<float>(thickness), pattern);
+	const Shape2D& Shape2D::drawFrame(const double thickness, const Brush2D& brush) const
+	{
+		SIV3D_ENGINE(Renderer2D)->addShape2DFrame(m_vertices, none, static_cast<float>(thickness), brush);
 		return *this;
-	 }
+	}
 
-	 const Shape2D& Shape2D::drawFrame(const Vec2& offset, const double thickness, const PatternParameters& pattern) const
-	 {
-		 SIV3D_ENGINE(Renderer2D)->addShape2DFrame(m_vertices, Float2{ offset }, static_cast<float>(thickness), pattern);
-		 return *this;
-	 }
+	const Shape2D& Shape2D::drawFrame(const Vec2& offset, const double thickness, const Brush2D& brush) const
+	{
+		SIV3D_ENGINE(Renderer2D)->addShape2DFrame(m_vertices, Float2{ offset }, static_cast<float>(thickness), brush);
+		return *this;
+	}
 
 	////////////////////////////////////////////////////////////////
 	//
@@ -1119,73 +1119,41 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
+	namespace
+	{
+		template <class Fill>
+		void DrawWireframe(const Shape2D& shape, const Optional<Float2>& offset, const float thickness, const Fill& fill)
+		{
+			const auto& vertices = shape.vertices();
+			for (const auto& index : shape.indices())
+			{
+				const Float2 points[3] = { vertices[index.i0], vertices[index.i1], vertices[index.i2] };
+				SIV3D_ENGINE(Renderer2D)->addShape2DFrame(points, offset, thickness, fill);
+			}
+		}
+	}
+
 	const Shape2D& Shape2D::drawWireframe(const double thickness, const ColorF& color) const
 	{
-		const Float2* pVertex = m_vertices.data();
-		const TriangleIndex* pIndex = m_indices.data();
-		const TriangleIndex* const pIndexEnd = (pIndex + m_indices.size());
-		const float thicknessF = static_cast<float>(thickness);
-		const Float4 colorF = color.toFloat4();
-		
-		while (pIndex != pIndexEnd)
-		{
-			const Float2 points[3] = { pVertex[pIndex->i0], pVertex[pIndex->i1], pVertex[pIndex->i2] };
-			SIV3D_ENGINE(Renderer2D)->addShape2DFrame(points, none, thicknessF, colorF);
-			++pIndex;
-		}
-		
+		DrawWireframe(*this, none, static_cast<float>(thickness), color.toFloat4());
 		return *this;
 	}
 
 	const Shape2D& Shape2D::drawWireframe(const Vec2& offset, const double thickness, const ColorF& color) const
 	{
-		const Float2* pVertex = m_vertices.data();
-		const TriangleIndex* pIndex = m_indices.data();
-		const TriangleIndex* const pIndexEnd = (pIndex + m_indices.size());
-		const float thicknessF = static_cast<float>(thickness);
-		const Float4 colorF = color.toFloat4();
-
-		while (pIndex != pIndexEnd)
-		{
-			const Float2 points[3] = { pVertex[pIndex->i0], pVertex[pIndex->i1], pVertex[pIndex->i2] };
-			SIV3D_ENGINE(Renderer2D)->addShape2DFrame(points, Float2{ offset }, thicknessF, colorF);
-			++pIndex;
-		}
-
+		DrawWireframe(*this, Float2{ offset }, static_cast<float>(thickness), color.toFloat4());
 		return *this;
 	}
 
-	const Shape2D& Shape2D::drawWireframe(const double thickness, const PatternParameters& pattern) const
+	const Shape2D& Shape2D::drawWireframe(const double thickness, const Brush2D& brush) const
 	{
-		const Float2* pVertex = m_vertices.data();
-		const TriangleIndex* pIndex = m_indices.data();
-		const TriangleIndex* const pIndexEnd = (pIndex + m_indices.size());
-		const float thicknessF = static_cast<float>(thickness);
-		
-		while (pIndex != pIndexEnd)
-		{
-			const Float2 points[3] = { pVertex[pIndex->i0], pVertex[pIndex->i1], pVertex[pIndex->i2] };
-			SIV3D_ENGINE(Renderer2D)->addShape2DFrame(points, none, thicknessF, pattern);
-			++pIndex;
-		}
-		
+		DrawWireframe(*this, none, static_cast<float>(thickness), brush);
 		return *this;
 	}
 
-	const Shape2D& Shape2D::drawWireframe(const Vec2& offset, const double thickness, const PatternParameters& pattern) const
+	const Shape2D& Shape2D::drawWireframe(const Vec2& offset, const double thickness, const Brush2D& brush) const
 	{
-		const Float2* pVertex = m_vertices.data();
-		const TriangleIndex* pIndex = m_indices.data();
-		const TriangleIndex* const pIndexEnd = (pIndex + m_indices.size());
-		const float thicknessF = static_cast<float>(thickness);
-		
-		while (pIndex != pIndexEnd)
-		{
-			const Float2 points[3] = { pVertex[pIndex->i0], pVertex[pIndex->i1], pVertex[pIndex->i2] };
-			SIV3D_ENGINE(Renderer2D)->addShape2DFrame(points, Float2{ offset }, thicknessF, pattern);
-			++pIndex;
-		}
-	
+		DrawWireframe(*this, Float2{ offset }, static_cast<float>(thickness), brush);
 		return *this;
 	}
 

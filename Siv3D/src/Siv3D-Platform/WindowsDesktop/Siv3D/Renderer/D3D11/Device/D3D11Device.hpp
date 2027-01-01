@@ -11,6 +11,9 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/EngineOption.hpp>
+# include <Siv3D/GPUMemoryInfo.hpp>
+# include <Siv3D/Optional.hpp>
 # include "D3D11DeviceInfo.hpp"
 
 namespace s3d
@@ -19,7 +22,10 @@ namespace s3d
 	{
 	public:
 
-		void init();
+		void init(EngineOption::D3D11Driver targetDriverType);
+
+		[[nodiscard]]
+		Optional<GPUMemoryInfo> getGPUMemoryInfo() const noexcept;
 
 		[[nodiscard]]
 		IDXGIFactory2* getDXGIFactory2() const noexcept
@@ -40,7 +46,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		ID3D11DeviceContext* getContext() const noexcept
+		ID3D11DeviceContext1* getContext() const noexcept
 		{
 			return m_deviceInfo.context.Get();
 		}
@@ -48,6 +54,8 @@ namespace s3d
 	private:
 
 		ComPtr<IDXGIFactory2> m_DXGIFactory2;
+
+		ComPtr<IDXGIAdapter3> m_DXGIAdapter3;
 
 		D3D11DeviceInfo m_deviceInfo;
 	};

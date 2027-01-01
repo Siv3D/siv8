@@ -58,7 +58,7 @@ namespace s3d
 		/// @brief TGA
 		TGA,
 
-		/// @brief PPM
+		/// @brief PPM・PGM・PBM（P1～P6）
 		PPM,
 
 		/// @brief SVG

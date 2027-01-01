@@ -34,6 +34,12 @@ namespace s3d
 	JSON::JSON(Iterator first, Iterator last)
 		: m_json(std::in_place_type<json_base>, typename json_base::array_t(first, last)) {}
 
+	inline JSON::JSON(std::reference_wrapper<json_base> json)
+		: m_json(json) {}
+
+	inline JSON::JSON(std::reference_wrapper<const json_base> json)
+		: m_json(json) {}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	load
@@ -53,9 +59,11 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	JSON& JSON::operator =(auto&& value)
+	template <class Type>
+		requires (not std::same_as<std::remove_cvref_t<Type>, JSON>)
+	JSON& JSON::operator =(Type&& value)
 	{
-		getRef() = std::forward<decltype(value)>(value);
+		getRef() = std::forward<Type>(value);
 		return *this;
 	}
 
@@ -105,6 +113,36 @@ namespace s3d
 	Optional<Type> JSON::getOpt() const
 	{
 		return FromJSONOpt<Type>(*this);
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	JSON::BasicArrayView
+	//
+	////////////////////////////////////////////////////////////////
+
+	template <bool Const>
+	auto JSON::BasicArrayView<Const>::begin() const noexcept -> iterator
+	{
+		return iterator{ m_array->data() };
+	}
+
+	template <bool Const>
+	auto JSON::BasicArrayView<Const>::end() const noexcept -> iterator
+	{
+		return iterator{ (m_array->data() + m_array->size()) };
+	}
+
+	template <bool Const>
+	size_t JSON::BasicArrayView<Const>::size() const noexcept
+	{
+		return m_array->size();
+	}
+
+	template <bool Const>
+	bool JSON::BasicArrayView<Const>::isEmpty() const noexcept
+	{
+		return m_array->empty();
 	}
 
 	////////////////////////////////////////////////////////////////

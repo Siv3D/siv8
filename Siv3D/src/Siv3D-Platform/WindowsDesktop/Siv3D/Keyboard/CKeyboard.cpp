@@ -50,7 +50,7 @@ namespace s3d
 
 			wchar_t buffer[128]{};
 
-			if (const int length = ::GetKeyNameTextW(static_cast<LONG>(scanCode << 16), buffer, _countof(buffer)))
+			if (const int32 length = ::GetKeyNameTextW(static_cast<LONG>(scanCode << 16), buffer, _countof(buffer)))
 			{
 				return Unicode::FromWstring(std::wstring_view{ buffer, static_cast<size_t>(length) });
 			}
@@ -100,8 +100,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CKeyboard::update()
+	void CKeyboard::update(const AutomationInput* playback)
 	{
+		if (playback)
+		{
+			UpdateFromAutomation(*playback, m_states, m_allInputs);
+			return;
+		}
+
 		if (not m_inputAttached)
 		{
 			if (not ::AttachThreadInput(::GetWindowThreadProcessId(m_hWnd, nullptr), ::GetCurrentThreadId(), TRUE))
@@ -116,8 +122,12 @@ namespace s3d
 
 		const bool windowFocused = SIV3D_ENGINE(Window)->getState().focused;
 
-		if (uint8 buf[Keyboard::NumKeys] = {}; ::GetKeyboardState(buf))
+		if (detail::DialogKeyFilter::State buf{}; ::GetKeyboardState(buf.data()))
 		{
+			// AttachThreadInput resets the queue state if the dialog was
+			// shown before the first frame. Don't treat that as a release.
+			m_dialogKeys.filter(buf, [](const uint8 vk) { return (::GetAsyncKeyState(vk) < 0); });
+
 			for (size_t i = 0; i < Keyboard::NumKeys; ++i)
 			{
 				const bool pressed = (windowFocused && ((buf[i] >> 7) & 0x1));
@@ -157,13 +167,39 @@ namespace s3d
 
 	////////////////////////////////////////////////////////////////
 	//
+	//	onDialogClosed
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CKeyboard::onDialogClosed() noexcept
+	{
+		detail::DialogKeyFilter::State keys{};
+		if (not ::GetKeyboardState(keys.data()))
+		{
+			for (size_t vk = 0; vk < keys.size(); ++vk)
+			{
+				keys[vk] = ((::GetKeyState(static_cast<int32>(vk)) < 0) ? 0x80 : 0);
+			}
+		}
+		m_dialogKeys.capture(keys);
+
+		// A key that opened the dialog may have been released inside it.
+		// Leave GetAllInputs() storage intact for callers iterating this frame.
+		for (auto& state : m_states)
+		{
+			state.reset();
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
 	//	getInputState
 	//
 	////////////////////////////////////////////////////////////////
 
 	InputState& CKeyboard::getInputState(const uint32 index) noexcept
 	{
-		assert(index < Keyboard::NumKeys);
+		SIV3D_ASSERT(index < Keyboard::NumKeys);
 		return m_states[index];
 	}
 
@@ -175,7 +211,7 @@ namespace s3d
 
 	const String& CKeyboard::getName(const uint32 index) const noexcept
 	{
-		assert(index < Keyboard::NumKeys);
+		SIV3D_ASSERT(index < Keyboard::NumKeys);
 		return m_names[index];
 	}
 

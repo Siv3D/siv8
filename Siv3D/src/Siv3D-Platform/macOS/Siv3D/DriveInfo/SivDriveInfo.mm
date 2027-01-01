@@ -117,8 +117,7 @@ namespace s3d
 						isSystem = systemFlag.boolValue;
 					}
 
-					const long caseSensitive = pathconf(url.fileSystemRepresentation, _PC_CASE_SENSITIVE);
-					isCaseSensitive = (caseSensitive == 1);
+					isCaseSensitive = (pathconf(url.fileSystemRepresentation, _PC_CASE_SENSITIVE) == 1);
 
 					if (isNetwork)
 					{

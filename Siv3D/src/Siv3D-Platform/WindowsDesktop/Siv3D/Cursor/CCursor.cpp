@@ -13,8 +13,10 @@
 # include <Siv3D/Time.hpp>
 # include <Siv3D/WindowState.hpp>
 # include <Siv3D/EngineLog.hpp>
+# include <Siv3D/AppAutomation/IAppAutomation.hpp>
 # include <Siv3D/Window/IWindow.hpp>
 # include <Siv3D/Renderer/IRenderer.hpp>
+# include <Siv3D/Scene/SceneUtility.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 
 namespace s3d
@@ -46,10 +48,11 @@ namespace s3d
 		static void ConfineCursor(const HWND hWnd)
 		{
 			RECT clientRect;
-			::GetClientRect(hWnd, &clientRect);
-
-			POINT leftTop{ clientRect.left, clientRect.top };
-			::ClientToScreen(hWnd, &leftTop);
+			POINT leftTop{};
+			if ((not ::GetClientRect(hWnd, &clientRect)) || (not ::ClientToScreen(hWnd, &leftTop)))
+			{
+				return;
+			}
 
 			RECT clipRect{ leftTop.x, leftTop.y,
 				leftTop.x + Max<int32>(clientRect.right - 1, 0),
@@ -110,20 +113,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CCursor::update()
+	void CCursor::update(const AutomationInput* input)
 	{
-		if (m_clippedToWindow)
-		{
-			ConfineCursor(m_hWnd);
-		}
-
+		// The window thread can still enqueue physical samples during playback.
 		m_highTemporalResolutionCursor.update();
+		m_transform.setBaseWindow(SIV3D_ENGINE(Renderer)->getLetterboxComposition());
 
+		if (input)
 		{
-			m_transform.setBaseWindow(SIV3D_ENGINE(Renderer)->getLetterboxComposition());
+			POINT origin{};
+			::ClientToScreen(m_hWnd, &origin);
+			m_state.advanceScene(input->cursor, (input->frame == 0), m_transform, Point{ origin.x, origin.y }, 1.0);
 		}
-
+		else
 		{
+			restoreClipping();
 			Point screenPos;
 
 			if (false/*const auto touchPos = static_cast<CMouse*>(SIV3D_ENGINE(Mouse))->getPrimaryTouchPos()*/)
@@ -140,9 +144,9 @@ namespace s3d
 			updateHighTemporalResolutionCursorPos(rawClientPos);
 			
 			m_state.advanceRaw(screenPos, rawClientPos);
-			m_state.refreshTransformed(m_transform);
 		}
 
+		m_state.refreshTransformed(m_transform);
 		m_captured = false;
 	}
 
@@ -173,6 +177,11 @@ namespace s3d
 
 	Array<std::pair<int64, Point>> CCursor::getHighTemporalResolutionCursorPos() const
 	{
+		if (m_state.isReplaying())
+		{
+			return{};
+		}
+
 		return m_highTemporalResolutionCursor.get();
 	}
 
@@ -184,6 +193,11 @@ namespace s3d
 
 	void CCursor::setPos(const Point pos)
 	{
+		if (m_state.isReplaying())
+		{
+			return;
+		}
+
 		const Vec2 rawPos = m_transform.all.transformPoint(Vec2{ pos });
 		POINT point{ static_cast<int32>(rawPos.x), static_cast<int32>(rawPos.y) };
 		
@@ -273,20 +287,44 @@ namespace s3d
 
 	void CCursor::clipToWindow(const bool clip)
 	{
-		if (clip == m_clippedToWindow)
+		if (m_state.isReplaying() || (clip == m_clippedToWindow))
 		{
 			return;
 		}
 
-		m_clippedToWindow = clip;
-
-		if (m_clippedToWindow)
+		if (clip)
 		{
-			ConfineCursor(m_hWnd);
+			m_clippedToWindow = true;
+			restoreClipping();
 		}
 		else
 		{
+			suspendClipping();
+			m_clippedToWindow = false;
+		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	suspendClipping, restoreClipping
+	//
+	////////////////////////////////////////////////////////////////
+
+	void CCursor::suspendClipping() const noexcept
+	{
+		if (m_clippedToWindow && (::GetForegroundWindow() == m_hWnd))
+		{
 			::ClipCursor(nullptr);
+		}
+	}
+
+	void CCursor::restoreClipping() const noexcept
+	{
+		// ClipCursor is shared with other applications. If focus moved
+		// elsewhere, the first foreground update will restore the clip.
+		if (m_clippedToWindow && (::GetForegroundWindow() == m_hWnd) && (not ::IsIconic(m_hWnd)))
+		{
+			ConfineCursor(m_hWnd);
 		}
 	}
 

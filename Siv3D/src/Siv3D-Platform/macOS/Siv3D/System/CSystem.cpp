@@ -27,6 +27,7 @@
 # include <Siv3D/Cursor/ICursor.hpp>
 # include <Siv3D/CursorStyle/ICursorStyle.hpp>
 # include <Siv3D/Keyboard/IKeyboard.hpp>
+# include <Siv3D/TextInput/ITextInput.hpp>
 # include <Siv3D/Mouse/IMouse.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/Clipboard/IClipboard.hpp>
@@ -41,7 +42,6 @@
 # include <Siv3D/Icon/IIcon.hpp>
 # include <Siv3D/GUI/IGUI.hpp>
 # include <Siv3D/Print/IPrint.hpp>
-# include <Siv3D/EffectGroup/IEffectGroup.hpp>
 # include <Siv3D/TextToSpeech/ITextToSpeech.hpp>
 # include <Siv3D/NativeShare/INativeShare.hpp>
 # include <Siv3D/Notifications/INotifications.hpp>
@@ -87,7 +87,6 @@ namespace s3d
 		SIV3D_ENGINE(Icon)->init();
 		SIV3D_ENGINE(GUI)->init();
 		SIV3D_ENGINE(Print)->init();
-		SIV3D_ENGINE(EffectGroup)->init();
 		SIV3D_ENGINE(TextToSpeech)->init();
 		SIV3D_ENGINE(NativeShare)->init();
 		SIV3D_ENGINE(Notifications)->init();
@@ -97,6 +96,11 @@ namespace s3d
 		SIV3D_ENGINE(Renderer)->beginFrame();
 
 		SIV3D_ENGINE(AppAutomation)->init();
+		if (const auto* input = SIV3D_ENGINE(AppAutomation)->getInput())
+		{
+			// Do not expose the initial desktop sample to Main() before frame 0.
+			SIV3D_ENGINE(Cursor)->update(input);
+		}
 
 		LOG_INFO("✅ Siv3D engine has initialized");
 	}
@@ -113,7 +117,7 @@ namespace s3d
 				return false;
 			}
 
-			const TerminationAction termination = SIV3D_ENGINE(UserAction)->pollTermination();
+			const TerminationAction termination = SIV3D_ENGINE(UserAction)->pollTermination(SIV3D_ENGINE(TextInput)->ownsKeyboardThisFrame());
 
 			if ((termination == TerminationAction::Immediate)
 				|| ((termination == TerminationAction::AfterFrame) && (Scene::FrameCount() == 0)))
@@ -167,13 +171,16 @@ namespace s3d
 			SIV3D_ENGINE(Window)->update();
 			SIV3D_ENGINE(Scene)->update();
 			SIV3D_ENGINE(Renderer)->beginFrame();
-			SIV3D_ENGINE(Cursor)->update();
+			const auto* input = SIV3D_ENGINE(AppAutomation)->getInput();
+			SIV3D_ENGINE(Cursor)->update(input);
 			SIV3D_ENGINE(CursorStyle)->update();
-			SIV3D_ENGINE(Keyboard)->update();
-			SIV3D_ENGINE(Mouse)->update();
+			SIV3D_ENGINE(TextInput)->update();
+			SIV3D_ENGINE(Keyboard)->update(input);
+			SIV3D_ENGINE(Mouse)->update(input);
 			SIV3D_ENGINE(Pentablet)->update();
 			SIV3D_ENGINE(LicenseManager)->update();
 			SIV3D_ENGINE(DragDrop)->update();
+			SIV3D_ENGINE(Audio)->update();
 
 			SIV3D_ENGINE(Profiler)->reportEvent(ProfilerEvent::EngineBegin_End);
 		}

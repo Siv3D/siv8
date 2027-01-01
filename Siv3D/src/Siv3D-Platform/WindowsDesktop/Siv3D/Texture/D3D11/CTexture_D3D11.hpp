@@ -55,6 +55,13 @@ namespace s3d
 		[[nodiscard]]
 		Texture::IDType createMSRender(const Size& size, const TextureFormat& format, TextureDesc desc, const ColorF& color, uint32 sampleCount) override;
 
+		[[nodiscard]]
+		bool canCopyWithin(bool /*overlaps*/) const noexcept override
+		{
+			// Device selection guarantees CopyWithOverlap.
+			return true;
+		}
+
 		void processRenderTextures(std::span<const detail::TextureProcessingPass> passes) override;
 
 		void resolveMSRT(Texture::IDType handleID) override;
@@ -114,7 +121,7 @@ namespace s3d
 		ID3D11Device* m_device = nullptr;
 
 		// context のコピー
-		ID3D11DeviceContext* m_context = nullptr;
+		ID3D11DeviceContext1* m_context = nullptr;
 
 		// Texture の管理
 		AssetHandleManager<Texture::IDType, D3D11Texture> m_textures{ "Texture" };

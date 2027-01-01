@@ -19,6 +19,21 @@
 
 namespace s3d
 {
+	class RenderTexture;
+
+	namespace RenderTextureOps
+	{
+		class Workspace;
+
+		namespace Internal
+		{
+			// For GlowLayer2D's private ceil-half target. The caller mixes the result
+			// with the original source at composition using the returned weight.
+			[[nodiscard]]
+			double DualKawaseBlurHalf(const Texture& source, const RenderTexture& destination, double radius, Workspace& work);
+		}
+	}
+
 	namespace detail
 	{
 		enum class TextureProcessingKernel : uint8

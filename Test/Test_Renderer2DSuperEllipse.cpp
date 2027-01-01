@@ -10,7 +10,7 @@
 # include "Siv3DTest.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Vertex2DBuilder.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/SuperEllipseTessellation.hpp"
-# include <ThirdParty/nanobench/nanobench.h>
+# include "ThirdParty/nanobench/nanobench.h"
 
 namespace
 {
@@ -228,6 +228,27 @@ TEST_CASE("Renderer2D.superellipse_tessellation_error")
 
 		const double maxError = (MaxContourDeviation(quarter, axes, n) * scale);
 		CHECK(maxError <= Tess::TargetError + 1e-8);
+	}
+}
+
+TEST_CASE("Renderer2D.superellipse_reused_quarters")
+{
+	namespace Tess = detail::SuperEllipseTessellation;
+	Tess::Quarter reference;
+	Tess::Tessellate(reference, 80, 60, 4, 1);
+	for (const int32 distinct : { 0, 3, 8 })
+	{
+		CAPTURE(distinct);
+		Tess::Quarter current;
+		for (int32 i = 0; i < distinct; ++i)
+		{
+			Tess::Tessellate(current, 80, 60, 4, 1, (100 + i));
+			CHECK(current.count > reference.count);
+		}
+		Tess::Tessellate(current, 80, 60, 4, 1);
+		REQUIRE(current.count == reference.count);
+		CHECK(current.limited == reference.limited);
+		CHECK(std::equal(current.points.begin(), current.points.begin() + current.count, reference.points.begin()));
 	}
 }
 

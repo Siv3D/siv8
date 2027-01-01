@@ -205,7 +205,7 @@ namespace s3d
 			launchDirectory = []() -> FilePath
 			{
 				char path_str[4096];
-				uint32_t bufferSize = sizeof(path_str);
+				uint32 bufferSize = sizeof(path_str);
 
 				if (_NSGetExecutablePath(path_str, &bufferSize) != 0)
 				{
@@ -231,7 +231,7 @@ namespace s3d
 			executablePath = []() -> FilePath
 			{
 				char path_str[4096];
-				uint32_t bufferSize = sizeof(path_str);
+				uint32 bufferSize = sizeof(path_str);
 
 				if (_NSGetExecutablePath(path_str, &bufferSize) != 0)
 				{
@@ -242,6 +242,12 @@ namespace s3d
 
 				FilePath executablePath = ParentPath(path, 2);
 
+				// Resource checks compare against FullPath(), which resolves aliases
+				// such as /tmp -> /private/tmp even when dyld kept the launch path.
+				if (FilePath resolved = FileSystem::FullPath(executablePath))
+				{
+					executablePath = std::move(resolved);
+				}
 				if (executablePath.ends_with(U'/'))
 				{
 					executablePath.pop_back();
@@ -475,7 +481,7 @@ namespace s3d
 	
 		const FilePath& GetFolderPath(const SpecialFolder folder)
 		{
-			assert(FromEnum(folder) < static_cast<int32>(std::size(detail::init::g_filePathCache.specialFolderPaths)));
+			SIV3D_ASSERT(FromEnum(folder) < static_cast<int32>(std::size(detail::init::g_filePathCache.specialFolderPaths)));
 
 			return detail::init::g_filePathCache.specialFolderPaths[FromEnum(folder)];
 		}

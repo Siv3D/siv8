@@ -10,12 +10,16 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <algorithm>
+# include <limits>
 # include "ImageDrawingTestHelper.hpp"
 # include "../Siv3D/src/Siv3D/Engine/Siv3DEngine.hpp"
 # include "../Siv3D/src/Siv3D/EngineShader/IEngineShader.hpp"
 # include "../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommon.hpp"
 
 # if SIV3D_PLATFORM(WINDOWS) || SIV3D_PLATFORM(MACOS)
+
+# include <msdfgen/ext/resolve-shape-geometry.h>
 
 namespace
 {
@@ -84,6 +88,73 @@ namespace
 		REQUIRE(canvas.readAsImage(image));
 		return image;
 	}
+}
+
+TEST_CASE("MSDFFont.resolve_overlapping_strokes")
+{
+	msdfgen::Shape shape;
+	const auto addStroke = [&](double left, double top, double right, double bottom)
+	{
+		auto& contour = shape.addContour();
+		contour.addEdge(msdfgen::EdgeHolder{ { left, top }, { right, top } });
+		contour.addEdge(msdfgen::EdgeHolder{ { right, top }, { right, bottom } });
+		contour.addEdge(msdfgen::EdgeHolder{ { right, bottom }, { left, bottom } });
+		contour.addEdge(msdfgen::EdgeHolder{ { left, bottom }, { left, top } });
+	};
+	addStroke(0, 4, 10, 6);
+	addStroke(4, 0, 6, 10);
+
+	REQUIRE(msdfgen::resolveShapeGeometry(shape));
+	REQUIRE(shape.validate());
+	REQUIRE(shape.contours.size() == 1);
+
+	// The crossing must stay filled without interior edges in the distance field.
+	msdfgen::Scanline line;
+	shape.scanline(line, 5);
+	CHECK(line.countIntersections(11) == 2);
+	CHECK(line.filled(5, msdfgen::FILL_NONZERO));
+	shape.scanline(line, 2);
+	CHECK_FALSE(line.filled(2, msdfgen::FILL_NONZERO));
+	CHECK(line.filled(5, msdfgen::FILL_NONZERO));
+}
+
+TEST_CASE("MSDFFont.bitmap_preference_and_advances")
+{
+	// The bundled M+ faces have outlines only. Requesting a strike must preserve antialiasing.
+	const auto check = [](const Typeface face, const bool synthetic)
+	{
+		CAPTURE(face, synthetic);
+		const FontOptions options{ .bold = synthetic, .preferEmbeddedBitmap = true };
+		const Font reference{ FontMethod::Bitmap, 40, face, FontOptions{ .bold = synthetic } };
+		const Font bitmap{ FontMethod::Bitmap, 40, face, options };
+		const Font msdf{ FontMethod::MSDF, 40, face, options };
+		REQUIRE(reference);
+		REQUIRE(bitmap);
+		REQUIRE(msdf);
+		REQUIRE(bitmap.properties().availableBitmapSizes.isEmpty());
+		const auto glyph = bitmap.generateBitmapGlyph(U'A');
+		CHECK(glyph.image == reference.generateBitmapGlyph(U'A').image);
+		CHECK(std::any_of(glyph.image.begin(), glyph.image.end(), [](const Color c)
+		{
+			return ((0 < c.a) && (c.a < 255));
+		}));
+
+		for (const auto* font : { &bitmap, &msdf })
+		{
+			CAPTURE(font->method());
+			const auto advances = (*font)(U"A あ").getXAdvances();
+			REQUIRE(advances.size() == 3);
+			CHECK(advances[0] == glyph.advance);
+			CHECK(advances[0] == font->getXAdvance(U'A'));
+			CHECK(advances[0] == font->generateOutlineGlyph(U'A').advance);
+			CHECK(advances[1] == font->spaceXAdvance());
+			CHECK(advances[2] == font->getXAdvance(U'あ'));
+		}
+	};
+
+	check(Typeface::Regular, false);
+	check(Typeface::Bold, false);
+	check(Typeface::Regular, true);
 }
 
 TEST_CASE("MSDFFont.percentage_parameters")
@@ -307,9 +378,6 @@ TEST_CASE("MSDFFont.fallback_style_parameters")
 	const Font icons{ FontMethod::MSDF, 32, 8, Typeface::Icon_MaterialDesign };
 	REQUIRE(font);
 	REQUIRE(font.addFallback(icons));
-	const auto mixed = font(U"A\U000F02DCA");
-	REQUIRE(mixed.resolvedGlyphs.size() == 3);
-	REQUIRE(mixed.resolvedGlyphs[1].fontIndex == 1);
 
 	// Use identical integer positions for the mixed run and each independently styled glyph.
 	struct PlaceGlyphs final : ITextEffect
@@ -342,16 +410,270 @@ TEST_CASE("MSDFFont.fallback_style_parameters")
 			++effect.row;
 		}
 	});
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const auto mixed = font(direction, U"A\U000F02DCA");
+		REQUIRE(mixed.resolvedGlyphs().size() == 3);
+		REQUIRE(mixed.resolvedGlyphs()[1].fontIndex == 1);
+		const Image actual = RenderMSDF(size, [&]
+		{
+			PlaceGlyphs effect;
+			for (const auto& style : styles)
+			{
+				mixed.draw(style, 0, 0, effect);
+				++effect.row;
+			}
+		});
+		CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+	}
+}
+
+TEST_CASE("MSDFFont.nested_effect_restores_custom_shader_across_fallback")
+{
+	if (not Font::IsAvailable(Typeface::ColorEmoji))
+	{
+		return;
+	}
+	const Font font{ FontMethod::MSDF, 40, Typeface::Regular };
+	const Font emoji{ FontMethod::Bitmap, 32, Typeface::ColorEmoji };
+	REQUIRE(font.addFallback(emoji));
+
+	struct Nested final : ITextEffect
+	{
+		DrawableText other;
+		mutable Array<Optional<PixelShader>> shaders;
+
+		void draw(const TextureRegion&, const GlyphContext&) const override
+		{
+			shaders.push_back(Graphics2D::GetCustomPixelShader());
+			other.draw(TextStyle::Outline(2, Palette::Red), 0, 0, TextEffect::NoDraw{});
+			CHECK(Graphics2D::GetCustomPixelShader() == shaders.back());
+		}
+	};
+	const auto& custom = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
+	const ScopedCustomShader2D scoped{ custom };
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		CAPTURE(direction);
+		const auto mixed = font(direction, U"A🌙B");
+		REQUIRE(mixed.resolvedGlyphs().size() == 3);
+		REQUIRE(mixed.resolvedGlyphs()[1].fontIndex == 1);
+		for (const auto& style : { TextStyle::CustomTextFontShader(), TextStyle::CustomColorFontShader() })
+		{
+			CAPTURE(style.type);
+			Nested effect;
+			effect.other = font(direction, U"X");
+			mixed.draw(style, 0, 0, effect);
+			REQUIRE(effect.shaders.size() == 3);
+			const bool customText = (style.type == TextStyle::Type::CustomTextFontShader);
+			CHECK(effect.shaders[0] == (customText ? custom : Font::GetPixelShader(FontMethod::MSDF)));
+			CHECK(effect.shaders[1] == (customText ? Font::GetPixelShader(FontMethod::Bitmap) : custom));
+			CHECK(effect.shaders[2] == effect.shaders[0]);
+			CHECK(Graphics2D::GetCustomPixelShader() == custom);
+			if (direction == ReadingDirection::LeftToRight)
+			{
+				const auto expected = effect.shaders;
+				effect.shaders.clear();
+				REQUIRE(mixed.draw(style, RectF{ 0, 0, 280, 128 }, effect).fits());
+				CHECK((effect.shaders == expected));
+				CHECK(Graphics2D::GetCustomPixelShader() == custom);
+			}
+		}
+	}
+}
+
+TEST_CASE("MSDFFont.nested_effect_restores_style")
+{
+	const Font outer{ FontMethod::MSDF, 48, 8, Typeface::Regular };
+	const Font inner{ FontMethod::MSDF, 32, 8, Typeface::Bold };
+	const auto outerStyle = TextStyle::Outline(2.5, Palette::Red);
+	const auto innerStyle = TextStyle::Shadow({ 2, 3 }, Palette::Blue);
+
+	struct Nested final : ITextEffect
+	{
+		DrawableText other;
+		TextStyle style;
+		const TextLine* prepared = nullptr;
+
+		void draw(const TextureRegion& region, const GlyphContext& context) const override
+		{
+			if (prepared)
+			{
+				REQUIRE(prepared->draw(style, Vec2{ 96, 12 }));
+			}
+			else
+			{
+				other.draw(style, 96, 12);
+			}
+			region.draw(context.pos);
+		}
+	};
+	Nested effect;
+	effect.other = inner(U"B");
+	effect.style = innerStyle;
+	const auto label = outer(U"A");
+	constexpr Size size{ 160, 96 };
+	const Image reference = RenderMSDF(size, [&]
+	{
+		effect.other.draw(innerStyle, 96, 12);
+		label.draw(outerStyle, 12, 12);
+	});
+	const Image actual = RenderMSDF(size, [&] { label.draw(outerStyle, 12, 12, effect); });
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+
+	const TextLine prepared{ inner, U"B" };
+	effect.prepared = &prepared;
+	const Image nested = RenderMSDF(size, [&] { label.draw(outerStyle, 12, 12, effect); });
+	CHECK_THAT(nested, s3d::ImageDrawingTest::ImageEquals(reference));
+}
+
+TEST_CASE("MSDFFont.prepared_line_custom_shaders")
+{
+	if (not Font::IsAvailable(Typeface::ColorEmoji))
+	{
+		return;
+	}
+	const Font font{ FontMethod::MSDF, 40, Typeface::Regular };
+	REQUIRE(font.addFallback(Font{ 32, Typeface::ColorEmoji }));
+	const Image blue{ 8, 8, Palette::Blue };
+	const TextIcon icon{ blue, U"button" };
+	const TextLine line{ font, RichText{}.append(U"A🌙B").append(icon, { .backgroundColor = Palette::Red }) };
+	REQUIRE(line.runs().size() == 4);
+	const auto& button = line.runs().back();
+	const Vec2 base{ 12, 64 };
+	constexpr Size size{ 224, 96 };
+	// Shape2D paints the entire quad. Only the selected kind of glyph should lose its texture.
+	const auto& custom = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
+	for (const auto& style : { TextStyle::CustomTextFontShader(), TextStyle::CustomColorFontShader() })
+	{
+		CAPTURE(style.type);
+		const Image expected = RenderMSDF(size, [&]
+		{
+			RectF{ base.x + button.pen.x, base.y - line.ascender(), button.advance.x, line.height() }.draw(Palette::Red);
+			{
+				const ScopedCustomShader2D shader{ custom };
+				font(U"A🌙B").drawBase(style, base, Palette::Green);
+			}
+			icon.drawBase(button.size, (base + button.pen), Palette::Green);
+		});
+		const Image actual = RenderMSDF(size, [&]
+		{
+			const ScopedCustomShader2D shader{ custom };
+			REQUIRE(line.drawBase(style, base, Palette::Green));
+			CHECK(Graphics2D::GetCustomPixelShader() == custom);
+		});
+		CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(expected));
+	}
+}
+
+TEST_CASE("MSDFFont.span_style_switches")
+{
+	const Font font{ FontMethod::MSDF, 32, 8, Typeface::CJK_Regular_JP };
+	const auto red = TextStyle::Outline(0, 5, Palette::Red);
+	const auto blue = TextStyle::Outline(0, 5, Palette::Blue);
+	const auto custom = TextStyle::CustomTextFontShader();
+	const Image square{ 8, 8, Palette::Green };
+	const TextIcon icon{ square };
+	RichText text;
+	// The first three glyphs use the same shader and base size. Only the outline color changes.
+	text.append(U"あ").append(U"い", { .textStyle = blue }).append(U"う")
+		.append(U"え", { .textStyle = TextStyle::Default() }).append(U"お", { .textStyle = custom })
+		.append(icon, { .strikethrough = Palette::Gold, .textStyle = blue });
+	const TextLine line{ font, text };
+	const Vec2 base{ 12, 60 };
+	constexpr Size size{ 224, 96 };
+	const auto& ps = SIV3D_ENGINE(EngineShader)->getPS(EnginePS::Shape2D);
+	const Image expected = RenderMSDF(size, [&]
+	{
+		// Only the outline goes behind the preceding glyph's custom quad.
+		const Vec2 button = base.movedBy(160, 0);
+		const RectF strike{ button.x, (button.y - 32 * 0.39), icon.advance(32), (32 * 0.08) };
+		strike.drawFrame(0, (32 * 0.05), Palette::Blue);
+		font(U"あ").drawBase(red, base);
+		font(U"い").drawBase(blue, base.movedBy(32, 0));
+		font(U"う").drawBase(red, base.movedBy(64, 0));
+		font(U"え").drawBase(base.movedBy(96, 0));
+		{
+			const ScopedCustomShader2D shader{ ps };
+			font(U"お").drawBase(custom, base.movedBy(128, 0));
+		}
+		icon.drawBase(32, button);
+		strike.draw(Palette::Gold);
+	});
 	const Image actual = RenderMSDF(size, [&]
 	{
-		PlaceGlyphs effect;
-		for (const auto& style : styles)
-		{
-			mixed.draw(style, 0, 0, effect);
-			++effect.row;
-		}
+		const ScopedCustomShader2D shader{ ps };
+		REQUIRE(line.drawBase(red, base));
+		CHECK(Graphics2D::GetCustomPixelShader() == ps);
 	});
-	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(reference));
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(expected));
+}
+
+TEST_CASE("MSDFFont.paragraph_effect_preserves_outer_layout")
+{
+	const Font font{ FontMethod::MSDF, 36, 8, Typeface::Regular };
+	const Font other{ FontMethod::MSDF, 24, 8, Typeface::Bold };
+	const auto outer = font(U"AV\nBC");
+	const auto inner = other(U"Z");
+	const auto style = TextStyle::Outline(3, Palette::Red);
+	const auto shadow = TextStyle::Shadow({ 2, 3 }, Palette::Blue);
+	const RectF area{ 12, 8, 128, 144 };
+	const RectF small{ 144, 8, 72, 64 };
+	const TextDrawOptions options{ .wrap = TextWrap::Phrase, .maxLines = 2, .lineGap = 4 };
+	constexpr Size size{ 224, 160 };
+	const Image reference = RenderMSDF(size, [&]
+	{
+		REQUIRE(inner.draw(shadow, small).fits());
+		outer.draw(style, area.pos);
+	});
+	const Image direct = RenderMSDF(size, [&]
+	{
+		REQUIRE(inner.draw(shadow, small).fits());
+		REQUIRE(outer.draw(style, area).fits());
+	});
+	CHECK_THAT(direct, s3d::ImageDrawingTest::ImageEquals(reference));
+
+	struct Nested final : ITextEffect
+	{
+		const DrawableText* label;
+		RectF* outerArea;
+		DrawableText other;
+		TextStyle style;
+		RectF box;
+
+		void draw(const TextureRegion& region, const GlyphContext& context) const override
+		{
+			if (context.index == 0)
+			{
+				outerArea->x += 80;
+				CHECK_FALSE(label->fits(box).fits);
+				REQUIRE(other.draw(style, box).fits());
+			}
+			region.draw(context.pos);
+		}
+	};
+	Nested effect;
+	RectF movingArea = area;
+	effect.outerArea = &movingArea;
+	effect.label = &outer;
+	effect.other = inner;
+	effect.style = shadow;
+	effect.box = small;
+	const auto measured = outer.fits(style, area, options);
+	REQUIRE(measured.fits);
+	const Image expected = RenderMSDF(size, [&]
+	{
+		REQUIRE(inner.draw(shadow, small).fits());
+		REQUIRE(outer.draw(style, area, options).fits());
+	});
+	const Image actual = RenderMSDF(size, [&]
+	{
+		const auto result = outer.draw(style, movingArea, options, effect);
+		REQUIRE(result.fits());
+		CHECK(result.region == measured.region);
+	});
+	CHECK_THAT(actual, s3d::ImageDrawingTest::ImageEquals(expected));
 }
 
 TEST_CASE("MSDFFont.atlas_dimensions")
@@ -545,3 +867,45 @@ TEST_CASE("MSDFFont.scoped_color_mul_styles")
 }
 
 # endif
+
+TEST_CASE("MSDFFont.oversized_image")
+{
+	const Font large{ FontMethod::MSDF, 20480, Typeface::Mplus_Regular };
+	REQUIRE(large);
+	const auto tooLarge = large.generateMSDFGlyph(U'田');
+	CHECK(tooLarge.image.isEmpty());
+	CHECK(tooLarge.advance == 0);
+	CHECK(large.generateMSDFGlyph(U' ').advance > 0);
+
+	const Font font{ FontMethod::MSDF, 24, Typeface::CJK_Regular_JP };
+	REQUIRE(font);
+	REQUIRE(font.generateMSDFGlyphByGlyphIndex(GlyphIndexNotdef).image);
+	font.setBufferThickness(std::numeric_limits<int32>::max());
+	CHECK(font.generateMSDFGlyph(U'A').image.isEmpty());
+	CHECK_FALSE(font.getGlyph(U'A').texture.texture);
+	CHECK_FALSE(font.getGlyphByGlyphIndex(GlyphIndexNotdef).texture.texture);
+	CHECK_FALSE(font.getTexture());
+	font.setBufferThickness(2);
+	CHECK(font.getGlyph(U'A').texture.texture);
+	CHECK(font.getGlyphByGlyphIndex(GlyphIndexNotdef).texture.size.x > 0);
+}
+
+TEST_CASE("MSDFFont.zero_pixel_stroke_keeps_advance")
+{
+	const Font font{ FontMethod::MSDF, 10, 0, Typeface::Mplus_Regular };
+	REQUIRE(font);
+	const auto id = font.getGlyphIndex(U'-');
+	REQUIRE(id != GlyphIndexNotdef);
+	for (const auto direction : { ReadingDirection::LeftToRight, ReadingDirection::TopToBottom })
+	{
+		const auto dash = font.generateMSDFGlyphByGlyphIndex(id, direction);
+		REQUIRE(dash.image.isEmpty());
+		CHECK(dash.glyphIndex == id);
+		CHECK(dash.advance > 0);
+		const auto glyphs = font.getGlyphs(U"A-B", { .direction = direction });
+		REQUIRE(glyphs.size() == 3);
+		CHECK(glyphs[1].advance == dash.advance);
+		CHECK(glyphs[0].texture.size.x > 0);
+		CHECK(glyphs[2].texture.size.x > 0);
+	}
+}

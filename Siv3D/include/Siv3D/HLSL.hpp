@@ -190,7 +190,7 @@ namespace s3d
 		/// @return 保存に成功した場合 true, それ以外の場合は false
 		bool CompileHLSLFromSource(std::string_view source, FilePathView outputPath, ShaderStage shaderStage, StringView entryPoint, HLSL::CompileOption option = HLSL::CompileOption::Default);
 
-		/// @brief HLSL ファイルからシェーダをコンパイルした結果をファイルに保存します。
+		/// @brief HLSL コードをコンパイルした結果をファイルに保存します。
 		/// @param source HLSL コード
 		/// @param outputPath 保存先のファイルパス
 		/// @param shaderStage シェーダの種類

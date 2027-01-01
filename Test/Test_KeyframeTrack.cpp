@@ -21,8 +21,8 @@ namespace
 	template <class T>
 	concept CanBorrowKeys = requires { std::declval<T>().keys(); };
 
-	static_assert(not CanTrack<int> && not CanTrack<bool> && not CanTrack<Point>);
-	static_assert(not std::invocable<const ScalarTrack&, int>);
+	static_assert(not CanTrack<int32> && not CanTrack<bool> && not CanTrack<Point>);
+	static_assert(not std::invocable<const ScalarTrack&, int32>);
 	static_assert(std::same_as<std::invoke_result_t<const KeyframeTrack<float>&, double>, float>);
 	static_assert(std::same_as<decltype(std::declval<const ScalarTrack&>().keys()), std::span<const ScalarTrack::Key>>);
 	static_assert(not CanBorrowKeys<ScalarTrack&&> && not CanBorrowKeys<const ScalarTrack&&>);

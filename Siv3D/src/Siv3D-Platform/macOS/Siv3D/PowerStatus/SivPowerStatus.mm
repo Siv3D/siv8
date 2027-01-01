@@ -11,13 +11,13 @@
 
 # include <Siv3D/Common.hpp>
 # include <Siv3D/PowerStatus.hpp>
+# include <Siv3D/Utility.hpp>
 # import <Foundation/Foundation.h>
 # import <IOKit/ps/IOPowerSources.h>
 # import <IOKit/ps/IOPSKeys.h>
 # include <mutex>
 # include <chrono>
 # include <atomic>
-# include <algorithm>
 
 namespace s3d
 {
@@ -76,21 +76,22 @@ namespace s3d
 				{
 					foundBattery = true;
 
-					int currentCapacity = 0, maxCapacity = 0, batteryPercentage = 0;
+					int currentCapacity = 0, maxCapacity = 0;
 					CFNumberRef currentCapNum = (CFNumberRef)CFDictionaryGetValue(dict, CFSTR(kIOPSCurrentCapacityKey));
 					if (currentCapNum) CFNumberGetValue(currentCapNum, kCFNumberIntType, &currentCapacity);
 
 					CFNumberRef maxCapNum = (CFNumberRef)CFDictionaryGetValue(dict, CFSTR(kIOPSMaxCapacityKey));
 					if (maxCapNum) CFNumberGetValue(maxCapNum, kCFNumberIntType, &maxCapacity);
 
+					int32 batteryPercentage = 0;
 					if (maxCapacity > 0)
 					{
-						batteryPercentage = std::clamp((currentCapacity * 100) / maxCapacity, 0, 100);
+						batteryPercentage = Clamp((currentCapacity * 100) / maxCapacity, 0, 100);
 						status.batteryLevel = batteryPercentage;
 					}
 					else if (currentCapNum)
 					{
-						batteryPercentage = std::clamp(currentCapacity, 0, 100);
+						batteryPercentage = Clamp(currentCapacity, 0, 100);
 						status.batteryLevel = batteryPercentage;
 					}
 

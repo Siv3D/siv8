@@ -13,12 +13,11 @@
 # include <Siv3D/RenderTexture.hpp>
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/Error.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Texture/ITexture.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include "TextureProcessing.hpp"
-# include <algorithm>
 # include <cmath>
-# include <cassert>
 
 namespace s3d
 {
@@ -38,7 +37,7 @@ namespace s3d
 				table[static_cast<size_t>(Kernel::DualBlend)] = { EnginePS::ProcessingDualBlend, EnginePS::ProcessingDualBlendRegion };
 				return table;
 			}();
-			assert((Kernel::Copy < pass.kernel) && (pass.kernel < Kernel::Count));
+			SIV3D_ASSERT((Kernel::Copy < pass.kernel) && (pass.kernel < Kernel::Count));
 
 			TextureProcessingBinding result{};
 			auto& constants = result.constants;
@@ -187,10 +186,10 @@ namespace s3d
 					{
 						return;
 					}
-					capacity = Size{ (required.x <= old.x) ? old.x : std::min(16384, required.x + required.x / 4),
-						(required.y <= old.y) ? old.y : std::min(16384, required.y + required.y / 4) };
+					capacity = Size{ (required.x <= old.x) ? old.x : Min(16384, required.x + required.x / 4),
+						(required.y <= old.y) ? old.y : Min(16384, required.y + required.y / 4) };
 					// Do not combine a previous very wide texture with a new very tall one.
-					if ((int64{ capacity.x } * capacity.y) > 2 * std::max(int64{ old.x } * old.y, int64{ required.x } * required.y))
+					if ((int64{ capacity.x } * capacity.y) > 2 * Max(int64{ old.x } * old.y, int64{ required.x } * required.y))
 					{
 						capacity = required;
 					}
@@ -212,7 +211,7 @@ namespace s3d
 				Pass& add(const Kernel kernel, const Texture& source, const Rect& sourceRect,
 					const RenderTexture& destination, const Rect& destinationRect, const bool preserve = false)
 				{
-					assert(count < passes.size());
+					SIV3D_ASSERT(count < passes.size());
 					auto& pass = passes[count++];
 					pass.kernel = kernel;
 					pass.source = source.id();
@@ -315,24 +314,28 @@ namespace s3d
 			void CopyOrConvert(const Texture& source, const Rect& sourceRect, const RenderTexture& destination,
 				const Rect& destinationRect, Workspace& work)
 			{
-				Plan plan;
 				const bool same = (source.id() == destination.id());
 				if (same && (sourceRect == destinationRect))
 				{
 					return;
 				}
 
-				const Kernel kernel = ((source.format() == destination.format()) ? Kernel::Copy : Kernel::Resample);
-				if (same)
+				Plan plan;
+				if (same && SIV3D_ENGINE(Texture)->canCopyWithin(sourceRect.getOverlap(destinationRect).hasArea()))
+				{
+					plan.add(Kernel::Copy, source, sourceRect, destination, destinationRect, true);
+				}
+				else if (same)
 				{
 					auto& temp = detail::RenderTextureOpsAccess::Get(work).alias;
 					EnsureRenderTexture(temp, sourceRect.size, destination.format());
-					plan.add(kernel, source, sourceRect, temp, Rect{ sourceRect.size });
+					plan.add(Kernel::Copy, source, sourceRect, temp, Rect{ sourceRect.size });
 					plan.add(Kernel::Copy, temp, Rect{ sourceRect.size }, destination, destinationRect, true);
 				}
 				else
 				{
 					// A same-size format conversion needs one texel, not linear filtering.
+					const Kernel kernel = ((source.format() == destination.format()) ? Kernel::Copy : Kernel::Resample);
 					auto& pass = plan.add(kernel, source, sourceRect, destination, destinationRect, true);
 					pass.filter = TextureFilter::Nearest;
 				}
@@ -415,6 +418,27 @@ namespace s3d
 			Plan plan;
 			plan.add(Kernel::Copy, source, sourceRect, destination, destinationRect, true);
 			plan.submit();
+		}
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	CopyWithin
+		//
+		////////////////////////////////////////////////////////////////
+
+		void CopyWithin(const RenderTexture& texture, const Rect& sourceRect, const Point destinationTopLeft, Workspace& work)
+		{
+			ValidateImage(texture);
+			const Size size = texture.size();
+			const Rect destinationRect{ destinationTopLeft, sourceRect.size };
+			ValidateRect(sourceRect, size);
+			ValidateRect(destinationRect, size);
+			if ((sourceRect.w == 0) || (sourceRect.h == 0))
+			{
+				return;
+			}
+
+			CopyOrConvert(texture, sourceRect, texture, destinationRect, work);
 		}
 
 		////////////////////////////////////////////////////////////////
@@ -508,7 +532,7 @@ namespace s3d
 			size_t level = 0;
 			while ((region.w > 2 * destinationRect.w) || (region.h > 2 * destinationRect.h))
 			{
-				const Size size{ std::max(destinationRect.w, (region.w + 1) / 2), std::max(destinationRect.h, (region.h + 1) / 2) };
+				const Size size{ Max(destinationRect.w, (region.w + 1) / 2), Max(destinationRect.h, (region.h + 1) / 2) };
 				auto& next = state.downsample[level++];
 				EnsureRenderTexture(next, size, format);
 				AddDownsample(plan, *current, region, next, Rect{ size }, false);
@@ -591,17 +615,10 @@ namespace s3d
 			DualKawaseBlur(source.texture, GetSourceRect(source), destination, destinationRect, radius, work);
 		}
 
-		void DualKawaseBlur(const Texture& source, const Rect& sourceRect, const RenderTexture& destination, const Rect& destinationRect, const double radius, Workspace& work)
+		static void ApplyDualKawaseBlur(const Texture& source, const Rect& sourceRect, const RenderTexture& destination,
+			const Rect& destinationRect, const double strength, Workspace& work)
 		{
-			const bool empty = ValidateRegions(source, sourceRect, destination, destinationRect);
-			ValidateSameSize(sourceRect, destinationRect);
-			ValidateAmount(radius, 256);
-			if (empty)
-			{
-				return;
-			}
-
-			if ((radius == 0) || (sourceRect.size == Size{ 1, 1 }))
+			if ((strength == 0) || (sourceRect.size == Size{ 1, 1 }))
 			{
 				CopyOrConvert(source, sourceRect, destination, destinationRect, work);
 				return;
@@ -618,11 +635,10 @@ namespace s3d
 				sizes[++maximum] = Size{ (size.x + 1) / 2, (size.y + 1) / 2 };
 			}
 
-			const double strength = std::log2(radius + 1);
 			const int32 whole = static_cast<int32>(std::floor(strength));
 			const float fraction = static_cast<float>(strength - whole);
 			const bool transition = ((fraction > 0) && (whole < maximum));
-			const int32 depth = std::min(maximum, whole + static_cast<int32>(transition));
+			const int32 depth = Min(maximum, whole + static_cast<int32>(transition));
 			if (depth == 0)
 			{
 				CopyOrConvert(source, sourceRect, destination, destinationRect, work);
@@ -682,6 +698,29 @@ namespace s3d
 			}
 
 			plan.submit();
+		}
+
+		void DualKawaseBlur(const Texture& source, const Rect& sourceRect, const RenderTexture& destination, const Rect& destinationRect, const double radius, Workspace& work)
+		{
+			const bool empty = ValidateRegions(source, sourceRect, destination, destinationRect);
+			ValidateSameSize(sourceRect, destinationRect);
+			ValidateAmount(radius, 256);
+			if (not empty)
+			{
+				ApplyDualKawaseBlur(source, sourceRect, destination, destinationRect, std::log2(radius + 1), work);
+			}
+		}
+
+		double Internal::DualKawaseBlurHalf(const Texture& source, const RenderTexture& destination, const double radius, Workspace& work)
+		{
+			const Size size = source.size();
+			SIV3D_ASSERT((destination.size() == Size{ (size.x + 1) / 2, (size.y + 1) / 2 }));
+			// DualUp samples integer texel offsets. Filter on the half-size grid
+			// and let the final draw interpolate it. Below one level the blend
+			// needs the full-size source, so leave that blend to the caller too.
+			const double strength = std::log2(radius + 1);
+			ApplyDualKawaseBlur(source, Rect{ size }, destination, Rect{ destination.size() }, Max(1.0, strength), work);
+			return Min(strength, 1.0);
 		}
 	}
 }

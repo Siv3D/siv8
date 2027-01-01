@@ -10,7 +10,6 @@
 //-----------------------------------------------
 
 # pragma once
-# include <cassert>
 # include "../ImageView.hpp"
 
 namespace s3d
@@ -60,7 +59,7 @@ namespace s3d
 
 	inline std::span<Color> MutableImageView::row(const size_t y) const noexcept
 	{
-		assert(y < static_cast<size_t>(m_size.y));
+		SIV3D_ASSERT(y < static_cast<size_t>(m_size.y));
 		return { (m_data + y * m_stride), static_cast<size_t>(m_size.x) };
 	}
 
@@ -76,7 +75,7 @@ namespace s3d
 
 	inline Color& MutableImageView::operator [](const size_t y, const size_t x) const noexcept
 	{
-		assert(x < static_cast<size_t>(m_size.x));
+		SIV3D_ASSERT(x < static_cast<size_t>(m_size.x));
 		return row(y)[x];
 	}
 

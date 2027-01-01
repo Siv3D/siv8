@@ -10,6 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
+
+// Include both declarations before defining their conversions, including
+// when the caller started with either of the individual sample headers.
 # include "StereoSampleInt16.hpp"
 # include "StereoSampleFloat32.hpp"
 # include "detail/StereoSampleInt16.ipp"

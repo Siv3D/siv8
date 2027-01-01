@@ -78,7 +78,7 @@ namespace s3d
 	constexpr Mat3x3 Mat3x3::inverse() const noexcept
 	{
 		const float det = determinant();
-		assert(det != 0.0f);
+		SIV3D_ASSERT(det != 0.0f);
 
 		const float invDet = (1.0f / det);
 

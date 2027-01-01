@@ -11,6 +11,7 @@
 
 # include "CPentablet.hpp"
 # include <Siv3D/Math.hpp>
+# include <Siv3D/Utility.hpp>
 # include <Siv3D/Pentablet/IPentablet.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/EngineLog.hpp>
@@ -38,8 +39,8 @@ namespace s3d
 			constexpr double Eps = 1e-6;
 
 			// 入力想定: tiltX, tiltY ∈ [-1.0, 1.0]
-			tiltX = std::clamp(tiltX, -1.0, 1.0);
-			tiltY = std::clamp(tiltY, -1.0, 1.0);
+			tiltX = Clamp(tiltX, -1.0, 1.0);
+			tiltY = Clamp(tiltY, -1.0, 1.0);
 
 			// 正規化値 -> 傾斜角[deg]
 			const double tiltXDeg = tiltX * 90.0;
@@ -85,14 +86,22 @@ namespace s3d
 			return out;
 		}
 	
+		// Cocoa can dispatch these directly on the main thread during glfwTerminate(),
+		// bypassing GLFW's per-window callback table.
 		static void ReportPenEnter(const bool enter, const bool isPen)
 		{
-			SIV3D_ENGINE(Pentablet)->onProximity(enter, isPen);
+			if (Siv3DEngine::isAvailable())
+			{
+				SIV3D_ENGINE(Pentablet)->onProximity(enter, isPen);
+			}
 		}
 
 		static void ReportTabletPoint(const double normalPressure, const double tangentialPressure, const double tiltX, const double tiltY)
 		{
-			SIV3D_ENGINE(Pentablet)->onPenMove(normalPressure, tangentialPressure, tiltX, tiltY);
+			if (Siv3DEngine::isAvailable())
+			{
+				SIV3D_ENGINE(Pentablet)->onPenMove(normalPressure, tangentialPressure, tiltX, tiltY);
+			}
 		}
 	}
 

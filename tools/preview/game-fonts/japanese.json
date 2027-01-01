@@ -1,0 +1,313 @@
+{
+  "line-seed-jp": [
+    {
+      "name": "LINE Seed JP Thin",
+      "family": "lineseedjp",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/LINESeedJP-Thin.ttf",
+      "sha256": "1f1777ab43e2e61c39f91beef2d305877508539fec4fcf770fba86290a439679",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/OFL.txt",
+      "license_sha256": "1cfc3752ddd076bc7d461b6680e42a345f2579f91319fa04192b754b3b993f65"
+    },
+    {
+      "name": "LINE Seed JP Regular",
+      "family": "lineseedjp",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/LINESeedJP-Regular.ttf",
+      "sha256": "5bd423688e032442b377e14687a629e7b2429998c10b9b06936537e7263493a5",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/OFL.txt",
+      "license_sha256": "1cfc3752ddd076bc7d461b6680e42a345f2579f91319fa04192b754b3b993f65"
+    },
+    {
+      "name": "LINE Seed JP Bold",
+      "family": "lineseedjp",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/LINESeedJP-Bold.ttf",
+      "sha256": "53490f437af892d2ae7cf3bdc5ebef9db33ded119d2a53a6d447ac451d61fbd7",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/OFL.txt",
+      "license_sha256": "1cfc3752ddd076bc7d461b6680e42a345f2579f91319fa04192b754b3b993f65"
+    },
+    {
+      "name": "LINE Seed JP ExtraBold",
+      "family": "lineseedjp",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/LINESeedJP-ExtraBold.ttf",
+      "sha256": "649849e9e6881be25ac7bf5b02e9ea8d98e1dbfdffc5416784319731969e48ab",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lineseedjp/OFL.txt",
+      "license_sha256": "1cfc3752ddd076bc7d461b6680e42a345f2579f91319fa04192b754b3b993f65"
+    }
+  ],
+  "literature": [
+    {
+      "name": "Shippori Mincho SemiBold",
+      "family": "shipporimincho",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/shipporimincho/ShipporiMincho-SemiBold.ttf",
+      "sha256": "bc7925544894a91466449adb73c6d943f50c3e53eb1c74d0673fe2dbafcd4d2d",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/shipporimincho/OFL.txt",
+      "license_sha256": "41fba056279be5f45ff9a99e44b7b53897b42732f5806d8e666e0ab49ac6bd38"
+    },
+    {
+      "name": "Zen Old Mincho Medium",
+      "family": "zenoldmincho",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zenoldmincho/ZenOldMincho-Medium.ttf",
+      "sha256": "e60c7961e5110d0f08f902de43fe60865f1538845ff2092c779837257efac3bf",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zenoldmincho/OFL.txt",
+      "license_sha256": "469d214f9842809659c827b7f2adaf40ec0df6efdd5fe18b7127665c32aafaec"
+    },
+    {
+      "name": "Kaisei Tokumin Bold",
+      "family": "kaiseitokumin",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kaiseitokumin/KaiseiTokumin-Bold.ttf",
+      "sha256": "4540f6b5c32724acc9c4ba77692195078de43a4ee762d436e39d32fa8d1a73c9",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kaiseitokumin/OFL.txt",
+      "license_sha256": "6c5445d4febbf6d84025b874a85c51e7e4bfa7495279eccdb4c317a6de857b46"
+    },
+    {
+      "name": "Kaisei Decol Bold",
+      "family": "kaiseidecol",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kaiseidecol/KaiseiDecol-Bold.ttf",
+      "sha256": "0e3a6da5145fdbba32cfb1c806812d95457506e1698f5d61e8f834fb847f0d6f",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kaiseidecol/OFL.txt",
+      "license_sha256": "6c5445d4febbf6d84025b874a85c51e7e4bfa7495279eccdb4c317a6de857b46"
+    }
+  ],
+  "brush": [
+    {
+      "name": "Yuji Syuku",
+      "family": "yujisyuku",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yujisyuku/YujiSyuku-Regular.ttf",
+      "sha256": "82728ebafc8c97391e2dab633414a806f344b8e4e2227d307179f07b548fca61",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yujisyuku/OFL.txt",
+      "license_sha256": "ef7c85c72ae94381c8bc4832ae4e6fbabdeafa2bb8a31313cd75dce95a690256"
+    },
+    {
+      "name": "Yuji Mai",
+      "family": "yujimai",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yujimai/YujiMai-Regular.ttf",
+      "sha256": "05d83b65204a5de6fc34c222057fc082f8c6e2e44c05a0d28f4189b3e54c54c2",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yujimai/OFL.txt",
+      "license_sha256": "ef7c85c72ae94381c8bc4832ae4e6fbabdeafa2bb8a31313cd75dce95a690256"
+    },
+    {
+      "name": "Yuji Boku",
+      "family": "yujiboku",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yujiboku/YujiBoku-Regular.ttf",
+      "sha256": "94fda16384f3bdac24376a000c57e99abfa314961bd89ef27badfb7410322003",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yujiboku/OFL.txt",
+      "license_sha256": "ef7c85c72ae94381c8bc4832ae4e6fbabdeafa2bb8a31313cd75dce95a690256"
+    },
+    {
+      "name": "New Tegomin",
+      "family": "newtegomin",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/newtegomin/NewTegomin-Regular.ttf",
+      "sha256": "bcae8775f0f9b88e12e40434918c56817e96e3a291e2a6595a34fb38fe3e58fb",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/newtegomin/OFL.txt",
+      "license_sha256": "448df04b698cb1101857b61c7d1b4187beb59d3a0fb5edbd834d308758cda95e"
+    }
+  ],
+  "letters": [
+    {
+      "name": "Klee One SemiBold",
+      "family": "kleeone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kleeone/KleeOne-SemiBold.ttf",
+      "sha256": "b031ec426c23ca1143ef1f7d58bee7a79efe119ed654152f121c922202b303fd",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kleeone/OFL.txt",
+      "license_sha256": "e376b0df8e8a2345a9533db6f0a5333a1107975569ad9d1973a7ee557161ca38"
+    },
+    {
+      "name": "Yomogi",
+      "family": "yomogi",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yomogi/Yomogi-Regular.ttf",
+      "sha256": "ec280f473a03187292905618f24fdb08a6dcbf8620b52637e3b589fe745259b9",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yomogi/OFL.txt",
+      "license_sha256": "bc0330d5973ab1f200553f51b4cb4ef11b81187fdcd0249f7f83992726c02a48"
+    },
+    {
+      "name": "Yusei Magic",
+      "family": "yuseimagic",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yuseimagic/YuseiMagic-Regular.ttf",
+      "sha256": "82098615f39ed9da6a8ccc674b9006e49c70dd5b775a7a1697f6bedd22ce25a2",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/yuseimagic/OFL.txt",
+      "license_sha256": "c74e8c47951ddd9c902f07097761cfa0457993e28d8e1e946e273c0250be77c9"
+    },
+    {
+      "name": "Hachi Maru Pop",
+      "family": "hachimarupop",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/hachimarupop/HachiMaruPop-Regular.ttf",
+      "sha256": "78408910c8f1a2f174a279cbc1484b48b71780039eba3fe1be2bfcc5d4df3f98",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/hachimarupop/OFL.txt",
+      "license_sha256": "8d3c434650e84f42ddb33e9b5929089ea51c39b231b798dacb33087d5f05d9f1"
+    }
+  ],
+  "round": [
+    {
+      "name": "Zen Maru Gothic Bold",
+      "family": "zenmarugothic",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zenmarugothic/ZenMaruGothic-Bold.ttf",
+      "sha256": "fe24426b9c8b5523a0146a8235c8674eccf0493af354a53ec895c3596d9eb745",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zenmarugothic/OFL.txt",
+      "license_sha256": "2a20cf7ce1909d8ee1e949095d340f7d7656705f7c810a2d6faf56800ad0cb3d"
+    },
+    {
+      "name": "Kiwi Maru Medium",
+      "family": "kiwimaru",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kiwimaru/KiwiMaru-Medium.ttf",
+      "sha256": "b2659f300a7d48c3f29eb273ffc5e1b26cc416ac8c37ff6bb2f3e43c2f4d235a",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/kiwimaru/OFL.txt",
+      "license_sha256": "07ceae7a6e3294cbbd0fdf6e35226550566a1cce9fd226d0f8a57f3d34c664fe"
+    },
+    {
+      "name": "Mochiy Pop One",
+      "family": "mochiypopone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mochiypopone/MochiyPopOne-Regular.ttf",
+      "sha256": "9e009430e1316c271a5f34759c6b65fc343c4e806f193042528887e7235a92c6",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mochiypopone/OFL.txt",
+      "license_sha256": "76be26178f13ef82866cf6a5c54272191bb583c203ad7035021c7681c9043558"
+    },
+    {
+      "name": "Potta One",
+      "family": "pottaone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/pottaone/PottaOne-Regular.ttf",
+      "sha256": "bde843868b56e429e1c863da2efa76df533162b226d990efcb96d533b0ca2a93",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/pottaone/OFL.txt",
+      "license_sha256": "fe55933bcfad354914050fe0e7c879bd666a623f1e363a651198ac40c271cd26"
+    }
+  ],
+  "m-plus-rounded-1c": [
+    {
+      "name": "M PLUS Rounded 1c Thin",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-Thin",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-Thin.ttf",
+      "sha256": "1b5b45e33f975c6af0f432483cfb36f12970c76d6c0b9a2f4c9dfc01f4891a9a",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    },
+    {
+      "name": "M PLUS Rounded 1c Light",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-Light",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-Light.ttf",
+      "sha256": "8a05422c6ab85ade0fde15e294249f474dd9f78b90f367cc75253e3c9aec9335",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    },
+    {
+      "name": "M PLUS Rounded 1c Regular",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-Regular",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-Regular.ttf",
+      "sha256": "fd003ca21668b7f1ab5665accd1a785587b75e18b8edff65c663fa6facefd882",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    },
+    {
+      "name": "M PLUS Rounded 1c Medium",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-Medium",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-Medium.ttf",
+      "sha256": "8c4bf1b2b3ec7eb1956b0603197a95dafa5981e4b17053f7948d149ecc37972d",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    },
+    {
+      "name": "M PLUS Rounded 1c Bold",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-Bold",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-Bold.ttf",
+      "sha256": "c698330e24aadd0da80cab1f321eee9c052d41b66ef84e7e5379e81fb084a890",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    },
+    {
+      "name": "M PLUS Rounded 1c ExtraBold",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-ExtraBold",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-ExtraBold.ttf",
+      "sha256": "990f04475a93ef0c7a3fadbaa3307d449172c75ca7c0f9bd754c614b93190e15",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    },
+    {
+      "name": "M PLUS Rounded 1c Black",
+      "family": "mplusrounded1c",
+      "postscript": "RoundedMplus1c-Black",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mplusrounded1c/MPLUSRounded1c-Black.ttf",
+      "sha256": "eedef669badebcf3b736253ea3d563e2a0ed97b82d39f0bded428d31f40dbf94",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/roundedmplus1c/OFL.txt",
+      "license_sha256": "67f64c5509e5151796599e3ad47c3131cbe0c80c4f9430b90236a1249c2eacc9"
+    }
+  ],
+  "action": [
+    {
+      "name": "Dela Gothic One",
+      "family": "delagothicone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/delagothicone/DelaGothicOne-Regular.ttf",
+      "sha256": "4ff87a0965f1b0505e5a2c58424bc6ad3cff27e56a82f21c2fc9d6b0e3857ee2",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/delagothicone/OFL.txt",
+      "license_sha256": "c0014792d4f4abc0508c295b277f2b17ae44465c8dc88d12af9cea48279b5fda"
+    },
+    {
+      "name": "Reggae One",
+      "family": "reggaeone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/reggaeone/ReggaeOne-Regular.ttf",
+      "sha256": "aebe62598732d76036f30ec11bb0ec5f68938e373a06d1b4ceb6b9cf1abf3db2",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/reggaeone/OFL.txt",
+      "license_sha256": "2756c3dcd85ad997b742330f91332fb478afad302708d4149f7bcd4600543ce2"
+    },
+    {
+      "name": "RocknRoll One",
+      "family": "rocknrollone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rocknrollone/RocknRollOne-Regular.ttf",
+      "sha256": "dc0f5ff975851827f63f2c6bfed128ffbca14b6399a10fb5e1711215c0108526",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rocknrollone/OFL.txt",
+      "license_sha256": "b2f42a005a6a48ead81e369021e300184f0cbecb48aee6f831e46c7897f6055b"
+    },
+    {
+      "name": "Rampart One",
+      "family": "rampartone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rampartone/RampartOne-Regular.ttf",
+      "sha256": "a4c60ee835175fa147eb483fac0dd8ff9007c37884ef77af86b0a868fa554d49",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/rampartone/OFL.txt",
+      "license_sha256": "1286896706738557c1fb98f0f66006d4ca675e475d681ca85976fd0da9daa353"
+    }
+  ],
+  "digital": [
+    {
+      "name": "DotGothic16",
+      "family": "dotgothic16",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/dotgothic16/DotGothic16-Regular.ttf",
+      "sha256": "3ad9af88726d42b40f7f365f0dcac785af73cf20ea6f1d5b44e57cc21150b8f1",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/dotgothic16/OFL.txt",
+      "license_sha256": "b6630c61ea078cacd7fabe37d14ffe557a0b45b06683374a9aa9e24262993e33"
+    },
+    {
+      "name": "Stick",
+      "family": "stick",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/stick/Stick-Regular.ttf",
+      "sha256": "0e582d72b5125c7847d1c46b658333194f7a3f70bfa210d2f8cae1a596a17857",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/stick/OFL.txt",
+      "license_sha256": "35187dd015d0c0006d57f99815fb3f81304c4445f04c3fa35bc533a7a4b00676"
+    },
+    {
+      "name": "Train One",
+      "family": "trainone",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/trainone/TrainOne-Regular.ttf",
+      "sha256": "07d67ad14231a4a41f0ee501b14bd6f9c7a9beada5ee6af2924114863a034623",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/trainone/OFL.txt",
+      "license_sha256": "709f9689eabbab61e913ddc288187e7e3d09550339f7df894a909548f90af814"
+    },
+    {
+      "name": "Zen Kaku Gothic New Bold",
+      "family": "zenkakugothicnew",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zenkakugothicnew/ZenKakuGothicNew-Bold.ttf",
+      "sha256": "0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/zenkakugothicnew/OFL.txt",
+      "license_sha256": "0fac78a235c98d640cb06332eb5362c211d86fa03c011df438c35005d22ad2c7"
+    },
+    {
+      "name": "WDXL Lubrifont JP N",
+      "family": "wdxllubrifontjpn",
+      "font": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wdxllubrifontjpn/WDXLLubrifontJPN-Regular.ttf",
+      "sha256": "f7a95e761a2d2c2ee6a90f8536e42ea9e50bae8840695f01704986e2bce34869",
+      "license": "https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/wdxllubrifontjpn/OFL.txt",
+      "license_sha256": "048eba87d28b5d74c432cfa38ca44737e86a5508cf912c1b2cc211c45944e1d9"
+    }
+  ]
+}

@@ -11,10 +11,10 @@
 
 # pragma once
 # include <Siv3D/Common.hpp>
+# include <Siv3D/EngineOption.hpp>
 # include <Siv3D/PointsAndVectors.hpp>
-# include <Siv3D/2DShapes.hpp>
+# include <Siv3D/Renderer/FramePacingPolicy.hpp>
 # include "../D3D11.hpp"
-# include "D3D11DisplayFrequency.hpp"
 
 namespace s3d
 {
@@ -24,12 +24,13 @@ namespace s3d
 
 		~D3D11SwapChain();
 
-		void init(HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize);
+		void init(HWND hWnd, IDXGIFactory2* factory, ID3D11Device* device, const Size& frameBufferSize,
+			EngineOption::FramePacing framePacing);
 
 		[[nodiscard]]
 		bool present();
 
-		void waitForFrame();
+		void waitForFrame(bool active = true);
 
 		[[nodiscard]]
 		IDXGISwapChain1* getSwapChain1() const noexcept
@@ -44,21 +45,32 @@ namespace s3d
 
 	private:
 
-		static constexpr uint32 DefaultMaximumFrameLatency = 1;
-		
 		uint32 m_nonVSyncPresentFlags = 0;
 
 		ComPtr<IDXGISwapChain1> m_swapChain1;
 
 		HANDLE m_waitableObject = nullptr;
 
-		HWND m_hWnd = nullptr;
+		uint32 m_occludedSleepMillisec = 0;
 
-		D3D11DisplayFrequency m_displayFrequency;
+		bool m_vSyncEnabled = true;
 
-		Rect m_previousWindowBounds		= Rect::Empty();
+		bool m_adaptive = false;
 
-		bool m_vSyncEnabled				= true;
+		// 直前に取得した待機枠は、判定履歴をリセットしても失ってはいけない。
+		bool m_reserved = false;
+
+		FramePacingPolicy m_pacing;
+
+		int64 m_frameStart = 0;
+		double m_interval = 0.0;
+		int64 m_syncTime = 0;
+		uint32 m_syncRefresh = 0;
+		uint32 m_sampleCount = 0;
+
+		void updateInterval();
+
+		void resetTiming() noexcept;
 
 	};
 }
