@@ -25,9 +25,10 @@ namespace s3d::ImageDrawingTest
 		return image;
 	}
 
-	// Independent scalar straight-alpha oracle, including byte rounding.
+	// Independent scalar oracle, including byte rounding. Background() is straight alpha.
 	// Do not use ImagePixel or ImageDraw to calculate reference results.
-	inline Color Composite(const Color src, const Color dst, const uint8 coverage, const bool paint)
+	inline Color Composite(const Color src, const Color dst, const uint8 coverage, const bool paint,
+		const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 	{
 		if (!paint)
 		{
@@ -36,6 +37,11 @@ namespace s3d::ImageDrawingTest
 		}
 		const uint32 alpha = (src.a * coverage + 127) / 255;
 		if (alpha == 0) return dst;
+		if (premultiplied)
+		{
+			const auto channel = [&](uint32 s, uint32 d) { return (s * alpha + d * (255 - alpha) + 127) / 255; };
+			return Color{ channel(src.r, dst.r), channel(src.g, dst.g), channel(src.b, dst.b), channel(255, dst.a) };
+		}
 		const uint32 denominator = alpha * 255 + dst.a * (255 - alpha);
 		const auto channel = [&](uint32 s, uint32 d) { return (s * alpha * 255 + d * dst.a * (255 - alpha) + denominator / 2) / denominator; };
 		return Color{ channel(src.r, dst.r), channel(src.g, dst.g), channel(src.b, dst.b), (denominator + 127) / 255 };
@@ -44,7 +50,7 @@ namespace s3d::ImageDrawingTest
 	// maskOrigin is the mask pixel corresponding to destination (0, 0).
 	// Only mask alpha is coverage; apply once per shape, or once per ordered member.
 	inline void CompositeMask(Image& destination, const Image& mask, const Color ink,
-		const bool paint, const Point maskOrigin = { 0, 0 })
+		const bool paint, const Point maskOrigin = { 0, 0 }, const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 	{
 		REQUIRE((0 <= maskOrigin.x && 0 <= maskOrigin.y
 			&& maskOrigin.x <= mask.width() && maskOrigin.y <= mask.height()
@@ -52,7 +58,7 @@ namespace s3d::ImageDrawingTest
 			&& destination.height() <= mask.height() - maskOrigin.y));
 		for (int32 y = 0; y < destination.height(); ++y)
 			for (int32 x = 0; x < destination.width(); ++x)
-				destination[y][x] = Composite(ink, destination[y][x], mask[y + maskOrigin.y][x + maskOrigin.x].a, paint);
+				destination[y][x] = Composite(ink, destination[y][x], mask[y + maskOrigin.y][x + maskOrigin.x].a, paint, premultiplied);
 	}
 
 	// Geometry and boundary inclusion belong to the caller's independent predicate.

@@ -209,7 +209,7 @@ TEST_CASE("ImagePolygonFrame.DestinationAlpha")
 	const Triangle triangle{ Contours[0][0], Contours[0][1], Contours[0][2] };
 	const Quad quad{ Contours[4][0], Contours[4][1], Contours[4][2], Contours[4][3] };
 	for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})
-		for (const auto mode : { ImagePixel::BlendMode::SourceOver, ImagePixel::BlendMode::Overwrite })
+		for (const auto mode : { ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
 			for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 			{
 				Image expected{ 32, 32, Color{ 30, 90, 150 } }, actual = expected;

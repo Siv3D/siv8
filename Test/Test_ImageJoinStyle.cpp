@@ -203,7 +203,7 @@ TEST_CASE("ImageJoinStyle.OmittedStyleAndExplicitRound")
 					actual = expected = background;
 					Draw(p, actual, JoinStyle::Round, width, ink, EnableAntialiasing{ aa }, paint);
 					ImageDraw::ClosedLineString(expected, p, width, ink,
-						paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite, EnableAntialiasing{ aa });
+						paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite, EnableAntialiasing{ aa });
 					CHECK_THAT(actual, ImageEquals(expected));
 				}
 }
@@ -369,7 +369,7 @@ TEST_CASE("ImageJoinStyle.PixelBoundaryAndCollapsedHole")
 TEST_CASE("ImageJoinStyle.DestinationAlpha")
 {
 	for (const auto style : { JoinStyle::Round, JoinStyle::Bevel, JoinStyle::Miter })
-		for (const auto mode : { ImagePixel::BlendMode::SourceOver, ImagePixel::BlendMode::Overwrite })
+		for (const auto mode : { ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
 			for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 			{
 				Image expected{ 32, 32, Color{ 30, 90, 150 } }, actual = expected;

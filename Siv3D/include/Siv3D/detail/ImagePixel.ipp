@@ -90,18 +90,30 @@ namespace s3d
             }
 
             [[nodiscard]]
-            constexpr Color SourceOverAssumeOpaqueDstFromPrecomputed(const SourceOverPrecomputed& p, Color dst) noexcept
+            constexpr Color SourceOverWeightedRGB(const SourceOverPrecomputed& p, Color dst, uint8 resultAlpha) noexcept
             {
                 return Color{
                     Div255Round8(p.srcR + static_cast<uint32>(dst.r) * p.invSrcA),
                     Div255Round8(p.srcG + static_cast<uint32>(dst.g) * p.invSrcA),
                     Div255Round8(p.srcB + static_cast<uint32>(dst.b) * p.invSrcA),
-                    255
+                    resultAlpha
                 };
             }
 
             [[nodiscard]]
-            constexpr Color SourceOverGeneralFromPrecomputed(const SourceOverPrecomputed& p, Color dst) noexcept
+            constexpr Color SourceOverAssumeOpaqueDstFromPrecomputed(const SourceOverPrecomputed& p, Color dst) noexcept
+            {
+                return SourceOverWeightedRGB(p, dst, 255);
+            }
+
+            [[nodiscard]]
+            constexpr Color SourceOverPremultipliedDstFromPrecomputed(const SourceOverPrecomputed& p, Color dst) noexcept
+            {
+                return SourceOverWeightedRGB(p, dst, Div255Round8(p.srcA255 + dst.a * p.invSrcA));
+            }
+
+            [[nodiscard]]
+            constexpr Color SourceOverStraightDstGeneralFromPrecomputed(const SourceOverPrecomputed& p, Color dst) noexcept
             {
                 const uint32 dstA = dst.a;
                 const uint32 denominator = p.srcA255 + (dstA * p.invSrcA);
@@ -121,7 +133,7 @@ namespace s3d
             }
 
             [[nodiscard]]
-            constexpr Color SourceOverFromPrecomputed(Color src, Color dst, const SourceOverPrecomputed& p) noexcept
+            constexpr Color SourceOverStraightDstFromPrecomputed(Color src, Color dst, const SourceOverPrecomputed& p) noexcept
             {
                 if (src.a == 0)
                 {
@@ -143,7 +155,7 @@ namespace s3d
                     return SourceOverAssumeOpaqueDstFromPrecomputed(p, dst);
                 }
 
-                return SourceOverGeneralFromPrecomputed(p, dst);
+                return SourceOverStraightDstGeneralFromPrecomputed(p, dst);
             }
         }
 
@@ -154,13 +166,19 @@ namespace s3d
         }
 
         [[nodiscard]]
-        constexpr Color SourceOver(Color src, Color dst) noexcept
+        constexpr Color SourceOverStraightDst(Color src, Color dst) noexcept
         {
-            return detail::SourceOverFromPrecomputed(
+            return detail::SourceOverStraightDstFromPrecomputed(
                 src,
                 dst,
                 detail::MakeSourceOverPrecomputed(src)
             );
+        }
+
+        [[nodiscard]]
+        constexpr Color SourceOverPremultipliedDst(Color src, Color dst) noexcept
+        {
+            return detail::SourceOverPremultipliedDstFromPrecomputed(detail::MakeSourceOverPrecomputed(src), dst);
         }
 
         [[nodiscard]]
@@ -204,7 +222,7 @@ namespace s3d
         }
 
         [[nodiscard]]
-        constexpr Color SourceOverWithCoverage(Color src, Color dst, uint8 coverage) noexcept
+        constexpr Color SourceOverStraightDstWithCoverage(Color src, Color dst, uint8 coverage) noexcept
         {
             if (coverage == 0)
             {
@@ -216,7 +234,13 @@ namespace s3d
                 src = detail::ScaleAlphaByCoverage(src, coverage);
             }
 
-            return SourceOver(src, dst);
+            return SourceOverStraightDst(src, dst);
+        }
+
+        [[nodiscard]]
+        constexpr Color SourceOverPremultipliedDstWithCoverage(Color src, Color dst, uint8 coverage) noexcept
+        {
+            return SourceOverPremultipliedDst(detail::ScaleAlphaByCoverage(src, coverage), dst);
         }
 
         [[nodiscard]]
@@ -243,12 +267,15 @@ namespace s3d
             case BlendMode::Overwrite:
                 return Overwrite(src, dst);
 
-            case BlendMode::SourceOver:
-                return SourceOver(src, dst);
+            case BlendMode::SourceOverStraightDst:
+                return SourceOverStraightDst(src, dst);
+
+            case BlendMode::SourceOverPremultipliedDst:
+                return SourceOverPremultipliedDst(src, dst);
             }
 
             SIV3D_ASSERT(!"Invalid ImagePixel::BlendMode");
-            return SourceOver(src, dst);
+            return SourceOverStraightDst(src, dst);
         }
 
         [[nodiscard]]
@@ -259,12 +286,15 @@ namespace s3d
             case BlendMode::Overwrite:
                 return OverwriteWithCoverage(src, dst, coverage);
 
-            case BlendMode::SourceOver:
-                return SourceOverWithCoverage(src, dst, coverage);
+            case BlendMode::SourceOverStraightDst:
+                return SourceOverStraightDstWithCoverage(src, dst, coverage);
+
+            case BlendMode::SourceOverPremultipliedDst:
+                return SourceOverPremultipliedDstWithCoverage(src, dst, coverage);
             }
 
             SIV3D_ASSERT(!"Invalid ImagePixel::BlendMode");
-            return SourceOverWithCoverage(src, dst, coverage);
+            return SourceOverStraightDstWithCoverage(src, dst, coverage);
         }
     }
 }

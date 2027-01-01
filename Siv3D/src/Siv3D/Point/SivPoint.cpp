@@ -101,7 +101,7 @@ namespace s3d
 
 		Color* pDst = &dst[*this];
 
-		*pDst = ImagePixel::SourceOver(color, *pDst);
+		*pDst = ImagePixel::SourceOverStraightDst(color, *pDst);
 
 		return *this;
 	}

@@ -227,7 +227,7 @@ namespace s3d
 
 	const Line& Line::paint(Image& dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Line(dst, start, end, thickness, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, startCap, endCap);
+		ImageDraw::Line(dst, start, end, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, startCap, endCap);
 		return *this;
 	}
 
@@ -281,7 +281,7 @@ namespace s3d
 
 	const Line& Line::paintArrow(Image& dst, const LineCap startCap, const double width, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Arrow(dst, start, end, width, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, startCap);
+		ImageDraw::Arrow(dst, start, end, width, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, startCap);
 		return *this;
 	}
 

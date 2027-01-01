@@ -1074,13 +1074,13 @@ namespace s3d
 
 	const Polygon& Polygon::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 
 	const Polygon& Polygon::paint(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, offset, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::Fill(dst, *this, offset, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 
@@ -1115,7 +1115,7 @@ namespace s3d
 
 	const Polygon& Polygon::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::PolygonFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::PolygonFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 
 		return *this;
 	}
@@ -1127,7 +1127,7 @@ namespace s3d
 
 	void Polygon::paintFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::PolygonFrame(dst, *this, offset, thickness, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::PolygonFrame(dst, *this, offset, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 	}
 
 	////////////////////////////////////////////////////////////////

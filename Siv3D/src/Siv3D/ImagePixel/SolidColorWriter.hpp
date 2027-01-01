@@ -24,7 +24,7 @@ namespace s3d
                 AssumeOpaque,
             };
 
-            void SourceOverLineUnchecked(
+            void SourceOverStraightDstLineUnchecked(
                 Color src,
                 Color* dst,
                 size_t count,
@@ -41,7 +41,7 @@ namespace s3d
                 const uint8* coverage,
                 size_t count) noexcept;
 
-            void SourceOverWithCoverageLineUnchecked(
+            void SourceOverStraightDstWithCoverageLineUnchecked(
                 Color src,
                 Color* dst,
                 const uint8* coverage,

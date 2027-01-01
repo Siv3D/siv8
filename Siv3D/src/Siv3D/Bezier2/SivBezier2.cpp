@@ -494,7 +494,7 @@ namespace s3d
 
 	const Bezier2& Bezier2::paintArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
-		detail::ImageShape::BezierArrow(dst, *this, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, targetError, maxSegments);
+		detail::ImageShape::BezierArrow(dst, *this, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, targetError, maxSegments);
 		return *this;
 	}
 
@@ -523,7 +523,7 @@ namespace s3d
 
 	const Bezier2& Bezier2::paintDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
-		detail::ImageShape::BezierDoubleArrow(dst, *this, thickness, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, targetError, maxSegments);
+		detail::ImageShape::BezierDoubleArrow(dst, *this, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, targetError, maxSegments);
 		return *this;
 	}
 

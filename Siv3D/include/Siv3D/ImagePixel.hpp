@@ -17,14 +17,19 @@ namespace s3d
     namespace ImagePixel
     {
         /// @brief Image の画素に対する描画時の合成方式
+        /// @remark Source Over では描画色は常に未乗算です。描き込み先のアルファ表現に合わせて合成方式を選びます。
+        /// @remark RGB は格納値の空間で合成し、色空間の変換は行いません。
         enum class BlendMode : uint8
         {
             /// @brief src で dst を置き換えます。
             Overwrite,
 
-            /// @brief straight alpha の src を dst に Source Over 合成します。
-            /// @remark RGB は格納されている 8-bit channel 値の空間で合成されます。linear-light blending は行いません。
-            SourceOver,
+            /// @brief 未乗算の描画色を未乗算の描き込み先に Source Over 合成し、未乗算で格納します。
+            SourceOverStraightDst,
+
+            /// @brief 未乗算の描画色をアルファ乗算済みの描き込み先に Source Over 合成し、乗算済みで格納します。
+            /// @remark 被覆率を反映したアルファを 8 ビットに丸め、RGB は描画色と背景の寄与を足してから丸めます。
+            SourceOverPremultipliedDst,
         };
 
         //-------------------------------------------------------------------------
@@ -40,13 +45,26 @@ namespace s3d
         [[nodiscard]]
         constexpr Color Overwrite(Color src, Color dst) noexcept;
 
-        /// @brief straight alpha の src を dst に Source Over 合成します。
-        /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の色。straight alpha として扱われます。
-        /// @return src を dst に Source Over 合成した色
-        /// @remark RGB は格納されている 8-bit channel 値の空間で合成されます。linear-light blending は行いません。
+        /// @brief 未乗算の画素同士を Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 未乗算の合成先の色
+        /// @return 合成後の未乗算の色
+        /// @see SourceOverPremultipliedDst(Color, Color)
         [[nodiscard]]
-        constexpr Color SourceOver(Color src, Color dst) noexcept;
+        constexpr Color SourceOverStraightDst(Color src, Color dst) noexcept;
+
+        /// @brief 未乗算の描画色をアルファ乗算済みの画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst アルファ乗算済みの合成先の色
+        /// @return 合成後のアルファ乗算済みの色
+        /// @code
+        /// constexpr Color ink{ 255, 0, 0, 128 };
+        /// constexpr Color background{ 0, 0, 128, 128 };
+        /// constexpr Color result = ImagePixel::SourceOverPremultipliedDst(ink, background); // (128, 0, 64, 192)
+        /// @endcode
+        /// @see SourceOverStraightDst(Color, Color)
+        [[nodiscard]]
+        constexpr Color SourceOverPremultipliedDst(Color src, Color dst) noexcept;
 
         /// @brief dst が完全不透明であると仮定して、straight alpha の src を dst に Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
@@ -65,13 +83,21 @@ namespace s3d
         [[nodiscard]]
         constexpr Color OverwriteWithCoverage(Color src, Color dst, uint8 coverage) noexcept;
 
-        /// @brief coverage を src の alpha に適用してから、dst に Source Over 合成します。
-        /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の色。straight alpha として扱われます。
-        /// @param coverage src の alpha に掛ける coverage。0 で無効、255 で完全に有効
-        /// @return coverage 適用後の src を dst に Source Over 合成した色
+        /// @brief 被覆率を描画色のアルファに掛けて、未乗算の画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 未乗算の合成先の色
+        /// @param coverage 描画色のアルファに掛ける被覆率。0 で無効、255 で完全に有効
+        /// @return 被覆率を反映して合成した未乗算の色
         [[nodiscard]]
-        constexpr Color SourceOverWithCoverage(Color src, Color dst, uint8 coverage) noexcept;
+        constexpr Color SourceOverStraightDstWithCoverage(Color src, Color dst, uint8 coverage) noexcept;
+
+        /// @brief 被覆率を描画色のアルファに掛けて、アルファ乗算済みの画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst アルファ乗算済みの合成先の色
+        /// @param coverage 描画色のアルファに掛ける被覆率。0 で無効、255 で完全に有効
+        /// @return 被覆率を反映して合成したアルファ乗算済みの色
+        [[nodiscard]]
+        constexpr Color SourceOverPremultipliedDstWithCoverage(Color src, Color dst, uint8 coverage) noexcept;
 
         /// @brief dst が完全不透明であると仮定して、coverage 適用後の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
@@ -112,12 +138,19 @@ namespace s3d
         /// @remark dst が nullptr または count が 0 の場合、この関数は何もしません。
         void Overwrite(Color src, Color* dst, size_t count) noexcept;
 
-        /// @brief 複数の画素に対して、straight alpha の src を Source Over 合成します。
-        /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の先頭ポインタ
+        /// @brief 連続する未乗算の画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の先頭ポインタ。結果も未乗算で格納します。
         /// @param count 合成する画素数
         /// @remark dst が nullptr または count が 0 の場合、この関数は何もしません。
-        void SourceOver(Color src, Color* dst, size_t count) noexcept;
+        void SourceOverStraightDst(Color src, Color* dst, size_t count) noexcept;
+
+        /// @brief 連続するアルファ乗算済みの画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の先頭ポインタ。結果も乗算済みで格納します。
+        /// @param count 合成する画素数
+        /// @remark dst が nullptr または count が 0 の場合、この関数は何もしません。
+        void SourceOverPremultipliedDst(Color src, Color* dst, size_t count) noexcept;
 
         /// @brief 複数の完全不透明画素に対して、straight alpha の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
@@ -137,14 +170,22 @@ namespace s3d
         /// @remark alpha compositing ではなく、RGBA 各成分の値を補間します。
         void OverwriteWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept;
 
-        /// @brief 複数の画素に対して、coverage を src の alpha に適用してから Source Over 合成します。
-        /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の先頭ポインタ
-        /// @param coverage 各画素に適用する coverage 配列。0 で無効、255 で完全に有効
+        /// @brief 被覆率を反映し、連続する未乗算の画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の先頭ポインタ。結果も未乗算で格納します。
+        /// @param coverage 各画素で描画色のアルファに掛ける被覆率の配列。0 で無効、255 で完全に有効
         /// @param count 処理する画素数
         /// @remark dst または coverage が nullptr の場合、この関数は何もしません。
         /// @remark count が 0 の場合、この関数は何もしません。
-        void SourceOverWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept;
+        void SourceOverStraightDstWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept;
+
+        /// @brief 被覆率を反映し、連続するアルファ乗算済みの画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の先頭ポインタ。結果も乗算済みで格納します。
+        /// @param coverage 各画素で描画色のアルファに掛ける被覆率の配列。0 で無効、255 で完全に有効
+        /// @param count 処理する画素数
+        /// @remark dst または coverage が nullptr、または count が 0 の場合、この関数は何もしません。
+        void SourceOverPremultipliedDstWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept;
 
         /// @brief 複数の完全不透明画素に対して、coverage 適用後の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
@@ -190,15 +231,25 @@ namespace s3d
         /// @remark dst が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
         void OverwriteRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept;
 
-        /// @brief 複数行の画素に対して、straight alpha の src を Source Over 合成します。
-        /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の左上画素へのポインタ
+        /// @brief 複数行の未乗算の画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の左上画素へのポインタ。結果も未乗算で格納します。
         /// @param width 1 行あたりの処理画素数
         /// @param height 処理する行数
         /// @param dstStride 次の行へ進むための要素数。byte 数ではなく Color の個数です。
         /// @pre dst が nullptr ではなく width と height が 0 より大きい場合、dstStride は width 以上でなければなりません。
         /// @remark dst が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
-        void SourceOverRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept;
+        void SourceOverStraightDstRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept;
+
+        /// @brief 複数行のアルファ乗算済みの画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の左上画素へのポインタ。結果も乗算済みで格納します。
+        /// @param width 1 行あたりの処理画素数
+        /// @param height 処理する行数
+        /// @param dstStride 次の行へ進むための要素数。byte 数ではなく Color の個数です。
+        /// @pre dst が nullptr ではなく width と height が 0 より大きい場合、dstStride は width 以上でなければなりません。
+        /// @remark dst が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
+        void SourceOverPremultipliedDstRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept;
 
         /// @brief 複数行の完全不透明画素に対して、straight alpha の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。
@@ -224,17 +275,29 @@ namespace s3d
         /// @remark alpha compositing ではなく、RGBA 各成分の値を補間します。
         void OverwriteWithCoverageRows(Color src, Color* dst, const uint8* coverage, size_t width, size_t height, size_t dstStride, size_t coverageStride) noexcept;
 
-        /// @brief 複数行の画素に対して、coverage を src の alpha に適用してから Source Over 合成します。
-        /// @param src 合成する色。straight alpha として扱われます。
-        /// @param dst 合成先の左上画素へのポインタ
-        /// @param coverage 各画素に適用する coverage 配列の左上要素へのポインタ
+        /// @brief 被覆率を反映し、複数行の未乗算の画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の左上画素へのポインタ。結果も未乗算で格納します。
+        /// @param coverage 各画素で描画色のアルファに掛ける被覆率の配列の左上要素へのポインタ
         /// @param width 1 行あたりの処理画素数
         /// @param height 処理する行数
         /// @param dstStride 次の行へ進むための要素数。byte 数ではなく Color の個数です。
         /// @param coverageStride 次の行へ進むための要素数。byte 数ではなく uint8 の個数です。
         /// @pre dst と coverage が nullptr ではなく width と height が 0 より大きい場合、dstStride と coverageStride は width 以上でなければなりません。
         /// @remark dst または coverage が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
-        void SourceOverWithCoverageRows(Color src, Color* dst, const uint8* coverage, size_t width, size_t height, size_t dstStride, size_t coverageStride) noexcept;
+        void SourceOverStraightDstWithCoverageRows(Color src, Color* dst, const uint8* coverage, size_t width, size_t height, size_t dstStride, size_t coverageStride) noexcept;
+
+        /// @brief 被覆率を反映し、複数行のアルファ乗算済みの画素に Source Over 合成します。
+        /// @param src 未乗算の描画色
+        /// @param dst 合成先の左上画素へのポインタ。結果も乗算済みで格納します。
+        /// @param coverage 各画素で描画色のアルファに掛ける被覆率の配列の左上要素へのポインタ
+        /// @param width 1 行あたりの処理画素数
+        /// @param height 処理する行数
+        /// @param dstStride 次の行へ進むための要素数。byte 数ではなく Color の個数です。
+        /// @param coverageStride 次の行へ進むための要素数。byte 数ではなく uint8 の個数です。
+        /// @pre dst と coverage が nullptr ではなく width と height が 0 より大きい場合、dstStride と coverageStride は width 以上でなければなりません。
+        /// @remark dst または coverage が nullptr、width が 0、または height が 0 の場合、この関数は何もしません。
+        void SourceOverPremultipliedDstWithCoverageRows(Color src, Color* dst, const uint8* coverage, size_t width, size_t height, size_t dstStride, size_t coverageStride) noexcept;
 
         /// @brief 複数行の完全不透明画素に対して、coverage 適用後の src を Source Over 合成します。
         /// @param src 合成する色。straight alpha として扱われます。

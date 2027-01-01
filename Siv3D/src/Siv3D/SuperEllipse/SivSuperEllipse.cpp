@@ -251,7 +251,7 @@ namespace s3d
 
 	const SuperEllipse& SuperEllipse::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 
@@ -275,7 +275,7 @@ namespace s3d
 
 	const SuperEllipse& SuperEllipse::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::SuperEllipseFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::SuperEllipseFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 

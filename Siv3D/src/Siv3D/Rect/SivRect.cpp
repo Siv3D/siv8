@@ -442,7 +442,7 @@ namespace s3d
 
 	const Rect& Rect::paint(Image& dst, const Color& color) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOver);
+		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst);
 		return *this;
 	}
 
@@ -471,13 +471,13 @@ namespace s3d
 
 	const Rect& Rect::paintFrame(Image& dst, const int32 innerThickness, const int32 outerThickness, const Color& color) const
 	{
-		ImageDraw::RectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOver);
+		ImageDraw::RectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst);
 		return *this;
 	}
 
 	const Rect& Rect::paintFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color) const
 	{
-		ImageDraw::RectFrame(dst, RectF{ *this }, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOver);
+		ImageDraw::RectFrame(dst, RectF{ *this }, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst);
 		return *this;
 	}
 

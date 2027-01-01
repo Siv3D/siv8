@@ -27,6 +27,11 @@ TEST_CASE("ImageDrawingTestHelper.CompositeByteRounding")
 	CHECK(Composite(transparent, dst, 255, false) == transparent);
 	CHECK(Composite(Color{ 200, 80, 20, 1 }, transparent, 127, true) == transparent);
 	CHECK(Composite(Color{ 200, 80, 20, 1 }, transparent, 128, true) == Color(200, 80, 20, 1));
+
+	const Color premultiplied{ 10, 30, 55, 64 };
+	CHECK(Composite(src, premultiplied, 0, true, IsAlphaPremultiplied::Yes) == premultiplied);
+	CHECK(Composite(src, premultiplied, 128, true, IsAlphaPremultiplied::Yes) == Color(58, 43, 46, 112));
+	CHECK(Composite(src, premultiplied, 255, true, IsAlphaPremultiplied::Yes) == Color(105, 55, 37, 160));
 }
 
 TEST_CASE("ImageDrawingTestHelper.CompositeMaskOriginAndOrder")

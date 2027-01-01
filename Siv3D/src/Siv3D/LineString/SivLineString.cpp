@@ -838,7 +838,7 @@ namespace s3d
 
 	const LineString& LineString::paint(Image& dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::LineString(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, startCap, endCap);
+		ImageDraw::LineString(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, startCap, endCap);
 		return *this;
 	}
 
@@ -925,7 +925,7 @@ namespace s3d
 
 	const LineString& LineString::paintClosed(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::ClosedLineString(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		ImageDraw::ClosedLineString(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 
@@ -959,7 +959,7 @@ namespace s3d
 
 	const LineString& LineString::paintArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::PolylineArrow(dst, std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		detail::ImageShape::PolylineArrow(dst, std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 
@@ -988,7 +988,7 @@ namespace s3d
 
 	const LineString& LineString::paintDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::PolylineDoubleArrow(dst, std::span<const Vec2>{ data(), size() }, thickness, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing);
+		detail::ImageShape::PolylineDoubleArrow(dst, std::span<const Vec2>{ data(), size() }, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
 		return *this;
 	}
 

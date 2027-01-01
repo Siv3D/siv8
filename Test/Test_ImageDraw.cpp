@@ -900,30 +900,73 @@ TEST_CASE("ImageDraw.destination_alpha_modes_and_default")
 	Image mask{ 3, 1, Color{ 0, 0 } };
 	mask[0][0] = Color{ 128, 128 };
 	mask[0][1] = Palette::White;
-	for (const auto mode : { ImagePixel::BlendMode::SourceOver, ImagePixel::BlendMode::Overwrite })
+	for (const auto mode : { ImagePixel::BlendMode::SourceOverPremultipliedDst, ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
 		for (const uint32 dstAlpha : { 0u, 128u, 255u })
 			for (const uint32 srcAlpha : { 0u, 128u, 255u })
 			{
 				CAPTURE(mode, dstAlpha, srcAlpha);
+				const IsAlphaPremultiplied premultiplied{ mode == ImagePixel::BlendMode::SourceOverPremultipliedDst };
+				const bool paint = (mode != ImagePixel::BlendMode::Overwrite);
 				const Color ink{ 200, 80, 20, srcAlpha }, background{ 30, 90, 150, dstAlpha };
-				Image stored{ 3, 1, background }, omitted = stored, expected = stored;
-				CompositeMask(expected, mask, ink, mode == ImagePixel::BlendMode::SourceOver);
+				const Image before{ 3, 1, (premultiplied ? background.premultiplied() : background) };
+				Image stored = before, omitted = before, expected = before;
+				CompositeMask(expected, mask, ink, paint, {}, premultiplied);
 				ImageDraw::Fill(stored, rect, ink, mode, ImageDraw::DstAlpha::UseStored);
 				ImageDraw::Fill(omitted, rect, ink, mode);
 				CHECK_THAT(stored, ImageEquals(expected));
 				CHECK_THAT(omitted, ImageEquals(expected));
-				if ((mode == ImagePixel::BlendMode::SourceOver) && (dstAlpha == 128) && (srcAlpha == 128))
+				if (paint && (dstAlpha == 128) && (srcAlpha == 128))
 				{
 					CHECK(stored[0][1].a == 192); // Stored alpha participates in the blend and is updated.
 				}
 				// Overwrite ignores DstAlpha, including when the destination is translucent.
 				if ((mode == ImagePixel::BlendMode::Overwrite) || (dstAlpha == 255))
 				{
-					Image opaque{ 3, 1, background };
+					Image opaque = before;
 					ImageDraw::Fill(opaque, rect, ink, mode, ImageDraw::DstAlpha::AssumeOpaque);
 					CHECK_THAT(opaque, ImageEquals(expected));
 				}
 			}
+}
+
+TEST_CASE("ImageDraw.straight_destination_pixels_spans_and_rows")
+{
+	// Different strides expose indexing mistakes, and the last pixel of each row must stay untouched.
+	constexpr size_t width = 5, height = 2, stride = width + 1, coverageStride = width + 2;
+	constexpr std::array<uint8, coverageStride * height> coverage{
+		255, 0, 127, 128, 1, 0, 0,
+		0, 255, 128, 127, 254, 0, 0 };
+	Image initial = Background({ stride, height });
+	initial[0][0] = Color{ 90, 150, 210, 0 };
+	initial[1][1] = Palette::White;
+	for (const uint32 alpha : { 0u, 1u, 113u, 254u, 255u })
+	{
+		CAPTURE(alpha);
+		const Color ink{ 203, 71, 127, alpha };
+		Image full = initial, partial = initial, expectedFull = initial, expectedPartial = initial;
+		for (size_t y = 0; y < height; ++y)
+		{
+			const uint8* row = coverage.data() + y * coverageStride;
+			ImagePixel::SourceOverStraightDst(ink, full.data() + y * stride, width);
+			ImagePixel::SourceOverStraightDstWithCoverage(ink, partial.data() + y * stride, row, width);
+			for (size_t x = 0; x < width; ++x)
+			{
+				const Color dst = initial[y][x];
+				expectedFull[y][x] = Composite(ink, dst, 255, true, IsAlphaPremultiplied::No);
+				expectedPartial[y][x] = Composite(ink, dst, row[x], true, IsAlphaPremultiplied::No);
+				CHECK(ImagePixel::SourceOverStraightDst(ink, dst) == expectedFull[y][x]);
+				CHECK(ImagePixel::SourceOverStraightDstWithCoverage(ink, dst, row[x]) == expectedPartial[y][x]);
+			}
+		}
+		CHECK_THAT(full, ImageEquals(expectedFull));
+		CHECK_THAT(partial, ImageEquals(expectedPartial));
+
+		full = partial = initial;
+		ImagePixel::SourceOverStraightDstRows(ink, full.data(), width, height, stride);
+		ImagePixel::SourceOverStraightDstWithCoverageRows(ink, partial.data(), coverage.data(), width, height, stride, coverageStride);
+		CHECK_THAT(full, ImageEquals(expectedFull));
+		CHECK_THAT(partial, ImageEquals(expectedPartial));
+	}
 }
 
 TEST_CASE("ImageDraw.pixel_compositing_bulk_tails_and_opaque_destination")
@@ -942,7 +985,7 @@ TEST_CASE("ImageDraw.pixel_compositing_bulk_tails_and_opaque_destination")
 				}
 				for (size_t i = 1; i <= count; ++i)
 					expected[i] = Composite(src, expected[i], coverage[i], paint);
-				ImagePixel::ApplyWithCoverage(paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite,
+				ImagePixel::ApplyWithCoverage(paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite,
 					src, actual.data() + 1, coverage.data() + 1, count);
 				CHECK((actual == expected));
 			}
@@ -952,7 +995,7 @@ TEST_CASE("ImageDraw.pixel_compositing_bulk_tails_and_opaque_destination")
 			const SuperEllipse shape{ 13.25, 14.75, 12, 9, n };
 			const Color color{ 213, 79, 151, 117 };
 			Image actual{ 31, 29, Color{ 30, 70, 110 } }, expected = actual;
-			ImageDraw::Fill(actual, shape, color, ImagePixel::BlendMode::SourceOver, aa, ImageDraw::DstAlpha::AssumeOpaque);
+			ImageDraw::Fill(actual, shape, color, ImagePixel::BlendMode::SourceOverStraightDst, aa, ImageDraw::DstAlpha::AssumeOpaque);
 			shape.paint(expected, color, aa);
 			CHECK_THAT(actual, ImageEquals(expected));
 		}
@@ -1078,13 +1121,13 @@ TEST_CASE("ImageDraw.polygon_frame_defaults_empty_and_single_contour")
 			if (paint) polygon.paintFrame(actual, color, aa);
 			else polygon.overwriteFrame(actual, color, aa);
 			ImageDraw::ClosedLineString(expected, polygon.outer(), 1.0, color,
-				paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite, aa);
+				paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite, aa);
 			CHECK_THAT(actual, ImageEquals(expected));
 			actual = Background(actual.size()); expected = actual;
 			if (paint) polygon.paintFrame(actual, offset, color, aa);
 			else polygon.overwriteFrame(actual, offset, color, aa);
 			ImageDraw::ClosedLineString(expected, polygon.outer(), offset, 1.0, color,
-				paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite, aa);
+				paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite, aa);
 			CHECK_THAT(actual, ImageEquals(expected));
 			actual = Background(actual.size()); expected = actual;
 			polygon.paintFrame(actual, 0.0, color, aa);
@@ -1184,7 +1227,7 @@ TEST_CASE("ImageDraw.shape2d_float_vertices_and_offsets_match_contour_path")
 					{
 						Image actual = Background(Size{ 35, 31 }), expected = actual;
 						const Color color{ 211, 83, 147, 113 };
-						const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+						const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 						const auto points = shape.vertices().map([&](Float2 p) { return Vec2{ p } + offset; });
 						if (frame)
 						{
@@ -1217,7 +1260,7 @@ TEST_CASE("ImageDraw.new_contour_paths_destination_alpha_and_empty_images")
 		{ RectF{ 6.25, 7.75, 19, 13 }.outer().reversed() } };
 	REQUIRE(polygon);
 	const Shape2D shape = Shape2D::Star(12, Vec2{ 17.25, 15.75 });
-	for (const auto mode : { ImagePixel::BlendMode::SourceOver, ImagePixel::BlendMode::Overwrite })
+	for (const auto mode : { ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
 		for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 			for (const Vec2 offset : { Vec2{ 0, 0 }, Vec2{ -7.125, 2.0625 } })
 			{
@@ -1276,9 +1319,9 @@ TEST_CASE("ImageDraw.benchmark_polygon_frames", "[.benchmark]")
 							else
 							{
 								// Cost reference: separate calls repeat compositing where contours overlap.
-								ImageDraw::ClosedLineString(image, polygon.outer(), thickness, color, ImagePixel::BlendMode::SourceOver, aa);
+								ImageDraw::ClosedLineString(image, polygon.outer(), thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, aa);
 								for (const auto& hole : polygon.inners())
-									ImageDraw::ClosedLineString(image, hole, thickness, color, ImagePixel::BlendMode::SourceOver, aa);
+									ImageDraw::ClosedLineString(image, hole, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, aa);
 							}
 							ankerl::nanobench::doNotOptimizeAway(image.data());
 						});
@@ -1359,7 +1402,7 @@ TEST_CASE("ImageDraw.stroke_clipping_and_overlapping_coverage")
 						const auto& path = paths[pathIndex];
 						const auto draw = [&](Image& image, const Vec2 offset, const Color color, const bool paint)
 						{
-							const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+							const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 							if (closed) ImageDraw::ClosedLineString(image, path, offset, width, color, mode, aa);
 							else ImageDraw::LineString(image, path, offset, width, color, mode, aa, cap, LineCap::Round);
 						};
@@ -1456,7 +1499,7 @@ TEST_CASE("ImageDraw.superellipse_frame_special_cases_and_alpha")
 				SuperEllipse{ shape.center, shape.axes * signs, n }.paintFrame(expected, 7.5, color, aa);
 				CHECK_THAT(actual, ImageEquals(expected));
 			}
-			for (const auto mode : { ImagePixel::BlendMode::SourceOver, ImagePixel::BlendMode::Overwrite })
+			for (const auto mode : { ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
 			{
 				actual = expected = Image{ 33, 29, Color{ 40, 100, 160, 255 } };
 				ImageDraw::SuperEllipseFrame(actual, shape, 7.5, color, mode, aa);
@@ -1528,7 +1571,7 @@ TEST_CASE("ImageDraw.benchmark_superellipse_frames", "[.benchmark]")
 							bench.run(name, [&]
 							{
 								const Color color{ 211, 83, 147, 113 };
-								const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+								const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 								if (adaptive) ImageDraw::SuperEllipseFrame(image, shape, thickness, color, mode, aa);
 								else ImageDraw::ClosedLineString(image, shape.outer(CurveQuality{ 1.0 }), thickness, color, mode, aa);
 								ankerl::nanobench::doNotOptimizeAway(image.data());
@@ -1590,7 +1633,7 @@ TEST_CASE("ImageDraw.ellipse_pie_direction_full_sweeps_and_empty_inputs")
 			for (const double sweep : { 0.001, 1.2, Math::Pi, 4.5, Math::TwoPi - 0.001 })
 			{
 				Image actual = background, reversed = background, rotated = background;
-				const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+				const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 				ImageDraw::EllipsePie(actual, ellipse, 0.25, sweep, color, mode, aa);
 				ImageDraw::EllipsePie(reversed, ellipse, 0.25 + sweep, -sweep, color, mode, aa);
 				ImageDraw::EllipsePie(rotated, ellipse, 0.25 + Math::TwoPi * 3, sweep, color, mode, aa);
@@ -1765,7 +1808,7 @@ TEST_CASE("ImageDraw.circle_segment_full_empty_defaults_and_alpha")
 	for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 		for (const bool paint : { false, true })
 		{
-			const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+			const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 			for (const double height : { 2 * circle.r, 3 * circle.r })
 			{
 				Image actual = background, expected = background;
@@ -1812,7 +1855,7 @@ TEST_CASE("ImageDraw.circle_segment_full_empty_defaults_and_alpha")
 		for (const bool paint : { false, true })
 		{
 			Image actual = background, direct = background, explicitAA = background;
-			const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+			const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 			if (angles)
 			{
 				if (paint) circle.paintSegmentFromAngles(actual, 0.37, -4.5, color);
@@ -2010,7 +2053,7 @@ TEST_CASE("ImageDraw.circle_arc_cap_full_empty_defaults_and_alpha")
 		for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 			for (const bool paint : { false, true })
 			{
-				const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+				const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 				for (const double sweep : { Math::TwoPi, -Math::TwoPi, 7.5, -12.0 })
 					for (const double inner : { 2.0, 18.0 })
 					{
@@ -2048,7 +2091,7 @@ TEST_CASE("ImageDraw.circle_arc_cap_full_empty_defaults_and_alpha")
 		for (const bool paint : { false, true })
 		{
 			Image actual = background, direct = background, explicitAA = background;
-			const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+			const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 			if (paint) circle.paintArc(actual, cap, 0.37, -4.5, 2, 3, color);
 			else circle.overwriteArc(actual, cap, 0.37, -4.5, 2, 3, color);
 			ImageDraw::CircleArc(direct, circle, cap, 0.37, -4.5, 2, 3, color, mode);
@@ -2169,7 +2212,7 @@ TEST_CASE("ImageDraw.circle_frame_aa_boundaries_and_alpha_mode")
 			Image opaque{ 25, 25, Color{ 40, 70, 100, 255 } }, general = opaque, expected = opaque;
 			const Image mask = CircleFrameDistanceMask(opaque.size(), circle, thickness, thickness);
 			CompositeMask(expected, mask, color, paint);
-			const auto mode = (paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite);
+			const auto mode = (paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite);
 			ImageDraw::CircleFrame(opaque, circle, thickness, thickness, color, mode, EnableAntialiasing::Yes, ImageDraw::DstAlpha::AssumeOpaque);
 			ImageDraw::CircleFrame(general, circle, thickness, thickness, color, mode);
 			CAPTURE(thickness, paint);
@@ -2365,7 +2408,7 @@ TEST_CASE("ImageDraw.independent_caps_reverse_repeated_points_and_offset")
 			for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 				for (const bool paint : { false, true })
 				{
-					const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+					const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 					const Color color{ 211, 83, 147, 113 };
 					Image actual = Background(Size{ 37, 35 }), reversed = actual, duplicated = actual, moved = actual;
 					ImageDraw::LineString(actual, path, offset, 7.5, color, mode, aa, start, end);
@@ -2466,7 +2509,7 @@ TEST_CASE("ImageDraw.independent_caps_collapsed_empty_and_alpha_modes")
 					const LineCap combined = ((start == LineCap::Square) || (end == LineCap::Square)) ? LineCap::Square
 						: (((start == LineCap::Round) || (end == LineCap::Round)) ? LineCap::Round : LineCap::Flat);
 					const Color color{ 211, 83, 147, 113 };
-					const auto mode = paint ? ImagePixel::BlendMode::SourceOver : ImagePixel::BlendMode::Overwrite;
+					const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 					Image expected = Background(Size{ 33, 29 });
 					if (paint) line.paint(expected, combined, 4.0, color, aa);
 					else line.overwrite(expected, combined, 4.0, color, aa);
@@ -2715,7 +2758,7 @@ TEST_CASE("ImageDraw.arrow_caps_alpha_modes")
 {
 	for (const LineCap cap : { LineCap::Flat, LineCap::Round, LineCap::Square })
 		for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
-			for (const auto mode : { ImagePixel::BlendMode::SourceOver, ImagePixel::BlendMode::Overwrite })
+			for (const auto mode : { ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
 			{
 				const Line line{ 16.31, 12.79, 16.61, 13.13 };
 				const SizeF head{ 30, 50 };
@@ -2727,7 +2770,7 @@ TEST_CASE("ImageDraw.arrow_caps_alpha_modes")
 						Image before = opaque ? Image{ mask.size(), Color{ 40, 70, 100, 255 } } : Background(mask.size());
 						Image actual = before, expected = before;
 						const Color ink{ 211, 83, 147, alpha };
-						CompositeMask(expected, mask, ink, mode == ImagePixel::BlendMode::SourceOver);
+						CompositeMask(expected, mask, ink, mode == ImagePixel::BlendMode::SourceOverStraightDst);
 						ImageDraw::Arrow(actual, line.start, line.end, 17, head, ink, mode, aa, cap,
 							opaque ? ImageDraw::DstAlpha::AssumeOpaque : ImageDraw::DstAlpha::UseStored);
 						CHECK_THAT(actual, ImageEquals(expected));

@@ -1045,7 +1045,7 @@ namespace s3d
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 形状の扱いは drawTrimmedArc() と共通です。
 		/// @return *this
-		/// @see ImagePixel::SourceOverWithCoverage()
+		/// @see ImagePixel::ApplyWithCoverage()
 		const Circle& paintTrimmedArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, double trim, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////

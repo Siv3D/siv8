@@ -4,8 +4,7 @@ Shape methods delegate rasterization to [ImageDraw.hpp](../../Siv3D/include/Siv3
 and compositing to [ImagePixel.hpp](../../Siv3D/include/Siv3D/ImagePixel.hpp).
 Keep geometry, coverage accumulation, and color compositing separate: multi-part
 strokes, joins, and caps must combine coverage **before** applying color so
-translucent overlaps never composite twice. For [image-to-image compositing](../image/README.md#アルファと色空間)
-use `ImageProcessing::SourceOver`. Its default assumes premultiplied pixels.
+translucent overlaps never composite twice.
 `ImageProcessing::ShapeMask` reuses the contour fill and frame paths on a
 strided destination with a local origin. Overwriting transparent black with
 white yields a premultiplied mask, including at partially covered edges.
@@ -35,6 +34,27 @@ white yields a premultiplied mask, including at partially covered edges.
   (including concave and crossed Quads). CPU output and GPU `.draw()` are **not**
   required to be pixel-identical: image-writing throughput takes priority over
   matching GPU tessellation or blending details.
+
+## Pixel compositing
+
+`ImagePixel` composites one ink color over one or more pixels. For Source Over,
+`src` is always a straight color. The `Dst` suffix describes both the existing
+pixels and the result. For example, `ImagePixel::SourceOverPremultipliedDst(src, dst)`
+takes straight ink and a premultiplied pixel and returns a premultiplied pixel.
+
+Use the dedicated function when the mode is fixed. When the caller selects
+the mode, pass it first, as in `ImagePixel::Apply(mode, src, dst)`.
+
+| Pixels | Premultiplied destination | Straight destination | Caller-supplied mode |
+|---|---|---|---|
+| One pixel or contiguous span | `SourceOverPremultipliedDst` | `SourceOverStraightDst` | `Apply` |
+| Same, with coverage | `SourceOverPremultipliedDstWithCoverage` | `SourceOverStraightDstWithCoverage` | `ApplyWithCoverage` |
+| Strided rows | `SourceOverPremultipliedDstRows` | `SourceOverStraightDstRows` | `ApplyRows` |
+| Strided rows with coverage | `SourceOverPremultipliedDstWithCoverageRows` | `SourceOverStraightDstWithCoverageRows` | `ApplyWithCoverageRows` |
+
+For [image-to-image compositing](../image/README.md#アルファと色空間), use
+`ImageProcessing::SourceOver`. Both images must use the same representation,
+premultiplied by default or straight with `IsAlphaPremultiplied::No`.
 
 ## Coverage and shape-specific invariants
 

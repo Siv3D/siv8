@@ -372,7 +372,7 @@ namespace s3d::ImageProcessing
 		}
 		else
 		{
-			Transform(input, output, [](const Color s, const Color d) { return ImagePixel::SourceOver(s, d); });
+			Transform(input, output, [](const Color s, const Color d) { return ImagePixel::SourceOverStraightDst(s, d); });
 		}
 	}
 

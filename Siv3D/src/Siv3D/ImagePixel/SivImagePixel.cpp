@@ -17,7 +17,7 @@ namespace s3d
     {
         namespace detail
         {
-            void SourceOverLineUnchecked(
+            void SourceOverStraightDstLineUnchecked(
                 Color src,
                 Color* dst,
                 size_t count,
@@ -37,7 +37,7 @@ namespace s3d
                     }
                     else
                     {
-                        dst[i] = SourceOverGeneralFromPrecomputed(precomputed, d);
+                        dst[i] = SourceOverStraightDstGeneralFromPrecomputed(precomputed, d);
                     }
                 }
             }
@@ -84,7 +84,7 @@ namespace s3d
                 }
             }
 
-            void SourceOverWithCoverageLineUnchecked(
+            void SourceOverStraightDstWithCoverageLineUnchecked(
                 Color src,
                 Color* dst,
                 const uint8* coverage,
@@ -126,7 +126,7 @@ namespace s3d
                         }
                         else
                         {
-                            dst[i] = SourceOverGeneralFromPrecomputed(
+                            dst[i] = SourceOverStraightDstGeneralFromPrecomputed(
                                 MakeSourceOverPrecomputed(covered),
                                 d
                             );
@@ -147,7 +147,7 @@ namespace s3d
 
                     if (c == 255)
                     {
-                        dst[i] = SourceOverFromPrecomputed(src, dst[i], full);
+                        dst[i] = SourceOverStraightDstFromPrecomputed(src, dst[i], full);
                     }
                     else
                     {
@@ -155,7 +155,7 @@ namespace s3d
 
                         if (covered.a != 0)
                         {
-                            dst[i] = SourceOverFromPrecomputed(
+                            dst[i] = SourceOverStraightDstFromPrecomputed(
                                 covered,
                                 dst[i],
                                 MakeSourceOverPrecomputed(covered)
@@ -254,7 +254,8 @@ namespace s3d
                     std::fill_n(dst, count, m_src);
                     return;
 
-                case BlendMode::SourceOver:
+                case BlendMode::SourceOverStraightDst:
+                case BlendMode::SourceOverPremultipliedDst:
                     writeSourceOver(dst, count);
                     return;
                 }
@@ -276,7 +277,8 @@ namespace s3d
                     OverwriteWithCoverageLineUnchecked(m_src, dst, coverage, count);
                     return;
 
-                case BlendMode::SourceOver:
+                case BlendMode::SourceOverStraightDst:
+                case BlendMode::SourceOverPremultipliedDst:
                     writeSourceOverWithCoverage(dst, coverage, count);
                     return;
                 }
@@ -298,8 +300,7 @@ namespace s3d
 
                 for (size_t y = 0; y < height; ++y)
                 {
-                    write(dst, width);
-                    dst += dstStride;
+                    write(dst + y * dstStride, width);
                 }
             }
 
@@ -318,10 +319,7 @@ namespace s3d
 
                 for (size_t y = 0; y < height; ++y)
                 {
-                    writeWithCoverage(dst, coverage, width);
-
-                    dst += dstStride;
-                    coverage += coverageStride;
+                    writeWithCoverage(dst + y * dstStride, coverage + y * coverageStride, width);
                 }
             }
 
@@ -346,9 +344,16 @@ namespace s3d
                 {
                     SourceOverAssumeOpaqueDstLineUnchecked(m_sourceOver, dst, count);
                 }
+                else if (m_blendMode == BlendMode::SourceOverPremultipliedDst)
+                {
+                    for (size_t i = 0; i < count; ++i)
+                    {
+                        dst[i] = SourceOverPremultipliedDstFromPrecomputed(m_sourceOver, dst[i]);
+                    }
+                }
                 else
                 {
-                    SourceOverLineUnchecked(m_src, dst, count, m_sourceOver);
+                    SourceOverStraightDstLineUnchecked(m_src, dst, count, m_sourceOver);
                 }
             }
 
@@ -363,9 +368,21 @@ namespace s3d
                 {
                     SourceOverAssumeOpaqueDstWithCoverageLineUnchecked(m_src, dst, coverage, count, m_sourceOver);
                 }
+                else if (m_blendMode == BlendMode::SourceOverPremultipliedDst)
+                {
+                    const Color src = m_src;
+                    for (size_t i = 0; i < count; ++i)
+                    {
+                        const uint8 c = coverage[i];
+                        if (c != 0)
+                        {
+                            dst[i] = SourceOverPremultipliedDstWithCoverage(src, dst[i], c);
+                        }
+                    }
+                }
                 else
                 {
-                    SourceOverWithCoverageLineUnchecked(m_src, dst, coverage, count, m_sourceOver);
+                    SourceOverStraightDstWithCoverageLineUnchecked(m_src, dst, coverage, count, m_sourceOver);
                 }
             }
         }
@@ -386,14 +403,19 @@ namespace s3d
             std::fill_n(dst, count, src);
         }
 
-        void SourceOver(Color src, Color* dst, size_t count) noexcept
+        void SourceOverStraightDst(Color src, Color* dst, size_t count) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src }.write(dst, count);
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src }.write(dst, count);
+        }
+
+        void SourceOverPremultipliedDst(Color src, Color* dst, size_t count) noexcept
+        {
+            detail::SolidColorWriter{ BlendMode::SourceOverPremultipliedDst, src }.write(dst, count);
         }
 
         void SourceOverAssumeOpaqueDst(Color src, Color* dst, size_t count) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src, detail::DstAlphaMode::AssumeOpaque }.write(dst, count);
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src, detail::DstAlphaMode::AssumeOpaque }.write(dst, count);
         }
 
         void OverwriteWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept
@@ -401,14 +423,19 @@ namespace s3d
             detail::SolidColorWriter{ BlendMode::Overwrite, src }.writeWithCoverage(dst, coverage, count);
         }
 
-        void SourceOverWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept
+        void SourceOverStraightDstWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src }.writeWithCoverage(dst, coverage, count);
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src }.writeWithCoverage(dst, coverage, count);
+        }
+
+        void SourceOverPremultipliedDstWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept
+        {
+            detail::SolidColorWriter{ BlendMode::SourceOverPremultipliedDst, src }.writeWithCoverage(dst, coverage, count);
         }
 
         void SourceOverAssumeOpaqueDstWithCoverage(Color src, Color* dst, const uint8* coverage, size_t count) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src, detail::DstAlphaMode::AssumeOpaque }.writeWithCoverage(dst, coverage, count);
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src, detail::DstAlphaMode::AssumeOpaque }.writeWithCoverage(dst, coverage, count);
         }
 
         void Apply(BlendMode blendMode, Color src, Color* dst, size_t count) noexcept
@@ -432,14 +459,19 @@ namespace s3d
             detail::SolidColorWriter{ BlendMode::Overwrite, src }.writeRows(dst, width, height, dstStride);
         }
 
-        void SourceOverRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept
+        void SourceOverStraightDstRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src }.writeRows(dst, width, height, dstStride);
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src }.writeRows(dst, width, height, dstStride);
+        }
+
+        void SourceOverPremultipliedDstRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept
+        {
+            detail::SolidColorWriter{ BlendMode::SourceOverPremultipliedDst, src }.writeRows(dst, width, height, dstStride);
         }
 
         void SourceOverAssumeOpaqueDstRows(Color src, Color* dst, size_t width, size_t height, size_t dstStride) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src, detail::DstAlphaMode::AssumeOpaque }.writeRows(dst, width, height, dstStride);
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src, detail::DstAlphaMode::AssumeOpaque }.writeRows(dst, width, height, dstStride);
         }
 
         void OverwriteWithCoverageRows(
@@ -461,7 +493,7 @@ namespace s3d
             );
         }
 
-        void SourceOverWithCoverageRows(
+        void SourceOverStraightDstWithCoverageRows(
             Color src,
             Color* dst,
             const uint8* coverage,
@@ -470,7 +502,26 @@ namespace s3d
             size_t dstStride,
             size_t coverageStride) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src }.writeRowsWithCoverage(
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src }.writeRowsWithCoverage(
+                dst,
+                coverage,
+                width,
+                height,
+                dstStride,
+                coverageStride
+            );
+        }
+
+        void SourceOverPremultipliedDstWithCoverageRows(
+            Color src,
+            Color* dst,
+            const uint8* coverage,
+            size_t width,
+            size_t height,
+            size_t dstStride,
+            size_t coverageStride) noexcept
+        {
+            detail::SolidColorWriter{ BlendMode::SourceOverPremultipliedDst, src }.writeRowsWithCoverage(
                 dst,
                 coverage,
                 width,
@@ -489,7 +540,7 @@ namespace s3d
             size_t dstStride,
             size_t coverageStride) noexcept
         {
-            detail::SolidColorWriter{ BlendMode::SourceOver, src, detail::DstAlphaMode::AssumeOpaque }.writeRowsWithCoverage(
+            detail::SolidColorWriter{ BlendMode::SourceOverStraightDst, src, detail::DstAlphaMode::AssumeOpaque }.writeRowsWithCoverage(
                 dst,
                 coverage,
                 width,

@@ -284,7 +284,7 @@ namespace s3d
 	const Spline2D& Spline2D::paintArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		ValidateTessellation(targetError, maxSegmentsPerCurve);
-		detail::ImageShape::SplineArrow(dst, m_segments, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, targetError, maxSegmentsPerCurve);
+		detail::ImageShape::SplineArrow(dst, m_segments, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, targetError, maxSegmentsPerCurve);
 		return *this;
 	}
 
@@ -315,7 +315,7 @@ namespace s3d
 	const Spline2D& Spline2D::paintDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		ValidateTessellation(targetError, maxSegmentsPerCurve);
-		detail::ImageShape::SplineDoubleArrow(dst, m_segments, thickness, headSize, color, ImagePixel::BlendMode::SourceOver, enableAntialiasing, targetError, maxSegmentsPerCurve);
+		detail::ImageShape::SplineDoubleArrow(dst, m_segments, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, targetError, maxSegmentsPerCurve);
 		return *this;
 	}
 

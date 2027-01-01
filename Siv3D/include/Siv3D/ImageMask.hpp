@@ -142,7 +142,7 @@ namespace s3d
 		/// @param src 前景。完全な透明は背景を変更しません。
 		/// @param dst 背景。重なる領域でも合成前の前景を使います。
 		/// @param pos 出力先での前景左上の位置。出力先の外は無視します。
-		/// @param premultiplied 両方の画像がアルファ乗算済みか。No の場合は ImagePixel::SourceOver() と同じです。
+		/// @param premultiplied 前景・背景に共通のアルファ表現。乗算済みなら Yes、未乗算なら No（ImagePixel::SourceOverStraightDst() と同じ）です。
 		void SourceOver(ImageView src, MutableImageView dst, Point pos = { 0, 0 },
 			IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) noexcept;
 

@@ -4883,7 +4883,7 @@ namespace s3d
 			}
 			if (image.isEmpty() || (innerThickness < 0.0) || (outerThickness < 0.0)
 				|| ((innerThickness == 0.0) && (outerThickness == 0.0))
-				|| ((blendMode == ImagePixel::BlendMode::SourceOver) && (color.a == 0))) return;
+				|| ((blendMode != ImagePixel::BlendMode::Overwrite) && (color.a == 0))) return;
 			Vec2 points[N];
 			const size_t count = detail::NormalizeSmallPolygonRing(input, points);
 			if (count == 0) return;
@@ -4925,7 +4925,7 @@ namespace s3d
 			static_assert((N == 3) || (N == 4));
 			if ((view.data == nullptr) || (innerThickness < 0.0) || (outerThickness < 0.0)
 				|| ((innerThickness == 0.0) && (outerThickness == 0.0))
-				|| ((blendMode == ImagePixel::BlendMode::SourceOver) && (color.a == 0)))
+				|| ((blendMode != ImagePixel::BlendMode::Overwrite) && (color.a == 0)))
 			{
 				return;
 			}
