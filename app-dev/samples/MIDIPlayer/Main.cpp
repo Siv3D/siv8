@@ -730,7 +730,7 @@ namespace player
 			const auto& s = p.session;
 			constexpr double H = DeckY - KeysY;
 			RectF{ 0, KeysY, Split, H }.draw(ColorF{ U"#090B13" });
-			for (int32 black = 0; black <= 1; ++black)
+			for (const bool black : { false, true })
 			{
 				const double w = black ? white * 0.60 : white - 1.5;
 				const double h = black ? H * 0.61 : H - 5;

@@ -344,7 +344,7 @@ TEST_CASE("MIDISequenceBuilder.adjacent_notes_only_reorder_their_own_slots")
 	conflict.addControlChange(0, { 12, 64, 127 });
 	conflict.addNote(0, { 0, 12 });
 	const auto error = CheckError(conflict, Code::OrderConflict);
-	CHECK(error.track == 0);
+	CHECK(error.track == 0u);
 	CHECK(error.tick == 12);
 	CHECK_FALSE(error.event);
 	CHECK(error.operation == 2);
@@ -429,8 +429,8 @@ TEST_CASE("MIDISequenceBuilder.verify_real_note_off_pairing")
 		nested.addNote(track, { 240, 240 });
 		const auto error = CheckError(nested, Code::NotePairMismatch);
 		CHECK(error.tick == 0);
-		CHECK(error.track == 0);
-		CHECK(error.event == 0);
+		CHECK(error.track == 0u);
+		CHECK(error.event == 0u);
 		CHECK(error.operation == 1);
 	}
 
@@ -552,7 +552,7 @@ TEST_CASE("MIDISequenceBuilder.reject_invalid_inputs_before_narrowing")
 	CheckError(overflow, Code::TimeOverflow);
 	MIDISequenceBuilder track;
 	track.addMarker(1, 30, U"missing");
-	CHECK(CheckError(track, Code::InvalidTrack).track == 1);
+	CHECK(CheckError(track, Code::InvalidTrack).track == 1u);
 	MIDISequenceBuilder cc;
 	cc.addControlChange(0, { 0, 128, 0 });
 	CheckError(cc, Code::InvalidData);
@@ -606,7 +606,7 @@ TEST_CASE("MIDISequenceBuilder.check_raw_event_shape_and_final_track_state")
 	sorted.addMarker(0, 0x1000'0001, U"late");
 	sorted.addNote(0, { 0, 1 });
 	const auto error = CheckError(sorted, Code::DeltaTooLong);
-	CHECK(error.event == 2);
+	CHECK(error.event == 2u);
 	CHECK_FALSE(error.originalEvent);
 	CHECK_FALSE(sorted.inputError());
 	sorted.addMarker(0, 0x0FFF'FFFF, U"bridge");

@@ -144,7 +144,7 @@ TEST_CASE("MIDISequence.recovery_aggregates_tracks_and_preserves_first_note")
 	for (const auto& d : score->diagnostics())
 	{
 		CHECK(d.count == 2);
-		CHECK(d.track == 1);
+		CHECK(d.track == 1u);
 		if (d.kind == Kind::RecoveredEnd)
 		{
 			CHECK(d.firstTick == 3);

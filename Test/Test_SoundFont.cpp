@@ -90,12 +90,12 @@ TEST_CASE("SoundFont.presets_regions_and_diagnostics")
 	CHECK(diagnostics[0].kind == Kind::UnsupportedModulator);
 	CHECK(diagnostics[0].count == 1);
 	CHECK(diagnostics[1].kind == Kind::ShadowedPreset);
-	CHECK(diagnostics[1].headerIndex == 2);
+	CHECK(diagnostics[1].headerIndex == 2u);
 	CHECK(diagnostics[2].kind == Kind::UnplayablePreset);
-	CHECK(diagnostics[2].headerIndex == 3);
+	CHECK(diagnostics[2].headerIndex == 3u);
 	CHECK(diagnostics[3].kind == Kind::ShadowedPreset);
-	CHECK(diagnostics[3].headerIndex == 4);
-	CHECK(diagnostics[4].headerIndex == 5);
+	CHECK(diagnostics[3].headerIndex == 4u);
+	CHECK(diagnostics[4].headerIndex == 5u);
 }
 
 TEST_CASE("SoundFont.sample_pitch_and_instrument_overrides")

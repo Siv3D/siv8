@@ -322,8 +322,8 @@ TEST_CASE("MIDIFile.recovery_only_at_an_event_boundary")
 	const auto file = MakeFile({ Note });
 	const auto error = Reject(file, Code::MissingEnd);
 	CHECK(error.byteOffset == 30);
-	CHECK(error.track == 0);
-	CHECK(error.event == 2);
+	CHECK(error.track == 0u);
+	CHECK(error.event == 2u);
 	CHECK(error.tick == 12);
 
 	const auto repaired = smf::Decode(file, recover);
@@ -356,8 +356,8 @@ TEST_CASE("MIDIFile.limits_are_shared_across_tracks")
 	REQUIRE(smf::Decode(file, { .maxInputBytes = file.size(), .maxEvents = 4 }));
 	Reject(file, Code::LimitExceeded, { .maxInputBytes = (file.size() - 1) });
 	const auto error = Reject(file, Code::LimitExceeded, { .maxEvents = 3 });
-	CHECK(error.track == 1);
-	CHECK(error.event == 1);
+	CHECK(error.track == 1u);
+	CHECK(error.event == 1u);
 	CHECK(error.tick == 12);
 	REQUIRE(smf::Decode(MakeFile({ WithEnd(), WithEnd() }, 1), { .maxEvents = 0 }));
 }
