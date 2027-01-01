@@ -1909,10 +1909,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 長方形を Image に描き込みます。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @return *this
-		const Rect& paint(Image& dst, const Color& color) const;
+		const Rect& paint(ImagePaintTarget dst, const Color& color) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1933,27 +1933,27 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 中央配置の枠を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @return *this
-		const Rect& paintFrame(Image& dst, double thickness, const Color& color) const;
+		const Rect& paintFrame(ImagePaintTarget dst, double thickness, const Color& color) const;
 
 		/// @brief 長方形の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @return *this
-		const Rect& paintFrame(Image& dst, int32 innerThickness, int32 outerThickness, const Color& color) const;
+		const Rect& paintFrame(ImagePaintTarget dst, int32 innerThickness, int32 outerThickness, const Color& color) const;
 
 		/// @brief 長方形の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @return *this
-		const Rect& paintFrame(Image& dst, double innerThickness, double outerThickness, const Color& color) const;
+		const Rect& paintFrame(ImagePaintTarget dst, double innerThickness, double outerThickness, const Color& color) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1991,16 +1991,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 四隅別の角丸長方形を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param tl 左上の角半径
 		/// @param tr 右上の角半径
 		/// @param br 右下の角半径
 		/// @param bl 左下の角半径
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see RectF::paintRounded
-		const Rect& paintRounded(Image& dst, double tl, double tr, double br, double bl, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Rect& paintRounded(ImagePaintTarget dst, double tl, double tr, double br, double bl, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2009,31 +2009,31 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 四隅別の角丸枠を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param tl 左上の角半径
 		/// @param tr 右上の角半径
 		/// @param br 右下の角半径
 		/// @param bl 左下の角半径
 		/// @param thickness 中央配置の枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see RectF::paintRoundedFrame
-		const Rect& paintRoundedFrame(Image& dst, double tl, double tr, double br, double bl, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Rect& paintRoundedFrame(ImagePaintTarget dst, double tl, double tr, double br, double bl, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 四隅別の角丸枠を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param tl 左上の角半径
 		/// @param tr 右上の角半径
 		/// @param br 右下の角半径
 		/// @param bl 左下の角半径
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see RectF::paintRoundedFrame
-		const Rect& paintRoundedFrame(Image& dst, double tl, double tr, double br, double bl, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Rect& paintRoundedFrame(ImagePaintTarget dst, double tl, double tr, double br, double bl, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

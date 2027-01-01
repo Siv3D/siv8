@@ -880,39 +880,39 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 線分を Image に描き込みます。
-		/// @param dst 描き込み先の Image
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Line& paint(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paint(ImagePaintTarget dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 線分の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Line& paint(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paint(ImagePaintTarget dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param lineCap 線端の形状
 		/// @param thickness 線分の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Line& paint(Image& dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paint(ImagePaintTarget dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点の線端の形状
 		/// @param endCap 終点の線端の形状
 		/// @param thickness 線分の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @see ImageDraw::Line()
 		/// @return *this
-		const Line& paint(Image& dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paint(ImagePaintTarget dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -962,48 +962,48 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 線分をもとに矢印を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param width 矢印の線の幅
 		/// @param headSize 先端で線幅に加える幅と先端の長さ（同じ値）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 始点の線端は Flat です。
 		/// @see ImageDraw::Arrow()
 		/// @return *this
-		const Line& paintArrow(Image& dst, double width, double headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paintArrow(ImagePaintTarget dst, double width, double headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分をもとに矢印を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param width 矢印の線の幅
 		/// @param headSize 先端で線幅に加える幅と先端の長さ（幅, 長さ）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 始点の線端は Flat です。
 		/// @see ImageDraw::Arrow()
 		/// @return *this
-		const Line& paintArrow(Image& dst, double width, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paintArrow(ImagePaintTarget dst, double width, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分をもとに矢印を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点（尾側）の線端の形状
 		/// @param width 矢印の線の幅
 		/// @param headSize 先端で線幅に加える幅と先端の長さ（同じ値）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @see ImageDraw::Arrow()
 		/// @return *this
-		const Line& paintArrow(Image& dst, LineCap startCap, double width, double headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paintArrow(ImagePaintTarget dst, LineCap startCap, double width, double headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分をもとに矢印を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点（尾側）の線端の形状
 		/// @param width 矢印の線の幅
 		/// @param headSize 先端で線幅に加える幅と先端の長さ（幅, 長さ）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @see ImageDraw::Arrow()
 		/// @return *this
-		const Line& paintArrow(Image& dst, LineCap startCap, double width, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paintArrow(ImagePaintTarget dst, LineCap startCap, double width, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1062,22 +1062,22 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 線分をもとに両方向矢印を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param width 矢印の線の幅
 		/// @param headSize 矢印の三角形のサイズ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Line& paintDoubleHeadedArrow(Image& dst, double width, double headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paintDoubleHeadedArrow(ImagePaintTarget dst, double width, double headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線分をもとに両方向矢印を Image に描き込みます。
-		/// @param dst 描き込み先の Image
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param width 矢印の線の幅
 		/// @param headSize 矢印の三角形のサイズ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Line& paintDoubleHeadedArrow(Image& dst, double width, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Line& paintDoubleHeadedArrow(ImagePaintTarget dst, double width, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

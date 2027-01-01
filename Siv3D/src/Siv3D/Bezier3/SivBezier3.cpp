@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/BezierCurves.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/LineCap.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
@@ -440,22 +441,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Bezier3& Bezier3::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return paint(dst, LineCap::Round, 1.0, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier3& Bezier3::paint(Image& dst, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paint(const ImagePaintTarget dst, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return paint(dst, LineCap::Round, thickness, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier3& Bezier3::paint(Image& dst, const LineCap lineCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paint(const ImagePaintTarget dst, const LineCap lineCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return paint(dst, lineCap, lineCap, thickness, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier3& Bezier3::paint(Image& dst, const LineCap startCap, const LineCap endCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paint(const ImagePaintTarget dst, const LineCap startCap, const LineCap endCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		toLineStringAdaptive(targetError, maxSegments).paint(dst, startCap, endCap, thickness, color, enableAntialiasing);
 		return *this;
@@ -494,14 +495,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Bezier3& Bezier3::paintArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paintArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return paintArrow(dst, LineCap::Flat, thickness, headSize, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier3& Bezier3::paintArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paintArrow(const ImagePaintTarget dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
-		detail::ImageShape::BezierArrow(dst, *this, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, targetError, maxSegments);
+		detail::ImageShape::BezierArrow(dst.image(), *this, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegments);
 		return *this;
 	}
 
@@ -528,9 +529,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Bezier3& Bezier3::paintDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier3& Bezier3::paintDoubleHeadedArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
-		detail::ImageShape::BezierDoubleArrow(dst, *this, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, targetError, maxSegments);
+		detail::ImageShape::BezierDoubleArrow(dst.image(), *this, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegments);
 		return *this;
 	}
 

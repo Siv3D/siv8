@@ -25,6 +25,7 @@
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/TexturedRoundRect.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/ScopedRenderStates2D.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
@@ -486,9 +487,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -510,14 +511,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrame(dst, (thickness * 0.5), (thickness * 0.5), color, enableAntialiasing);
 	}
 
-	const RoundRect& RoundRect::paintFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::RoundRectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::RoundRectFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -544,9 +545,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::paintBalloon(Image& dst, const Vec2& target, const double tailWidth, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::paintBalloon(const ImagePaintTarget dst, const Vec2& target, const double tailWidth, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::Balloon(dst, *this, target, tailWidth, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::Balloon(dst.image(), *this, target, tailWidth, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -556,9 +557,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::paintBalloonFrame(Image& dst, const Vec2& target, const double tailWidth, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::paintBalloonFrame(const ImagePaintTarget dst, const Vec2& target, const double tailWidth, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::BalloonFrame(dst, *this, target, tailWidth, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::BalloonFrame(dst.image(), *this, target, tailWidth, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

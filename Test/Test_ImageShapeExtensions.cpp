@@ -4,6 +4,7 @@
 
 # include "ImageDrawingTestHelper.hpp"
 # include <functional>
+# include <initializer_list>
 # include "ThirdParty/nanobench/nanobench.h"
 
 using namespace s3d::ImageDrawingTest;
@@ -23,20 +24,31 @@ namespace
 		return true;
 	}
 
+	template <class Draw>
+	void CheckMask(const Draw& draw, const Image& mask, const EnableAntialiasing aa, std::initializer_list<Color> colors)
+	{
+		for (const auto [paint, premultiplied] : DrawingModes)
+		{
+			CAPTURE(paint, static_cast<bool>(premultiplied), static_cast<bool>(aa));
+			const Image before = Background(mask.size(), premultiplied);
+			for (const Color ink : colors)
+			{
+				CAPTURE(ink);
+				Image actual = before, expected = before;
+				draw(ImagePaintTarget{ actual, premultiplied }, ink, paint, aa);
+				CompositeMask(expected, mask, ink, paint, {}, premultiplied);
+				CHECK_THAT(actual, ImageEquals(expected, 1));
+			}
+		}
+	}
+
 	template <class Draw, class Contains>
 	void CheckSamples(const Draw& draw, const Contains& contains)
 	{
 		for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 		{
 			const Image mask = SampleMask({ 83, 67 }, aa == EnableAntialiasing::Yes, contains);
-			for (const bool paint : { false, true })
-				for (const Color ink : { Color{ 49, 178, 215, 127 }, Color{ 200, 30, 90, 0 }, Color{ 20, 90, 130, 255 } })
-				{
-					Image actual = Background(mask.size()), expected = actual;
-					draw(actual, ink, paint, aa);
-					CompositeMask(expected, mask, ink, paint);
-					CHECK_THAT(actual, ImageEquals(expected, 1));
-				}
+			CheckMask(draw, mask, aa, { Color{ 49, 178, 215, 127 }, Color{ 200, 30, 90, 0 }, Color{ 20, 90, 130, 255 } });
 		}
 	}
 }
@@ -46,15 +58,15 @@ TEST_CASE("ImageShapeExtensions.rounded_fill_and_frame", "[Image][Geometry2D]")
 	for (const RectF rect : { RectF{ 12.3, 8.7, 51.2, 43.6 }, RectF{ -18.2, 35.7, 51.2, 43.6 } })
 	{
 		const std::array<double, 4> radii{ 4, 16, 0, 23 };
-		CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) rect.paintRounded(image, 4, 16, 0, 23, ink, aa);
-			else rect.overwriteRounded(image, 4, 16, 0, 23, ink, aa);
+			if (paint) rect.paintRounded(target, 4, 16, 0, 23, ink, aa);
+			else rect.overwriteRounded(target.image(), 4, 16, 0, 23, ink, aa);
 		}, [&](Vec2 p) { return InRounded(p, rect, radii); });
-		CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) rect.paintRoundedFrame(image, 4, 16, 0, 23, 3, 5, ink, aa);
-			else rect.overwriteRoundedFrame(image, 4, 16, 0, 23, 3, 5, ink, aa);
+			if (paint) rect.paintRoundedFrame(target, 4, 16, 0, 23, 3, 5, ink, aa);
+			else rect.overwriteRoundedFrame(target.image(), 4, 16, 0, 23, 3, 5, ink, aa);
 		}, [&](Vec2 p) { return InRounded(p, rect.stretched(5), {9, 21, 5, 28}) && !InRounded(p, rect.stretched(-3), {1, 13, 0, 20}); });
 	}
 }
@@ -63,20 +75,20 @@ TEST_CASE("ImageShapeExtensions.rounded_normalization_and_degeneracy", "[Image][
 {
 	const RectF rect{ 10.3, 7.2, 40, 30 };
 	// The left side (60 + 20) sets the uniform scale 30 / 80.
-	CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+	CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 	{
-		if (paint) rect.paintRounded(image, 60, 8, -4, 20, ink, aa);
-		else rect.overwriteRounded(image, 60, 8, -4, 20, ink, aa);
+		if (paint) rect.paintRounded(target, 60, 8, -4, 20, ink, aa);
+		else rect.overwriteRounded(target.image(), 60, 8, -4, 20, ink, aa);
 	}, [&](Vec2 p) { return InRounded(p, rect, {22.5, 3, 0, 7.5}); });
-	CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+	CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 	{
-		if (paint) rect.paintRoundedFrame(image, 4, 8, 0, 11, 25, 2, ink, aa);
-		else rect.overwriteRoundedFrame(image, 4, 8, 0, 11, 25, 2, ink, aa);
+		if (paint) rect.paintRoundedFrame(target, 4, 8, 0, 11, 25, 2, ink, aa);
+		else rect.overwriteRoundedFrame(target.image(), 4, 8, 0, 11, 25, 2, ink, aa);
 	}, [&](Vec2 p) { return InRounded(p, rect.stretched(2), {6, 10, 2, 13}); });
 	Image image = Background({ 83, 67 }); const Image original = image;
-	RectF{0, 0, 0, 20}.paintRounded(image, 1, 2, 3, 4, Palette::White);
+	RectF{0, 0, 0, 20}.paintRounded(StraightAlpha(image), 1, 2, 3, 4, Palette::White);
 	rect.overwriteRoundedFrame(image, 1, 2, 3, 4, -1, 3, Palette::White);
-	rect.paintRoundedFrame(image, 1, 2, 3, 4, 0, Palette::White);
+	rect.paintRoundedFrame(StraightAlpha(image), 1, 2, 3, 4, 0, Palette::White);
 	CHECK(image == original);
 	Image empty;
 	rect.paintRounded(empty, 1, 2, 3, 4, Palette::White);
@@ -89,14 +101,14 @@ TEST_CASE("ImageShapeExtensions.rounded_overloads", "[Image][Geometry2D]")
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 	{
 		Image a = Background({ 83, 67 }), b = a;
-		rect.paintRounded(a, 5, 5, 5, 5, Color{80, 110}, aa);
-		RoundRect{ rect, 5 }.paint(b, Color{80, 110}, aa);
+		rect.paintRounded(StraightAlpha(a), 5, 5, 5, 5, Color{80, 110}, aa);
+		RoundRect{ rect, 5 }.paint(StraightAlpha(b), Color{80, 110}, aa);
 		CHECK(a == b);
 		rect.overwriteRoundedFrame(a, 2, 6, 10, 0, 8, Color{110, 90}, aa);
 		RectF{ rect }.overwriteRoundedFrame(b, 2, 6, 10, 0, 4, 4, Color{110, 90}, aa);
 		CHECK(a == b);
-		rect.paintFrame(a, 5.0, Color{80, 110});
-		rect.paintFrame(b, 2.5, 2.5, Color{80, 110});
+		rect.paintFrame(StraightAlpha(a), 5.0, Color{80, 110});
+		rect.paintFrame(StraightAlpha(b), 2.5, 2.5, Color{80, 110});
 		CHECK(a == b);
 	}
 }
@@ -112,10 +124,10 @@ TEST_CASE("ImageShapeExtensions.balloon_union", "[Image][Geometry2D]")
 		{ Vec2{20.3,34.2}, tips[3], Vec2{20.3,24.2} } };
 	for (size_t i = 0; i < 4; ++i)
 	{
-		CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) body.paintBalloon(image, tips[i], 10, ink, aa);
-			else body.overwriteBalloon(image, tips[i], 10, ink, aa);
+			if (paint) body.paintBalloon(target, tips[i], 10, ink, aa);
+			else body.overwriteBalloon(target.image(), tips[i], 10, ink, aa);
 		}, [&](Vec2 p) { return InRounded(p, body.rect, {5,5,5,5}) || tails[i].intersects(p); });
 		Image frame{ 83, 67, Color{0,0} };
 		body.paintBalloonFrame(frame, tips[i], 10, 12, Color{255,127});
@@ -126,7 +138,7 @@ TEST_CASE("ImageShapeExtensions.balloon_union", "[Image][Geometry2D]")
 	for (Vec2 target : { body.center(), Vec2{37.8, 3.2} })
 	{
 		Image a = Background({83,67}), b = a;
-		body.paintBalloon(a, target, 0, Color{150,100}); body.paint(b, Color{150,100});
+		body.paintBalloon(StraightAlpha(a), target, 0, Color{150,100}); body.paint(StraightAlpha(b), Color{150,100});
 		body.overwriteBalloonFrame(a, target, 0, 6, Color{120,80}); body.overwriteFrame(b, 6, Color{120,80});
 		CHECK(a == b);
 	}
@@ -156,10 +168,10 @@ TEST_CASE("ImageShapeExtensions.circular_shapes", "[Image][Geometry2D]")
 	{
 		const double width = 12.3;
 		const Circle cut{ circle.center + Vec2{ std::sin(angle), -std::cos(angle) } * width, circle.r };
-		CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) circle.paintCrescent(image, angle, width, ink, aa);
-			else circle.overwriteCrescent(image, angle, width, ink, aa);
+			if (paint) circle.paintCrescent(target, angle, width, ink, aa);
+			else circle.overwriteCrescent(target.image(), angle, width, ink, aa);
 		}, [&](Vec2 p) { return circle.intersects(p) && !cut.intersects(p); });
 	}
 	for (const Vec2 tip : { Vec2{72.1, 14.3}, Vec2{-14.1, 59.4}, Vec2{36.8, -12.7} })
@@ -167,15 +179,15 @@ TEST_CASE("ImageShapeExtensions.circular_shapes", "[Image][Geometry2D]")
 		const Vec2 axis = (tip - circle.center).normalized();
 		const double angle = std::acos(circle.r / tip.distanceFrom(circle.center));
 		const Triangle triangle{ tip, circle.center + axis.rotated(angle) * circle.r, circle.center + axis.rotated(-angle) * circle.r };
-		CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) circle.paintTeardrop(image, tip, ink, aa);
-			else circle.overwriteTeardrop(image, tip, ink, aa);
+			if (paint) circle.paintTeardrop(target, tip, ink, aa);
+			else circle.overwriteTeardrop(target.image(), tip, ink, aa);
 		}, [&](Vec2 p) { return circle.intersects(p) || triangle.intersects(p); });
 	}
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 	{
-		Image a = Background({83, 67}), b = a;
+		Image a = PremultipliedBackground({83, 67}), b = a;
 		circle.paintCrescent(a, 1.2, 2 * circle.r, Color{40, 127}, aa);
 		circle.paint(b, Color{40, 127}, aa);
 		CHECK(a == b);
@@ -197,14 +209,7 @@ namespace
 		{
 			Image mask{83, 67, Color{0,0}};
 			draw(mask, Palette::White, false, aa);
-			for (const bool paint : { false, true })
-				for (Color ink : { Color{39, 152, 210, 0}, Color{39, 152, 210, 117}, Color{39, 152, 210, 255} })
-				{
-					Image actual = Background(mask.size()), expected = actual;
-					draw(actual, ink, paint, aa);
-					CompositeMask(expected, mask, ink, paint);
-					CHECK_THAT(actual, ImageEquals(expected, 1));
-				}
+			CheckMask(draw, mask, aa, { Color{ 39, 152, 210, 0 }, Color{ 39, 152, 210, 117 }, Color{ 39, 152, 210, 255 } });
 		}
 	}
 }
@@ -214,20 +219,20 @@ TEST_CASE("ImageShapeExtensions.rotated_ellipse", "[Image][Geometry2D]")
 	const Ellipse ellipse{ 32.4, 29.7, 28.2, 12.3 };
 	for (const double rotation : {0.35, 1.2, -0.7})
 	{
-		CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) ellipse.paintRotated(image, rotation, ink, aa);
-			else ellipse.overwriteRotated(image, rotation, ink, aa);
+			if (paint) ellipse.paintRotated(target, rotation, ink, aa);
+			else ellipse.overwriteRotated(target.image(), rotation, ink, aa);
 		}, [&](Vec2 p) { return ellipse.intersects(ellipse.center + (p - ellipse.center).rotated(-rotation)); });
-		CheckShapeComposition([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) ellipse.paintFrameRotated(image, rotation, 4, 2, ink, aa);
-			else ellipse.overwriteFrameRotated(image, rotation, 4, 2, ink, aa);
+			if (paint) ellipse.paintFrameRotated(target, rotation, 4, 2, ink, aa);
+			else ellipse.overwriteFrameRotated(target.image(), rotation, 4, 2, ink, aa);
 		});
 	}
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 	{
-		Image a = Background({83,67}), b = a;
+		Image a = PremultipliedBackground({83,67}), b = a;
 		ellipse.paintRotated(a, 0, Color{210,137}, aa); ellipse.paint(b, Color{210,137}, aa);
 		CHECK(a == b);
 		ellipse.overwriteFrameRotated(a, 0, 8, Color{90,137}, aa); ellipse.overwriteFrame(b, 4, 4, Color{90,137}, aa);
@@ -252,7 +257,7 @@ TEST_CASE("ImageShapeExtensions.arc_caps_and_reversal", "[Image][Geometry2D]")
 				for (const double angle : { 0.0, 0.4, 4.7, -3.6, Math::TwoPi, -9.0 })
 				{
 					INFO("sweep=" << angle << " caps=" << static_cast<int32>(startCap) << "," << static_cast<int32>(endCap));
-					Image a = Background({83,67}), b = a, c = a;
+					Image a = PremultipliedBackground({83,67}), b = a, c = a;
 					circle.paintArc(a, startCap, endCap, 0.63, angle, 4, 3, ink, aa);
 					circular.paintArc(b, startCap, endCap, 0.63, angle, 4, 3, ink, aa);
 					CHECK(a == b);
@@ -267,7 +272,7 @@ TEST_CASE("ImageShapeExtensions.arc_caps_and_reversal", "[Image][Geometry2D]")
 					}
 					if (startCap == endCap)
 					{
-						Image d = Background({83,67}); circle.paintArc(d, startCap, 0.63, angle, 4, 3, ink, aa); CHECK(a == d);
+						Image d = PremultipliedBackground({83,67}); circle.paintArc(d, startCap, 0.63, angle, 4, 3, ink, aa); CHECK(a == d);
 					}
 					a = b = c = Background({83,67});
 					ellipse.overwriteArc(a, startCap, endCap, 0.63, angle, 4, 3, ink, aa);
@@ -282,10 +287,10 @@ TEST_CASE("ImageShapeExtensions.arc_caps_and_reversal", "[Image][Geometry2D]")
 				}
 	for (double width : {0.4, 5.0, 25.0})
 	{
-		CheckShapeComposition([&](Image& image, Color color, bool paint, EnableAntialiasing aa)
+		CheckShapeComposition([&](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) ellipse.paintArc(image, LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
-			else ellipse.overwriteArc(image, LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
+			if (paint) ellipse.paintArc(target, LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
+			else ellipse.overwriteArc(target.image(), LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
 		});
 	}
 	Image a{83,67,Color{0,0}}, b = a;
@@ -313,15 +318,15 @@ TEST_CASE("ImageShapeExtensions.straight_arrows", "[Image][Geometry2D]")
 				const Vec2 endBase{to.x-length,to.y}, startBase{from.x+length,from.y};
 				const Triangle endHead{to, endBase+Vec2{0,headWidth/2}, endBase-Vec2{0,headWidth/2}};
 				const Triangle startHead{from, startBase-Vec2{0,headWidth/2}, startBase+Vec2{0,headWidth/2}};
-				CheckSamples([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+				CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 				{
 					if (doubleHead)
 					{
-						if (paint) path.paintDoubleHeadedArrow(image, width, {20.4,length}, ink, aa);
-						else path.overwriteDoubleHeadedArrow(image, width, {20.4,length}, ink, aa);
+						if (paint) path.paintDoubleHeadedArrow(target, width, {20.4,length}, ink, aa);
+						else path.overwriteDoubleHeadedArrow(target.image(), width, {20.4,length}, ink, aa);
 					}
-					else if (paint) path.paintArrow(image, cap, width, {20.4,length}, ink, aa);
-					else path.overwriteArrow(image, cap, width, {20.4,length}, ink, aa);
+					else if (paint) path.paintArrow(target, cap, width, {20.4,length}, ink, aa);
+					else path.overwriteArrow(target.image(), cap, width, {20.4,length}, ink, aa);
 				}, [&](Vec2 p)
 				{
 					if (endHead.intersects(p) || (doubleHead && startHead.intersects(p))) return true;
@@ -344,18 +349,18 @@ TEST_CASE("ImageShapeExtensions.curve_arrow_compositing_and_limits", "[Image][Ge
 	{
 		for (const SizeF size : { SizeF{13,17}, SizeF{50,110} })
 		{
-			CheckShapeComposition([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+			CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 			{
-				if (paint) curve.paintArrow(image, LineCap::Round, 10, size, ink, aa);
-				else curve.overwriteArrow(image, LineCap::Round, 10, size, ink, aa);
+				if (paint) curve.paintArrow(target, LineCap::Round, 10, size, ink, aa);
+				else curve.overwriteArrow(target.image(), LineCap::Round, 10, size, ink, aa);
 			});
-			CheckShapeComposition([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+			CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 			{
-				if (paint) curve.paintDoubleHeadedArrow(image, 10, size, ink, aa);
-				else curve.overwriteDoubleHeadedArrow(image, 10, size, ink, aa);
+				if (paint) curve.paintDoubleHeadedArrow(target, 10, size, ink, aa);
+				else curve.overwriteDoubleHeadedArrow(target.image(), 10, size, ink, aa);
 			});
 		}
-		Image a = Background({83,67}), b = a;
+		Image a = PremultipliedBackground({83,67}), b = a;
 		curve.paintDoubleHeadedArrow(a, 5, {15,17}, Color{80,127});
 		curve.reversed().paintDoubleHeadedArrow(b, 5, {15,17}, Color{80,127});
 		CHECK_THAT(a, ImageEquals(b, 1));
@@ -366,7 +371,7 @@ TEST_CASE("ImageShapeExtensions.curve_arrow_compositing_and_limits", "[Image][Ge
 		Image empty; curve.paintArrow(empty, 5, {15,17}, Palette::White); CHECK(empty.isEmpty());
 	};
 	check(q); check(c); check(path); check(spline);
-	Image image = Background({83,67}), original = image;
+	Image image = PremultipliedBackground({83,67}), original = image;
 	Bezier2{{22,33},{22,33},{22,33}}.paintArrow(image, 5, {15,17}, Palette::White);
 	LineString{{22,33},{22,33}}.overwriteDoubleHeadedArrow(image, 5, {15,17}, Palette::White);
 	Spline2D{}.paintArrow(image, 5, {15,17}, Palette::White);
@@ -380,18 +385,18 @@ TEST_CASE("ImageShapeExtensions.arc_arrows", "[Image][Geometry2D]")
 	const Circle circle{38.4,32.7,23.2};
 	for (const double angle : {0.1, 3.5, -4.7, Math::TwoPi, -Math::TwoPi})
 	{
-		CheckShapeComposition([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) circle.paintArcArrow(image, LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
-			else circle.overwriteArcArrow(image, LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
+			if (paint) circle.paintArcArrow(target, LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
+			else circle.overwriteArcArrow(target.image(), LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
 		});
-		CheckShapeComposition([&](Image& image, Color ink, bool paint, EnableAntialiasing aa)
+		CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
-			if (paint) circle.paintArcDoubleHeadedArrow(image, 0.3, angle, 8, {16,18}, ink, aa);
-			else circle.overwriteArcDoubleHeadedArrow(image, 0.3, angle, 8, {16,18}, ink, aa);
+			if (paint) circle.paintArcDoubleHeadedArrow(target, 0.3, angle, 8, {16,18}, ink, aa);
+			else circle.overwriteArcDoubleHeadedArrow(target.image(), 0.3, angle, 8, {16,18}, ink, aa);
 		});
 	}
-	Image a = Background({83,67}), b = a;
+	Image a = PremultipliedBackground({83,67}), b = a;
 	circle.paintArcArrow(a, 0.3, Math::TwoPi, 8, {16,18}, Color{80,127});
 	circle.paintArcArrow(b, LineCap::Flat, 0.3, 9, 8, {16,18}, Color{80,127});
 	CHECK(a == b);
@@ -412,7 +417,7 @@ TEST_CASE("ImageShapeExtensions.arrow_fallback_and_short_heads", "[Image][Geomet
 	{
 		for (const auto aa : {EnableAntialiasing::No,EnableAntialiasing::Yes})
 		{
-			Image actual = Background({83,67}), expected = actual;
+			Image actual = PremultipliedBackground({83,67}), expected = actual;
 			shape.paintArrow(actual,LineCap::Round,5,{0.001,headLength},Color{90,127},aa);
 			shape.paint(expected,LineCap::Round,LineCap::Flat,5,Color{90,127},aa);
 			CHECK(actual == expected);
@@ -422,10 +427,10 @@ TEST_CASE("ImageShapeExtensions.arrow_fallback_and_short_heads", "[Image][Geomet
 	const LineString shortPath{{30.3,25.7},{34.3,25.7}};
 	// A four-pixel path consumes the entire requested 16-pixel head length.
 	const Triangle head{{34.3,25.7},{30.3,30.7},{30.3,20.7}};
-	CheckSamples([&](Image& image,Color ink,bool paint,EnableAntialiasing aa)
+	CheckSamples([&](ImagePaintTarget target,Color ink,bool paint,EnableAntialiasing aa)
 	{
-		if (paint) shortPath.paintArrow(image,5,{20,16},ink,aa);
-		else shortPath.overwriteArrow(image,5,{20,16},ink,aa);
+		if (paint) shortPath.paintArrow(target,5,{20,16},ink,aa);
+		else shortPath.overwriteArrow(target.image(),5,{20,16},ink,aa);
 	},[&](Vec2 p){return head.intersects(p);});
 }
 
@@ -507,7 +512,7 @@ TEST_CASE("ImageShapeExtensions.normalized_balloon_and_clipping", "[Image][Geome
 	const RoundRect negative{15.3,12.7,40,30,-9};
 	for (const auto aa : {EnableAntialiasing::No,EnableAntialiasing::Yes})
 	{
-		Image a=Background({83,67}),b=a;
+		Image a=PremultipliedBackground({83,67}),b=a;
 		negative.paintBalloon(a,negative.center(),20,Color{80,127},aa);
 		RoundRect{negative.rect,9}.paint(b,Color{80,127},aa);
 		CHECK(a==b);

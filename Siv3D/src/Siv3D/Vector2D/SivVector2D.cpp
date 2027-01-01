@@ -13,6 +13,7 @@
 # include <Siv3D/FormatData.hpp>
 # include <Siv3D/FloatFormatter.hpp>
 # include <Siv3D/2DShapes.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 
 namespace s3d
 {
@@ -79,14 +80,14 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	template <>
-	const Vector2D<float>& Vector2D<float>::paint(Image& dst, const Color& color) const
+	const Vector2D<float>& Vector2D<float>::paint(const ImagePaintTarget dst, const Color& color) const
 	{
 		RectF{ movedBy(-0.5f, -0.5f), 1, 1 }.paint(dst, color);
 		return *this;
 	}
 
 	template <>
-	const Vector2D<double>& Vector2D<double>::paint(Image& dst, const Color& color) const
+	const Vector2D<double>& Vector2D<double>::paint(const ImagePaintTarget dst, const Color& color) const
 	{
 		RectF{ movedBy(-0.5, -0.5), 1, 1 }.paint(dst, color);
 		return *this;

@@ -774,12 +774,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief スーパー楕円を Image に描き込みます。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_superellipse "スーパー楕円の描画"
-		const SuperEllipse& paint(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const SuperEllipse& paint(ImagePaintTarget dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -803,13 +803,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief スーパー楕円の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_superellipse_frame "スーパー楕円の枠の描画"
-		const SuperEllipse& paintFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const SuperEllipse& paintFrame(ImagePaintTarget dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -18,6 +18,7 @@ namespace s3d
     {
         /// @brief Image の画素に対する描画時の合成方式
         /// @remark Source Over では描画色は常に未乗算です。描き込み先のアルファ表現に合わせて合成方式を選びます。
+        /// 図形の paint() と ImageDraw の既定は SourceOverPremultipliedDst です。
         /// @remark RGB は格納値の空間で合成し、色空間の変換は行いません。
         enum class BlendMode : uint8
         {

@@ -25,9 +25,10 @@ namespace s3d
 	/// @brief CPU 上で画像全体または矩形領域を生成・加工します。
 	/// @anchor image_processing
 	/// @remark 左辺値の Image をそのまま渡せます。ビューは独立した画像として扱い、親画像の周囲の画素は参照しません。
-	/// @remark 画像のアルファ表現を自動判定しません。既定は乗算済みです。非乗算の画像には IsAlphaPremultiplied::No を指定してください。
+	/// @remark 画像のアルファ表現を自動判定しません。既定は乗算済みです。未乗算の画像には IsAlphaPremultiplied::No を指定してください。
 	/// @remark RGB は格納値の空間で処理します。sRGB テクスチャ用の符号化は乗算・合成を終えてから行ってください。
 	/// @remark 同じ寸法の結果を繰り返し得るには出力先指定版で画像を再利用できます。入力と出力が重なると退避が必要な処理があります。
+	/// @see @ref image_paint_alpha "図形を描き込んだ画像の変形・合成と保存"
 	namespace ImageProcessing
 	{
 		/// @brief ミップマップのレベル数を計算します。

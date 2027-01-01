@@ -70,6 +70,8 @@ namespace
 int main(int argc, char** argv)
 {
 	using namespace s3d;
+	constexpr Color Ink{ 220, 60, 130, 113 };
+	constexpr auto PaintMode = ImagePixel::BlendMode::SourceOverPremultipliedDst;
 # ifdef SIV3D_STROKE_COUNT_ALLOCATIONS
 	std::cout << "case,allocations,requested_bytes\n";
 # else
@@ -123,8 +125,8 @@ int main(int argc, char** argv)
 								{
 									const auto raster = [&]<bool AA>()
 									{
-										if (mode == 0) DrawJoinedFramePolygons<AA>(view, polygons, bounds, Color{220,60,130,113}, ImagePixel::BlendMode::SourceOverStraightDst, ImageDraw::DstAlpha::UseStored);
-										else DrawJoinedFramePolygons<AA, true>(view, polygons, bounds, Color{220,60,130,113}, ImagePixel::BlendMode::SourceOverStraightDst, ImageDraw::DstAlpha::UseStored, contour, innerCount);
+										if (mode == 0) DrawJoinedFramePolygons<AA>(view, polygons, bounds, Ink, PaintMode, ImageDraw::DstAlpha::UseStored);
+										else DrawJoinedFramePolygons<AA, true>(view, polygons, bounds, Ink, PaintMode, ImageDraw::DstAlpha::UseStored, contour, innerCount);
 									};
 									if (aa) raster.template operator()<true>(); else raster.template operator()<false>();
 									Escape(pixels);
@@ -205,9 +207,10 @@ int main(int argc, char** argv)
 					Escape(coverage);
 				});
 				for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
-					for (const auto mode : { ImagePixel::BlendMode::Overwrite, ImagePixel::BlendMode::SourceOverStraightDst })
+					for (const auto mode : { ImagePixel::BlendMode::Overwrite, PaintMode })
 					{
-						const auto raster = [&](const auto& parts) { DrawStrokePrimitives(view, parts, width, Color{ 220, 60, 130, 113 }, mode, aa, ImageDraw::DstAlpha::UseStored); Escape(pixels); };
+						const Color color = (mode == PaintMode) ? Ink : Ink.premultiplied();
+						const auto raster = [&](const auto& parts) { DrawStrokePrimitives(view, parts, width, color, mode, aa, ImageDraw::DstAlpha::UseStored); Escape(pixels); };
 						const auto suffix = std::string(aa ? "/AA" : "/noAA") + (mode == ImagePixel::BlendMode::Overwrite ? "/overwrite" : "/paint");
 						Measure(id + "/raster" + suffix, [&] { raster(primitives); });
 						Measure(id + "/whole" + suffix, [&]

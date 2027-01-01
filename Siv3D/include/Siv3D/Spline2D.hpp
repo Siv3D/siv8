@@ -10,6 +10,7 @@
 # include "LineString.hpp"
 # include "LineStyle.hpp"
 # include "LineCap.hpp"
+# include "ImagePaintTarget.hpp"
 # include "Optional.hpp"
 # include "CatmullRomParameterization.hpp"
 # include "SplineClosestPoint2D.hpp"
@@ -142,47 +143,47 @@ namespace s3d
 		Polygon toPolygon(double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に描き込みます。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
 		/// @remark 開いた経路の線端は Round です。線の太さは 1 です。
-		const Spline2D& paint(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paint(ImagePaintTarget dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 線の太さ。0 以下では描き込みません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
 		/// @remark 開いた経路の線端は Round です。
-		const Spline2D& paint(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paint(ImagePaintTarget dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param lineCap 両端の線端形状。閉じた経路では無視します。
 		/// @param thickness 線の太さ。0 以下では描き込みません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
-		const Spline2D& paint(Image& dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paint(ImagePaintTarget dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に描き込みます。
 		/// @anchor spline2d_image_writing
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点の線端形状。閉じた経路では無視します。
 		/// @param endCap 終点の線端形状。閉じた経路では無視します。
 		/// @param thickness 線の太さ。0 以下では描き込みません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
@@ -191,7 +192,7 @@ namespace s3d
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @remark 経路の接続部と自己交差をまとめて描き込み、閉じた経路の継ぎ目も接続します。
 		/// @remark 分割後の点が開いた経路で 2 個未満、閉じた経路で 3 個未満の場合は何も描きません。
-		const Spline2D& paint(Image& dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paint(ImagePaintTarget dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に上書きします。
 		/// @param dst 描き込み先の画像
@@ -248,31 +249,31 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 矢印を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegmentsPerCurve 分割数の上限（1～4096）、区間ごと
 		/// @return *this
 		/// @remark 始端は LineCap::Flat です。
 		/// @throws std::invalid_argument targetError が 0 以下、または maxSegmentsPerCurve が 1～4096 の範囲外の場合
-		const Spline2D& paintArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paintArrow(ImagePaintTarget dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 矢印を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点の線端
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegmentsPerCurve 分割数の上限（1～4096）、区間ごと
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
 		/// @throws std::invalid_argument targetError が 0 以下、または maxSegmentsPerCurve が 1～4096 の範囲外の場合
-		const Spline2D& paintArrow(Image& dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paintArrow(ImagePaintTarget dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -312,17 +313,17 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両端矢印を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegmentsPerCurve 分割数の上限（1～4096）、区間ごと
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawDoubleHeadedArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
 		/// @throws std::invalid_argument targetError が 0 以下、または maxSegmentsPerCurve が 1～4096 の範囲外の場合
-		const Spline2D& paintDoubleHeadedArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& paintDoubleHeadedArrow(ImagePaintTarget dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//

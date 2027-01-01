@@ -20,6 +20,7 @@
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -195,9 +196,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Ellipse& Ellipse::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -219,14 +220,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Ellipse& Ellipse::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrame(dst, (thickness * 0.5), (thickness * 0.5), color, enableAntialiasing);
 	}
 
-	const Ellipse& Ellipse::paintFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::EllipseFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::EllipseFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -253,9 +254,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Ellipse& Ellipse::paintPie(Image& dst, const double startAngle, const double angle, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintPie(const ImagePaintTarget dst, const double startAngle, const double angle, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::EllipsePie(dst, *this, startAngle, angle, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::EllipsePie(dst.image(), *this, startAngle, angle, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -277,9 +278,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Ellipse& Ellipse::paintRotated(Image& dst, const double rotation, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintRotated(const ImagePaintTarget dst, const double rotation, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::EllipseRotated(dst, *this, rotation, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::EllipseRotated(dst.image(), *this, rotation, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -301,14 +302,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Ellipse& Ellipse::paintFrameRotated(Image& dst, const double rotation, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintFrameRotated(const ImagePaintTarget dst, const double rotation, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrameRotated(dst, rotation, thickness * 0.5, thickness * 0.5, color, enableAntialiasing);
 	}
 
-	const Ellipse& Ellipse::paintFrameRotated(Image& dst, const double rotation, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintFrameRotated(const ImagePaintTarget dst, const double rotation, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::EllipseFrameRotated(dst, *this, rotation, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::EllipseFrameRotated(dst.image(), *this, rotation, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -335,19 +336,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Ellipse& Ellipse::paintArc(Image& dst, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintArc(const ImagePaintTarget dst, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintArc(dst, LineCap::Flat, LineCap::Flat, startAngle, angle, innerThickness, outerThickness, color, enableAntialiasing);
 	}
 
-	const Ellipse& Ellipse::paintArc(Image& dst, const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintArc(const ImagePaintTarget dst, const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintArc(dst, lineCap, lineCap, startAngle, angle, innerThickness, outerThickness, color, enableAntialiasing);
 	}
 
-	const Ellipse& Ellipse::paintArc(Image& dst, const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Ellipse& Ellipse::paintArc(const ImagePaintTarget dst, const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::EllipseArc(dst, *this, startCap, endCap, startAngle, angle, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::EllipseArc(dst.image(), *this, startCap, endCap, startAngle, angle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

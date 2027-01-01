@@ -17,7 +17,7 @@ using namespace s3d::ImageDrawingTest;
 
 namespace
 {
-	using Draw = std::function<void(Image&, Color, bool, EnableAntialiasing, Vec2)>;
+	using Draw = std::function<void(ImagePaintTarget, Color, bool, EnableAntialiasing, Vec2)>;
 	struct Drawing
 	{
 		const char* name;
@@ -27,389 +27,389 @@ namespace
 	Array<Drawing> Drawings()
 	{
 		return {
-			{ "Point", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "Point", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = Point{ 11, 12 } + offset.asPoint();
-					if (paint) shape.paint(image, color);
-					else shape.overwrite(image, color);
+					if (paint) shape.paint(target, color);
+					else shape.overwrite(target.image(), color);
 				} },
-			{ "Vec2", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "Vec2", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = Vec2{ 11.3, 12.7 } + offset;
-					if (paint) shape.paint(image, color);
-					else shape.overwrite(image, color);
+					if (paint) shape.paint(target, color);
+					else shape.overwrite(target.image(), color);
 				} },
-			{ "Float2", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "Float2", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = Float2{ 11.3f, 12.7f } + Float2{ offset };
-					if (paint) shape.paint(image, color);
-					else shape.overwrite(image, color);
+					if (paint) shape.paint(target, color);
+					else shape.overwrite(target.image(), color);
 				} },
-			{ "Rect", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "Rect", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = Rect{ 5, 6, 24, 18 }.movedBy(offset.asPoint());
-					if (paint) shape.paint(image, color);
-					else shape.overwrite(image, color);
+					if (paint) shape.paint(target, color);
+					else shape.overwrite(target.image(), color);
 				} },
-			{ "Rect.frame", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "Rect.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = Rect{ 5, 6, 24, 18 }.movedBy(offset.asPoint());
-					if (paint) shape.paintFrame(image, 2, 3, color);
-					else shape.overwriteFrame(image, 2, 3, color);
+					if (paint) shape.paintFrame(target, 2, 3, color);
+					else shape.overwriteFrame(target.image(), 2, 3, color);
 				} },
-			{ "RectF", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "RectF", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = RectF{ 5.25, 6.75, 24.5, 18.25 }.movedBy(offset);
-					if (paint) shape.paint(image, color);
-					else shape.overwrite(image, color);
+					if (paint) shape.paint(target, color);
+					else shape.overwrite(target.image(), color);
 				} },
-			{ "RectF.frame", [](Image& image, Color color, bool paint, EnableAntialiasing, Vec2 offset)
+			{ "RectF.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing, Vec2 offset)
 				{
 					const auto shape = RectF{ 5.25, 6.75, 24.5, 18.25 }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 2, 3, color);
-					else shape.overwriteFrame(image, 2, 3, color);
+					if (paint) shape.paintFrame(target, 2, 3, color);
+					else shape.overwriteFrame(target.image(), 2, 3, color);
 				} },
-			{ "Circle", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "Circle.segment.minor", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.segment.minor", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintSegment(image, 0.37, 4.5, color, aa);
-					else shape.overwriteSegment(image, 0.37, 4.5, color, aa);
+					if (paint) shape.paintSegment(target, 0.37, 4.5, color, aa);
+					else shape.overwriteSegment(target.image(), 0.37, 4.5, color, aa);
 				} },
-			{ "Circle.segment.major", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.segment.major", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintSegment(image, 0.37, 18.5, color, aa);
-					else shape.overwriteSegment(image, 0.37, 18.5, color, aa);
+					if (paint) shape.paintSegment(target, 0.37, 18.5, color, aa);
+					else shape.overwriteSegment(target.image(), 0.37, 18.5, color, aa);
 				} },
-			{ "Circle.segment.angle", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.segment.angle", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintSegmentFromAngles(image, 0.37, 1.2, color, aa);
-					else shape.overwriteSegmentFromAngles(image, 0.37, 1.2, color, aa);
+					if (paint) shape.paintSegmentFromAngles(target, 0.37, 1.2, color, aa);
+					else shape.overwriteSegmentFromAngles(target.image(), 0.37, 1.2, color, aa);
 				} },
-			{ "Circle.segment.negative", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.segment.negative", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintSegmentFromAngles(image, 0.37, -4.5, color, aa);
-					else shape.overwriteSegmentFromAngles(image, 0.37, -4.5, color, aa);
+					if (paint) shape.paintSegmentFromAngles(target, 0.37, -4.5, color, aa);
+					else shape.overwriteSegmentFromAngles(target.image(), 0.37, -4.5, color, aa);
 				} },
-			{ "Circle.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "SuperEllipse.n=0.5", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.n=0.5", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 0.5 };
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "SuperEllipse.n=1.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.n=1.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 1.0 };
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "SuperEllipse.n=2.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.n=2.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 2.0 };
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "SuperEllipse.n=4.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.n=4.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 4.0 };
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "SuperEllipse.n=16.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.n=16.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 16.0 };
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "Ellipse", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Ellipse", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Ellipse{ 17.25, 15.75, 13, 7 }.movedBy(offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "SuperEllipse.frame.n=0.5", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.frame.n=0.5", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 0.5 };
-					if (paint) shape.paintFrame(image, 5.25, color, aa);
-					else shape.overwriteFrame(image, 5.25, color, aa);
+					if (paint) shape.paintFrame(target, 5.25, color, aa);
+					else shape.overwriteFrame(target.image(), 5.25, color, aa);
 				} },
-			{ "SuperEllipse.frame.n=1.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.frame.n=1.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 1.0 };
-					if (paint) shape.paintFrame(image, 5.25, color, aa);
-					else shape.overwriteFrame(image, 5.25, color, aa);
+					if (paint) shape.paintFrame(target, 5.25, color, aa);
+					else shape.overwriteFrame(target.image(), 5.25, color, aa);
 				} },
-			{ "SuperEllipse.frame.n=2.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.frame.n=2.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 2.0 };
-					if (paint) shape.paintFrame(image, 5.25, color, aa);
-					else shape.overwriteFrame(image, 5.25, color, aa);
+					if (paint) shape.paintFrame(target, 5.25, color, aa);
+					else shape.overwriteFrame(target.image(), 5.25, color, aa);
 				} },
-			{ "SuperEllipse.frame.n=4.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.frame.n=4.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 4.0 };
-					if (paint) shape.paintFrame(image, 5.25, color, aa);
-					else shape.overwriteFrame(image, 5.25, color, aa);
+					if (paint) shape.paintFrame(target, 5.25, color, aa);
+					else shape.overwriteFrame(target.image(), 5.25, color, aa);
 				} },
-			{ "SuperEllipse.frame.n=16.0", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "SuperEllipse.frame.n=16.0", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const SuperEllipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 9, 16.0 };
-					if (paint) shape.paintFrame(image, 5.25, color, aa);
-					else shape.overwriteFrame(image, 5.25, color, aa);
+					if (paint) shape.paintFrame(target, 5.25, color, aa);
+					else shape.overwriteFrame(target.image(), 5.25, color, aa);
 				} },
-			{ "Ellipse.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Ellipse.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Ellipse{ 17.25, 15.75, 13, 7 }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "RoundRect", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "RoundRect", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = RoundRect{ 5.25, 6.75, 24.5, 18.25, 5.5 }.movedBy(offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "RoundRect.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "RoundRect.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = RoundRect{ 5.25, 6.75, 24.5, 18.25, 5.5 }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "Triangle", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Triangle", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Triangle{ 3.25, 4.75, 30.5, 7.25, 17.75, 27.5 }.movedBy(offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "Triangle.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Triangle.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Triangle{ 3.25, 4.75, 30.5, 7.25, 17.75, 27.5 }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "Quad", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Quad", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Quad{ 3.25, 4.75, 30.5, 7.25, 28.75, 27.5, 6.5, 24.75 }.movedBy(offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "Quad.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Quad.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Quad{ 3.25, 4.75, 30.5, 7.25, 28.75, 27.5, 6.5, 24.75 }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "Polygon", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Polygon", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Polygon{ { Vec2{ 3.25, 4.75 }, Vec2{ 30.5, 7.25 }, Vec2{ 20.75, 14.5 }, Vec2{ 28.75, 27.5 }, Vec2{ 6.5, 24.75 } } }.movedBy(offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "Polygon.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Polygon.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Polygon{ { Vec2{ 3.25, 4.75 }, Vec2{ 30.5, 7.25 }, Vec2{ 20.75, 14.5 }, Vec2{ 28.75, 27.5 }, Vec2{ 6.5, 24.75 } } }.movedBy(offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "Shape2D", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Shape2D", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Shape2D::Star(13, Vec2{ 18, 16 } + offset);
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "Shape2D.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Shape2D.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Shape2D::Star(13, Vec2{ 18, 16 } + offset);
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "MultiPolygon", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "MultiPolygon", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = MultiPolygon{ RectF{ 3, 4, 10, 20 }.movedBy(offset).asPolygon(), RectF{ 22, 6, 10, 18 }.movedBy(offset).asPolygon() };
-					if (paint) shape.paint(image, color, aa);
-					else shape.overwrite(image, color, aa);
+					if (paint) shape.paint(target, color, aa);
+					else shape.overwrite(target.image(), color, aa);
 				} },
-			{ "MultiPolygon.frame", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "MultiPolygon.frame", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = MultiPolygon{ RectF{ 3, 4, 10, 20 }.movedBy(offset).asPolygon(), RectF{ 22, 6, 10, 18 }.movedBy(offset).asPolygon() };
-					if (paint) shape.paintFrame(image, 4.0, color, aa);
-					else shape.overwriteFrame(image, 4.0, color, aa);
+					if (paint) shape.paintFrame(target, 4.0, color, aa);
+					else shape.overwriteFrame(target.image(), 4.0, color, aa);
 				} },
-			{ "Line.Square", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.Square", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 4.25, 6.75, 30.5, 24.5 }.movedBy(offset);
-					if (paint) shape.paint(image, LineCap::Square, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Square, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Square, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Square, 5.0, color, aa);
 				} },
-			{ "Line.Round", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.Round", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 4.25, 6.75, 30.5, 24.5 }.movedBy(offset);
-					if (paint) shape.paint(image, LineCap::Round, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Round, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Round, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Round, 5.0, color, aa);
 				} },
-			{ "Line.Flat", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.Flat", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 4.25, 6.75, 30.5, 24.5 }.movedBy(offset);
-					if (paint) shape.paint(image, LineCap::Flat, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Flat, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Flat, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Flat, 5.0, color, aa);
 				} },
-			{ "Line.arrow", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.arrow", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 4.25, 6.75, 30.5, 24.5 }.movedBy(offset);
-					if (paint) shape.paintArrow(image, 5.0, 10.0, color, aa);
-					else shape.overwriteArrow(image, 5.0, 10.0, color, aa);
+					if (paint) shape.paintArrow(target, 5.0, 10.0, color, aa);
+					else shape.overwriteArrow(target.image(), 5.0, 10.0, color, aa);
 				} },
-			{ "Line.arrowRound", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.arrowRound", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 5.25, 6.75, 28.5, 24.25 }.movedBy(offset);
-					if (paint) shape.paintArrow(image, LineCap::Round, 5.0, 10.0, color, aa);
-					else shape.overwriteArrow(image, LineCap::Round, 5.0, 10.0, color, aa);
+					if (paint) shape.paintArrow(target, LineCap::Round, 5.0, 10.0, color, aa);
+					else shape.overwriteArrow(target.image(), LineCap::Round, 5.0, 10.0, color, aa);
 				} },
-			{ "Line.arrowSquare", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.arrowSquare", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 5.25, 6.75, 28.5, 24.25 }.movedBy(offset);
-					if (paint) shape.paintArrow(image, LineCap::Square, 5.0, 10.0, color, aa);
-					else shape.overwriteArrow(image, LineCap::Square, 5.0, 10.0, color, aa);
+					if (paint) shape.paintArrow(target, LineCap::Square, 5.0, 10.0, color, aa);
+					else shape.overwriteArrow(target.image(), LineCap::Square, 5.0, 10.0, color, aa);
 				} },
-			{ "Line.doubleArrow", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Line.doubleArrow", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Line{ 4.25, 6.75, 30.5, 24.5 }.movedBy(offset);
-					if (paint) shape.paintDoubleHeadedArrow(image, 5.0, 10.0, color, aa);
-					else shape.overwriteDoubleHeadedArrow(image, 5.0, 10.0, color, aa);
+					if (paint) shape.paintDoubleHeadedArrow(target, 5.0, 10.0, color, aa);
+					else shape.overwriteDoubleHeadedArrow(target.image(), 5.0, 10.0, color, aa);
 				} },
-			{ "LineString.Square", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "LineString.Square", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = LineString{ Vec2{ 4, 6 } + offset, Vec2{ 28, 7 } + offset, Vec2{ 10, 24 } + offset, Vec2{ 26, 24 } + offset };
-					if (paint) shape.paint(image, LineCap::Square, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Square, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Square, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Square, 5.0, color, aa);
 				} },
-			{ "LineString.Round", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "LineString.Round", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = LineString{ Vec2{ 4, 6 } + offset, Vec2{ 28, 7 } + offset, Vec2{ 10, 24 } + offset, Vec2{ 26, 24 } + offset };
-					if (paint) shape.paint(image, LineCap::Round, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Round, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Round, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Round, 5.0, color, aa);
 				} },
-			{ "LineString.Flat", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "LineString.Flat", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = LineString{ Vec2{ 4, 6 } + offset, Vec2{ 28, 7 } + offset, Vec2{ 10, 24 } + offset, Vec2{ 26, 24 } + offset };
-					if (paint) shape.paint(image, LineCap::Flat, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Flat, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Flat, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Flat, 5.0, color, aa);
 				} },
-			{ "LineString.closed", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "LineString.closed", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = LineString{ Vec2{ 4, 6 } + offset, Vec2{ 28, 7 } + offset, Vec2{ 10, 24 } + offset, Vec2{ 26, 24 } + offset };
-					if (paint) shape.paintClosed(image, 5.0, color, aa);
-					else shape.overwriteClosed(image, 5.0, color, aa);
+					if (paint) shape.paintClosed(target, 5.0, color, aa);
+					else shape.overwriteClosed(target.image(), 5.0, color, aa);
 				} },
-			{ "Bezier2.Square", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Bezier2.Square", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Bezier2{ Vec2{ 4, 6 } + offset, Vec2{ 29, 3 } + offset, Vec2{ 25, 25 } + offset };
-					if (paint) shape.paint(image, LineCap::Square, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Square, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Square, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Square, 5.0, color, aa);
 				} },
-			{ "Bezier2.Round", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Bezier2.Round", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Bezier2{ Vec2{ 4, 6 } + offset, Vec2{ 29, 3 } + offset, Vec2{ 25, 25 } + offset };
-					if (paint) shape.paint(image, LineCap::Round, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Round, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Round, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Round, 5.0, color, aa);
 				} },
-			{ "Bezier2.Flat", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Bezier2.Flat", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Bezier2{ Vec2{ 4, 6 } + offset, Vec2{ 29, 3 } + offset, Vec2{ 25, 25 } + offset };
-					if (paint) shape.paint(image, LineCap::Flat, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Flat, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Flat, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Flat, 5.0, color, aa);
 				} },
-			{ "Bezier3.Square", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Bezier3.Square", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Bezier3{ Vec2{ 4, 6 } + offset, Vec2{ 29, 3 } + offset, Vec2{ 3, 25 } + offset, Vec2{ 29, 25 } + offset };
-					if (paint) shape.paint(image, LineCap::Square, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Square, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Square, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Square, 5.0, color, aa);
 				} },
-			{ "Bezier3.Round", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Bezier3.Round", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Bezier3{ Vec2{ 4, 6 } + offset, Vec2{ 29, 3 } + offset, Vec2{ 3, 25 } + offset, Vec2{ 29, 25 } + offset };
-					if (paint) shape.paint(image, LineCap::Round, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Round, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Round, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Round, 5.0, color, aa);
 				} },
-			{ "Bezier3.Flat", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Bezier3.Flat", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Bezier3{ Vec2{ 4, 6 } + offset, Vec2{ 29, 3 } + offset, Vec2{ 3, 25 } + offset, Vec2{ 29, 25 } + offset };
-					if (paint) shape.paint(image, LineCap::Flat, 5.0, color, aa);
-					else shape.overwrite(image, LineCap::Flat, 5.0, color, aa);
+					if (paint) shape.paint(target, LineCap::Flat, 5.0, color, aa);
+					else shape.overwrite(target.image(), LineCap::Flat, 5.0, color, aa);
 				} },
-			{ "Circle.pie", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.pie", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintPie(image, 0.3, 4.5, color, aa);
-					else shape.overwritePie(image, 0.3, 4.5, color, aa);
+					if (paint) shape.paintPie(target, 0.3, 4.5, color, aa);
+					else shape.overwritePie(target.image(), 0.3, 4.5, color, aa);
 				} },
-			{ "Ellipse.pie.minor", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Ellipse.pie.minor", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const Ellipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 7 };
-					if (paint) shape.paintPie(image, 0.3, 1.2, color, aa);
-					else shape.overwritePie(image, 0.3, 1.2, color, aa);
+					if (paint) shape.paintPie(target, 0.3, 1.2, color, aa);
+					else shape.overwritePie(target.image(), 0.3, 1.2, color, aa);
 				} },
-			{ "Ellipse.pie.major", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Ellipse.pie.major", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const Ellipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 7 };
-					if (paint) shape.paintPie(image, 0.3, 4.5, color, aa);
-					else shape.overwritePie(image, 0.3, 4.5, color, aa);
+					if (paint) shape.paintPie(target, 0.3, 4.5, color, aa);
+					else shape.overwritePie(target.image(), 0.3, 4.5, color, aa);
 				} },
-			{ "Ellipse.pie.negative", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Ellipse.pie.negative", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const Ellipse shape{ Vec2{ 17.25, 15.75 } + offset, 13, 7 };
-					if (paint) shape.paintPie(image, 0.3, -4.5, color, aa);
-					else shape.overwritePie(image, 0.3, -4.5, color, aa);
+					if (paint) shape.paintPie(target, 0.3, -4.5, color, aa);
+					else shape.overwritePie(target.image(), 0.3, -4.5, color, aa);
 				} },
-			{ "Circle.arc.round_short", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.arc.round_short", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintArc(image, LineCap::Round, 0.37, 0.03, 2, 3, color, aa);
-					else shape.overwriteArc(image, LineCap::Round, 0.37, 0.03, 2, 3, color, aa);
+					if (paint) shape.paintArc(target, LineCap::Round, 0.37, 0.03, 2, 3, color, aa);
+					else shape.overwriteArc(target.image(), LineCap::Round, 0.37, 0.03, 2, 3, color, aa);
 				} },
-			{ "Circle.arc.round_major", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.arc.round_major", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintArc(image, LineCap::Round, 0.37, Math::TwoPi - 0.03, 2, 3, color, aa);
-					else shape.overwriteArc(image, LineCap::Round, 0.37, Math::TwoPi - 0.03, 2, 3, color, aa);
+					if (paint) shape.paintArc(target, LineCap::Round, 0.37, Math::TwoPi - 0.03, 2, 3, color, aa);
+					else shape.overwriteArc(target.image(), LineCap::Round, 0.37, Math::TwoPi - 0.03, 2, 3, color, aa);
 				} },
-			{ "Circle.arc.square_major", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.arc.square_major", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintArc(image, LineCap::Square, 0.37, 4.5, 2, 3, color, aa);
-					else shape.overwriteArc(image, LineCap::Square, 0.37, 4.5, 2, 3, color, aa);
+					if (paint) shape.paintArc(target, LineCap::Square, 0.37, 4.5, 2, 3, color, aa);
+					else shape.overwriteArc(target.image(), LineCap::Square, 0.37, 4.5, 2, 3, color, aa);
 				} },
-			{ "Circle.arc.square_zero", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.arc.square_zero", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintArc(image, LineCap::Square, 0.37, 0.0, 2, 3, color, aa);
-					else shape.overwriteArc(image, LineCap::Square, 0.37, 0.0, 2, 3, color, aa);
+					if (paint) shape.paintArc(target, LineCap::Square, 0.37, 0.0, 2, 3, color, aa);
+					else shape.overwriteArc(target.image(), LineCap::Square, 0.37, 0.0, 2, 3, color, aa);
 				} },
-			{ "Circle.arc.round_zero", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.arc.round_zero", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintArc(image, LineCap::Round, 0.37, 0.0, 2, 3, color, aa);
-					else shape.overwriteArc(image, LineCap::Round, 0.37, 0.0, 2, 3, color, aa);
+					if (paint) shape.paintArc(target, LineCap::Round, 0.37, 0.0, 2, 3, color, aa);
+					else shape.overwriteArc(target.image(), LineCap::Round, 0.37, 0.0, 2, 3, color, aa);
 				} },
-			{ "Circle.arc", [](Image& image, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
+			{ "Circle.arc", [](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa, Vec2 offset)
 				{
 					const auto shape = Circle{ 17.25, 15.75, 11.5 }.movedBy(offset);
-					if (paint) shape.paintArc(image, 0.3, 4.5, 2.0, 3.0, color, aa);
-					else shape.overwriteArc(image, 0.3, 4.5, 2.0, 3.0, color, aa);
+					if (paint) shape.paintArc(target, 0.3, 4.5, 2.0, 3.0, color, aa);
+					else shape.overwriteArc(target.image(), 0.3, 4.5, 2.0, 3.0, color, aa);
 				} }
 		};
 	}
@@ -445,20 +445,20 @@ TEST_CASE("ImageDraw.shape_compositing_and_empty_destinations")
 			Image mask{ 37, 31, Color{ 0, 0 } };
 			drawing.draw(mask, Palette::White, false, aa, Vec2{ 0, 0 });
 			REQUIRE(std::any_of(mask.begin(), mask.end(), [](Color c) { return c.a != 0; }));
-			for (const bool paint : { false, true })
+			for (const auto [paint, premultiplied] : DrawingModes)
 			{
-				CAPTURE(paint);
+				CAPTURE(paint, static_cast<bool>(premultiplied));
+				const Image before = Background(mask.size(), premultiplied);
 				for (const uint32 alpha : { 0u, 113u, 255u })
 				{
 					CAPTURE(alpha);
 					const Color color{ 203, 47, 119, alpha };
-					const Image before = Background(mask.size());
 					Image expected = before, actual = before;
-					CompositeMask(expected, mask, color, paint);
-					drawing.draw(actual, color, paint, aa, Vec2{ 0, 0 });
+					CompositeMask(expected, mask, color, paint, {}, premultiplied);
+					drawing.draw({ actual, premultiplied }, color, paint, aa, Vec2{ 0, 0 });
 					CHECK_THAT(actual, ImageEquals(expected));
 					Image empty;
-					drawing.draw(empty, color, paint, aa, Vec2{ 0, 0 });
+					drawing.draw({ empty, premultiplied }, color, paint, aa, Vec2{ 0, 0 });
 					CHECK(empty.isEmpty());
 				}
 			}
@@ -477,8 +477,8 @@ TEST_CASE("ImageDraw.clipping_matches_translated_larger_canvas")
 				{
 					const Color background{ 30, 70, 110, 61 }, color{ 200, 50, 80, 127 };
 					Image clipped{ 37, 31, background }, large{ 101, 95, background };
-					drawing.draw(clipped, color, paint, aa, offset);
-					drawing.draw(large, color, paint, aa, offset + Vec2{ 32, 32 });
+					drawing.draw(StraightAlpha(clipped), color, paint, aa, offset);
+					drawing.draw(StraightAlpha(large), color, paint, aa, offset + Vec2{ 32, 32 });
 					bool equal = true;
 					for (int32 y = 0; y < 31; ++y)
 						for (int32 x = 0; x < 37; ++x)
@@ -613,7 +613,7 @@ TEST_CASE("ImageDraw.circle_integer_mask_is_composited_once")
 		Image actual{ mask.size(), Color{ 0, 0 } };
 		Circle{ 21.2, 20.8, radius + 0.2 }.paint(actual, Color{ 255, 113 }, EnableAntialiasing::No);
 		for (size_t i = 0; i < actual.size_bytes() / sizeof(Color); ++i)
-			mask.data()[i] = mask.data()[i].a ? Color{ 255, 113 } : Color{ 0, 0 };
+			mask.data()[i] = mask.data()[i].a ? Color{ 113, 113 } : Color{ 0, 0 };
 		CHECK_THAT(actual, ImageEquals(mask));
 	}
 }
@@ -807,7 +807,7 @@ TEST_CASE("ImageDraw.superellipse_special_cases")
 {
 	for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 	{
-		const Image background = Background(Size{ 33, 29 });
+		const Image background = PremultipliedBackground(Size{ 33, 29 });
 		const Color color{ 213, 47, 112, 117 };
 		Image actual = background, expected = background;
 		const SuperEllipse shape{ 15.25, 13.75, -12, 8, 2 };
@@ -858,8 +858,8 @@ TEST_CASE("ImageDraw.narrow_destinations_and_offset_overloads")
 			{
 				const Color bg{ 31, 71, 113, 67 }, color{ 197, 91, 171, 103 };
 				Image actual{ size, bg }, large{ 64, 64, bg };
-				drawing.draw(actual, color, true, aa, Vec2{ -16, -13 });
-				drawing.draw(large, color, true, aa, Vec2{ 0, 0 });
+				drawing.draw(StraightAlpha(actual), color, true, aa, Vec2{ -16, -13 });
+				drawing.draw(StraightAlpha(large), color, true, aa, Vec2{ 0, 0 });
 				bool equal = true;
 				for (int32 y = 0; y < size.y; ++y)
 					for (int32 x = 0; x < size.x; ++x)
@@ -874,7 +874,7 @@ TEST_CASE("ImageDraw.narrow_destinations_and_offset_overloads")
 	for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 		for (const bool paint : { false, true })
 		{
-			Image actual = Background(Size{ 33, 31 }), expected = actual;
+			Image actual = PremultipliedBackground(Size{ 33, 31 }), expected = actual;
 			if (paint)
 			{
 				polygon.paint(actual, offset, color, aa);
@@ -915,6 +915,12 @@ TEST_CASE("ImageDraw.destination_alpha_modes_and_default")
 				ImageDraw::Fill(omitted, rect, ink, mode);
 				CHECK_THAT(stored, ImageEquals(expected));
 				CHECK_THAT(omitted, ImageEquals(expected));
+				if (premultiplied)
+				{
+					Image defaults = before;
+					ImageDraw::Fill(defaults, rect, ink);
+					CHECK_THAT(defaults, ImageEquals(expected));
+				}
 				if (paint && (dstAlpha == 128) && (srcAlpha == 128))
 				{
 					CHECK(stored[0][1].a == 192); // Stored alpha participates in the blend and is updated.
@@ -1012,6 +1018,7 @@ TEST_CASE("ImageDraw.benchmark_small_circles", "[.benchmark]")
 			{
 				const Circle circle{ clipped ? Vec2{ 0.25, -0.25 } : Vec2{ 32.25, 31.75 }, radius };
 				const std::string name = std::to_string(radius) + (clipped ? "/clipped" : "/inside") + (paint ? "/paint" : "/overwrite");
+				image.fill(Color{ 40, 70, 100, 255 });
 				bench.run(name, [&]
 				{
 					if (paint) circle.paint(image, Color{ 210, 60, 120, 113 }, EnableAntialiasing::No);
@@ -1029,7 +1036,7 @@ TEST_CASE("ImageDraw.zero_length_line_matches_repeated_line_string")
 				for (const LineCap cap : { LineCap::Flat, LineCap::Square, LineCap::Round })
 					for (const bool paint : { false, true })
 					{
-						Image actual = Background(Size{ 27, 29 }), expected = actual;
+						Image actual = PremultipliedBackground(Size{ 27, 29 }), expected = actual;
 						const Color color{ 211, 83, 147, 113 };
 						const Line line{ point, point };
 						const LineString repeated{ point, point, point };
@@ -1056,7 +1063,7 @@ TEST_CASE("ImageDraw.circle_full_sweep_and_collapsed_frame_reuse_fill")
 			{
 				const Circle circle{ center, radius };
 				const Color color{ 211, 83, 147, 113 };
-				Image fill = Background(Size{ 27, 29 }), frame = fill, pie = fill, arc = fill;
+				Image fill = PremultipliedBackground(Size{ 27, 29 }), frame = fill, pie = fill, arc = fill;
 				circle.paint(fill, color, aa);
 				Circle{ center, radius * 0.5 }.paintFrame(frame, radius, radius * 0.5, color, aa);
 				circle.paintPie(pie, 1.2, Math::TwoPi, color, aa);
@@ -1094,7 +1101,7 @@ TEST_CASE("ImageDraw.polygon_frame_contours_compose_once")
 					{
 						const Color color{ 211, 83, 147, alpha };
 						Image actual = Background(size), expected = actual;
-						if (paint) polygon.paintFrame(actual, offset, thickness, color, aa);
+						if (paint) polygon.paintFrame(StraightAlpha(actual), offset, thickness, color, aa);
 						else polygon.overwriteFrame(actual, offset, thickness, color, aa);
 						CompositeMask(expected, coverage, color, paint);
 						CAPTURE(offset, thickness, bool(aa), paint, alpha);
@@ -1118,21 +1125,21 @@ TEST_CASE("ImageDraw.polygon_frame_defaults_empty_and_single_contour")
 		for (const bool paint : { false, true })
 		{
 			Image actual = Background(Size{ 37, 35 }), expected = actual;
-			if (paint) polygon.paintFrame(actual, color, aa);
+			if (paint) polygon.paintFrame(StraightAlpha(actual), color, aa);
 			else polygon.overwriteFrame(actual, color, aa);
 			ImageDraw::ClosedLineString(expected, polygon.outer(), 1.0, color,
 				paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite, aa);
 			CHECK_THAT(actual, ImageEquals(expected));
 			actual = Background(actual.size()); expected = actual;
-			if (paint) polygon.paintFrame(actual, offset, color, aa);
+			if (paint) polygon.paintFrame(StraightAlpha(actual), offset, color, aa);
 			else polygon.overwriteFrame(actual, offset, color, aa);
 			ImageDraw::ClosedLineString(expected, polygon.outer(), offset, 1.0, color,
 				paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite, aa);
 			CHECK_THAT(actual, ImageEquals(expected));
 			actual = Background(actual.size()); expected = actual;
-			polygon.paintFrame(actual, 0.0, color, aa);
+			polygon.paintFrame(StraightAlpha(actual), 0.0, color, aa);
 			polygon.overwriteFrame(actual, offset, -1.0, color, aa);
-			Polygon{}.paintFrame(actual, offset, 6.5, color, aa);
+			Polygon{}.paintFrame(StraightAlpha(actual), offset, 6.5, color, aa);
 			Polygon{}.overwriteFrame(actual, 6.5, color, aa);
 			CHECK_THAT(actual, ImageEquals(expected));
 			Image empty;
@@ -1153,7 +1160,7 @@ TEST_CASE("ImageDraw.multipolygon_preserves_member_compositing")
 			for (const bool frame : { false, true })
 				for (const Vec2 offset : { Vec2{ 0, 0 }, Vec2{ -3.25, 4.75 } })
 				{
-					Image actual = Background(Size{ 37, 35 }), expected = actual;
+					Image actual = PremultipliedBackground(Size{ 37, 35 }), expected = actual;
 					const Color color{ 211, 83, 147, 113 };
 					const auto draw = [&](const auto& shape, Image& image)
 					{
@@ -1193,12 +1200,12 @@ TEST_CASE("ImageDraw.shape2d_uses_vertex_contour_independently_of_indices")
 					const Color color{ 211, 83, 147, 113 };
 					if (offset == Vec2{ 0, 0 })
 					{
-						if (paint) CHECK(&shape.paint(actual, color, aa) == &shape);
+						if (paint) CHECK(&shape.paint(StraightAlpha(actual), color, aa) == &shape);
 						else CHECK(&shape.overwrite(actual, color, aa) == &shape);
 					}
 					else
 					{
-						if (paint) CHECK(&shape.paint(actual, offset, color, aa) == &shape);
+						if (paint) CHECK(&shape.paint(StraightAlpha(actual), offset, color, aa) == &shape);
 						else CHECK(&shape.overwrite(actual, offset, color, aa) == &shape);
 					}
 					CompositeMask(expected, mask, color, paint);
@@ -1233,19 +1240,19 @@ TEST_CASE("ImageDraw.shape2d_float_vertices_and_offsets_match_contour_path")
 						{
 							if (offset == Vec2{ 0, 0 })
 							{
-								if (paint) shape.paintFrame(actual, 5.5, color, aa);
+								if (paint) shape.paintFrame(StraightAlpha(actual), 5.5, color, aa);
 								else shape.overwriteFrame(actual, 5.5, color, aa);
 							}
 							else
 							{
-								if (paint) shape.paintFrame(actual, offset, 5.5, color, aa);
+								if (paint) shape.paintFrame(StraightAlpha(actual), offset, 5.5, color, aa);
 								else shape.overwriteFrame(actual, offset, 5.5, color, aa);
 							}
 							ImageDraw::ClosedLineString(expected, points, 5.5, color, mode, aa);
 						}
 						else
 						{
-							if (paint) shape.paint(actual, offset, color, aa);
+							if (paint) shape.paint(StraightAlpha(actual), offset, color, aa);
 							else shape.overwrite(actual, offset, color, aa);
 							ImageDraw::FillPolygon(expected, points, color, mode, aa);
 						}
@@ -1281,7 +1288,7 @@ TEST_CASE("ImageDraw.new_contour_paths_destination_alpha_and_empty_images")
 					draw(empty, ImageDraw::DstAlpha::UseStored);
 					CHECK(empty.isEmpty());
 				}
-				Image actual = Background(Size{ 37, 35 }), expected = actual;
+				Image actual = PremultipliedBackground(Size{ 37, 35 }), expected = actual;
 				shape.paintFrame(actual, offset, 0.0, color, aa);
 				shape.overwriteFrame(actual, -1.0, color, aa);
 				CHECK_THAT(actual, ImageEquals(expected));
@@ -1319,9 +1326,10 @@ TEST_CASE("ImageDraw.benchmark_polygon_frames", "[.benchmark]")
 							else
 							{
 								// Cost reference: separate calls repeat compositing where contours overlap.
-								ImageDraw::ClosedLineString(image, polygon.outer(), thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, aa);
+								const auto mode = ImagePaintTarget{ image }.blendMode();
+								ImageDraw::ClosedLineString(image, polygon.outer(), thickness, color, mode, aa);
 								for (const auto& hole : polygon.inners())
-									ImageDraw::ClosedLineString(image, hole, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, aa);
+									ImageDraw::ClosedLineString(image, hole, thickness, color, mode, aa);
 							}
 							ankerl::nanobench::doNotOptimizeAway(image.data());
 						});
@@ -1469,8 +1477,8 @@ TEST_CASE("ImageDraw.superellipse_frame_special_cases_and_alpha")
 	{
 		Image actual = background, expected = background;
 		const SuperEllipse diamond{ 16, 14, 12, 8, 1 };
-		CHECK(&diamond.paintFrame(actual, 3.5, color, aa) == &diamond);
-		Quad{ 16, 6, 28, 14, 16, 22, 4, 14 }.paintFrame(expected, JoinStyle::Round, 3.5, color, aa);
+		CHECK(&diamond.paintFrame(StraightAlpha(actual), 3.5, color, aa) == &diamond);
+		Quad{ 16, 6, 28, 14, 16, 22, 4, 14 }.paintFrame(StraightAlpha(expected), JoinStyle::Round, 3.5, color, aa);
 		CHECK_THAT(actual, ImageEquals(expected));
 		CHECK(&diamond.overwriteFrame(actual, 3.5, color, aa) == &diamond);
 		Quad{ 16, 6, 28, 14, 16, 22, 4, 14 }.overwriteFrame(expected, JoinStyle::Round, 3.5, color, aa);
@@ -1478,10 +1486,10 @@ TEST_CASE("ImageDraw.superellipse_frame_special_cases_and_alpha")
 		for (const auto invalid : { SuperEllipse{ 16, 14, 0, 8, 4 }, SuperEllipse{ 16, 14, 12, 0, 4 },
 			SuperEllipse{ 16, 14, 12, 8, 0 }, SuperEllipse{ 16, 14, 12, 8, -1 } })
 		{
-			invalid.paintFrame(actual, 5, color, aa);
+			invalid.paintFrame(StraightAlpha(actual), 5, color, aa);
 			invalid.overwriteFrame(actual, 5, color, aa);
 		}
-		diamond.paintFrame(actual, 0, color, aa);
+		diamond.paintFrame(StraightAlpha(actual), 0, color, aa);
 		diamond.overwriteFrame(actual, -1, color, aa);
 		CHECK_THAT(actual, ImageEquals(expected));
 		Image empty;
@@ -1492,11 +1500,11 @@ TEST_CASE("ImageDraw.superellipse_frame_special_cases_and_alpha")
 		{
 			const SuperEllipse shape{ 16, 14, 12, 8, n };
 			actual = background;
-			shape.paintFrame(actual, 7.5, color, aa);
+			shape.paintFrame(StraightAlpha(actual), 7.5, color, aa);
 			for (const Vec2 signs : { Vec2{ -1, 1 }, Vec2{ 1, -1 }, Vec2{ -1, -1 } })
 			{
 				expected = background;
-				SuperEllipse{ shape.center, shape.axes * signs, n }.paintFrame(expected, 7.5, color, aa);
+				SuperEllipse{ shape.center, shape.axes * signs, n }.paintFrame(StraightAlpha(expected), 7.5, color, aa);
 				CHECK_THAT(actual, ImageEquals(expected));
 			}
 			for (const auto mode : { ImagePixel::BlendMode::SourceOverStraightDst, ImagePixel::BlendMode::Overwrite })
@@ -1508,7 +1516,7 @@ TEST_CASE("ImageDraw.superellipse_frame_special_cases_and_alpha")
 			}
 		}
 	}
-	Image explicitAA = background, defaultAA = background, direct = background;
+	Image explicitAA = PremultipliedBackground(background.size()), defaultAA = explicitAA, direct = explicitAA;
 	const SuperEllipse shape{ 15.25, 13.75, 12, 8, 0.5 };
 	shape.paintFrame(explicitAA, 5, color, EnableAntialiasing::Yes);
 	shape.paintFrame(defaultAA, 5, color);
@@ -1620,8 +1628,8 @@ TEST_CASE("ImageDraw.ellipse_pie_direction_full_sweeps_and_empty_inputs")
 				Image actual = background, expected = background;
 				if (paint)
 				{
-					CHECK(&ellipse.paintPie(actual, 0.31, sweep, color, aa) == &ellipse);
-					ellipse.paint(expected, color, aa);
+					CHECK(&ellipse.paintPie(StraightAlpha(actual), 0.31, sweep, color, aa) == &ellipse);
+					ellipse.paint(StraightAlpha(expected), color, aa);
 				}
 				else
 				{
@@ -1649,10 +1657,10 @@ TEST_CASE("ImageDraw.ellipse_pie_direction_full_sweeps_and_empty_inputs")
 				Ellipse{ 16, 14, -13, 8 }, Ellipse{ 16, 14, 13, -8 } })
 				for (const double sweep : { 1.2, -4.5, Math::TwoPi })
 				{
-					if (paint) invalid.paintPie(actual, 0.3, sweep, color, aa);
+					if (paint) invalid.paintPie(StraightAlpha(actual), 0.3, sweep, color, aa);
 					else invalid.overwritePie(actual, 0.3, sweep, color, aa);
 				}
-			if (paint) ellipse.paintPie(actual, 0.3, 0, color, aa);
+			if (paint) ellipse.paintPie(StraightAlpha(actual), 0.3, 0, color, aa);
 			else ellipse.overwritePie(actual, 0.3, 0, color, aa);
 			CHECK_THAT(actual, ImageEquals(background));
 			Image empty;
@@ -1660,7 +1668,7 @@ TEST_CASE("ImageDraw.ellipse_pie_direction_full_sweeps_and_empty_inputs")
 			else ellipse.overwritePie(empty, 0.3, 1.2, color, aa);
 			CHECK(empty.isEmpty());
 		}
-	Image actual = background, explicitAA = background, direct = background;
+	Image actual = PremultipliedBackground(background.size()), explicitAA = actual, direct = actual;
 	ellipse.paintPie(actual, 0.3, 4.5, color);
 	ellipse.paintPie(explicitAA, 0.3, 4.5, color, EnableAntialiasing::Yes);
 	ImageDraw::EllipsePie(direct, ellipse, 0.3, 4.5, color);
@@ -1680,7 +1688,7 @@ TEST_CASE("ImageDraw.ellipse_pie_cardinal_bounds_and_circle_reduction")
 		for (const double start : { 0.0, Math::HalfPi, Math::Pi, Math::Pi * 1.5 })
 			for (const double sweep : { 0.001, 1.2, Math::HalfPi, Math::Pi, 4.5, -4.5 })
 			{
-				Image actual = Background(Size{ 35, 31 }), expected = actual;
+				Image actual = PremultipliedBackground(Size{ 35, 31 }), expected = actual;
 				Ellipse{ 16.31, 14.73, 12.25, 12.25 }.paintPie(actual, start, sweep, color, aa);
 				Circle{ 16.31, 14.73, 12.25 }.paintPie(expected, start, sweep, color, aa);
 				CAPTURE(start, sweep, bool(aa));
@@ -1812,7 +1820,7 @@ TEST_CASE("ImageDraw.circle_segment_full_empty_defaults_and_alpha")
 			for (const double height : { 2 * circle.r, 3 * circle.r })
 			{
 				Image actual = background, expected = background;
-				if (paint) CHECK(&circle.paintSegment(actual, 0.31, height, color, aa) == &circle);
+				if (paint) CHECK(&circle.paintSegment(StraightAlpha(actual), 0.31, height, color, aa) == &circle);
 				else CHECK(&circle.overwriteSegment(actual, 0.31, height, color, aa) == &circle);
 				ImageDraw::Fill(expected, circle, color, mode, aa);
 				CHECK_THAT(actual, ImageEquals(expected));
@@ -1820,7 +1828,7 @@ TEST_CASE("ImageDraw.circle_segment_full_empty_defaults_and_alpha")
 			for (const double sweep : { Math::TwoPi, -Math::TwoPi, 7.5, -12.0 })
 			{
 				Image actual = background, expected = background;
-				if (paint) CHECK(&circle.paintSegmentFromAngles(actual, 0.31, sweep, color, aa) == &circle);
+				if (paint) CHECK(&circle.paintSegmentFromAngles(StraightAlpha(actual), 0.31, sweep, color, aa) == &circle);
 				else CHECK(&circle.overwriteSegmentFromAngles(actual, 0.31, sweep, color, aa) == &circle);
 				ImageDraw::Fill(expected, circle, color, mode, aa);
 				CHECK_THAT(actual, ImageEquals(expected));
@@ -1858,14 +1866,14 @@ TEST_CASE("ImageDraw.circle_segment_full_empty_defaults_and_alpha")
 			const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
 			if (angles)
 			{
-				if (paint) circle.paintSegmentFromAngles(actual, 0.37, -4.5, color);
+				if (paint) circle.paintSegmentFromAngles(StraightAlpha(actual), 0.37, -4.5, color);
 				else circle.overwriteSegmentFromAngles(actual, 0.37, -4.5, color);
 				ImageDraw::CircleSegmentFromAngles(direct, circle, 0.37, -4.5, color, mode);
 				ImageDraw::CircleSegmentFromAngles(explicitAA, circle, 0.37, -4.5, color, mode, EnableAntialiasing::Yes);
 			}
 			else
 			{
-				if (paint) circle.paintSegment(actual, 0.37, 18.5, color);
+				if (paint) circle.paintSegment(StraightAlpha(actual), 0.37, 18.5, color);
 				else circle.overwriteSegment(actual, 0.37, 18.5, color);
 				ImageDraw::CircleSegment(direct, circle, 0.37, 18.5, color, mode);
 				ImageDraw::CircleSegment(explicitAA, circle, 0.37, 18.5, color, mode, EnableAntialiasing::Yes);
@@ -2058,7 +2066,7 @@ TEST_CASE("ImageDraw.circle_arc_cap_full_empty_defaults_and_alpha")
 					for (const double inner : { 2.0, 18.0 })
 					{
 						Image actual = background, expected = background;
-						if (paint) CHECK(&circle.paintArc(actual, cap, 0.31, sweep, inner, 3, color, aa) == &circle);
+						if (paint) CHECK(&circle.paintArc(StraightAlpha(actual), cap, 0.31, sweep, inner, 3, color, aa) == &circle);
 						else CHECK(&circle.overwriteArc(actual, cap, 0.31, sweep, inner, 3, color, aa) == &circle);
 						ImageDraw::CircleFrame(expected, circle, inner, 3, color, mode, aa);
 						CHECK_THAT(actual, ImageEquals(expected));
@@ -2082,7 +2090,7 @@ TEST_CASE("ImageDraw.circle_arc_cap_full_empty_defaults_and_alpha")
 					{
 						Image explicitCap = background, old = background;
 						ImageDraw::CircleArc(explicitCap, circle, cap, 0.37, sweep, 2, 3, color, mode, aa);
-						if (paint) circle.paintArc(old, 0.37, sweep, 2, 3, color, aa);
+						if (paint) circle.paintArc(StraightAlpha(old), 0.37, sweep, 2, 3, color, aa);
 						else circle.overwriteArc(old, 0.37, sweep, 2, 3, color, aa);
 						CHECK_THAT(explicitCap, ImageEquals(old));
 					}
@@ -2092,7 +2100,7 @@ TEST_CASE("ImageDraw.circle_arc_cap_full_empty_defaults_and_alpha")
 		{
 			Image actual = background, direct = background, explicitAA = background;
 			const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
-			if (paint) circle.paintArc(actual, cap, 0.37, -4.5, 2, 3, color);
+			if (paint) circle.paintArc(StraightAlpha(actual), cap, 0.37, -4.5, 2, 3, color);
 			else circle.overwriteArc(actual, cap, 0.37, -4.5, 2, 3, color);
 			ImageDraw::CircleArc(direct, circle, cap, 0.37, -4.5, 2, 3, color, mode);
 			ImageDraw::CircleArc(explicitAA, circle, cap, 0.37, -4.5, 2, 3, color, mode, EnableAntialiasing::Yes);
@@ -2138,7 +2146,7 @@ TEST_CASE("ImageDraw.circle_arc_cap_boundary_and_translucent_union")
 						Image actual = Background(mask.size()), expected = actual;
 						const Color color{ 211, 83, 147, alpha };
 						CompositeMask(expected, mask, color, paint);
-						if (paint) shape.paintArc(actual, cap, 0.37, sweep, 3, 6, color, aa);
+						if (paint) shape.paintArc(StraightAlpha(actual), cap, 0.37, sweep, 3, 6, color, aa);
 						else shape.overwriteArc(actual, cap, 0.37, sweep, 3, 6, color, aa);
 						CAPTURE(cap, sweep, bool(aa), paint, alpha);
 						CHECK_THAT(actual, ImageEquals(expected));
@@ -2188,7 +2196,7 @@ TEST_CASE("ImageDraw.circle_frame_aa_distance_reference")
 							Image actual = Background(size), expected = actual;
 							const Color color{ 211, 83, 147, alpha };
 							CompositeMask(expected, mask, color, paint);
-							if (paint) circle.paintFrame(actual, thickness.x, thickness.y, color);
+							if (paint) circle.paintFrame(StraightAlpha(actual), thickness.x, thickness.y, color);
 							else circle.overwriteFrame(actual, thickness.x, thickness.y, color);
 							CAPTURE(size, center, radius, thickness, paint, alpha);
 							CHECK_THAT(actual, ImageEquals(expected));
@@ -2365,10 +2373,10 @@ TEST_CASE("ImageDraw.independent_caps_distance_and_compositing")
 								if (line)
 								{
 									const Line shape{ path.front(), path.back() };
-									if (paint) shape.paint(image, start, end, thickness, color, aa);
+									if (paint) shape.paint(StraightAlpha(image), start, end, thickness, color, aa);
 									else shape.overwrite(image, start, end, thickness, color, aa);
 								}
-								else if (paint) path.paint(image, start, end, thickness, color, aa);
+								else if (paint) path.paint(StraightAlpha(image), start, end, thickness, color, aa);
 								else path.overwrite(image, start, end, thickness, color, aa);
 							};
 							Image mask{ 37, 35, Color{ 0, 0 } };
@@ -2439,7 +2447,7 @@ TEST_CASE("ImageDraw.independent_caps_wrappers_and_defaults")
 			for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 				for (const bool paint : { false, true })
 				{
-					Image one = Background(Size{ 37, 35 }), two = one, implicitAA = one;
+					Image one = PremultipliedBackground(Size{ 37, 35 }), two = one, implicitAA = one;
 					const Color color{ 211, 83, 147, 113 };
 					if (paint)
 					{
@@ -2456,7 +2464,7 @@ TEST_CASE("ImageDraw.independent_caps_wrappers_and_defaults")
 					CHECK_THAT(one, ImageEquals(two));
 					if (aa) CHECK_THAT(implicitAA, ImageEquals(two));
 				}
-		Image implicit = Background(Size{ 37, 35 }), explicitCaps = implicit;
+		Image implicit = PremultipliedBackground(Size{ 37, 35 }), explicitCaps = implicit;
 		shape.paint(implicit, Palette::White);
 		shape.paint(explicitCaps, LineCap::Round, LineCap::Round, 1.0, Palette::White);
 		CHECK_THAT(implicit, ImageEquals(explicitCaps));
@@ -2478,7 +2486,7 @@ TEST_CASE("ImageDraw.independent_caps_wrappers_and_defaults")
 				{
 					const auto curveCheck = [&](const auto& curve)
 					{
-						Image actual = Background(Size{ 37, 35 }), expected = actual;
+						Image actual = PremultipliedBackground(Size{ 37, 35 }), expected = actual;
 						const Color color{ 211, 83, 147, 113 };
 						if (paint)
 						{
@@ -2510,12 +2518,12 @@ TEST_CASE("ImageDraw.independent_caps_collapsed_empty_and_alpha_modes")
 						: (((start == LineCap::Round) || (end == LineCap::Round)) ? LineCap::Round : LineCap::Flat);
 					const Color color{ 211, 83, 147, 113 };
 					const auto mode = paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite;
-					Image expected = Background(Size{ 33, 29 });
+					Image expected = PremultipliedBackground(Size{ 33, 29 });
 					if (paint) line.paint(expected, combined, 4.0, color, aa);
 					else line.overwrite(expected, combined, 4.0, color, aa);
 					const auto check = [&](const auto& shape, const Image& target)
 					{
-						Image actual = Background(target.size());
+						Image actual = PremultipliedBackground(target.size());
 						if (paint) shape.paint(actual, start, end, 4.0, color, aa);
 						else shape.overwrite(actual, start, end, 4.0, color, aa);
 						CHECK_THAT(actual, ImageEquals(target));
@@ -2533,7 +2541,7 @@ TEST_CASE("ImageDraw.independent_caps_collapsed_empty_and_alpha_modes")
 					CAPTURE(start, end, bool(aa), paint);
 					check(line, expected); check(repeated, expected);
 					// Adaptive Bezier conversion removes coincident endpoints, leaving a one-point path.
-					const Image emptyCurve = Background(expected.size());
+					const Image emptyCurve = PremultipliedBackground(expected.size());
 					check(Bezier2{ point, point, point }, emptyCurve);
 					check(Bezier3{ point, point, point, point }, emptyCurve);
 					Image unchanged = expected;
@@ -2684,7 +2692,7 @@ TEST_CASE("ImageDraw.arrow_caps_flat_compatibility_and_wrappers")
 					for (const bool paint : { false, true })
 					{
 						const Color color{ 211, 83, 147, 113 };
-						Image legacy = Background(Size{ 37, 31 });
+						Image legacy = PremultipliedBackground(Size{ 37, 31 });
 						Image implicit = legacy, explicitFlat = legacy;
 						if (paint)
 						{
@@ -2702,7 +2710,7 @@ TEST_CASE("ImageDraw.arrow_caps_flat_compatibility_and_wrappers")
 						CHECK_THAT(explicitFlat, ImageEquals(legacy));
 						for (const LineCap cap : { LineCap::Flat, LineCap::Round, LineCap::Square })
 						{
-							Image scalar = Background(legacy.size()), vector = scalar;
+							Image scalar = PremultipliedBackground(legacy.size()), vector = scalar;
 							if (paint)
 							{
 								CHECK(&line.paintArrow(scalar, cap, width, head, color, aa) == &line);
@@ -2720,7 +2728,7 @@ TEST_CASE("ImageDraw.arrow_caps_flat_compatibility_and_wrappers")
 
 TEST_CASE("ImageDraw.arrow_caps_boundaries_and_noop")
 {
-	const Image before = Background(Size{ 37, 31 });
+	const Image before = PremultipliedBackground(Size{ 37, 31 });
 	for (const LineCap cap : { LineCap::Flat, LineCap::Round, LineCap::Square })
 		for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 		{
@@ -2796,7 +2804,7 @@ TEST_CASE("ImageDraw.arrow_caps_join_samples_composite_once")
 					const Vec2 from{ 16.0 + (aa ? 0.375 : 0.5), 15.0 + (aa ? 0.375 : 0.5) };
 					const Line line{ from, from + direction * 12 };
 					Image actual{ 37, 31, background };
-					if (paint) line.paintArrow(actual, cap, 8, 6, ink, aa);
+					if (paint) line.paintArrow(StraightAlpha(actual), cap, 8, 6, ink, aa);
 					else line.overwriteArrow(actual, cap, 8, 6, ink, aa);
 					if (cap != LineCap::Flat)
 					{

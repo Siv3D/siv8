@@ -829,6 +829,7 @@
 
 // 画素の合成と画像への描画
 # include <Siv3D/ImagePixel.hpp> // 画素の上書きとアルファ合成
+# include <Siv3D/ImagePaintTarget.hpp> // 図形の描き込み先とアルファ表現
 # include <Siv3D/ImageDraw.hpp> // Image への図形の描画と塗りつぶし
 
 // 画像処理

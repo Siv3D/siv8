@@ -92,16 +92,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Point& Point::paint(Image& dst, const Color& color) const noexcept
+	const Point& Point::paint(const ImagePaintTarget dst, const Color& color) const noexcept
 	{
-		if (not dst.indexInBounds(*this))
+		Image& image = dst.image();
+		if (image.indexInBounds(*this))
 		{
-			return *this;
+			Color& pixel = image[*this];
+			pixel = ImagePixel::Apply(dst.blendMode(), color, pixel);
 		}
-
-		Color* pDst = &dst[*this];
-
-		*pDst = ImagePixel::SourceOverStraightDst(color, *pDst);
 
 		return *this;
 	}

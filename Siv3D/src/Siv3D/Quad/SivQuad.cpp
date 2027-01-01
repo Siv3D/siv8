@@ -20,6 +20,7 @@
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
 # include <Siv3D/Polygon/ClosedLineString.hpp>
@@ -520,9 +521,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Quad& Quad::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -544,25 +545,25 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Quad& Quad::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrame(dst, JoinStyle::Bevel, thickness, color, enableAntialiasing);
 	}
 
-	const Quad& Quad::paintFrame(Image& dst, const JoinStyle joinStyle, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::paintFrame(const ImagePaintTarget dst, const JoinStyle joinStyle, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::QuadFrame(dst, *this, joinStyle, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::QuadFrame(dst.image(), *this, joinStyle, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
-	const Quad& Quad::paintFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrame(dst, JoinStyle::Bevel, innerThickness, outerThickness, color, enableAntialiasing);
 	}
 
-	const Quad& Quad::paintFrame(Image& dst, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::paintFrame(const ImagePaintTarget dst, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::QuadFrame(dst, *this, joinStyle, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::QuadFrame(dst.image(), *this, joinStyle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

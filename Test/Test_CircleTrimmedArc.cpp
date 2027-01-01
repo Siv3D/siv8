@@ -123,11 +123,11 @@ namespace
 			});
 	}
 
-	void WriteTrimmedArc(const Circle& circle, Image& image, const bool paint, const double start, const double sweep,
+	void WriteTrimmedArc(const Circle& circle, ImagePaintTarget target, const bool paint, const double start, const double sweep,
 		const double inner, const double outer, const double trim, const Color ink, const EnableAntialiasing aa)
 	{
-		if (paint) CHECK(&circle.paintTrimmedArc(image, start, sweep, inner, outer, trim, ink, aa) == &circle);
-		else CHECK(&circle.overwriteTrimmedArc(image, start, sweep, inner, outer, trim, ink, aa) == &circle);
+		if (paint) CHECK(&circle.paintTrimmedArc(target, start, sweep, inner, outer, trim, ink, aa) == &circle);
+		else CHECK(&circle.overwriteTrimmedArc(target.image(), start, sweep, inner, outer, trim, ink, aa) == &circle);
 	}
 }
 
@@ -365,25 +365,25 @@ TEST_CASE("CircleTrimmedArc.image_compositing_and_clipping")
 	const Size size{ 57, 49 };
 	const Point padding{ 40, 40 };
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
-	for (const bool paint : { false, true })
+	for (const auto [paint, premultiplied] : ImageDrawingTest::DrawingModes)
 	for (const Color ink : { Color{ 73, 193, 121, 0 }, Color{ 73, 193, 121, 127 }, Color{ 73, 193, 121, 255 } })
 	for (const Vec2 center : { Vec2{ 27.37, 24.61 }, Vec2{ 1.37, 3.61 }, Vec2{ 55.37, 47.61 }, Vec2{ -100, -100 } })
 	for (const double sweep : { 1.2, -4.7, Math::TwoPi - 0.01 })
 	{
-		CAPTURE(aa, paint, ink, center, sweep);
+		CAPTURE(aa, paint, static_cast<bool>(premultiplied), ink, center, sweep);
 		const Circle circle{ center, 23.2 };
-		Image actual = ImageDrawingTest::Background(size), expected = actual;
+		const Image background = ImageDrawingTest::Background(size, premultiplied);
+		Image actual = background, expected = background;
 		const Image mask = TrimmedArcMask(size, circle, 0.31, sweep, 22, 3, 4, (aa == EnableAntialiasing::Yes));
-		ImageDrawingTest::CompositeMask(expected, mask, ink, paint);
-		WriteTrimmedArc(circle, actual, paint, 0.31, sweep, 22, 3, 4, ink, aa);
+		ImageDrawingTest::CompositeMask(expected, mask, ink, paint, {}, premultiplied);
+		WriteTrimmedArc(circle, { actual, premultiplied }, paint, 0.31, sweep, 22, 3, 4, ink, aa);
 		CHECK_THAT(actual, ImageDrawingTest::ImageEquals(expected, paint ? 1 : 0));
 
 		Image padded{ size + padding * 2, Color{ 0, 0 } };
 		// Use the same varied RGBA background at the translated destination.
-		const Image background = ImageDrawingTest::Background(size);
 		for (int32 y = 0; y < size.y; ++y)
 			for (int32 x = 0; x < size.x; ++x) padded[y + padding.y][x + padding.x] = background[y][x];
-		WriteTrimmedArc(circle.movedBy(padding), padded, paint, 0.31, sweep, 22, 3, 4, ink, aa);
+		WriteTrimmedArc(circle.movedBy(padding), { padded, premultiplied }, paint, 0.31, sweep, 22, 3, 4, ink, aa);
 		Image cropped{ size };
 		for (int32 y = 0; y < size.y; ++y)
 			for (int32 x = 0; x < size.x; ++x) cropped[y][x] = padded[y + padding.y][x + padding.x];
@@ -406,10 +406,10 @@ TEST_CASE("CircleTrimmedArc.image_normalization_and_untrimmed")
 		const double inner = Max(Abs(band.x) - band.y, 0.0), outer = (Abs(band.x) + band.z);
 		const Circle circle{ center, band.x }, normalized{ center, outer };
 		Image actual = ImageDrawingTest::Background({ 65, 61 }), expected = actual;
-		WriteTrimmedArc(circle, actual, paint, 0.37, sweep, band.y, band.z, trim, ink, aa);
+		WriteTrimmedArc(circle, ImageDrawingTest::StraightAlpha(actual), paint, 0.37, sweep, band.y, band.z, trim, ink, aa);
 		if ((trim <= 0) || (Math::TwoPi <= Abs(sweep)))
 		{
-			if (paint) normalized.paintArc(expected, 0.37, sweep, outer - inner, 0, ink, aa);
+			if (paint) normalized.paintArc(ImageDrawingTest::StraightAlpha(expected), 0.37, sweep, outer - inner, 0, ink, aa);
 			else normalized.overwriteArc(expected, 0.37, sweep, outer - inner, 0, ink, aa);
 		}
 		else
@@ -424,9 +424,9 @@ TEST_CASE("CircleTrimmedArc.image_normalization_and_untrimmed")
 	{
 		const Circle circle{ center, 25 };
 		Image actual = ImageDrawingTest::Background({ 65, 61 }), expected = actual;
-		if (paint) circle.paintTrimmedArc(actual, 0.37, 4.7, 20, 0, 4, ink);
+		if (paint) circle.paintTrimmedArc(ImageDrawingTest::StraightAlpha(actual), 0.37, 4.7, 20, 0, 4, ink);
 		else circle.overwriteTrimmedArc(actual, 0.37, 4.7, 20, 0, 4, ink);
-		WriteTrimmedArc(circle, expected, paint, 0.37, 4.7, 20, 0, 4, ink, EnableAntialiasing::Yes);
+		WriteTrimmedArc(circle, ImageDrawingTest::StraightAlpha(expected), paint, 0.37, 4.7, 20, 0, 4, ink, EnableAntialiasing::Yes);
 		CHECK(actual == expected);
 	}
 }
@@ -434,7 +434,7 @@ TEST_CASE("CircleTrimmedArc.image_normalization_and_untrimmed")
 TEST_CASE("CircleTrimmedArc.image_empty_boundaries")
 {
 	const Circle circle{ 30.37, 28.61, 24 };
-	const Image background = ImageDrawingTest::Background({ 65, 61 });
+	const Image background = ImageDrawingTest::PremultipliedBackground({ 65, 61 });
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 	for (const bool paint : { false, true })
 	{

@@ -23,13 +23,13 @@ namespace
 		{ { 4.25, 4.75 }, { 16.25, 4.75 }, { 28.25, 4.75 }, { 12.25, 28.75 } },
 	};
 
-	void Draw(const Array<Vec2>& p, Image& image, double inner, double outer, Color color,
+	void Draw(const Array<Vec2>& p, ImagePaintTarget target, double inner, double outer, Color color,
 		EnableAntialiasing aa, bool paint = false, JoinStyle style = JoinStyle::Round)
 	{
 		const auto draw = [&](const auto& shape)
 		{
-			if (paint) CHECK(&shape.paintFrame(image, style, inner, outer, color, aa) == &shape);
-			else CHECK(&shape.overwriteFrame(image, style, inner, outer, color, aa) == &shape);
+			if (paint) CHECK(&shape.paintFrame(target, style, inner, outer, color, aa) == &shape);
+			else CHECK(&shape.overwriteFrame(target.image(), style, inner, outer, color, aa) == &shape);
 		};
 		if (p.size() == 3) draw(Triangle{ p[0], p[1], p[2] });
 		else draw(Quad{ p[0], p[1], p[2], p[3] });
@@ -136,23 +136,24 @@ TEST_CASE("ImagePolygonFrame.CompositingAndClipping")
 	for (const auto& contour : Contours)
 		for (const Vec2 offset : { Vec2{ 0, 0 }, Vec2{ -20, -20 }, Vec2{ 16, 16 }, Vec2{ 70, 40 } })
 			for (const bool aa : { false, true })
-				for (const bool paint : { false, true })
+				for (const auto [paint, premultiplied] : DrawingModes)
 					for (const Color ink : { Color{ 220, 60, 130, 113 }, Color{ 80, 160, 240, 0 }, Color{ 200, 150, 40, 255 } })
 					{
 						const auto points = contour.map([&](Vec2 p) { return p + offset; });
 						const Color background{ 30, 90, 150, 97 };
-						Image mask{ 64, 64, Color{ 0, 0 } }, actual{ 32, 32, background }, expected = actual;
+						Image mask{ 64, 64, Color{ 0, 0 } };
+						Image actual{ 32, 32, (premultiplied ? background.premultiplied() : background) }, expected = actual;
 						const Array<Vec2> large = points.map([](Vec2 p) { return p + Vec2{ 16, 16 }; });
 						Draw(large, mask, 7.25, 3.25, Palette::White, EnableAntialiasing{ aa });
-						CompositeMask(expected, mask, ink, paint, { 16, 16 });
-						Draw(points, actual, 7.25, 3.25, ink, EnableAntialiasing{ aa }, paint);
+						CompositeMask(expected, mask, ink, paint, { 16, 16 }, premultiplied);
+						Draw(points, { actual, premultiplied }, 7.25, 3.25, ink, EnableAntialiasing{ aa }, paint);
 						CHECK_THAT(actual, ImageEquals(expected));
 					}
 }
 
 TEST_CASE("ImagePolygonFrame.DegeneracyAndNoOps")
 {
-	const Color background{ 30, 90, 150, 97 };
+	const Color background{ 30, 60, 90, 97 };
 	const Array<Array<Vec2>> emptyContours{
 		{ { 8, 8 }, { 8, 8 }, { 8, 8 } }, { { 8, 8 }, { 24, 24 }, { 16, 16 } },
 		{ { 8, 8 }, { 8, 8 }, { 24, 24 }, { 8, 8 } },
@@ -234,7 +235,7 @@ TEST_CASE("ImagePolygonFrame.Benchmark", "[.benchmark]")
 				for (const bool aa : { false, true })
 				{
 					const auto p = Contours[index].map([&](Vec2 v) { return v * (size / 32.0); });
-					Image image{ size, size, Color{ 30, 90, 150, 97 } };
+					Image image{ size, size, Color{ 30, 60, 90, 97 } };
 					const auto measure = [&](const auto& shape)
 					{
 						for (const auto style : {JoinStyle::Bevel, JoinStyle::Round, JoinStyle::Miter})

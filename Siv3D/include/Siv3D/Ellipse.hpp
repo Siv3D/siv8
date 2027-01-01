@@ -816,11 +816,11 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円を Image に描き込みます。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Ellipse& paint(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paint(ImagePaintTarget dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -842,21 +842,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Ellipse& paintFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintFrame(ImagePaintTarget dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 楕円の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param innerThickness 基準の楕円から内側方向への枠の太さ
 		/// @param outerThickness 基準の楕円から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Ellipse& paintFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintFrame(ImagePaintTarget dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -888,14 +888,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円の扇形を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 中心から見た開始方向（ラジアン、12 時方向を 0 として時計回り）
 		/// @param angle 扇形の角度（ラジアン、正は時計回り、負は反時計回り）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_ellipse_pie "楕円の扇形の描画"
-		const Ellipse& paintPie(Image& dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintPie(ImagePaintTarget dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -920,13 +920,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 回転した楕円を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param rotation 回転角度（時計回りのラジアン）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 楕円の中心を基準に回転します。半軸が 0 以下の場合は何も描きません。
-		const Ellipse& paintRotated(Image& dst, double rotation, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintRotated(ImagePaintTarget dst, double rotation, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -950,25 +950,25 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 回転した楕円の枠を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param rotation 回転角度（時計回りのラジアン）
 		/// @param thickness 中央配置の枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 半軸が 0 以下の場合は何も描きません。枠の太さは元の楕円の法線方向に測ります。
-		const Ellipse& paintFrameRotated(Image& dst, double rotation, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintFrameRotated(ImagePaintTarget dst, double rotation, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 回転した楕円の枠を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param rotation 回転角度（時計回りのラジアン）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 半軸が 0 以下の場合は何も描きません。枠の太さは元の楕円の法線方向に測ります。
-		const Ellipse& paintFrameRotated(Image& dst, double rotation, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintFrameRotated(ImagePaintTarget dst, double rotation, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1004,44 +1004,44 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円弧を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
-		/// @see paintArc(Image&, LineCap, LineCap, double, double, double, double, const Color&, EnableAntialiasing) const
-		const Ellipse& paintArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		/// @see paintArc(ImagePaintTarget, LineCap, LineCap, double, double, double, double, const Color&, EnableAntialiasing) const
+		const Ellipse& paintArc(ImagePaintTarget dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 楕円弧を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param lineCap 両端の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
-		/// @see paintArc(Image&, LineCap, LineCap, double, double, double, double, const Color&, EnableAntialiasing) const
-		const Ellipse& paintArc(Image& dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		/// @see paintArc(ImagePaintTarget, LineCap, LineCap, double, double, double, double, const Color&, EnableAntialiasing) const
+		const Ellipse& paintArc(ImagePaintTarget dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 楕円弧を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点の線端
 		/// @param endCap 終点の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @pre 座標・角度・太さと計算途中の値が有限であること。
 		/// @remark 半軸が 0 以下、太さが負、または太さの合計が 0 の場合は描きません。全周以上では線端を付けず paintFrame() と一致し、内側は中軸までに制限します。
-		const Ellipse& paintArc(Image& dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& paintArc(ImagePaintTarget dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -14,6 +14,7 @@
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Geometry2D/CircularShapes.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
@@ -987,15 +988,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Shape2D& Shape2D::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
-	const Shape2D& Shape2D::paint(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::paint(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, offset, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, offset, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1023,15 +1024,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Shape2D& Shape2D::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Shape2DFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Shape2DFrame(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
-	const Shape2D& Shape2D::paintFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Shape2DFrame(dst, *this, offset, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Shape2DFrame(dst.image(), *this, offset, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

@@ -17,6 +17,7 @@
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <Siv3D/Mesh2D.hpp>
 # include "PolygonDetail.hpp"
@@ -1072,15 +1073,15 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Polygon& Polygon::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
-	const Polygon& Polygon::paint(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::paint(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, offset, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, offset, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1108,26 +1109,26 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Polygon& Polygon::paintFrame(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::paintFrame(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrame(dst, 1.0, color, enableAntialiasing);
 	}
 
-	const Polygon& Polygon::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::PolygonFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::PolygonFrame(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 
 		return *this;
 	}
 
-	void Polygon::paintFrame(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	void Polygon::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		paintFrame(dst, offset, 1.0, color, enableAntialiasing);
 	}
 
-	void Polygon::paintFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	void Polygon::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::PolygonFrame(dst, *this, offset, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::PolygonFrame(dst.image(), *this, offset, thickness, color, dst.blendMode(), enableAntialiasing);
 	}
 
 	////////////////////////////////////////////////////////////////

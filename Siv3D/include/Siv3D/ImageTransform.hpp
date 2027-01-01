@@ -167,6 +167,7 @@ namespace s3d::ImageProcessing
 	/// @return 変換した画像。空入力、無効な出力寸法、行列式が 0 の場合は空の画像
 	/// @remark 大きく縮小するときは Resize で事前に縮小すると細かい模様のちらつきを抑えられます。
 	/// @see SamplePixel
+	/// @see @ref image_paint_alpha "図形を paint() した画像を変形するとき"
 	[[nodiscard]]
 	Image WarpAffine(ImageView src, Size size, const Mat3x2& transform, ImageBorder border = ImageBorder::Transparent,
 		IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);

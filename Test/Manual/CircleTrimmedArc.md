@@ -103,7 +103,7 @@ void Main()
                 130 - Min(innerRadius, 130.0), 0, amount, ink, antialiasing);
         else
             imageCircle.overwriteTrimmedArc(image, 0, sign * Math::ToRadians(sweep),
-                130 - Min(innerRadius, 130.0), 0, amount, ink, antialiasing);
+                130 - Min(innerRadius, 130.0), 0, amount, ink.premultiplied(), antialiasing);
         preview.fill(image);
         preview.draw(580, 430);
         font(U"GPU / sweep = {:.1f} deg"_fmt(sweep)).draw(32, 400);

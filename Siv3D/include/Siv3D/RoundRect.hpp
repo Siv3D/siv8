@@ -1122,11 +1122,11 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸長方形を Image に描き込みます。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const RoundRect& paint(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& paint(ImagePaintTarget dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1148,21 +1148,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸長方形の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const RoundRect& paintFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& paintFrame(ImagePaintTarget dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 角丸長方形の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param innerThickness 基準の角丸長方形から内側方向への枠の太さ
 		/// @param outerThickness 基準の角丸長方形から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const RoundRect& paintFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& paintFrame(ImagePaintTarget dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1194,14 +1194,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸吹き出しを画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param target 尾の先端座標
 		/// @param tailWidth 付け根の全幅
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 尾の配置・省略条件は drawBalloon() と共通です。
-		const RoundRect& paintBalloon(Image& dst, const Vec2& target, double tailWidth, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& paintBalloon(ImagePaintTarget dst, const Vec2& target, double tailWidth, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1210,15 +1210,15 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸吹き出しの枠を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param target 尾の先端座標
 		/// @param tailWidth 付け根の全幅
 		/// @param thickness 中央配置の枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 尾の配置・省略条件は drawBalloon() と共通です。枠は Image の閉じた折れ線と同じ丸い結合で描きます。
-		const RoundRect& paintBalloonFrame(Image& dst, const Vec2& target, double tailWidth, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& paintBalloonFrame(ImagePaintTarget dst, const Vec2& target, double tailWidth, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

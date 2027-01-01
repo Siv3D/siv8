@@ -178,6 +178,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HTTPStatusCode.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Icon.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\IEffect.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImagePaintTarget.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImagePixel.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageProcessing.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\AlphaSampler2D.ipp" />
@@ -342,6 +343,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Icon.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\IEffect.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImageDraw.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\ImagePaintTarget.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ImagePixel.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INIDuplicatePolicy.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\INIParseErrorCode.hpp" />

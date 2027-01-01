@@ -13,7 +13,20 @@
 
 namespace s3d::ImageDrawingTest
 {
-	inline Image Background(const Size size)
+	struct DrawingMode
+	{
+		bool paint;
+		IsAlphaPremultiplied premultiplied;
+	};
+
+	// overwrite() always uses the raw channels, irrespective of the alpha representation.
+	inline constexpr DrawingMode DrawingModes[] = {
+		{ false, IsAlphaPremultiplied::No },
+		{ true, IsAlphaPremultiplied::No },
+		{ true, IsAlphaPremultiplied::Yes },
+	};
+
+	inline Image Background(const Size size, const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 	{
 		Image image{ size };
 		size_t i = 0;
@@ -22,7 +35,18 @@ namespace s3d::ImageDrawingTest
 			pixel = Color{ uint8(i * 73), uint8(i * 31), uint8(i * 17), uint8(i * 23) };
 			++i;
 		}
+		if (premultiplied) image.premultiplyAlpha();
 		return image;
+	}
+
+	inline Image PremultipliedBackground(const Size size)
+	{
+		return Background(size, IsAlphaPremultiplied::Yes);
+	}
+
+	inline ImagePaintTarget StraightAlpha(Image& image) noexcept
+	{
+		return { image, IsAlphaPremultiplied::No };
 	}
 
 	// Independent scalar oracle, including byte rounding. Background() is straight alpha.

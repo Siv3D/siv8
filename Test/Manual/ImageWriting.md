@@ -3,8 +3,9 @@
 This program compares CPU `paint` and `overwrite` results with GPU `draw` for
 fractional, translucent geometry. It also displays CPU alpha as grayscale so that
 duplicate compositing and unexpected seams remain visible on transparent images.
-The two rasterizers use different AA approximations; pixel identity is not the
-acceptance criterion.
+Both CPU color rows store premultiplied pixels for direct upload to a texture.
+`paint` takes straight ink. `overwrite` writes the supplied channels directly,
+so this program premultiplies its ink first.
 
 ## Run
 
@@ -120,8 +121,9 @@ acceptance criterion.
 - Paint raises background alpha. Overwrite replaces alpha in fully covered
   pixels. Both preserve pixels outside the shape. The grayscale views distinguish
   these effects from ordinary display blending.
-- The GPU row has the same geometry and color intent; edge coverage and frame
-  joins may differ. See the [API inventory](../../docs/geometry2d/image-writing.md)
+- The paint and GPU rows have similar colors over the same translucent blue
+  background. Check for bright or dark fringes. Edge coverage and frame joins
+  may differ. See the [API inventory](../../docs/geometry2d/image-writing.md)
   for differences that require separate API work.
 
 - On the centered-join page, Bevel clips the acute tip and Miter extends it;
@@ -153,7 +155,6 @@ void Main()
 	Window::Resize(1200, 840);
 	Scene::SetBackground(ColorF{ 0.16 });
 	const Font font{ 18 };
-	const Color ink{ 220, 60, 130, 113 };
 	const Array<double> exponents{ 0.5, 1, 2, 4, 16 };
 	size_t exponentIndex = 3;
 	int32 superEllipseMode = 0;
@@ -236,7 +237,7 @@ void Main()
 	const Polygon holed{ RectF{ 20.25, 16.75, 152, 96 }.outer(),
 		{ RectF{ 31.25, 27.75, 130, 74 }.outer().reversed() } };
 
-	const auto cpu = [&](Image& image, const int32 kind, const bool paint)
+	const auto cpu = [&](Image& image, const int32 kind, const bool paint, const Color ink)
 	{
 		const EnableAntialiasing antialiasing{ aa };
 		if (page == 6)
@@ -472,6 +473,8 @@ void Main()
 		}
 	};
 
+	const Color backdrop{ 40, 100, 160, 40 };
+	const Color ink{ 220, 60, 130, 113 };
 	while (System::Update())
 	{
 		if (KeyH.down()) { doubleHeads = !doubleHeads; dirty = true; }
@@ -500,8 +503,9 @@ void Main()
 			for (int32 row = 0; row < 4; ++row)
 				for (int32 kind = 0; kind < 5; ++kind)
 				{
-					Image image{ 192, 128, Color{ 40, 100, 160, 40 } };
-					cpu(image, kind, (row % 2) == 0);
+					const bool paint = ((row % 2) == 0);
+					Image image{ 192, 128, backdrop.premultiplied() };
+					cpu(image, kind, paint, (paint ? ink : ink.premultiplied()));
 					if (row >= 2)
 						for (auto& pixel : image) pixel = Color{ pixel.a };
 					textures.emplace_back(image);
@@ -528,6 +532,7 @@ void Main()
 			{
 				const Vec2 pos{ 160.0 + kind * 204, 54.0 + row * 148 };
 				RectF{ pos, 192, 128 }.draw(ColorF{ 0.3 });
+				if (row == 4) RectF{ pos, 192, 128 }.draw(backdrop);
 				if (row < 4) textures[row * 5 + kind].draw(pos);
 				else if (page >= 6)
 				{

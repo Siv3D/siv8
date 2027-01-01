@@ -22,6 +22,7 @@
 # include "PredefinedYesNo.hpp"
 # include "ImageView.hpp"
 # include "MutableImageView.hpp"
+# include "ImagePaintTarget.hpp"
 
 namespace s3d
 {
@@ -37,6 +38,7 @@ namespace s3d
 	/// @brief 画像データ
 	/// @remark アルファ乗算の有無は記録しません。ファイル読込は既定で乗算し、色や生成関数の値はそのまま格納します。
 	/// @see @ref image_processing "画像全体と矩形領域の生成・加工・合成"
+	/// @see @ref image_paint_alpha "図形を描き込むときのアルファ表現"
 	/// @remark 寸法を指定するコンストラクタ、resize()、resizeHeight() では、幅が 1～`MaxWidth`、高さが 1～`MaxHeight` のいずれかの範囲を外れると空の画像になります。
 	/// @remark 要素を所有します。ポインタ・イテレータ・span の取得は左辺値に限定され、元の要素の寿命と無効化規則に従います。
 	/// @remark 右辺値の要素アクセスは値を返し、const 右辺値からの借用はできません。
@@ -1054,6 +1056,8 @@ namespace s3d
 		/// @param path 保存するファイルパス
 		/// @param format 保存時のフォーマット。`ImageFormat::Unspecified` の場合拡張子から判断
 		/// @return 保存に成功した場合 true, それ以外の場合は false
+		/// @remark 静止 PNG では格納された RGBA をそのまま保存します。半透明の色を保つには未乗算の画像を使います。
+		/// @see @ref image_paint_alpha "未乗算の画像に図形を描いて保存する例"
 		/// @remark 標準の `.dds` 保存では幅と高さがともに 4 の倍数の画像を BC7 で圧縮し、ミップマップを生成します。形式や品質の指定には BCnEncoder を使います。
 		bool save(FilePathView path, ImageFormat format = ImageFormat::Unspecified) const;
 

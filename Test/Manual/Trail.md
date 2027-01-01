@@ -60,7 +60,6 @@ void Main()
 
 	Image tile{ 48, 24, Color{ 0, 0 } };
 	LineString{ { 17, 4 }, { 27, 12 }, { 17, 20 } }.paint(tile, 5, Palette::White);
-	tile.premultiplyAlpha();
 	const Texture arrow{ tile };
 
 	Trail brush{ 500ms };

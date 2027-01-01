@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include <Siv3D/MultiPolygon.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include <Siv3D/RangeFormatter.hpp>
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
@@ -668,7 +669,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const MultiPolygon& MultiPolygon::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -678,7 +679,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::paint(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::paint(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -720,7 +721,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const MultiPolygon& MultiPolygon::paintFrame(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::paintFrame(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -730,7 +731,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -740,7 +741,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::paintFrame(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -750,7 +751,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::paintFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{

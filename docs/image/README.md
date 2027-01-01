@@ -265,10 +265,18 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
   各種の白いマスクはアルファ乗算済み（PMA）。`Image` は状態を記録しない。
   生成関数・色指定・`Texture{ image }` は値をそのまま使う。PMA の RGB は A 以下で、透明は黒。
   `ShapeMask` は透明黒に白を上書きして全成分に被覆率を入れる。もう一度乗算すると縁が暗くなる。
-- [図形の paint](../geometry2d/image-writing.md) は straight alpha。
-  この表現で合成する場合は前景と背景の両方を揃え、`IsAlphaPremultiplied::No` を指定する。
-  Texture へ移すときは最後に一度だけ `premultiplyAlpha()` を呼ぶ。
-  異なる表現を混ぜたり、画素値から状態を推測したりしない。
+- [図形の paint 系](../geometry2d/image-writing.md) と [ImageDraw](../../Siv3D/include/Siv3D/ImageDraw.hpp) は
+  既定で未乗算の描画色を PMA の画像に合成する。
+  透明な黒から描いた画像は `WarpAffine`、`ImageProcessing::SourceOver`、`Texture` にそのまま渡せる。
+  旧仕様に合わせて描画後に入れていた `premultiplyAlpha()` は外す。
+- [ImagePixel の Source Over](../geometry2d/image-writing.md#pixel-compositing) に渡す `src` は常に未乗算の描画色。
+  `SourceOverPremultipliedDst` は描画先と結果が PMA。画像同士を合成する
+  `ImageProcessing::SourceOver` では前景と背景の両方を既定で PMA として扱う。
+- 静止 PNG の保存などで未乗算のまま描くには、[ImagePaintTarget](../../Siv3D/include/Siv3D/ImagePaintTarget.hpp)
+  を使い、`shape.paint({ image, IsAlphaPremultiplied::No }, ink)` とする。
+  `ImageDraw` を直接呼ぶ場合は `ImageDraw::Fill(image, circle, ink, ImagePixel::BlendMode::SourceOverStraightDst)` のように合成方式を明示する。
+  `ImageProcessing` の変形や合成には `IsAlphaPremultiplied::No` を指定し、前景と背景を未乗算に揃える。
+  標準の 2D 描画用のテクスチャにする場合は最後に一度だけ `premultiplyAlpha()` を呼ぶ。
 - 参照チャンネルは格納値。例えば半透明の乗算済み赤から Red を読むと、すでに被覆率が掛かっている。
   `WhiteMask` の既定は Alpha、`Colorize` は Grayscale。Colorize のアルファは配色で指定する。
   `Tint` に渡す色と [ColorGradient](../../Siv3D/include/Siv3D/ColorGradient.hpp) の補間値は straight。

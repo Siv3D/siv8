@@ -11,6 +11,7 @@
 
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include <Siv3D/Polygon.hpp>
 # include <Siv3D/Polygon/TriangleFan.hpp>
 # include <Siv3D/FormatData.hpp>
@@ -249,9 +250,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const SuperEllipse& SuperEllipse::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const SuperEllipse& SuperEllipse::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -273,9 +274,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const SuperEllipse& SuperEllipse::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const SuperEllipse& SuperEllipse::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::SuperEllipseFrame(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::SuperEllipseFrame(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

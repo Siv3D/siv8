@@ -11,13 +11,24 @@ white yields a premultiplied mask, including at partially covered edges.
 
 ## Compositing and coordinates
 
-- **`paint()` vs. `overwrite()`**: `paint()` performs straight-alpha Source Over
-  and updates destination alpha (transparent source is a no-op). `overwrite()`
-  replaces RGBA at full coverage and interpolates stored RGBA byte channels at
-  partial coverage (transparent source erases).
-- **Destination alpha mode**: Shape methods use `ImageDraw::DstAlpha::UseStored`
-  by default. `AssumeOpaque` is an unchecked fast path for Source Over onto
-  pixels whose alpha is already `255` (ignored by `overwrite()`).
+- Every `paint*` method takes an [ImagePaintTarget](../../Siv3D/include/Siv3D/ImagePaintTarget.hpp)
+  by value. Passing an `Image` selects premultiplied storage. Use
+  `{ image, IsAlphaPremultiplied::No }` for straight storage. Both modes
+  composite straight ink with Source Over and update alpha. A transparent
+  source leaves the pixel unchanged. The target only borrows the image.
+- `ImageDraw::Fill(image, circle, ink)` and `circle.paint(image, ink)` both
+  default to `ImagePixel::BlendMode::SourceOverPremultipliedDst`. This mode
+  rounds coverage-adjusted alpha to 8 bits, then rounds each RGB channel
+  once after summing both contributions. For a straight destination, pass
+  `ImagePixel::BlendMode::SourceOverStraightDst` explicitly to `ImageDraw`.
+- Forward the target intact between shape methods. At the rasterizer boundary,
+  pass `target.image()` and `target.blendMode()` together to preserve the
+  caller's storage format.
+- `ImageDraw::DstAlpha::UseStored` uses the actual destination alpha for either
+  storage format. `AssumeOpaque` requires all affected pixels to have alpha
+  `255`. Neither setting affects `overwrite*`, which replaces stored RGBA at
+  full coverage and interpolates stored channels at partial coverage. Supply
+  ink in the destination format for these methods.
 - **Pixel addressing & AA switches**:
   - Integer `Rect` uses half-open pixel ranges; `Point` addresses one pixel;
     `Vec2` and `Float2` address a `1x1` pixel square centered at the coordinate.
@@ -43,7 +54,7 @@ pixels and the result. For example, `ImagePixel::SourceOverPremultipliedDst(src,
 takes straight ink and a premultiplied pixel and returns a premultiplied pixel.
 
 Use the dedicated function when the mode is fixed. When the caller selects
-the mode, pass it first, as in `ImagePixel::Apply(mode, src, dst)`.
+the mode, pass it first, as in `ImagePixel::Apply(target.blendMode(), src, dst)`.
 
 | Pixels | Premultiplied destination | Straight destination | Caller-supplied mode |
 |---|---|---|---|
@@ -172,7 +183,7 @@ row clipping never introduces incremental drift.
 
 ```cpp
 triangle.paintFrame(image, 6.0, 0.0, color); // Inward only, Bevel default.
-quad.overwriteFrame(image, JoinStyle::Round, 2.0, 8.0, color);
+quad.overwriteFrame(image, JoinStyle::Round, 2.0, 8.0, color.premultiplied());
 ```
 
 Geometrically, the frame is the union of a centered joined stroke of radius
@@ -235,12 +246,14 @@ else
   [ImageDrawingTestHelper.hpp](../../Test/ImageDrawingTestHelper.hpp) provides
   independent scalar compositing/sampling oracles and `ImageEquals` (keep test
   oracles independent of `ImageDraw`/`ImagePixel` internals, and never replace a
-  distance oracle with sample coverage or widen tolerances silently). Interactive
-  CPU-vs-GPU and alpha inspection lives in
+  distance oracle with sample coverage or widen tolerances silently).
+  [ImagePaintTarget tests](../../Test/Test_ImagePaintTarget.cpp) cover both
+  storage formats, pixel and row rounding, and antialiased edges through
+  `WarpAffine` and `SourceOver`. Interactive CPU-vs-GPU and alpha inspection lives in
   [ImageWriting.md](../../Test/Manual/ImageWriting.md).
 - **Commands (macOS, outside sandbox)**:
   ```sh
-  ./macOS/run-tests.sh '--test-case=~[benchmark]ImageDraw.*,~[benchmark]ImageShapeExtensions.*,~[benchmark]ImagePolygonFrame.*,~[benchmark]ImageJoinStyle.*,~[benchmark]Spline2DImage.*'
+  ./macOS/run-tests.sh '--test-case=ImagePaintTarget.*,ImageDrawingTestHelper.*,~[benchmark]ImageDraw.*,~[benchmark]ImageShapeExtensions.*,~[benchmark]ImagePolygonFrame.*,~[benchmark]ImageJoinStyle.*,~[benchmark]Spline2DImage.*'
   CONFIGURATION=Release ./macOS/run-tests.sh '--test-case=ImageDraw.benchmark*'
   ./tools/benchmarks/image-stroke-profile/run.sh {timing|allocations|frames-timing|frames-allocations} /tmp/siv8-stroke-out
   ```

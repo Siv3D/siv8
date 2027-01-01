@@ -153,7 +153,7 @@ TEST_CASE("CurveAdaptive.SplineConversion.ManyIntervals")
 
 TEST_CASE("CurveAdaptive.Image.QualityCapsAndCompositing")
 {
-	const Color background{ 30, 90, 150, 97 }, color{ 240, 80, 20, 123 };
+	const Color background{ 30, 60, 90, 97 }, color{ 240, 80, 20, 123 };
 	const auto check = [&](const auto& curve)
 	{
 		for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })

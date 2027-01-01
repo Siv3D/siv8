@@ -16,6 +16,7 @@
 # include <Siv3D/Spline2D.hpp>
 # include <Siv3D/RangeFormatter.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/Polygon/LineStringBuffer.hpp>
 # include <Siv3D/Geometry2D/BoundingRect.hpp>
@@ -821,24 +822,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paint(dst, LineCap::Round, 1.0, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::paint(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paint(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paint(dst, LineCap::Round, thickness, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::paint(Image& dst, const LineCap lineCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paint(const ImagePaintTarget dst, const LineCap lineCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paint(dst, lineCap, lineCap, thickness, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::paint(Image& dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paint(const ImagePaintTarget dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::LineString(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing, startCap, endCap);
+		ImageDraw::LineString(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing, startCap, endCap);
 		return *this;
 	}
 
@@ -918,14 +919,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::paintClosed(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paintClosed(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintClosed(dst, 1.0, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::paintClosed(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paintClosed(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::ClosedLineString(dst, *this, thickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::ClosedLineString(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -952,14 +953,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::paintArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paintArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintArrow(dst, LineCap::Flat, thickness, headSize, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::paintArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paintArrow(const ImagePaintTarget dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::PolylineArrow(dst, std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::PolylineArrow(dst.image(), std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -986,9 +987,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::paintDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::paintDoubleHeadedArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::PolylineDoubleArrow(dst, std::span<const Vec2>{ data(), size() }, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::PolylineDoubleArrow(dst.image(), std::span<const Vec2>{ data(), size() }, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

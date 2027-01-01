@@ -839,12 +839,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円を Image に描き込みます。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @remark アンチエイリアスを無効にすると、中心座標と半径を整数に丸めて描画します。
-		const Circle& paint(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paint(ImagePaintTarget dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -867,21 +867,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Circle& paintFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintFrame(ImagePaintTarget dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 円の枠を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param innerThickness 基準の円から内側方向への枠の太さ
 		/// @param outerThickness 基準の円から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Circle& paintFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintFrame(ImagePaintTarget dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -913,13 +913,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の扇形を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度の大きさ（ラジアン）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Circle& paintPie(Image& dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintPie(ImagePaintTarget dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -943,44 +943,44 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円弧を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度の大きさ（ラジアン）
 		/// @param innerThickness 基準の円周から内側方向への太さ
 		/// @param outerThickness 基準の円周から外側方向への太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @remark 線端は LineCap::Flat です。
 		/// @see @ref image_draw_circle_arc
-		const Circle& paintArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintArc(ImagePaintTarget dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線端を指定して円弧を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param lineCap 線端の形状
 		/// @param startAngle 開始角度（ラジアン、12 時方向を 0 として時計回り）
 		/// @param angle 円弧の角度（ラジアン、正は時計回り、負は反時計回り）
 		/// @param innerThickness 基準の円周から内側方向への太さ
 		/// @param outerThickness 基準の円周から外側方向への太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_circle_arc
-		const Circle& paintArc(Image& dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintArc(ImagePaintTarget dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 両端の線端を指定した円弧を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点の線端
 		/// @param endCap 終点の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see @ref image_draw_circle_arc
-		const Circle& paintArc(Image& dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintArc(ImagePaintTarget dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1035,18 +1035,18 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両側辺を内側へ平行移動して切り詰めた円弧を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 切り詰める前の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 切り詰める前の弧の角度（ラジアン）。負なら反時計回りです。
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param trim 各側辺を垂直方向へ移す距離。0 以下なら切り詰めません。
-		/// @param color 弧の色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 形状の扱いは drawTrimmedArc() と共通です。
 		/// @return *this
 		/// @see ImagePixel::ApplyWithCoverage()
-		const Circle& paintTrimmedArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, double trim, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintTrimmedArc(ImagePaintTarget dst, double startAngle, double angle, double innerThickness, double outerThickness, double trim, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1075,14 +1075,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の弓形を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param arcMidpointAngle 弧の中央の方向（ラジアン、12 時方向を 0 として時計回り）
 		/// @param height 弦から弧の中央までの高さ（ピクセル）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_circle_segment
-		const Circle& paintSegment(Image& dst, double arcMidpointAngle, double height, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintSegment(ImagePaintTarget dst, double arcMidpointAngle, double height, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1107,14 +1107,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の弓形を Image に描き込みます。
-		/// @param dst 描き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 弧の開始角度（ラジアン、12 時方向を 0 として時計回り）
 		/// @param angle 弧の角度（ラジアン、正は時計回り、負は反時計回り）
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_circle_segment_angles
-		const Circle& paintSegmentFromAngles(Image& dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintSegmentFromAngles(ImagePaintTarget dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1139,14 +1139,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 三日月を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param openingAngle 開口方向（12 時方向を 0 とする時計回りのラジアン）
 		/// @param width 三日月の最大幅
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 形状の調整・省略条件は drawCrescent() と共通です。
-		const Circle& paintCrescent(Image& dst, double openingAngle, double width, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintCrescent(ImagePaintTarget dst, double openingAngle, double width, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1171,13 +1171,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief しずく形を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param tip 先端の座標
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 形状の調整・省略条件は drawTeardrop() と共通です。
-		const Circle& paintTeardrop(Image& dst, const Vec2& tip, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintTeardrop(ImagePaintTarget dst, const Vec2& tip, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1201,29 +1201,29 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 矢印を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 円弧の角度（ラジアン、負は反時計回り）
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 始端は LineCap::Flat です。
-		const Circle& paintArcArrow(Image& dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintArcArrow(ImagePaintTarget dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 矢印を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startCap 始点の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 円弧の角度（ラジアン、負は反時計回り）
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArcArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		const Circle& paintArcArrow(Image& dst, LineCap startCap, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintArcArrow(ImagePaintTarget dst, LineCap startCap, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1263,16 +1263,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両端矢印を画像に描き込みます。
-		/// @param dst 書き込み先の画像
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 円弧の角度（ラジアン、負は反時計回り）
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color アルファ未乗算の色
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @remark 矢じりの配置・縮小・省略は drawArcDoubleHeadedArrow() と共通です。結合は丸く、軸と矢じりはまとめて一度だけ合成します。
-		const Circle& paintArcDoubleHeadedArrow(Image& dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& paintArcDoubleHeadedArrow(ImagePaintTarget dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

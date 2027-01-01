@@ -44,7 +44,7 @@ TEST_CASE("Spline2DImage.QualityCapsAndClosure")
 	const Array<Vec2> knots{ { -8.25, 12.75 }, { 18.25, 60.75 }, { 42.25, -12.75 }, { 72.25, 48.75 } };
 	const Array<Spline2D> paths{ Spline2D::FromCatmullRom(knots), Spline2D::FromCatmullRom(knots, CloseRing::Yes),
 		CrossedPath(CloseRing::No), CrossedPath(CloseRing::Yes) };
-	const Color background{ 30, 90, 150, 97 }, ink{ 240, 80, 20, 123 };
+	const Color background{ 30, 60, 90, 97 }, ink{ 240, 80, 20, 123 };
 	for (size_t index = 0; index < paths.size(); ++index)
 		for (const double error : { 0.25, 1.5 })
 			for (const int32 budget : { 1, 7, 256 })
@@ -89,7 +89,7 @@ TEST_CASE("Spline2DImage.DefaultsAndOverloads")
 			for (const bool explicitQuality : { false, true })
 				for (int32 form = 0; form < 3; ++form)
 				{
-					Image actual{ 64, 64, Color{ 30, 90, 150, 97 } }, expected = actual;
+					Image actual{ 64, 64, Color{ 30, 60, 90, 97 } }, expected = actual;
 					const Color ink{ 240, 80, 20, 123 };
 					const double width = form == 0 ? 1 : 6;
 					const auto cap = form == 2 ? LineCap::Flat : LineCap::Round;
@@ -137,13 +137,13 @@ TEST_CASE("Spline2DImage.CompositesJoinsAndIntersectionsOnce")
 			CHECK(mask[32][32].a == 255); // Crossing
 			CHECK(mask[56][56].a == 255); // Internal knot next to a collapsed interval
 			CHECK(mask[8][8].a == 255); // Closed seam or coincident open endpoints
-			for (const bool paint : { false, true })
+			for (const auto [paint, premultiplied] : DrawingModes)
 				for (const uint32 alpha : { 0u, 113u, 255u })
 				{
 					const Color ink{ 220, 60, 130, alpha };
-					Image actual = Background(mask.size()), expected = actual;
-					CompositeMask(expected, mask, ink, paint);
-					if (paint) path.paint(actual, 8, ink, aa);
+					Image actual = Background(mask.size(), premultiplied), expected = actual;
+					CompositeMask(expected, mask, ink, paint, {}, premultiplied);
+					if (paint) path.paint({ actual, premultiplied }, 8, ink, aa);
 					else path.overwrite(actual, 8, ink, aa);
 					CHECK_THAT(actual, ImageEquals(expected));
 				}
@@ -157,7 +157,7 @@ TEST_CASE("Spline2DImage.EmptyDegenerateAndInvalid")
 	const Array<Spline2D> emptyPaths{ Spline2D{}, Spline2D::FromBezierSegments(Array<Bezier3>{ point }),
 		Spline2D::FromBezierSegments(Array<Bezier3>{ point, point }, CloseRing::Yes),
 		Spline2D::FromBezierSegments(Array<Bezier3>{ Bezier3::FromLine(a, b), Bezier3::FromLine(b, a) }, CloseRing::Yes) };
-	const Image before{ 64, 64, Color{ 30, 90, 150, 97 } };
+	const Image before{ 64, 64, Color{ 30, 60, 90, 97 } };
 	const auto regular = CrossedPath(CloseRing::No);
 	for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 		for (const LineCap cap : { LineCap::Flat, LineCap::Round, LineCap::Square })
@@ -208,7 +208,7 @@ TEST_CASE("Spline2DImage.ReverseAndClipping")
 		for (const EnableAntialiasing aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
 			for (const bool paint : { false, true })
 			{
-				const Color background{ 30, 90, 150, 97 }, ink{ 220, 60, 130, 113 };
+				const Color background{ 30, 60, 90, 97 }, ink{ 220, 60, 130, 113 };
 				Image forward{ 64, 64, background }, backward = forward;
 				Image clipped{ 32, 32, background };
 				if (paint)

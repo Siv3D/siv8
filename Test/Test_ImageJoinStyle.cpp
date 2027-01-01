@@ -27,13 +27,13 @@ namespace
 		{ { 4.21875, 4.375 }, { 11.21875, 25.375 }, { 5.21875, 7.375 } },
 	};
 
-	void Draw(const Array<Vec2>& p, Image& image, JoinStyle style, double width,
+	void Draw(const Array<Vec2>& p, ImagePaintTarget target, JoinStyle style, double width,
 		Color color = Palette::White, EnableAntialiasing aa = EnableAntialiasing::Yes, bool paint = false)
 	{
 		const auto draw = [&](const auto& shape)
 		{
-			if (paint) CHECK(&shape.paintFrame(image, style, width, color, aa) == &shape);
-			else CHECK(&shape.overwriteFrame(image, style, width, color, aa) == &shape);
+			if (paint) CHECK(&shape.paintFrame(target, style, width, color, aa) == &shape);
+			else CHECK(&shape.overwriteFrame(target.image(), style, width, color, aa) == &shape);
 		};
 		if (p.size() == 3) draw(Triangle{ p[0], p[1], p[2] });
 		else draw(Quad{ p[0], p[1], p[2], p[3] });
@@ -112,12 +112,12 @@ TEST_CASE("ImageJoinStyle.InnerOuterReferenceAndCompositing")
 							const auto check = [&](const auto& polygon)
 							{
 								Image actual{32, 32, background}, omitted = actual;
-								if (paint) CHECK(&polygon.paintFrame(actual, style, widths.x, widths.y, ink, EnableAntialiasing{aa}) == &polygon);
+								if (paint) CHECK(&polygon.paintFrame(StraightAlpha(actual), style, widths.x, widths.y, ink, EnableAntialiasing{aa}) == &polygon);
 								else CHECK(&polygon.overwriteFrame(actual, style, widths.x, widths.y, ink, EnableAntialiasing{aa}) == &polygon);
 								CHECK_THAT(actual, ImageEquals(expected));
 								if (style == JoinStyle::Bevel)
 								{
-									if (paint) polygon.paintFrame(omitted, widths.x, widths.y, ink, EnableAntialiasing{aa});
+									if (paint) polygon.paintFrame(StraightAlpha(omitted), widths.x, widths.y, ink, EnableAntialiasing{aa});
 									else polygon.overwriteFrame(omitted, widths.x, widths.y, ink, EnableAntialiasing{aa});
 									CHECK_THAT(omitted, ImageEquals(actual));
 								}
@@ -191,17 +191,17 @@ TEST_CASE("ImageJoinStyle.OmittedStyleAndExplicitRound")
 					const Color ink{ 220, 60, 130, 113 };
 					const Image background{ 32, 32, Color{ 30, 90, 150, 97 } };
 					Image expected = background, actual = background, omitted = background;
-					Draw(p, expected, JoinStyle::Bevel, width, ink, EnableAntialiasing{ aa }, paint);
+					Draw(p, StraightAlpha(expected), JoinStyle::Bevel, width, ink, EnableAntialiasing{ aa }, paint);
 					const auto draw = [&](const auto& shape)
 					{
-						if (paint) CHECK(&shape.paintFrame(omitted, width, ink, EnableAntialiasing{ aa }) == &shape);
+						if (paint) CHECK(&shape.paintFrame(StraightAlpha(omitted), width, ink, EnableAntialiasing{ aa }) == &shape);
 						else CHECK(&shape.overwriteFrame(omitted, width, ink, EnableAntialiasing{ aa }) == &shape);
 					};
 					if (p.size() == 3) draw(Triangle{ p[0], p[1], p[2] });
 					else draw(Quad{ p[0], p[1], p[2], p[3] });
 					CHECK_THAT(omitted, ImageEquals(expected));
 					actual = expected = background;
-					Draw(p, actual, JoinStyle::Round, width, ink, EnableAntialiasing{ aa }, paint);
+					Draw(p, StraightAlpha(actual), JoinStyle::Round, width, ink, EnableAntialiasing{ aa }, paint);
 					ImageDraw::ClosedLineString(expected, p, width, ink,
 						paint ? ImagePixel::BlendMode::SourceOverStraightDst : ImagePixel::BlendMode::Overwrite, EnableAntialiasing{ aa });
 					CHECK_THAT(actual, ImageEquals(expected));
@@ -213,17 +213,17 @@ TEST_CASE("ImageJoinStyle.CompositingClippingAndNarrowImages")
 	for (const auto& contour : Contours)
 		for (const auto style : { JoinStyle::Bevel, JoinStyle::Miter })
 			for (const bool aa : { false, true })
-				for (const bool paint : { false, true })
+				for (const auto [paint, premultiplied] : DrawingModes)
 					for (const Color ink : { Color{ 220, 60, 130, 113 }, Color{ 80, 160, 240, 0 } })
 						for (const Size size : { Size{ 32, 32 }, Size{ 1, 32 }, Size{ 32, 1 } })
 						{
 							const Color bg{ 30, 90, 150, 97 };
 							const auto p = contour.map([](Vec2 v) { return v - Vec2{ 8, 12 }; });
-							Image actual{ size, bg }, expected = actual;
+							Image actual{ size, (premultiplied ? bg.premultiplied() : bg) }, expected = actual;
 							Image mask{ 64, 64, Color{ 0, 0 } };
 							Draw(p.map([](Vec2 v) { return v + Vec2{ 16, 16 }; }), mask, style, 28.25, Palette::White, EnableAntialiasing{ aa });
-							CompositeMask(expected, mask, ink, paint, { 16, 16 });
-							Draw(p, actual, style, 28.25, ink, EnableAntialiasing{ aa }, paint);
+							CompositeMask(expected, mask, ink, paint, { 16, 16 }, premultiplied);
+							Draw(p, { actual, premultiplied }, style, 28.25, ink, EnableAntialiasing{ aa }, paint);
 							CHECK_THAT(actual, ImageEquals(expected));
 						}
 }
@@ -244,7 +244,7 @@ TEST_CASE("ImageJoinStyle.InnerOuterClippedSampleRows")
 							const auto p = Contours[index].map([&](Vec2 v) { return v + Vec2{16, 16} - origin; });
 							const auto frame = [&](const auto& shape)
 							{
-								if (paint) shape.paintFrame(image, style, widths.x, widths.y, ink, EnableAntialiasing{aa});
+								if (paint) shape.paintFrame(StraightAlpha(image), style, widths.x, widths.y, ink, EnableAntialiasing{aa});
 								else shape.overwriteFrame(image, style, widths.x, widths.y, ink, EnableAntialiasing{aa});
 							};
 							if (p.size() == 3) frame(Triangle{p[0], p[1], p[2]});
@@ -315,7 +315,7 @@ TEST_CASE("ImageJoinStyle.DegenerateAndNoOp")
 		for (const bool aa : { false, true })
 			for (const bool paint : { false, true })
 			{
-				const Color bg{ 30, 90, 150, 97 };
+				const Color bg{ 30, 60, 90, 97 };
 				Image image{ 32, 32, bg }, original = image, noImage;
 				for (const auto& p : empty) Draw(p, image, style, 8, Palette::White, EnableAntialiasing{ aa }, paint);
 				for (const double width : { 0.0, -1.0 }) Draw(Contours[0], image, style, width, Palette::White, EnableAntialiasing{ aa }, paint);
@@ -398,7 +398,7 @@ TEST_CASE("ImageJoinStyle.Benchmark", "[.benchmark]")
 				for (const bool aa : { false, true })
 				{
 					const auto p = Contours[index].map([&](Vec2 v) { return v * (size / 32.0); });
-					Image image{ size, size, Color{ 30, 90, 150, 97 } };
+					Image image{ size, size, Color{ 30, 60, 90, 97 } };
 					const auto measure = [&](const auto& shape)
 					{
 						for (const auto style : styles)

@@ -18,6 +18,11 @@
 
 namespace s3d
 {
+	/// @brief Image に図形を描き込みます。
+	/// @remark 既定の ImagePixel::BlendMode::SourceOverPremultipliedDst は、図形の paint() と同じく
+	/// 未乗算の描画色をアルファ乗算済みの画像に合成します。未乗算の画像に合成するには ImagePixel::BlendMode::SourceOverStraightDst を指定します。
+	/// @remark ImagePaintTarget を使う場合は、ImagePaintTarget::image() と ImagePaintTarget::blendMode() を組み合わせて渡します。
+	/// @see @ref image_paint_alpha "描き込み先のアルファ表現と使い分け"
 	namespace ImageDraw
 	{
 		/// @brief Source Over 合成での描画先 alpha の扱い
@@ -50,7 +55,7 @@ namespace s3d
 			Image& image,
 			const Rect& rect,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
 		/// @brief 浮動小数点座標の長方形を描画します。
@@ -64,7 +69,7 @@ namespace s3d
 			Image& image,
 			const RectF& rect,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
 		/// @brief 整数座標の長方形の枠を描画します。
@@ -84,7 +89,7 @@ namespace s3d
 			int32 innerThickness,
 			int32 outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
 		/// @brief 浮動小数点座標の長方形の枠を描画します。
@@ -104,7 +109,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
 		/// @brief 円を描画します。
@@ -120,7 +125,7 @@ namespace s3d
 			Image& image,
 			const Circle& circle,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -143,7 +148,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -168,7 +173,7 @@ namespace s3d
 			double startAngle,
 			double angle,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -193,7 +198,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -225,7 +230,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -248,7 +253,7 @@ namespace s3d
 			double arcMidpointAngle,
 			double height,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -271,7 +276,7 @@ namespace s3d
 			double startAngle,
 			double angle,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -287,7 +292,7 @@ namespace s3d
 			Image& image,
 			const Ellipse& ellipse,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -310,7 +315,7 @@ namespace s3d
 			double startAngle,
 			double angle,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -328,7 +333,7 @@ namespace s3d
 			Image& image,
 			const SuperEllipse& superEllipse,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -349,7 +354,7 @@ namespace s3d
 			const SuperEllipse& superEllipse,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -371,7 +376,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -387,7 +392,7 @@ namespace s3d
 			Image& image,
 			const RoundRect& roundRect,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -409,7 +414,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -425,7 +430,7 @@ namespace s3d
 			Image& image,
 			const Triangle& triangle,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -438,14 +443,14 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @see Triangle::paintFrame(Image&, JoinStyle, double, const Color&, EnableAntialiasing) const
+		/// @see Triangle::paintFrame(ImagePaintTarget, JoinStyle, double, const Color&, EnableAntialiasing) const
 		void TriangleFrame(
 			Image& image,
 			const Triangle& triangle,
 			JoinStyle joinStyle,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -458,14 +463,14 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @see Triangle::paintFrame(Image&, double, double, const Color&, EnableAntialiasing) const
+		/// @see Triangle::paintFrame(ImagePaintTarget, double, double, const Color&, EnableAntialiasing) const
 		void TriangleFrame(
 			Image& image,
 			const Triangle& triangle,
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -479,7 +484,7 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @see Triangle::paintFrame(Image&, JoinStyle, double, double, const Color&, EnableAntialiasing) const
+		/// @see Triangle::paintFrame(ImagePaintTarget, JoinStyle, double, double, const Color&, EnableAntialiasing) const
 		void TriangleFrame(
 			Image& image,
 			const Triangle& triangle,
@@ -487,7 +492,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -503,7 +508,7 @@ namespace s3d
 			Image& image,
 			const Quad& quad,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -516,14 +521,14 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @see Quad::paintFrame(Image&, JoinStyle, double, const Color&, EnableAntialiasing) const
+		/// @see Quad::paintFrame(ImagePaintTarget, JoinStyle, double, const Color&, EnableAntialiasing) const
 		void QuadFrame(
 			Image& image,
 			const Quad& quad,
 			JoinStyle joinStyle,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -536,14 +541,14 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @see Quad::paintFrame(Image&, double, double, const Color&, EnableAntialiasing) const
+		/// @see Quad::paintFrame(ImagePaintTarget, double, double, const Color&, EnableAntialiasing) const
 		void QuadFrame(
 			Image& image,
 			const Quad& quad,
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -557,7 +562,7 @@ namespace s3d
 		/// @param blendMode 合成方式
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param dstAlpha 描画先 alpha の扱い
-		/// @see Quad::paintFrame(Image&, JoinStyle, double, double, const Color&, EnableAntialiasing) const
+		/// @see Quad::paintFrame(ImagePaintTarget, JoinStyle, double, double, const Color&, EnableAntialiasing) const
 		void QuadFrame(
 			Image& image,
 			const Quad& quad,
@@ -565,7 +570,7 @@ namespace s3d
 			double innerThickness,
 			double outerThickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -586,7 +591,7 @@ namespace s3d
 			Image& image,
 			std::span<const Vec2> points,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -605,7 +610,7 @@ namespace s3d
 			Image& image,
 			const Polygon& polygon,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -627,7 +632,7 @@ namespace s3d
 			const Polygon& polygon,
 			const Vec2& offset,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -646,7 +651,7 @@ namespace s3d
 			Image& image,
 			const Shape2D& shape,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -664,7 +669,7 @@ namespace s3d
 			const Shape2D& shape,
 			const Vec2& offset,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -685,7 +690,7 @@ namespace s3d
 			const Shape2D& shape,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -705,7 +710,7 @@ namespace s3d
 			const Vec2& offset,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -725,7 +730,7 @@ namespace s3d
 			const Polygon& polygon,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -745,7 +750,7 @@ namespace s3d
 			const Vec2& offset,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -774,7 +779,7 @@ namespace s3d
 			const Vec2& to,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			LineCap lineCap = LineCap::Round,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
@@ -825,7 +830,7 @@ namespace s3d
 			double width,
 			const SizeF& headSize,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			LineCap startCap = LineCap::Flat,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
@@ -850,7 +855,7 @@ namespace s3d
 			std::span<const Vec2> points,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			LineCap lineCap = LineCap::Round,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
@@ -903,7 +908,7 @@ namespace s3d
 			const Vec2& offset,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			LineCap lineCap = LineCap::Round,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
@@ -955,7 +960,7 @@ namespace s3d
 			std::span<const Vec2> points,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 
@@ -980,7 +985,7 @@ namespace s3d
 			const Vec2& offset,
 			double thickness,
 			Color color,
-			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverStraightDst,
+			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
 			EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes,
 			DstAlpha dstAlpha = DstAlpha::UseStored);
 	}

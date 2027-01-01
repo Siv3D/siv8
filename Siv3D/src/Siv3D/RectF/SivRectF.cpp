@@ -20,6 +20,7 @@
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/TexturedQuad.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include "../Geometry2D/RectCornerGeometry.hpp"
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/LineStyle.hpp>
@@ -1575,9 +1576,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::paint(Image& dst, const Color& color) const
+	const RectF& RectF::paint(const ImagePaintTarget dst, const Color& color) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode());
 		return *this;
 	}
 
@@ -1599,14 +1600,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::paintFrame(Image& dst, const double thickness, const Color& color) const
+	const RectF& RectF::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color) const
 	{
 		return paintFrame(dst, thickness * 0.5, thickness * 0.5, color);
 	}
 
-	const RectF& RectF::paintFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color) const
+	const RectF& RectF::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color) const
 	{
-		ImageDraw::RectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst);
+		ImageDraw::RectFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode());
 		return *this;
 	}
 
@@ -1633,9 +1634,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::paintRounded(Image& dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RectF& RectF::paintRounded(const ImagePaintTarget dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::Rounded(dst, *this, { tl, tr, br, bl }, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::Rounded(dst.image(), *this, { tl, tr, br, bl }, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1645,14 +1646,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::paintRoundedFrame(Image& dst, const double tl, const double tr, const double br, const double bl, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RectF& RectF::paintRoundedFrame(const ImagePaintTarget dst, const double tl, const double tr, const double br, const double bl, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintRoundedFrame(dst, tl, tr, br, bl, thickness * 0.5, thickness * 0.5, color, enableAntialiasing);
 	}
 
-	const RectF& RectF::paintRoundedFrame(Image& dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RectF& RectF::paintRoundedFrame(const ImagePaintTarget dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::RoundedFrame(dst, *this, { tl, tr, br, bl }, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::RoundedFrame(dst.image(), *this, { tl, tr, br, bl }, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

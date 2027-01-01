@@ -1017,10 +1017,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief この座標のピクセルを Image に描き込みます。
-		/// @param dst 描き込み先の Image
-		/// @param color 色
+		/// @param dst @ref image_paint_alpha "描き込み先"。既定はアルファ乗算済み、未乗算なら `{ image, IsAlphaPremultiplied::No }`
+		/// @param color アルファ未乗算の色
 		/// @return *this
-		const Point& paint(Image& dst, const Color& color) const noexcept;
+		const Point& paint(ImagePaintTarget dst, const Color& color) const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -20,6 +20,7 @@
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
 # include <Siv3D/ImageDraw.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 # include "../ImageDraw/ShapeExtensions.hpp"
 # include <Siv3D/TextureRegion.hpp>
 # include <Siv3D/TexturedCircle.hpp>
@@ -413,9 +414,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paint(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -437,14 +438,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintFrame(dst, (thickness * 0.5), (thickness * 0.5), color, enableAntialiasing);
 	}
 
-	const Circle& Circle::paintFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::CircleFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::CircleFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -471,9 +472,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintPie(Image& dst, const double startAngle, const double angle, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintPie(const ImagePaintTarget dst, const double startAngle, const double angle, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::CirclePie(dst, *this, startAngle, angle, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::CirclePie(dst.image(), *this, startAngle, angle, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -495,21 +496,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintArc(Image& dst, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintArc(const ImagePaintTarget dst, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::CircleArc(dst, *this, startAngle, angle, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::CircleArc(dst.image(), *this, startAngle, angle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
-	const Circle& Circle::paintArc(Image& dst, const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintArc(const ImagePaintTarget dst, const LineCap lineCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::CircleArc(dst, *this, lineCap, startAngle, angle, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::CircleArc(dst.image(), *this, lineCap, startAngle, angle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
-	const Circle& Circle::paintArc(Image& dst, const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintArc(const ImagePaintTarget dst, const LineCap startCap, const LineCap endCap, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::CircleArc(dst, *this, startCap, endCap, startAngle, angle, innerThickness, outerThickness, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::CircleArc(dst.image(), *this, startCap, endCap, startAngle, angle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -543,9 +544,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintTrimmedArc(Image& dst, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const double trim, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintTrimmedArc(const ImagePaintTarget dst, const double startAngle, const double angle, const double innerThickness, const double outerThickness, const double trim, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::CircleTrimmedArc(dst, *this, startAngle, angle, innerThickness, outerThickness, trim, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::CircleTrimmedArc(dst.image(), *this, startAngle, angle, innerThickness, outerThickness, trim, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -567,9 +568,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintSegment(Image& dst, const double arcMidpointAngle, const double height, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintSegment(const ImagePaintTarget dst, const double arcMidpointAngle, const double height, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::CircleSegment(dst, *this, arcMidpointAngle, height, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::CircleSegment(dst.image(), *this, arcMidpointAngle, height, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -591,9 +592,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintSegmentFromAngles(Image& dst, const double startAngle, const double angle, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintSegmentFromAngles(const ImagePaintTarget dst, const double startAngle, const double angle, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::CircleSegmentFromAngles(dst, *this, startAngle, angle, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		ImageDraw::CircleSegmentFromAngles(dst.image(), *this, startAngle, angle, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -615,9 +616,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintCrescent(Image& dst, const double openingAngle, const double width, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintCrescent(const ImagePaintTarget dst, const double openingAngle, const double width, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::Crescent(dst, *this, openingAngle, width, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::Crescent(dst.image(), *this, openingAngle, width, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -639,9 +640,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintTeardrop(Image& dst, const Vec2& tip, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintTeardrop(const ImagePaintTarget dst, const Vec2& tip, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::Teardrop(dst, *this, tip, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::Teardrop(dst.image(), *this, tip, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -663,14 +664,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintArcArrow(Image& dst, const double startAngle, const double angle, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintArcArrow(const ImagePaintTarget dst, const double startAngle, const double angle, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return paintArcArrow(dst, LineCap::Flat, startAngle, angle, thickness, headSize, color, enableAntialiasing);
 	}
 
-	const Circle& Circle::paintArcArrow(Image& dst, const LineCap startCap, const double startAngle, const double angle, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintArcArrow(const ImagePaintTarget dst, const LineCap startCap, const double startAngle, const double angle, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::CircleArcArrow(dst, *this, startCap, startAngle, angle, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::CircleArcArrow(dst.image(), *this, startCap, startAngle, angle, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -697,9 +698,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Circle& Circle::paintArcDoubleHeadedArrow(Image& dst, const double startAngle, const double angle, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Circle& Circle::paintArcDoubleHeadedArrow(const ImagePaintTarget dst, const double startAngle, const double angle, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::CircleArcDoubleArrow(dst, *this, startAngle, angle, thickness, headSize, color, ImagePixel::BlendMode::SourceOverStraightDst, enableAntialiasing);
+		detail::ImageShape::CircleArcDoubleArrow(dst.image(), *this, startAngle, angle, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 

@@ -216,6 +216,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 独自シェーダーに描画ごとの値を渡す | [HLSL と MSL の対応例](../Test/Manual/ScopedCustomShader2D.md#shader-files)・[定数の共有と転送量の削減](../Test/Manual/ScopedCustomShader2D.md#sharing-constants-across-draws) | [頂点の移動と着色、頂点 ID からの三角形描画](../Test/Manual/ScopedCustomShader2D.md#complete-code) |
 | 独自シェーダーで複数のテクスチャを使う | [ScopedPSTexture2D・ScopedVSTexture2D](../Siv3D/include/Siv3D/ScopedTexture2D.hpp) | [写真にマスクを適用する](../Test/Manual/ScopedCustomShader2D.md#using-a-second-texture) |
 | 画像や連番素材をコードで作る | [画像の生成と加工](../docs/image/README.md#画像の生成と加工)・[色付けと合成](../Siv3D/include/Siv3D/ImageMask.hpp) | [星・煙・衝撃波・炎のスプライトシート](../Test/Manual/ImageProcessing.md) |
+| Image に図形を描いてテクスチャに使う、PNG に保存する | [ImagePaintTarget](../Siv3D/include/Siv3D/ImagePaintTarget.hpp)・[アルファと色空間](../docs/image/README.md#アルファと色空間) | [paint と overwrite の比較](../Test/Manual/ImageWriting.md)・[矢印のテクスチャで軌跡を描く](../Test/Manual/Trail.md) |
 | 素材の色数を減らす、複数のコマで配色を揃える | [減色と共通パレット](../docs/image/README.md#減色と共通パレット)・[PaletteMapper](../Siv3D/include/Siv3D/PaletteMapper.hpp) | [色数とディザを指定して GIF に保存](../docs/image/README.md#gif-静止画の読み込みと保存) |
 | GIF・APNG・WebP を作る、別の形式に変換する | [アニメーション画像の保存と変換](guides/time.md#アニメーション画像の保存と変換) | [シートから GIF を作る](../docs/image/README.md#アニメーション-gif-の出力)・[GIF を APNG に変換する](../docs/image/README.md#apng-の出力) |
 | ノイズで高さマップや流れを作る | [PerlinNoise](../Siv3D/include/Siv3D/PerlinNoise.hpp)・[格子の一括生成と座標変形](../docs/image/README.md#座標・境界と再利用) | [勾配で地形・流れ・水面を描く](../Test/Manual/PerlinNoise.md)・[煙と発光の濃度を共有する](../Test/Manual/ImageProcessing.md) |
