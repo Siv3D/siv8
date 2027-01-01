@@ -26,6 +26,7 @@ Name | Version
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
 [FreeType](https://freetype.org/) | 2.15.0
 [GLFW](https://github.com/glfw/glfw) | 3.5.1
+[GMGSx.sf2](macOS/App/engine/soundfont/GMGSx.sf2.txt) | Public domain SoundFont by Kenneth Rundt
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 15.2.0 (including harfbuzz-raster)
 [JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0 + [integer conversion check](docs/development/third-party.md#json-for-modern-c)
 [jsoncons](https://github.com/danielaparker/jsoncons) | v1.10.0 + [JSON Schema fixes](docs/development/third-party.md#jsoncons)

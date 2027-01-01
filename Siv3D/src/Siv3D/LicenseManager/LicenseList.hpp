@@ -668,6 +668,12 @@ ZLIB_LICENSE
 },
 
 {
+R"-(GMGSx.sf2)-",
+R"-(Kenneth Rundt)-",
+R"-(Public domain)-"
+},
+
+{
 R"-(HarfBuzz)-",
 R"-()-",
 R"-(HarfBuzz is licensed under the so-called "Old MIT" license.  Details follow.

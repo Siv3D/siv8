@@ -11,6 +11,9 @@
 
 # include "SoundFontDetail.hpp"
 # include <Siv3D/BinaryFileReader.hpp>
+# include <Siv3D/Compression.hpp>
+# include <Siv3D/FileSystem.hpp>
+# include <Siv3D/Resource.hpp>
 # include <Siv3D/Unicode.hpp>
 # include <algorithm>
 # include <cstring>
@@ -289,6 +292,30 @@ namespace s3d
 
 	SoundFont::SoundFont(std::shared_ptr<const Data> data)
 		: m_data{ std::move(data) } {}
+
+	Result<SoundFont, SoundFontError> SoundFont::LoadDefault(const SoundFontAttenuation attenuation)
+	{
+		try
+		{
+			const FilePath path = Resource(U"engine/soundfont/GMGSx.sf2.zstdcmp");
+			if (not FileSystem::Exists(path))
+			{
+				return Err{ MakeError(Code::OpenFailed, U"The default SoundFont (GMGSx) is not bundled with this application.") };
+			}
+
+			Blob bytes;
+			bytes.reserve(4ull << 20); // GMGSx expands to just under 4 MiB.
+			if (not Compression::DecompressFile(path, bytes))
+			{
+				return Err{ MakeError(Code::ReadFailed, U"Cannot decompress the default SoundFont (GMGSx).") };
+			}
+			return Load(bytes.subspan(0), attenuation);
+		}
+		catch (const std::bad_alloc&)
+		{
+			return Err{ ResourceLimit() };
+		}
+	}
 
 	Result<SoundFont, SoundFontError> SoundFont::Load(const FilePathView path, const SoundFontAttenuation attenuation)
 	{

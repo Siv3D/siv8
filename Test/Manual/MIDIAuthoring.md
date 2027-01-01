@@ -5,12 +5,12 @@ read back from disk. The MIDI file contains one pass. The WAV contains three.
 
 ## Execution
 
-1. Choose an SF2 SoundFont with a melodic preset for key 60 at velocity 85.
-   The program selects the first matching preset, so a custom instrument
-   bank works too.
-2. Run `python3 app-dev/run.py Test/Manual/MIDIAuthoring.md -- "/path/to/band.sf2"`
-   on macOS. On Windows, use `python` in a VS x64 developer shell. Without an
-   argument the program looks for `band.sf2` in its working directory.
+1. Run `python3 app-dev/run.py Test/Manual/MIDIAuthoring.md` on macOS.
+   On Windows, use `python` in a VS x64 developer shell. The bundled GMGSx
+   SoundFont provides the piano.
+2. To try an external SF2 or run without the bundled bank, append
+   `-- "/path/to/band.sf2"`. The program selects the first melodic preset
+   that supports key 60 at velocity 85.
 3. Read the displayed ticks and frame counts, then close the window. Open
    `authored.mid` in a MIDI editor and `authored.wav` in an audio editor.
    Both files are in the runner's `Output` directory. Remove them after review.
@@ -71,7 +71,8 @@ void Main()
 	const auto& note = song->notes().front();
 
 	const auto& args = System::GetCommandLineArgs();
-	const auto font = SoundFont::Load((1 < args.size()) ? args[1] : U"band.sf2");
+	const bool external = (1 < args.size()) && !args[1].starts_with(U'-');
+	const auto font = external ? SoundFont::Load(args[1]) : SoundFont::LoadDefault();
 	if (not font) { Logger << font.error().message; return; }
 
 	const auto presets = font->presets();

@@ -354,16 +354,23 @@ namespace s3d
 
 	/// @brief SF2 サウンドフォントを使って単音や MIDI の演奏をステレオ波形に合成します。
 	/// @remark コピーは音源を共有します。合成ごとに独立した状態で演奏し、自動的な正規化やクリップは行いません。
-	/// @remark presets() や diagnostics() を参照する間は、Load() の戻り値を変数に保存し、成功を確認してから使ってください。
+	/// @remark presets() や diagnostics() を参照する間は、読み込み結果を変数に保存し、成功を確認してから使ってください。
 	class SoundFont
 	{
 	public:
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	Load
+		//	LoadDefault, Load
 		//
 		////////////////////////////////////////////////////////////////
+
+		/// @brief アプリに同梱した標準サウンドフォント GMGSx を読み込みます。
+		/// @param attenuation 音色やレイヤーごとの初期減衰量の解釈
+		/// @return 標準音源。同梱されていない場合は SoundFontErrorCode::OpenFailed、展開や読み込みに失敗した場合は対応するエラー
+		/// @remark 呼び出すたびに音源をメモリ上で展開します。繰り返し合成するときは、読み込んだ音源を使い回せます。
+		[[nodiscard]]
+		static Result<SoundFont, SoundFontError> LoadDefault(SoundFontAttenuation attenuation = SoundFontAttenuation::EMU);
 
 		/// @brief 非圧縮 SF2 の 16 ビット PCM 層と音色を読み込みます。
 		/// @param path サウンドフォントのパス

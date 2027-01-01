@@ -5,14 +5,13 @@ source-frame position drives both the scrolling notes and the keyboard.
 
 ## Execution
 
-1. Choose a short Format 0 or 1 MIDI file with PPQ timing and a matching SF2
-   SoundFont. A tempo change and notes held by the sustain pedal make good
-   checkpoints. For a single test note, use the MIDI file from
-   [MIDI authoring](MIDIAuthoring.md) with a bank 0, program 0 piano.
-2. Run `python3 app-dev/run.py Test/Manual/MIDIPianoRoll.md -- "/path/to/stage.mid" "/path/to/band.sf2"`
-   on macOS. On Windows, use `python` in a VS x64 developer shell. Without
-   arguments the program looks for `stage.mid` and `band.sf2` in the application
-   working directory.
+1. Choose a short Format 0 or 1 MIDI file with PPQ timing. A tempo change
+   and notes held by the sustain pedal make good checkpoints. For a single
+   test note, use the MIDI file from [MIDI authoring](MIDIAuthoring.md).
+2. Run `python3 app-dev/run.py Test/Manual/MIDIPianoRoll.md -- "/path/to/stage.mid"`
+   on macOS. On Windows, use `python` in a VS x64 developer shell. The program
+   uses the bundled GMGSx SoundFont. To use an external SF2 instead, append
+   its path after the MIDI file.
 3. Press P during a note. Press P again to resume, wait for the track to wrap,
    then press Space to exit the loop.
 
@@ -102,7 +101,8 @@ void Main()
 	const auto song = MIDISequence::Load((1 < args.size()) ? args[1] : U"stage.mid");
 	if (not song) { Logger << song.error().message; return; }
 
-	const auto font = SoundFont::Load((2 < args.size()) ? args[2] : U"band.sf2");
+	const bool external = (2 < args.size()) && !args[2].starts_with(U'-');
+	const auto font = external ? SoundFont::Load(args[2]) : SoundFont::LoadDefault();
 	if (not font) { Logger << font.error().message; return; }
 
 	auto music = font->renderMIDI(*song, {

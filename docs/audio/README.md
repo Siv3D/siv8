@@ -918,6 +918,14 @@ The [MIDI guide](../../app-dev/guides/audio.md#midi-の演奏と表示) covers p
 Keep the choice of SF2 bank explicit. A Standard MIDI File supplies events,
 so loading a score never starts the audio device or invokes an audio decoder.
 
+- The optional [GMGSx bank](../../macOS/App/engine/soundfont/GMGSx.sf2.txt)
+  lives in `engine/soundfont/` on both platforms. Keep the two copies of
+  `GMGSx.sf2.zstdcmp` identical. macOS bundles the engine directory and
+  [Windows](../../WindowsDesktop/App/Resource.rc) embeds the optional resources.
+  [LoadDefault()](../../Siv3D/src/Siv3D/SoundFont/SoundFontLoader.cpp) expands
+  the bank in memory and passes it to the same SF2 reader as external banks.
+  Keep it out of startup extraction so that omitting the resource works even
+  after a previous run with the bank present.
 - [SMF input](../../Siv3D/src/Siv3D/MIDISequence/SMFReader.cpp) and the
   [builder](../../Siv3D/src/Siv3D/MIDISequenceBuilder/SivMIDISequenceBuilder.cpp)
   feed the same [finalizer](../../Siv3D/src/Siv3D/MIDISequence/MIDISequenceFinalize.cpp).
@@ -956,7 +964,7 @@ so loading a score never starts the audio device or invokes an audio decoder.
   Tick and frame searches both use 128-note blocks and prefix maxima so a note
   that starts before the visible window remains discoverable.
 
-Run `--test-case=MIDI*,SoundFont*` for the synthetic fixtures, including
+Run `--test-case=MIDI*,SoundFont*` for the bundled bank and synthetic fixtures, including
 [timing and search comparisons](../../Test/Test_MIDITimeline.cpp) and
 [playback versus expansion](../../Test/Test_MIDILoop.cpp). The latter drives
 the mixer in uneven blocks and compares both PCM channels and the playhead.

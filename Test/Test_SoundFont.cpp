@@ -24,6 +24,30 @@ namespace
 	}
 }
 
+TEST_CASE("SoundFont.default_bank")
+{
+	const auto font = SoundFont::LoadDefault();
+	REQUIRE(font);
+	for (int32 program = 0; program < 128; ++program)
+	{
+		CAPTURE(program);
+		CHECK(font->hasPreset({ 0, program }));
+	}
+	CHECK(font->hasMatchingRegion(SoundFontPreset::DrumKit(), 36, 100));
+
+	const auto piano = font->renderNote(GMInstrument::Piano1, 60, 100ms, { .tail = SoundFontTail::None() });
+	REQUIRE(piano);
+	CHECK(0 < Peak(piano->wave, 0, piano->wave.size()));
+
+	MIDISequenceBuilder builder;
+	builder.addNote(0, { .durationTicks = 96, .key = 60 });
+	const auto song = builder.build();
+	REQUIRE(song);
+	const auto music = font->renderMIDI(*song, { .tail = SoundFontTail::None() });
+	REQUIRE(music);
+	CHECK(music->wave == piano->wave);
+}
+
 TEST_CASE("SoundFont.presets_regions_and_diagnostics")
 {
 	auto source = MakeFont({

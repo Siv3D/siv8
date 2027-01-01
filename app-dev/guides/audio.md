@@ -159,9 +159,21 @@ S でフェードアウトを開始し、途中でもう一度 S を押すとす
 失敗した操作から `clearInputError()` までの入力は反映されない。編集画面では入力直後にエラーを調べ、解除してから再入力する。
 [MIDI 作成と WAV 出力の作例](../../Test/Manual/MIDIAuthoring.md) は、テンポ変更とペダルを含む曲を作って再読込する。
 
-演奏には別途 SF2 音源を用意し、`SoundFont::Load(path)` で開く。
+標準音源 GMGSx は `SoundFont::LoadDefault()` で読み込む。最初に一度読み込み、単音の合成にも曲の演奏にも使い回せる。
+
+```cpp
+const auto font = SoundFont::LoadDefault();
+if (not font) { Logger << font.error().message; return; }
+const auto piano = font->renderNote(GMInstrument::Piano1, 60, 350ms);
+```
+
+標準音源の同梱は任意。省くには、macOS ではアプリのリソースから `engine/soundfont/` を外す。
+Windows では [Resource.rc](../../WindowsDesktop/App/Resource.rc) の SoundFont 欄の 2 行をコメントアウトする。
+同梱しなくてもアプリは起動し、`LoadDefault()` を呼んだときに `SoundFontErrorCode::OpenFailed` が返る。
+手元の SF2 は標準音源の有無にかかわらず `SoundFont::Load(path)` で開ける。
+
 音色ごとの初期減衰量は既定で EMU 互換になる。SF2 に記録された減衰量をそのまま使う場合は
-`SoundFont::Load(path, SoundFontAttenuation::SF2)` と指定する。
+`SoundFont::LoadDefault(SoundFontAttenuation::SF2)` または `SoundFont::Load(path, SoundFontAttenuation::SF2)` と指定する。
 単音は `renderNote(preset, key, 350ms)` で合成できる。独自の音源なら `presets()` の一覧から
 バンクとプログラム番号の組を選び、`hasMatchingRegion(preset, key, velocity)` で鍵と強さを確認する。
 曲の音色指定を上書きしたい場合は `MIDIRenderOptions::channels` に対象チャンネルと音色を指定する。

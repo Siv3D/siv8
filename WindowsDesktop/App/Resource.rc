@@ -98,9 +98,10 @@ Resource("engine/font/noto-emoji/Noto-COLRv1.ttf.zstdcmp")
 Resource("engine/font/materialdesignicons/materialdesignicons-webfont.ttf.zstdcmp")
 
 //
-//	Sound Font
+//	SoundFont
 //
-//Resource("engine/soundfont/GMGSx.sf2.zstdcmp")
+Resource("engine/soundfont/GMGSx.sf2.zstdcmp")
+Resource("engine/soundfont/GMGSx.sf2.txt")
 
 //////////////////////////////////////////////////////
 //

@@ -963,7 +963,7 @@
 # include <Siv3D/MIDISequence.hpp> // 標準 MIDI ファイルの読み書き・譜面やテンポの取得
 # include <Siv3D/MIDISequenceBuilder.hpp> // MIDI の作成と編集
 # include <Siv3D/GMInstrument.hpp> // General MIDI の楽器
-# include <Siv3D/SoundFont.hpp> // サウンドフォントの音色検索・単音や MIDI の波形合成
+# include <Siv3D/SoundFont.hpp> // 標準・外部サウンドフォントの音色検索・単音や MIDI の波形合成
 
 // 音声ファイルの読み書き
 # include <Siv3D/AudioFormat.hpp> // WAV・MP3 などの音声形式
