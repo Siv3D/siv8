@@ -239,7 +239,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 - **macOS の MP3 保存は保留**。
 - **既存形式の拡張**。M4A 内の ALAC、浮動小数点 PCM の AIFF-C 保存、Ogg FLAC を用途に応じて検討する。コンテナを共有する場合は読み込み時の識別と保存時の既定形式を分けて決める。
 - **複数の音声ストリームと多チャンネル入力**。[Ogg](docs/audio/README.md#ogg-vorbis-and-opus) の連結・多重化に対応する場合は、ストリームの選択と途中でのレート変更をどう扱うか決める。3 チャンネル以上の入力では、ステレオへの変換と各チャンネルを保持する用途を分けて検討する。
-- **WMA と MIDI**。[`AudioFormat`](Siv3D/include/Siv3D/AudioFormat.hpp) の列挙値だけでは入出力できない。WMA は対象 OS と必要な互換性、MIDI は演奏イベントの読み書きと音源を使った波形化のどこまでを扱うかを先に決める。
+- **WMA**。[`AudioFormat`](Siv3D/include/Siv3D/AudioFormat.hpp) の列挙値だけでは入出力できない。対象 OS と必要な互換性を先に決める。
 
 ## `Siv3D/include/Siv3D/JSON.hpp`
 

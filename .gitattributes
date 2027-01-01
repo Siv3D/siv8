@@ -5,3 +5,4 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+*/App/example/midi/*.mid binary

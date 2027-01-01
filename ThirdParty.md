@@ -26,6 +26,7 @@ Name | Version
 [fmt](https://github.com/fmtlib/fmt) | 12.2.1
 [FreeType](https://freetype.org/) | 2.15.0
 [GLFW](https://github.com/glfw/glfw) | 3.5.1
+[GMGSx.sf2](macOS/App/engine/soundfont/GMGSx.sf2.txt) | Public domain SoundFont by Kenneth Rundt
 [HarfBuzz](https://github.com/harfbuzz/harfbuzz) | 15.2.0 (including harfbuzz-raster)
 [JSON for Modern C++](https://github.com/nlohmann/json) | v3.12.0 + [integer conversion check](docs/development/third-party.md#json-for-modern-c)
 [jsoncons](https://github.com/danielaparker/jsoncons) | v1.10.0 + [JSON Schema fixes](docs/development/third-party.md#jsoncons)
@@ -73,6 +74,7 @@ Name | Version
 [stduuid](https://github.com/mariusbancila/stduuid) | 
 [The Parallel Hashmap](https://github.com/greg7mdp/parallel-hashmap) | v2.1.0
 [tinycolormap](https://github.com/yuki-koyama/tinycolormap) | 
+[TinySoundFont](https://github.com/schellingb/TinySoundFont/tree/a3621a19c6504885cd9583e6e26c35bc954fc8ec) | 0.9 ([modified](docs/development/third-party.md#tinysoundfont))
 [toml11](https://github.com/ToruNiina/toml11) | 
 [Unicode Character Database](https://www.unicode.org/Public/17.0.0/ucd/) | 17.0.0
 [WinToast](https://github.com/mohabouje/WinToast) | v1.3.2

@@ -962,6 +962,54 @@ bold Japanese text with overlapping strokes when changing the adapter.
   external harness.
 - **Focused tests**: `--test-case=ImageProcessing.*,ImageTransform.*,SpriteSheetLayout.*,~[benchmark]BCnEncoder.*,BCnDecoder.*`.
 
+## TinySoundFont
+
+The bundled [tsf.h](../../Siv3D/src/ThirdParty/TinySoundFont/tsf.h) derives from
+[v0.9 at a3621a19c6504885cd9583e6e26c35bc954fc8ec](https://github.com/schellingb/TinySoundFont/blob/a3621a19c6504885cd9583e6e26c35bc954fc8ec/tsf.h).
+Diff against that revision before updating. Preserve the MIT notice and
+the SFZero attribution. Only [TinySoundFont.cpp](../../Siv3D/src/ThirdParty/TinySoundFont/TinySoundFont.cpp)
+defines `TSF_IMPLEMENTATION` and `TSFB_IMPLEMENTATION`. Keep `TSF_NO_STDIO`
+and the 4,096-voice limit there. The private [tsf_bank.h](../../Siv3D/src/ThirdParty/TinySoundFont/tsf_bank.h)
+queries internal preset and region fields, so review it with each layout change.
+
+- **Loading.** [SoundFontLoader.cpp](../../Siv3D/src/Siv3D/SoundFont/SoundFontLoader.cpp)
+  checks RIFF bounds, table references and resource limits before calling
+  `tsf_load_memory`. It reports unsupported SF2 modulators before the synth
+  discards their records. Preserve RIFF padding, the original `phdr` index
+  as a tie-breaker for duplicate bank/program pairs, and the final sample
+  and loop bounds checks after applying address generators.
+  Use key 60 for an unpitched sample (255) or a reserved pitch (128–254)
+  unless the instrument supplies a root key. Report reserved pitches.
+  Convert initial attenuation from centibels to dB after the region merge.
+  The default EMU mode scales that value by 0.4 once before sharing the bank.
+  SF2 mode keeps the full 0–144 dB range. Resolve zones with the incoming key
+  and velocity before applying instrument generators 46 and 47 to synthesis.
+- **Voice lifetime.** Keep the source bank unplayed. Each render uses
+  [a fresh copy](../../Siv3D/src/Siv3D/SoundFont/SivSoundFont.cpp) with its
+  own output settings. Serialize `tsf_copy` and `tsf_close` on the same bank
+  because they share a non-atomic reference count. Render outside the lock.
+  Preserve allocation and voice-limit failures so the caller can report
+  `ResourceLimit` instead of silently dropping a layer.
+- **MIDI.** [SoundFontMIDI.cpp](../../Siv3D/src/Siv3D/SoundFont/SoundFontMIDI.cpp)
+  resolves bank and program changes before dispatch. Keep the paired
+  `tsf_channel_note_on_id` and `tsf_channel_note_off_id` calls together so a
+  skipped or expired voice cannot consume a later note's release. Preserve
+  velocity-zone selection, CC7/11 gain, controller reset, and the interaction
+  of sustain with the keys captured when CC66 goes down. CC1 adds up to
+  50 cents to the region's vibrato LFO depth. Map CC10 values 0, 64 and 127
+  to hard left, center and hard right. CC10 clears the fine adjustment (CC42).
+  Keep amplitude progression sample-accurate and the modulation update position
+  local to each voice. An unrelated MIDI event can split a render call at any
+  sample and must leave the waveform unchanged.
+- **Interpolation.** Four-point cubic Hermite interpolation needs the
+  attack-side neighbor before the first wrap and the loop-side neighbor
+  afterwards. Check isolated sample endpoints and pitch steps that cross a
+  short loop more than once. Leave `TSF_USE_LINEAR` undefined.
+
+Run `--test-case=SoundFont.*,MIDI*` and compare [WAV export](../../Test/Manual/MIDIAuthoring.md)
+and [loop playback](../../Test/Manual/MIDIPianoRoll.md) with the same SF2 bank
+on both revisions.
+
 ## Wuffs
 
 - **Location & version**:

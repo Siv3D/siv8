@@ -957,6 +957,14 @@
 # include <Siv3D/StereoSampleInt16.hpp> // 左右各 16 ビット整数の音声サンプル
 # include <Siv3D/StereoSampleFloat32.hpp> // 左右各 32 ビット浮動小数点の音声サンプル
 
+// MIDI とサウンドフォント
+# include <Siv3D/MIDITypes.hpp> // MIDI のイベント・ノート・読み込み条件・診断情報
+# include <Siv3D/MIDITimeline.hpp> // 演奏位置と同期したノート・ループ区間の取得
+# include <Siv3D/MIDISequence.hpp> // 標準 MIDI ファイルの読み書き・譜面やテンポの取得
+# include <Siv3D/MIDISequenceBuilder.hpp> // MIDI の作成と編集
+# include <Siv3D/GMInstrument.hpp> // General MIDI の楽器
+# include <Siv3D/SoundFont.hpp> // 標準・外部サウンドフォントの音色検索・単音や MIDI の波形合成
+
 // 音声ファイルの読み書き
 # include <Siv3D/AudioFormat.hpp> // WAV・MP3 などの音声形式
 # include <Siv3D/AudioInfo.hpp> // 音声ファイルの形式・サンプリング周波数・チャンネル数・フレーム数

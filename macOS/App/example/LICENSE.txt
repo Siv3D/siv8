@@ -9,3 +9,7 @@ To the extent possible under law, Siv3D has waived all copyright and related or 
 
 - geojson/japan.geojson, geojson/countries.geojson
 Made with Natural Earth (public domain). See geojson/README.txt for sources and modifications.
+
+- midi/Windpost.mid
+CC0 1.0 Universal (CC0-1.0)
+Composed and arranged by GPT-6.3 (OpenAI). Distributed by the OpenSiv3D Project.

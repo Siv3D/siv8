@@ -912,6 +912,64 @@ when the forced stop returns. Use `--switch` separately for real route changes a
 the [scripted tests](../../Test/Test_AudioPlaybackSystem.cpp) for failed
 reopens and cancellation during the outage.
 
+## MIDI scores and SoundFont rendering
+
+The [MIDI guide](../../app-dev/guides/audio.md#midi-の演奏と表示) covers playing and drawing a score.
+Keep the choice of SF2 bank explicit. A Standard MIDI File supplies events,
+so loading a score never starts the audio device or invokes an audio decoder.
+
+- The optional [GMGSx bank](../../macOS/App/engine/soundfont/GMGSx.sf2.txt)
+  lives in `engine/soundfont/` on both platforms. Keep the two copies of
+  `GMGSx.sf2.zstdcmp` identical. macOS bundles the engine directory and
+  [Windows](../../WindowsDesktop/App/Resource.rc) embeds the optional resources.
+  [LoadDefault()](../../Siv3D/src/Siv3D/SoundFont/SoundFontLoader.cpp) expands
+  the bank in memory and passes it to the same SF2 reader as external banks.
+  Keep it out of startup extraction so that omitting the resource works even
+  after a previous run with the bank present.
+- [SMF input](../../Siv3D/src/Siv3D/MIDISequence/SMFReader.cpp) and the
+  [builder](../../Siv3D/src/Siv3D/MIDISequenceBuilder/SivMIDISequenceBuilder.cpp)
+  feed the same [finalizer](../../Siv3D/src/Siv3D/MIDISequence/MIDISequenceFinalize.cpp).
+  Persist physical track order, end ticks and original payloads. Unknown chunks
+  and text bytes survive editing. Running status and variable-length encodings
+  can change on [output](../../Siv3D/src/Siv3D/MIDISequence/SMFWriter.cpp).
+  Track 0 owns the tempo and meter in Format 1. Merge by tick, track and event
+  index, preserving the relative order of controllers and keys at the same tick.
+- Pair note events FIFO per port, channel and key. Keep forced releases in the
+  pairing queue while there are enough note-offs for later attacks. When a
+  forced key is played again, count available releases backwards through the
+  remaining events once. Reserve releases for the keys still down if some
+  are missing. A late release and an omitted release can be ambiguous.
+  `UnpairedAfterReset` reports reconciled forced releases. `ClosedAtEnd`
+  counts notes still pressed or held by a pedal at the end.
+  Generated note pairs must survive that same matching rule. Order simultaneous
+  generated releases of one key by attack order within each track. An explicit
+  event is a barrier. Keep the builder's input operation number separate from
+  both the source event ID and the event index after sorting.
+  Sustain and sostenuto affect hold time. Sample decay and voice limits belong
+  to the [synthesizer](../development/third-party.md#tinysoundfont).
+- The [timeline](../../Siv3D/src/Siv3D/MIDISequence/SivMIDITimeline.cpp)
+  and [synthesizer dispatch](../../Siv3D/src/Siv3D/SoundFont/SoundFontMIDI.cpp)
+  share one absolute tick-to-frame conversion. Accumulate ticks weighted by
+  microseconds per quarter in 128 bits. Round at the target rate once.
+  An event can share a frame with a later tick. Converting a rounded frame back
+  to ticks can lose that event at the cursor. Keep zero-frame notes for
+  `attacksIn()` and skip them in interval searches. The final score frame
+  can carry a note-on at the start of the release tail.
+- A playback loop returns source-frame bounds. Expansion repeats the completed
+  PCM in the same half-open range and keeps a single release tail. Queries map
+  an output window back into contiguous source segments, splitting notes at
+  the splices. The timeline retains one set of scheduled notes across all passes.
+  For a live playback loop, `withLoop()` reuses these data to preview an
+  application-selected number of repeats independently of the audio track.
+  Tick and frame searches both use 128-note blocks and prefix maxima so a note
+  that starts before the visible window remains discoverable.
+
+Run `--test-case=MIDI*,SoundFont*` for the bundled bank and synthetic fixtures, including
+[timing and search comparisons](../../Test/Test_MIDITimeline.cpp) and
+[playback versus expansion](../../Test/Test_MIDILoop.cpp). The latter drives
+the mixer in uneven blocks and compares both PCM channels and the playhead.
+For visual and device checks, use the [piano roll](../../Test/Manual/MIDIPianoRoll.md).
+
 ## Codec I/O
 
 The [reader cursor](../../Siv3D/src/Siv3D/AudioFormat/AudioReaderCursor.hpp)

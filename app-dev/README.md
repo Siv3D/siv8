@@ -197,6 +197,7 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | 演出の時刻を合わせる、操作で途中反転する | [時間とアニメーション](guides/time.md) | [キーフレーム](../Test/Manual/KeyframeTrack.md)・[ドアとホバー](../Test/Manual/TransitionAndSmooth.md) |
 | WAV・AIFF・FLAC・Ogg Vorbis・Ogg Opus・AAC-LC（ADTS・M4A）の読み書き、AIFF-C の非圧縮 PCM と MP3 の読み込み、Windows での MP3 保存 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[音声情報の取得](../Siv3D/include/Siv3D/AudioDecoder.hpp)・[M4A と ADTS の選択](#開発版で迷いやすい点) | [編集した音を WAV で保存](../Test/Manual/Wave.md#run) |
 | 効果音を重ねて鳴らす、BGM をループ再生する | [SoundEffect](../Siv3D/include/Siv3D/SoundEffect.hpp)・[AudioTrack](../Siv3D/include/Siv3D/AudioTrack.hpp) | [BGM を一時停止して効果音を鳴らす](guides/audio.md) |
+| MIDI の作成・保存、サウンドフォントでの演奏、ピアノロール表示 | [MIDISequence](../Siv3D/include/Siv3D/MIDISequence.hpp)・[MIDISequenceBuilder](../Siv3D/include/Siv3D/MIDISequenceBuilder.hpp)・[SoundFont](../Siv3D/include/Siv3D/SoundFont.hpp) | [MIDI の演奏と表示](guides/audio.md#midi-の演奏と表示)・[Cadence](samples/MIDIPlayer/Main.cpp) |
 | 素材に記録された区間を繰り返す、同期した曲を切り替える | [ループ情報の取得](guides/audio.md#素材のループ情報を使う)・[AudioTrackGroup](../Siv3D/include/Siv3D/AudioTrackGroup.hpp) | [ECHO DIVE](samples/EchoDive/Main.cpp) |
 | 全体または用途別に音量を調整する | [AudioMixer](../Siv3D/include/Siv3D/AudioMixer.hpp) | [BGM と効果音の音量を分ける](guides/audio.md#bgm-と効果音の音量を分ける) |
 | 音の合成・編集、波形や音量の表示 | [Wave](../Siv3D/include/Siv3D/Wave.hpp)・[WaveProcessing](../Siv3D/include/Siv3D/WaveProcessing.hpp) | [ステレオの波形と音量メーター](../Test/Manual/Wave.md) |

@@ -949,6 +949,27 @@
     <ClCompile Include="..\Test\Test_Wave.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDIFile.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDISequence.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDISequenceBuilder.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDITimeline.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SoundFont.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_SoundFontMIDI.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Test\Test_MIDILoop.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\Test\Test_WaveProcessing.cpp">
       <Filter>Test</Filter>
     </ClCompile>
@@ -1313,6 +1334,9 @@
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\AudioStreamTest.hpp">
+      <Filter>Test</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Test\SoundFontTest.hpp">
       <Filter>Test</Filter>
     </ClInclude>
     <ClInclude Include="..\Test\AudioTrackTest.hpp">
