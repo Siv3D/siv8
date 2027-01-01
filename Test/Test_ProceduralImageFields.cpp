@@ -10,7 +10,7 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-# include <Siv3D/ParticleImage.hpp>
+# include <Siv3D/ProceduralImage.hpp>
 # include <type_traits>
 # include <utility>
 
@@ -108,38 +108,38 @@ namespace
 	}
 }
 
-TEST_CASE("ParticleImage.repeatable_frames_and_palette")
+TEST_CASE("ProceduralImage.repeatable_frames_and_palette")
 {
-	using namespace ParticleImage;
+	using namespace ProceduralImage::v1;
 	SECTION("Smoke") { CheckField<SmokeOptions>(Smoke, Smoke); }
 	SECTION("Wisp") { CheckField<WispOptions>(Wisp, Wisp); }
 	SECTION("Flame") { CheckField<FlameOptions>(Flame, Flame); }
 	SECTION("Shockwave") { CheckField<ShockwaveOptions>(Shockwave, Shockwave); }
 }
 
-TEST_CASE("ParticleImage.zero_size_controls_clear_the_destination")
+TEST_CASE("ProceduralImage.zero_size_controls_clear_the_destination")
 {
 	Image image{ 16, 9, Color{ 255 } };
 	const Image clear{ 16, 9, Color{ 0, 0 } };
-	REQUIRE(ParticleImage::Smoke(image, { .density = 0 }));
+	REQUIRE(ProceduralImage::v1::Smoke(image, { .density = 0 }));
 	CHECK(image == clear);
 	image.fill(Color{ 255 });
-	REQUIRE(ParticleImage::Wisp(image, { .width = 0 }));
+	REQUIRE(ProceduralImage::v1::Wisp(image, { .width = 0 }));
 	CHECK(image == clear);
 	image.fill(Color{ 255 });
-	REQUIRE(ParticleImage::Flame(image, { .width = 0 }));
+	REQUIRE(ProceduralImage::v1::Flame(image, { .width = 0 }));
 	CHECK(image == clear);
 	image.fill(Color{ 255 });
-	REQUIRE(ParticleImage::Shockwave(image, { .radius = 0 }));
+	REQUIRE(ProceduralImage::v1::Shockwave(image, { .radius = 0 }));
 	CHECK(image == clear);
 	image.fill(Color{ 255 });
-	REQUIRE(ParticleImage::Shockwave(image, { .thickness = 0 }));
+	REQUIRE(ProceduralImage::v1::Shockwave(image, { .thickness = 0 }));
 	CHECK(image == clear);
 }
 
-TEST_CASE("ParticleImage.wisp_tapers_and_keeps_fine_strands_visible")
+TEST_CASE("ProceduralImage.wisp_tapers_and_keeps_fine_strands_visible")
 {
-	using namespace ParticleImage;
+	using namespace ProceduralImage::v1;
 	const DefaultRNG saved = GetDefaultRNG();
 	Image veil{ 43, 97, Color{ 255, 0, 255 } };
 	REQUIRE(Wisp(veil));
@@ -161,22 +161,22 @@ TEST_CASE("ParticleImage.wisp_tapers_and_keeps_fine_strands_visible")
 	CHECK(Wisp(32, { .width = 2, .curl = -1 }) == Wisp(32, { .width = 1, .curl = 0 }));
 }
 
-TEST_CASE("ParticleImage.white_smoke_and_bent_flame")
+TEST_CASE("ProceduralImage.white_smoke_and_bent_flame")
 {
-	const Image cloud = ParticleImage::Smoke(33, { .density = 1, .roughness = 0, .softness = 0 });
+	const Image cloud = ProceduralImage::v1::Smoke(33, { .density = 1, .roughness = 0, .softness = 0 });
 	CHECK(cloud[16, 16] == Color{ 255 });
 	CHECK(cloud[0, 0] == Color{ 0, 0 });
 	CHECK(std::ranges::all_of(cloud, [](Color c) { return (c == Color{ c.a, c.a }); }));
 
-	const Image flame = ParticleImage::Flame(65, { .width = 0.25, .bend = 1, .turbulence = 0 });
+	const Image flame = ProceduralImage::v1::Flame(65, { .width = 0.25, .bend = 1, .turbulence = 0 });
 	CHECK(flame[48, 33].a > 200);
 	CHECK(flame[20, 32].a == 0);
 	CHECK(flame[20, 41].a > 200);
 }
 
-TEST_CASE("ParticleImage.generators_match_individual_frames_and_sheets")
+TEST_CASE("ProceduralImage.generators_match_individual_frames_and_sheets")
 {
-	using namespace ParticleImage;
+	using namespace ProceduralImage::v1;
 	const DefaultRNG saved = GetDefaultRNG();
 	const ColorGradient tint{ { 0, ColorF{ 0.4, 0.1, 1, 0.3 } }, { 1, ColorF{ 0.7, 1, 0.2, 0.8 } } };
 	SECTION("Flame")
@@ -192,9 +192,9 @@ TEST_CASE("ParticleImage.generators_match_individual_frames_and_sheets")
 	CHECK(saved == GetDefaultRNG());
 }
 
-TEST_CASE("ParticleImage.flame_width_style_and_reuse")
+TEST_CASE("ProceduralImage.flame_width_style_and_reuse")
 {
-	using namespace ParticleImage;
+	using namespace ProceduralImage::v1;
 	FlameGenerator fire;
 	for (const int32 n : { 16, 32, 33, 64 })
 	{
@@ -217,9 +217,9 @@ TEST_CASE("ParticleImage.flame_width_style_and_reuse")
 	CHECK(fire.generate(64, { .stylization = 0 }) == natural);
 }
 
-TEST_CASE("ParticleImage.smoke_shape_mix_and_reuse")
+TEST_CASE("ProceduralImage.smoke_shape_mix_and_reuse")
 {
-	using namespace ParticleImage;
+	using namespace ProceduralImage::v1;
 	SmokeGenerator smoke;
 	const Image puff = smoke.generate(32);
 	CHECK(smoke.generate(32, { .advection = -1 }) == puff);
@@ -244,10 +244,10 @@ TEST_CASE("ParticleImage.smoke_shape_mix_and_reuse")
 	CHECK(smoke.generate(32) == puff);
 }
 
-TEST_CASE("ParticleImage.shockwave_scales_to_a_rectangular_cell")
+TEST_CASE("ProceduralImage.shockwave_scales_to_a_rectangular_cell")
 {
 	Image ring{ 66, 38, Color{ 255 } };
-	REQUIRE(ParticleImage::Shockwave(ring, { .radius = 0.5, .roughness = 0, .spray = 0 }));
+	REQUIRE(ProceduralImage::v1::Shockwave(ring, { .radius = 0.5, .roughness = 0, .spray = 0 }));
 	CHECK(ring[19, 33] == Color{ 0, 0 });
 	CHECK(ring[19, 49].a > 200);
 	CHECK(ring[28, 33].a > 200);

@@ -13,10 +13,10 @@
 # include <array>
 # include <numbers>
 # include <vector>
-# include "ParticleField.hpp"
-# include "ParticleFieldSIMD.hpp"
+# include "ProceduralField.hpp"
+# include "ProceduralFieldSIMD.hpp"
 
-namespace s3d::ParticleImage::detail::smoke
+namespace s3d::ProceduralImage::inline v1::detail::smoke
 {
 	using Field::Resolution, Field::Steps, Field::Load, Field::Store, Field::Lanes;
 	using Plane = std::vector<float>;
@@ -86,7 +86,7 @@ namespace s3d::ParticleImage::detail::smoke
 		return { p[0], p[1], p[Resolution], p[Resolution + 1], x - i, y - j };
 	}
 
-# if SIV3D_PARTICLE_AVX2
+# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 	using Field::Float8;
 

@@ -26,8 +26,8 @@ TEST_CASE("ParticleSprite2D.submission_benchmark", "[.benchmark]")
 	Graphics::SetVSyncEnabled(false);
 
 	constexpr SpriteSheetLayout layout{ { 16, 16 }, 12, 4, 8 };
-	ParticleImage::FlameGenerator fire;
-	const Image atlas = ParticleImage::GenerateSheet(layout, [&](MutableImageView cell, const ParticleImage::SheetFrame& f)
+	ProceduralImage::v1::FlameGenerator fire;
+	const Image atlas = ProceduralImage::v1::GenerateSheet(layout, [&](MutableImageView cell, const ProceduralImage::v1::SheetFrame& f)
 	{
 		fire.generate(cell, { .seed = static_cast<uint64>(f.variant), .phase = f.phase });
 	}, { .variants = layout.rows });

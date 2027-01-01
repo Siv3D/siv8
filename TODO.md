@@ -93,7 +93,7 @@ AI エージェントが修正前後のアプリに同じ操作を行い、結�
 - **[細い色帯の点滅](docs/geometry2d/proposals/drawing-extensions.md#細い色帯の点滅を減らす)。** 画素より細い光を動かし、画素内の平均色を使う効果と配色の転送量・描画負荷を確認する。
 - [描画スタイルと矢印](docs/geometry2d/proposals/drawing-extensions.md#描画スタイルと矢印)では、四隅別角丸枠や Shape2D / Polygon 枠の LineStyle、楕円弧の矢印、LineString / 図形枠の JoinStyle を対象に、自然な退化境界と半透明の見た目、描画の準備費用を比較する。
 - 形状生成や複合パスは、保存形状と既存の変換・点列生成で不足する具体的な用途を確認してから設計する。
-- 花びら・葉・破片の絵柄には [ParticleImage](app-dev/guides/particle-image.md#素材を選んで組み合わせる) を使える。`Shape2D` への追加は、輪郭の加工や枠の描画などで頂点が必要な用途が出たら、既存図形の変形と比較する。
+- 花びら・葉・破片の絵柄には [ProceduralImage](app-dev/guides/procedural-image.md#素材を選んで組み合わせる) を使える。`Shape2D` への追加は、輪郭の加工や枠の描画などで頂点が必要な用途が出たら、既存図形の変形と比較する。
 
 ## `Siv3D/include/Siv3D/Texture.hpp`
 

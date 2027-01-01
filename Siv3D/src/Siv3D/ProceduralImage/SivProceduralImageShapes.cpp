@@ -13,7 +13,7 @@
 # include <array>
 # include <cmath>
 # include <span>
-# include <Siv3D/ParticleImageShapes.hpp>
+# include <Siv3D/ProceduralImageShapes.hpp>
 # include <Siv3D/BezierCurves.hpp>
 # include <Siv3D/Geometry2D/Jitter.hpp>
 # include <Siv3D/Math.hpp>
@@ -21,7 +21,7 @@
 # include <Siv3D/ShapeMask.hpp>
 # include <Siv3D/Utility.hpp>
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{

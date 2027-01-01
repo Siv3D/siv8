@@ -13,13 +13,13 @@
 # include <array>
 # include <cmath>
 # include <span>
-# include <Siv3D/ParticleImageLight.hpp>
+# include <Siv3D/ProceduralImageLight.hpp>
 # include <Siv3D/Grid.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/PRNG.hpp>
 # include <Siv3D/Utility.hpp>
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{

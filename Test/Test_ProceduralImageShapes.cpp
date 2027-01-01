@@ -10,9 +10,9 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-# include <Siv3D/ParticleImageShapes.hpp>
+# include <Siv3D/ProceduralImageShapes.hpp>
 
-namespace PI = s3d::ParticleImage;
+namespace PI = s3d::ProceduralImage::v1;
 
 namespace
 {
@@ -27,7 +27,7 @@ namespace
 	}
 }
 
-TEST_CASE("ParticleImage.shape_masks_and_views")
+TEST_CASE("ProceduralImage.shape_masks_and_views")
 {
 	const auto check = [](const auto generate)
 	{
@@ -68,7 +68,7 @@ TEST_CASE("ParticleImage.shape_masks_and_views")
 	CHECK(saved == GetDefaultRNG());
 }
 
-TEST_CASE("ParticleImage.star_curvature")
+TEST_CASE("ProceduralImage.star_curvature")
 {
 	const PI::StarOptions straight{ .bulge = 0, .tipRoundness = 0, .valleyRoundness = 0 };
 	const Image star = PI::Star(128, straight);
@@ -91,7 +91,7 @@ TEST_CASE("ParticleImage.star_curvature")
 	CHECK(PI::Star(96, { .roughness = 1, .seed = 3 }) != PI::Star(96, { .roughness = 1, .seed = 4 }));
 }
 
-TEST_CASE("ParticleImage.star_roughness_across_straight_edges")
+TEST_CASE("ProceduralImage.star_roughness_across_straight_edges")
 {
 	PI::StarOptions options{ .points = 13, .bulge = 0, .tipRoundness = 0, .valleyRoundness = 0,
 		.roughness = 1, .seed = 0 };
@@ -118,7 +118,7 @@ TEST_CASE("ParticleImage.star_roughness_across_straight_edges")
 	CHECK(std::ranges::count(atlas, marker) == (atlas.size().area() - tile.size().area()));
 }
 
-TEST_CASE("ParticleImage.petal_leaf_and_feather")
+TEST_CASE("ProceduralImage.petal_leaf_and_feather")
 {
 	const Image empty{ 48, Color{ 0, 0 } };
 	CHECK(PI::Petal(48, { .width = 0 }) == empty);
@@ -139,7 +139,7 @@ TEST_CASE("ParticleImage.petal_leaf_and_feather")
 	CHECK(PI::Leaf(64, { .roughness = 0.5 }) != PI::Leaf(64, { .roughness = 0.5, .seed = 17 }));
 }
 
-TEST_CASE("ParticleImage.feather_shaft_and_splits")
+TEST_CASE("ProceduralImage.feather_shaft_and_splits")
 {
 	const auto straight = [](const int32 splits) { return PI::Feather(128, { .bend = 0, .splits = splits }); };
 	const Image smooth = straight(0);
@@ -159,7 +159,7 @@ TEST_CASE("ParticleImage.feather_shaft_and_splits")
 	}
 }
 
-TEST_CASE("ParticleImage.thin_shape_coverage")
+TEST_CASE("ProceduralImage.thin_shape_coverage")
 {
 	// The entire silhouette fits between adjacent 4x4 sample columns at 16 px.
 	const auto check = [](const auto generate)
@@ -176,7 +176,7 @@ TEST_CASE("ParticleImage.thin_shape_coverage")
 	check([](int32 size) { return PI::Feather(size, { .width = 0.012, .bend = 0 }); });
 }
 
-TEST_CASE("ParticleImage.ink_spread")
+TEST_CASE("ProceduralImage.ink_spread")
 {
 	const Image ink = PI::Ink(128, { .spikes = 8, .spread = 1, .seed = 123 });
 	CHECK(ink[64, 64] == Palette::White);
@@ -186,7 +186,7 @@ TEST_CASE("ParticleImage.ink_spread")
 	CHECK(Coverage(ink) < Coverage(PI::Ink(128, { .spikes = 8, .spread = 0, .seed = 123 })));
 }
 
-TEST_CASE("ParticleImage.ink_spray_direction_at_small_sizes")
+TEST_CASE("ProceduralImage.ink_spray_direction_at_small_sizes")
 {
 	// Outside the central pool, evenly spaced jets would cancel in the mean direction.
 	const auto spray = [](const int32 size)
@@ -219,7 +219,7 @@ TEST_CASE("ParticleImage.ink_spray_direction_at_small_sizes")
 	CHECK(small.distanceFrom(large) < 0.15);
 }
 
-TEST_CASE("ParticleImage.blob_contour")
+TEST_CASE("ProceduralImage.blob_contour")
 {
 	const Image circle = PI::Blob(128, { .irregularity = 0 });
 	CHECK(circle == PI::Blob(128, { .lobes = 2, .irregularity = -1, .seed = 13 }));
@@ -233,7 +233,7 @@ TEST_CASE("ParticleImage.blob_contour")
 	CHECK(ImageProcessing::FindContours(blob).size() == 1);
 }
 
-TEST_CASE("ParticleImage.dust_density_and_small_grains")
+TEST_CASE("ProceduralImage.dust_density_and_small_grains")
 {
 	const Image empty{ 48, Color{ 0, 0 } };
 	CHECK(PI::Dust(48, { .count = 0 }) == empty);

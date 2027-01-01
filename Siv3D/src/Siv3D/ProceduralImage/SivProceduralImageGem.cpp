@@ -14,11 +14,11 @@
 # include <cmath>
 # include <utility>
 # include <vector>
-# include <Siv3D/ParticleImageGem.hpp>
+# include <Siv3D/ProceduralImageGem.hpp>
 # include "GemGeometry.hpp"
 # include "GemPalette.hpp"
 
-namespace s3d::ParticleImage::detail::gem
+namespace s3d::ProceduralImage::inline v1::detail::gem
 {
 	// A signed interval also models a fading light band (end < start).
 	[[nodiscard]] inline double Ramp(double start, double end, double t)
@@ -897,7 +897,7 @@ namespace s3d::ParticleImage::detail::gem
 	}
 }
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	Image Gem(const int32 size, const GemOptions& options)
 	{

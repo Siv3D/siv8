@@ -1,4 +1,4 @@
-# Particle materials
+# Procedural images
 
 A sheet of 32 procedural designs, including eight loops. The second view draws
 one simulation six times to isolate the effect of changing the artwork.
@@ -9,7 +9,7 @@ Build the program below. The view changes every four seconds. Use **1** for
 the sheet, **2** for motion, **3** for small sizes, **0** to resume the tour,
 **B** to switch the background, **Space** to
 pause, and **Right** for a single step while paused. For a fixed comparison,
-run `python3 app-dev/run.py Test/Manual/ParticleImage.md --fixed-fps 60 --capture 0,55,60,300,510,660`
+run `python3 app-dev/run.py Test/Manual/ProceduralImage.md --fixed-fps 60 --capture 0,55,60,300,510,660`
 on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 
 ## Expected results
@@ -42,7 +42,7 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 namespace IP = ImageProcessing;
 
 constexpr int32 Columns = 8, Stills = 24, Loops = 8, Frames = 12;
@@ -129,7 +129,7 @@ Image MakeMaterials()
 void Main()
 {
 	Window::Resize(1200, 840);
-	Window::SetTitle(U"ParticleImage    1   Sheet     2   Motion     3   Small     0   Tour     B   Background     Space   Pause     Right   Step");
+	Window::SetTitle(U"ProceduralImage v1    1   Sheet     2   Motion     3   Small     0   Tour     B   Background     Space   Pause     Right   Step");
 	Scene::Configure(SceneConfig::Fixed({ 1200, 840 }));
 	const Font label{ 16, Typeface::Medium };
 	const Color dusk{ 23, 24, 54 }, paper{ 255, 246, 230 };

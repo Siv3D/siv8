@@ -154,11 +154,11 @@
     <ClCompile Include="..\Test\Test_ImageContours.cpp" />
     <ClCompile Include="..\Test\Test_ImageMask.cpp" />
     <ClCompile Include="..\Test\Test_ShapeMask.cpp" />
-    <ClCompile Include="..\Test\Test_ParticleImage.cpp" />
-    <ClCompile Include="..\Test\Test_ParticleImageShapes.cpp" />
-    <ClCompile Include="..\Test\Test_ParticleImageFields.cpp" />
-    <ClCompile Include="..\Test\Test_ParticleImageLight.cpp" />
-    <ClCompile Include="..\Test\Test_ParticleImageGem.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImage.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageShapes.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageFields.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageLight.cpp" />
+    <ClCompile Include="..\Test\Test_ProceduralImageGem.cpp" />
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp" />
     <ClCompile Include="..\Test\Test_ImageColor.cpp" />
     <ClCompile Include="..\Test\Test_ImageQuantization.cpp" />

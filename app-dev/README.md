@@ -216,10 +216,10 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 | GIF・APNG・WebP を作る、別の形式に変換する | [アニメーション画像の保存と変換](guides/time.md#アニメーション画像の保存と変換) | [シートから GIF を作る](../docs/image/README.md#アニメーション-gif-の出力)・[GIF を APNG に変換する](../docs/image/README.md#apng-の出力) |
 | ノイズで高さマップや流れを作る | [PerlinNoise](../Siv3D/include/Siv3D/PerlinNoise.hpp)・[格子の一括生成と座標変形](../docs/image/README.md#座標・境界と再利用) | [勾配で地形・流れ・水面を描く](../Test/Manual/PerlinNoise.md)・[煙と発光の濃度を共有する](../Test/Manual/ImageProcessing.md) |
 | 等寸のコマを繰り返し、または寿命に沿って再生する | [スプライトシートの連番再生](guides/time.md#スプライトシートの連番再生)・[縮小と余白](../docs/image/README.md#スプライトシートの縮小と余白) | [12 コマの炎と小サイズの比較](../Test/Manual/ImageProcessing.md) |
-| 粒子やアイテムの絵柄を作る | [光点・光跡・星の質感・風・煙・炎](guides/particle-image.md)・[複数の連番を生成](guides/particle-image.md#複数の連番をまとめて作る) | [素材と粒子の比較ギャラリー](../Test/Manual/ParticleImage.md) |
-| 粒子ごとに絵柄を変える・連番を再生する | [タグ・年齢・寿命で選ぶ](guides/particle-image.md#粒子ごとに絵柄を選ぶ) | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#particle-studies)・[塗りと輪郭の星](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
-| 風や引力で粒子の軌道を変える | [流れ場と粒子の速度](guides/particle-image.md#流れ場と粒子の速度) | [水流・霧・火の粉・引力](../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
-| ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/particle-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/particle-image.md#時間に合わせて動かす) |
+| 粒子・アイテム・UI の絵柄を作る | [光点・光跡・星の質感・風・煙・炎](guides/procedural-image.md)・[複数の連番を生成](guides/procedural-image.md#複数の連番をまとめて作る) | [素材と粒子の比較ギャラリー](../Test/Manual/ProceduralImage.md) |
+| 粒子ごとに絵柄を変える・連番を再生する | [タグ・年齢・寿命で選ぶ](guides/procedural-image.md#粒子ごとに絵柄を選ぶ) | [パーティクルの作例集](../Test/Manual/ParticleSystem2D.md#particle-studies)・[塗りと輪郭の星](../Test/Manual/ParticleSystem2D.md#twin-pulsars) |
+| 風や引力で粒子の軌道を変える | [流れ場と粒子の速度](guides/procedural-image.md#流れ場と粒子の速度) | [水流・霧・火の粉・引力](../Test/Manual/ParticleSystem2D.md#particle-flow-fields) |
+| ゲームにパーティクル演出を加える | [ドット絵の爆発・墨の斬撃・水しぶき・ダメージ表示](guides/procedural-image.md#作例をゲームに組み込む) | [花火・焚き火・花吹雪・クラゲ](guides/procedural-image.md#時間に合わせて動かす) |
 | ダメージ・スコア・タイマー・英字タイトルの書体を選ぶ | [ゲームの英数字と書体見本](guides/game-fonts.md) | [書体を主役にした作例](guides/game-fonts.md#書体を主役にした作例)・[コンボとステージ番号](../Test/Manual/PatternCollection.md)・[残り HP](../Test/Manual/TransitionAndSmooth.md) |
 | 世界観に合う日本語の題字・台詞・縦書き・技名を選ぶ | [ゲームの日本語書体を選ぶ](guides/japanese-game-fonts.md) | [書体を主役にした作例](guides/japanese-game-fonts.md#書体を主役にした作例)・[対応漢字と縦書きの比較](guides/japanese-game-fonts/coverage.md) |
 | 英大文字や数字を見た目の中央に置く | [大文字の高さとベースライン](guides/game-fonts.md#大文字の高さで中央に置く) | [中央線を重ねる](../Test/Manual/CoastalRoute.md) |

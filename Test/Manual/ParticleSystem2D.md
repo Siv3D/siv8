@@ -34,14 +34,14 @@ compares four ways of changing a particle's velocity during its lifetime.
 | --- | --- | --- | --- |
 | Flash | 1 | Hanabi | Each spark sheds a fine trail. The flash and the trail fade at different rates. |
 | Materials | 2 | Gems | Each row shows a shard and six gem shapes with the same color and seed. Fast preserves silhouettes but may change small reflections. Only the shard turns, showing different facets and a narrower profile edge-on. |
-| Atmosphere | 3 | Ember | Burning fuel feeds a single flame between the logs. Round puffs and curling smoke overlap as they rise at different phases. Sparks drift away. |
+| Atmosphere | 3 | Ember | A single flame lights the logs and ground in sync with its changing brightness. Round puffs and curling smoke overlap as they rise at different phases. Sparks drift away. |
 | Atmosphere | 4 | Petals | Petals sway and turn edge-on at different times. Changing the rotation range above turns the petals without moving their centers. |
 | Arcana | 5 | Sigil | Dots spiral inward along eight arms. A highlight travels clockwise through the outward bursts, one source every 100 ms. |
 | Arcana | 6 | Current | Rows of dots form a continuous undulating sheet with glints that travel with the dots. |
 | Fantasy | 7 | Sweet Comet | Stars, hearts and bubbles drift across the rainbow. Each keeps its own artwork. The glints rotate and shrink once over their individual lifetimes. |
 | Atmosphere | 8 | Moon Jellies | Filaments ripple down from each bell. The drifting dust moves in little groups. Out-of-focus lights have soft, bright rims. |
 | Arcade | P | Pixel Burst | The blast, smoke and sparks share a crisp pixel grid. The smoke keeps its dark outline over light backgrounds. |
-| Action | I | Ink Slash | Ink scatters from the advancing tip of each brush stroke. The dry streaks remain as the spray falls. |
+| Action | I | Ink Slash | Droplets follow the sweep of the brush. The gold stays inside the stroke and breaks up in the same dry gaps. |
 | Water | S | Splash | Water jets break into drops. The larger drops kick up foam and rings when they land. |
 | UI | D | Combat Text | Outlined numbers pop up over each hit and keep their value as they shrink and fade. The green plus sign stays legible beside the healing amount. |
 
@@ -52,14 +52,14 @@ previous study.
 ### Reuse one effect
 
 Copy the named struct after `# include <Siv3D.hpp>` and construct it once.
-The [integration guide](../../app-dev/guides/particle-image.md#作例をゲームに組み込む) shows the two calling patterns.
+The [integration guide](../../app-dev/guides/procedural-image.md#作例をゲームに組み込む) shows the two calling patterns.
 All use a 1280 × 720 scene and a fixed 120 Hz update.
 
 - For **P** (`PixelBurst`), **I** (`InkSlash`), **S** (`Splash`) and **D** (`CombatText`),
   call `update()` per tick and `draw()` per frame.
   Call `burst(pos)`, `slash(pos, angle, color)` or `show(pos, amount, heal)`
   on game events. Leave the gallery's `Trigger` functions and `Repeating` wrapper out.
-- For **2** (`Gems`), see the [material guide](../../app-dev/guides/particle-image.md#素材を選んで組み合わせる)
+- For **2** (`Gems`), see the [material guide](../../app-dev/guides/procedural-image.md#素材を選んで組み合わせる)
   to choose a shape or prepare a loop for your own particles.
 - For **1** and **3** through **8**, call `update(++tick)` starting with `int32 tick = 0`,
   then `draw(tick / 120.0)` once per frame. Use `SweetComet` and `MoonJellies`
@@ -75,7 +75,7 @@ struct Hanabi
 {
 	ParticleSystem2D stars, dust{ 8192 }, blooms;
 	GlowLayer2D light{ { 1280, 720 } };
-	const Texture dot{ ParticleImage::SoftDot(96) };
+	const Texture dot{ ProceduralImage::SoftDot(96) };
 	const ColorF gold{ U"#FFAE44" }, coral{ U"#FF365D" }, blue{ U"#3CC6FF" };
 	const Vec2 centers[5]{ { 630, 287 }, { 290, 354 }, { 956, 302 }, { 480, 346 }, { 825, 260 } };
 
@@ -141,8 +141,8 @@ struct Hanabi
 
 struct Gems
 {
-	using Shape = ParticleImage::GemShape;
-	using Quality = ParticleImage::GemQuality;
+	using Shape = ProceduralImage::GemShape;
+	using Quality = ProceduralImage::GemQuality;
 	static constexpr Shape Shapes[]{ Shape::Sliver, Shape::Rough, Shape::Grain, Shape::Chips, Shape::Round, Shape::Oval };
 	static constexpr StringView Colors[]{ U"#168DE3", U"#E89024", U"#9264D8", U"#FFFFFF", U"#000000" };
 	static constexpr int32 Rows = std::size(Colors), Columns = std::size(Shapes), Frames = 16;
@@ -156,9 +156,9 @@ struct Gems
 	SpriteSheet makeGems() const
 	{
 		const SpriteSheetLayout layout{ { size, size }, Columns, Rows, 1 };
-		return { ParticleImage::GenerateSheet(layout, [this](MutableImageView cell, const ParticleImage::SheetFrame& f)
+		return { ProceduralImage::GenerateSheet(layout, [this](MutableImageView cell, const ProceduralImage::SheetFrame& f)
 		{
-			ParticleImage::Gem(cell, { .color = ColorF{ Colors[f.variant] }, .shape = Shapes[f.index],
+			ProceduralImage::Gem(cell, { .color = ColorF{ Colors[f.variant] }, .shape = Shapes[f.index],
 				.seed = seed, .quality = quality });
 		}, { .variants = Rows }), layout };
 	}
@@ -166,9 +166,9 @@ struct Gems
 	SpriteSheet makeShards() const
 	{
 		const SpriteSheetLayout layout{ { size, size }, Frames, Rows, 1 };
-		return { ParticleImage::GenerateSheet(layout, [this](MutableImageView cell, const ParticleImage::SheetFrame& f)
+		return { ProceduralImage::GenerateSheet(layout, [this](MutableImageView cell, const ProceduralImage::SheetFrame& f)
 		{
-			ParticleImage::Shard(cell, { .color = ColorF{ Colors[f.variant] }, .seed = seed, .phase = f.phase });
+			ProceduralImage::Shard(cell, { .color = ColorF{ Colors[f.variant] }, .seed = seed, .phase = f.phase });
 		}, { .variants = Rows }), layout };
 	}
 
@@ -220,121 +220,22 @@ struct Gems
 
 struct Ember
 {
-	// Transport a single heat field upwards from the fuel bed. The flow tile
-	// moves more slowly than the hot gas so the flame folds as it rises.
-	struct FlameField
-	{
-		static constexpr int32 W = 224, H = 288;
-		ParticleSystem2D fuel{ 48 };
-		Grid<float> heat{ Size{ W, H }, 0.0f };
-		Grid<Float2> flow{ Size{ W, 512 } };
-		Image image{ W, H, Color{ 0, 0 } };
-		DynamicTexture texture{ image.size() };
-		std::array<Color, 256> palette;
-		bool dirty = true;
-
-		FlameField()
-		{
-			fuel.restart(82).setEmitter(56_Hz, { .speed = 0, .direction = 0, .lifeTime = { 0.14, 0.52 },
-				.size = { 9, 26 }, .source = Line{ 42, 0, W - 42, 0 } });
-			const PerlinNoiseF noise{ 483 };
-			for (int32 y : step(512))
-			{
-				const float a = (y * Math::TwoPiF / 512);
-				const float u = 2.4f * std::cos(a), v = 2.4f * std::sin(a);
-				for (int32 x : step(W))
-				{
-					flow[y][x] = { noise.octaveSum(x * 0.033f, u, v, { 4 }),
-						noise.octaveSum(9 + x * 0.028f, u, v, { 3 }) };
-				}
-			}
-			const ColorGradient colors{ { 0, Color{ 0, 0 } }, { 0.11, Color{ U"#D9390A", 18 } },
-				{ 0.27, Color{ U"#FF630E", 76 } }, { 0.48, Color{ U"#FF8920", 163 } },
-				{ 0.72, Color{ U"#FFBC51", 227 } }, { 1, Color{ U"#FFFDDA" } } };
-			for (int32 i : step(256)) { palette[i] = colors(i / 255.0).premultiplied().toColor(); }
-		}
-
-		void advance(int32 frame)
-		{
-			// Short-lived patches of burning fuel overlap before any color is applied.
-			fuel.update(1.0 / 60);
-			std::array<float, W> source{};
-			for (const auto& p : fuel.particles())
-			{
-				const float k = 0.44f * std::sin(float(p.progress()) * Math::PiF);
-				const int32 first = Max(0, int32(p.pos.x - p.size / 2));
-				const int32 last = Min(W - 1, int32(p.pos.x + p.size / 2));
-				for (int32 x = first; x <= last; ++x)
-				{
-					const float u = float((x - p.pos.x) * 2 / p.size);
-					source[x] += k * Max(0.0f, 1 - u * u);
-				}
-			}
-
-			const float wind = 1.54f + 2.47f * std::sin(frame * 0.073f);
-			// Every sample comes from a lower row, so the grid can be updated in place.
-			for (int32 y : step(H))
-			{
-				const Float2* air = flow[(y + 3 * frame) & 511];
-				const float h = (H - y) / float(H);
-				for (int32 x : step(W))
-				{
-					const float dx = x - W * 0.5f;
-					const float tx = x + dx * 0.015f - wind * h - air[x].x * (2.1f + 2.95f * h);
-					const float ty = y + Clamp(4.65f + 4.95f * air[x].y - 0.021f * Abs(dx), 1.0f, 7.6f);
-					float value = 0;
-					if (ty >= H - 1)
-					{
-						const float bed = Math::Saturate((77 - Abs(dx)) * 0.055f);
-						value = bed * (0.51f - Abs(dx) * 0.005f + 0.64f * air[x].x + source[x]);
-					}
-					else if (0 <= tx && tx < W - 1)
-					{
-						const int32 i = static_cast<int32>(tx), j = static_cast<int32>(ty);
-						const auto sample = [&](int32 row) { return Math::Lerp(heat[row][i], heat[row][i + 1], tx - i); };
-						value = Math::Lerp(sample(j), sample(j + 1), ty - j) - (0.0085f + 0.016f * h + air[x].y * 0.010f);
-					}
-					heat[y][x] = Math::Saturate(value);
-				}
-			}
-			dirty = true;
-		}
-
-		void draw(Vec2 base)
-		{
-			if (dirty)
-			{
-				for (int32 y : step(H))
-				{
-					for (int32 x = 1; x < W - 1; ++x)
-					{
-						const float t = heat[y][x];
-						const float fold = Abs(heat[y][x + 1] - heat[y][x - 1]);
-						const float light = (0.75f * t + Min(t * 1.65f, fold * 1.94f)) * Math::Saturate(y * 0.019f)
-							* Math::Saturate(Min(x, W - 1 - x) * 0.06f);
-						image[y][x] = palette[static_cast<int32>(255 * Math::Saturate(light))];
-					}
-				}
-				if (!texture.fill(image)) { return; }
-				dirty = false;
-			}
-			texture.scaled(1.25).drawAt(base.movedBy(0, -H * 0.625));
-		}
-	};
-
-	FlameField fire;
-	const Texture soft{ ParticleImage::SoftDot(96) };
+	// The flame is drawn larger than the cell, so no mip levels are needed.
+	static constexpr SpriteSheetLayout flames{ { 160, 208 }, 12, 8, 1 };
+	std::array<double, flames.columns * flames.rows> light{};
+	SpriteSheet fire;
+	const Texture soft{ ProceduralImage::SoftDot(96) };
 	static constexpr SpriteSheetLayout smokeLayout{ { 96, 96 }, 6, 4, 8 };
 	const SpriteSheet wisps{ MakeSmoke(), smokeLayout };
 	ParticleSystem2D smoke, coals;
 
 	const Texture wood[2]{ MakeLog(91), MakeLog(112) };
-	const Texture cinder{ ParticleImage::Blob(32, { .irregularity = 0.96 }) };
+	const Texture cinder{ ProceduralImage::Blob(32, { .irregularity = 0.96 }) };
 
 	static Image MakeSmoke()
 	{
-		ParticleImage::SmokeGenerator generator;
-		return ParticleImage::GenerateSheet(smokeLayout, [&](MutableImageView cell, const ParticleImage::SheetFrame& f)
+		ProceduralImage::SmokeGenerator generator;
+		return ProceduralImage::GenerateSheet(smokeLayout, [&](MutableImageView cell, const ProceduralImage::SheetFrame& f)
 		{
 			generator.generate(cell, { .phase = f.phase, .advection = (f.variant == 0 ? 0.0 : 0.78) });
 		}, { .variants = 2 });
@@ -358,6 +259,26 @@ struct Ember
 
 	Ember()
 	{
+		const Image atlas = ProceduralImage::FlameSheet(flames, {
+			.width = 0.58, .bend = 0.13, .stylization = 0,
+			.gradient = ColorGradient{ { 0, Color{ U"#D9390A", 0 } }, { 0.27, Color{ U"#FF630E", 76 } },
+				{ 0.48, Color{ U"#FF8920", 163 } }, { 0.72, Color{ U"#FFBC51", 227 } }, { 1, Color{ U"#FFFDDA" } } }
+		});
+		fire = SpriteSheet{ atlas, flames };
+
+		// Measure each frame once. Premultiplied RGB already accounts for opacity.
+		for (int32 i : step(fire.frameCount()))
+		{
+			const auto cell = atlas(flames.region(i));
+			for (int32 y : step(cell.height()))
+			{
+				for (const Color c : cell.row(y)) { light[i] += c.grayscale(); }
+			}
+		}
+		// Scale the radius by the square root so the lit area follows the frame brightness.
+		const double peak = Max(1.0, *std::max_element(light.begin(), light.end()));
+		for (double& value : light) { value = Math::Sqrt(value / peak); }
+
 		smoke.restart(81).setEmitter(15_Hz, { .speed = { 95, 145 }, .direction = { -9_deg, 12_deg },
 			.lifeTime = { 2.5, 4.2 }, .acceleration = { 32, -7 }, .size = { 88, 148 },
 			.angularVelocity = { -1.6, 1.6 }, .source = Circle{ 35 }, .tag = { 0, 23 } });
@@ -373,8 +294,6 @@ struct Ember
 		const double breeze = 17 * Math::Sin(6 * t) + 12 * Math::Cos(12 * t);
 		smoke.update({ breeze, -166 }, 1.0 / 120);
 		coals.update({ 0, -24 }, 1.0 / 120);
-		// Smoke needs its full lifetime of history. Heat crosses the grid much sooner.
-		if (tick >= -200 && tick % 2 == 0) { fire.advance(tick / 2); }
 	}
 
 	void draw(double t, Vec2 base = { 640, 552 })
@@ -384,15 +303,12 @@ struct Ember
 			{ .scale = { 0.6, 2.6 }, .scaleY = 1.42, .alpha = { { 0, 0 }, { 0.2, 0.059 }, { 0.7, 0.031 }, { 1, 0 } },
 			.tint = { ColorF{ U"#CE7958" }, ColorF{ U"#8F92AA" } } });
 		const ColorF hot{ U"#FF651D" };
-		double flicker = 0.6;
-		for (int32 y = 120; y < FlameField::H; y += 8)
-		{
-			for (int32 x = 0; x < FlameField::W; x += 8) { flicker += fire.heat[y][x] * 0.003; }
-		}
+		const int32 frame = Max(0, fire.loopedIndexAt(t, 60_Hz));
+		const double flicker = light[frame];
 		Ellipse{ 0, 16, 480, 105 }.draw(hot.withAlpha(0.35 * flicker), ColorF{ 0, 0 });
 		Circle{ 0, -57, 300 * flicker }.draw(hot.withAlpha(0.29 * flicker), ColorF{ 0, 0 });
 		Ellipse{ 0, -19, 169, 82 }.draw(ColorF{ 1.0, 0.37, 0.08, 0.77 * flicker }, ColorF{ 0, 0 });
-		fire.draw({ 0, 0 });
+		fire[frame].resized(360, 390).drawAt(0, -165);
 		Ellipse{ 0, 6, 175, 50 }.draw(ColorF{ 1, 0.67, 0.15 }, ColorF{ 1, 0.21, 0.02, 0 });
 		for (int32 i : step(170))
 		{
@@ -426,7 +342,7 @@ struct Ember
 struct Petals
 {
 	ParticleSystem2D breeze;
-	const Texture petal{ ParticleImage::Petal(64, { .width = 0.92, .bend = 0.26, .notch = 0.72 }) };
+	const Texture petal{ ProceduralImage::Petal(64, { .width = 0.92, .bend = 0.26, .notch = 0.72 }) };
 	const ColorF rose{ U"#F45289" }, blush{ U"#FFE6EB" };
 
 	Petals()
@@ -461,7 +377,7 @@ struct Sigil
 {
 	ParticleSystem2D sparks, veil;
 	GlowLayer2D glow{ { 1280, 720 }, GlowQuality::High };
-	const Texture soft{ ParticleImage::SoftDot(96) };
+	const Texture soft{ ProceduralImage::SoftDot(96) };
 	const Vec2 center{ 640, 360 };
 	const ColorF gold{ U"#FFBA50" }, mint{ U"#34FFE4" }, blue{ U"#388BFF" };
 
@@ -548,7 +464,7 @@ struct Current
 {
 	ParticleSystem2D sheet{ 18000 }, plankton;
 	GlowLayer2D glow{ { 1280, 720 }, GlowQuality::High };
-	const Texture soft{ ParticleImage::SoftDot(96) };
+	const Texture soft{ ProceduralImage::SoftDot(96) };
 	const ColorF sea{ U"#02E9F0" }, violet{ U"#7860FF" }, coral{ U"#FF6387" };
 
 	Current()
@@ -614,28 +530,28 @@ struct SweetComet
 		constexpr SpriteSheetLayout layout{ { 96, 96 }, 4, 1, 8 };
 		Image atlas{ layout.size(), Color{ 0, 0 } };
 		const auto cell = [&](int32 i) { return atlas(layout.region(i)); };
-		auto jelly = ParticleImage::PaintOptions::Sticker();
-		ParticleImage::Star(cell(0), { .bulge = 0.75, .tipRoundness = 0.56 });
-		ParticleImage::Paint(cell(0), jelly);
+		auto jelly = ProceduralImage::PaintOptions::Sticker();
+		ProceduralImage::Star(cell(0), { .bulge = 0.75, .tipRoundness = 0.56 });
+		ProceduralImage::Paint(cell(0), jelly);
 		ImageProcessing::ShapeMask(Shape2D::Heart(33), cell(1));
 		jelly.gradient = { { 0.14, Color{ 255, 176, 220 } }, { 0.8, Color{ 234, 31, 96 } } };
-		ParticleImage::Paint(cell(1), jelly);
-		ParticleImage::Star(cell(2), { .points = 4, .bulge = -0.35 });
+		ProceduralImage::Paint(cell(1), jelly);
+		ProceduralImage::Star(cell(2), { .points = 4, .bulge = -0.35 });
 		jelly.gradient = { { 0.25, Color{ 144, 255, 247 } }, { 0.85, Color{ 63, 86, 240 } } };
-		ParticleImage::Paint(cell(2), jelly);
-		ParticleImage::Bubble(cell(3));
+		ProceduralImage::Paint(cell(2), jelly);
+		ProceduralImage::Bubble(cell(3));
 		return { atlas, layout };
 	}
 
 	const SpriteSheet charms = MakeCharms();
 	static constexpr SpriteSheetLayout flashes{ { 64, 64 }, 8, 2, 8 };
-	const SpriteSheet glints{ ParticleImage::GenerateSheet(flashes, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
+	const SpriteSheet glints{ ProceduralImage::GenerateSheet(flashes, [](MutableImageView cell, const ProceduralImage::SheetFrame& f)
 	{
-		ParticleImage::Sparkle(cell, { .color = ColorF{ 1, 0.94, 0.82 }, .rayPairs = 2 + f.variant,
+		ProceduralImage::Sparkle(cell, { .color = ColorF{ 1, 0.94, 0.82 }, .rayPairs = 2 + f.variant,
 			.rayWidthScale = 2.4 - 1.5 * f.progress, .angle = f.progress * 40_deg });
 	}, { .variants = 2 }), flashes };
-	const Texture star{ ParticleImage::Painted(ParticleImage::Star(320, { .innerRadius = 0.54,
-		.bulge = 0.74, .tipRoundness = 0.55 }), ParticleImage::PaintOptions::Sticker()) };
+	const Texture star{ ProceduralImage::Painted(ProceduralImage::Star(320, { .innerRadius = 0.54,
+		.bulge = 0.74, .tipRoundness = 0.55 }), ProceduralImage::PaintOptions::Sticker()) };
 	ParticleSystem2D sweets, glitter;
 	LineString arc;
 
@@ -693,14 +609,14 @@ struct SweetComet
 
 struct MoonJellies
 {
-	const Texture halo{ ParticleImage::SoftDot(128) }, bokeh{ ParticleImage::SoftRing(96, ParticleImage::SoftRingOptions::Bokeh()) };
+	const Texture halo{ ProceduralImage::SoftDot(128) }, bokeh{ ProceduralImage::SoftRing(96, ProceduralImage::SoftRingOptions::Bokeh()) };
 	static constexpr SpriteSheetLayout clouds{ { 160, 160 }, 4, 1, 16 };
-	const SpriteSheet dust{ ParticleImage::GenerateSheet(clouds, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
+	const SpriteSheet dust{ ProceduralImage::GenerateSheet(clouds, [](MutableImageView cell, const ProceduralImage::SheetFrame& f)
 	{
-		ParticleImage::Dust(cell, { .count = 45, .grainSize = 0.024, .seed = uint64(f.index) });
+		ProceduralImage::Dust(cell, { .count = 45, .grainSize = 0.024, .seed = uint64(f.index) });
 	}), clouds };
 	static constexpr SpriteSheetLayout layout{ { 112, 192 }, 8, 6, 8 };
-	const SpriteSheet silk{ ParticleImage::WispSheet(layout, { .width = 0.77, .curl = 0.47 }), layout };
+	const SpriteSheet silk{ ProceduralImage::WispSheet(layout, { .width = 0.77, .curl = 0.47 }), layout };
 	ParticleSystem2D snow, lights;
 
 	MoonJellies()
@@ -860,26 +776,35 @@ struct PixelBurst
 
 struct InkSlash
 {
+	static constexpr double HalfLength = 540, Bend = 48;
 	ParticleSystem2D cuts, stains, spray;
 	const ColorF ink{ U"#161526" }, seal{ U"#E83A23" }, gold{ U"#E69E28" };
-	const Texture drop{ ParticleImage::Blob(48, { .irregularity = 0.45 }) };
+	const Texture drop{ ProceduralImage::Blob(48, { .irregularity = 0.45 }) };
 	static constexpr SpriteSheetLayout splats{ { 160, 160 }, 4, 2, 16 };
-	const SpriteSheet marks{ ParticleImage::GenerateSheet(splats, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
+	const SpriteSheet marks{ ProceduralImage::GenerateSheet(splats, [](MutableImageView cell, const ProceduralImage::SheetFrame& f)
 	{
-		if (f.index == 0) { ParticleImage::Ink(cell, { .spikes = 17, .spread = 0.57 }); }
-		else { ParticleImage::Dust(cell, { .count = 92, .grainSize = 0.010 * f.index, .seed = uint64(f.index) }); }
+		if (f.index == 0) { ProceduralImage::Ink(cell, { .spikes = 17, .spread = 0.57 }); }
+		else { ProceduralImage::Dust(cell, { .count = 92, .grainSize = 0.010 * f.index, .seed = uint64(f.index) }); }
 	}), splats };
-	const Texture brush{ MakeBrush() };
-
-	static Image MakeBrush()
-	{
-		Image image{ 1200, 320 };
-		ParticleImage::Brush(image, { .width = 0.96, .bend = 0.75, .taper = 1, .dryness = 0.74 });
-		return image;
-	}
+	Texture brush, foil;
 
 	InkSlash()
 	{
+		Image stroke{ 1200, 320 };
+		ProceduralImage::BrushOptions pen{ .width = 0.96, .bend = 0.75, .taper = 1, .dryness = 0.74 };
+		ProceduralImage::Brush(stroke, pen);
+		brush = Texture{ stroke };
+
+		// Keep the full bend in the finer stroke. The base mask leaves the dry gaps unpainted.
+		Image stripe{ stroke.size() };
+		pen.width = 0.14;
+		ProceduralImage::Brush(stripe, pen);
+		auto finish = ProceduralImage::PaintOptions::Gold();
+		finish.outline = 0;
+		ProceduralImage::Paint(stripe, finish);
+		ImageProcessing::MultiplyAlpha(stripe, stripe, stroke);
+		foil = Texture{ stripe };
+
 		stains.restart(12);
 		spray.restart(55);
 	}
@@ -905,10 +830,11 @@ struct InkSlash
 			if (p.age >= 180ms) { continue; }
 			// Follow the curved brush from left to right.
 			const double x = sweep(p);
-			const Vec2 tip = p.pos + Vec2{ 540 * x, 48 * (2 * x * x - 1) }.rotated(p.rotation);
+			const Vec2 tip = p.pos + Vec2{ HalfLength * x, Bend * (2 * x * x - 1) }.rotated(p.rotation);
 			stains.emit(4, tip, { .speed = { 15, 168 }, .lifeTime = { 0.8, 1.5 }, .size = { 43, 168 },
 				.color = p.color, .rotation = { 0, 360_deg }, .source = Circle{ 77 }, .tag = { 0, 7 } });
-			spray.emit(19, tip, { .speed = { 130, 975 }, .direction = { p.rotation + 5_deg, p.rotation + 175_deg },
+			const double tangent = p.rotation + Vec2{ HalfLength, 4 * Bend * x }.getAngle();
+			spray.emit(19, tip, { .speed = { 130, 975 }, .direction = { tangent - 75_deg, tangent + 75_deg },
 				.lifeTime = { 0.34, 1.12 }, .acceleration = { 0, 514 }, .size = { 0.7, 10.5 },
 				.color = (int32(p.age.count() * 120 + 0.5) % 4 == 0 ? gold : p.color), .source = Circle{ 37 } });
 		}
@@ -919,16 +845,20 @@ struct InkSlash
 		stains.draw(marks, { .scale = { 0.49, 1, EaseOutQuart }, .scaleY = 0.6, .alpha = { 1, 0, EaseInQuart } });
 		for (const auto& p : cuts.particles())
 		{
-			const double width = 600 + 540 * sweep(p);
-			const double alpha = 1 - EaseInQuart(p.progress());
+			const double width = 600 + HalfLength * sweep(p);
+			const double alpha = p.color.a * (1 - EaseInQuart(p.progress()));
 			const Transformer2D pose{ Mat3x2::Rotate(p.rotation).translated(p.pos) };
-			const auto part = brush(0, 0, width, 320);
-			part.draw(-600, -160, p.color.withAlpha(alpha));
-			part.resized(width, 47).draw(-605, -71, gold.withAlpha(alpha));
-			part.resized(width, 16).draw(-591, -47, ColorF{ 1, alpha });
+			brush(0, 0, width, 320).draw(-600, -160, p.color.withAlpha(alpha));
+			foil(0, 0, width, 320).draw(-600, -160, ColorF{ 1, alpha });
 		}
-		spray.draw(drop, { .scale = { 1, 0, EaseInQuad }, .scaleY = { 8, 1, EaseOutQuart },
-			.alpha = { 1, 0, EaseInQuad }, .alignToVelocity = true });
+		// Stretch each drop by the distance it travels in one 60 Hz frame.
+		for (const auto& p : spray.particles())
+		{
+			const double fade = 1 - EaseInQuad(p.progress());
+			const double length = p.size + p.velocity.length() / 60;
+			drop.resized(p.size * fade, length * fade).rotated(p.velocity.getAngle())
+				.drawAt(p.pos, p.color.withAlpha(p.color.a * fade));
+		}
 	}
 };
 
@@ -936,8 +866,8 @@ struct Splash
 {
 	ParticleSystem2D drops, foam, ripples;
 	DefaultRNG rng{ 59 };
-	const Texture wave{ ParticleImage::Shockwave(512, { .roughness = 0.43, .spray = 0.6 }) };
-	const Texture spray{ ParticleImage::Blob(32, { .irregularity = 0.37 }) };
+	const Texture wave{ ProceduralImage::Shockwave(512, { .roughness = 0.43, .spray = 0.6 }) };
+	const Texture spray{ ProceduralImage::Blob(32, { .irregularity = 0.37 }) };
 	const ColorF sea{ U"#008CE7" }, aqua{ U"#40F8FF" }, ice{ U"#DAFFFF" };
 	static constexpr double dt = 1.0 / 120, gravity = 1640;
 
@@ -1014,9 +944,9 @@ struct Splash
 struct CombatText
 {
 	const Font font{ FontMethod::MSDF, 64, 12, Typeface::ChangaOne_Italic };
-	const Texture impact{ ParticleImage::Star(512, { .points = 13, .innerRadius = 0.57,
+	const Texture impact{ ProceduralImage::Star(512, { .points = 13, .innerRadius = 0.57,
 		.bulge = 0.12, .tipRoundness = 0, .valleyRoundness = 0, .roughness = 0.58 }) };
-	const Texture glint{ ParticleImage::Star(48, { .points = 4, .bulge = -0.83, .tipRoundness = 0 }) };
+	const Texture glint{ ProceduralImage::Star(48, { .points = 4, .bulge = -0.83, .tipRoundness = 0 }) };
 	const ColorF gold{ U"#FFBF24" }, red{ U"#F52E3E" }, mint{ U"#31F9A7" }, ink{ U"#201132" };
 	const TextStyle style = TextStyle::RoundOutlineShadow(0, 6.5, ink, { 0, 8.5 }, ink);
 	ParticleSystem2D damage, recovery, sparks;
@@ -1248,7 +1178,7 @@ void Main()
 	constexpr SpriteSheetLayout layout{ { 64, 64 }, 2, 1, 8 };
 	Image atlas{ layout.size(), Color{ 0, 0 } };
 	ImageProcessing::ShapeMask(Shape2D::NStar(4, 27, 9), atlas(layout.region(0)), { .thickness = 4.5 });
-	ParticleImage::Star(atlas(layout.region(1)), { .bulge = 0.62 });
+	ProceduralImage::Star(atlas(layout.region(1)), { .bulge = 0.62 });
 	const SpriteSheet starSheet{ atlas, layout };
 	ParticleSystem2D sparks{ 96 }, stars{ 16 }, wake{ 384 };
 	wake.setEmitter(480_Hz, { .speed = { 15, 90 }, .lifeTime = 730ms, .size = { 3, 9 },
@@ -1476,7 +1406,7 @@ void Main()
 	Scene::SetBackground(Color{ 13, 22, 34 });
 	const Font title{ 29, Typeface::Heavy }, label{ 20, Typeface::Bold }, note{ 16, Typeface::Medium };
 	Fields f;
-	const Texture contours = MakeContours(f.current), dot{ ParticleImage::SoftDot(64) };
+	const Texture contours = MakeContours(f.current), dot{ ProceduralImage::SoftDot(64) };
 	const ParticleCurve<ColorF> mistTint{ { 0, ColorF{ 0.12, 0.74, 1 } }, { 0.57, ColorF{ 0.95, 0.24, 0.94 } } };
 	FixedStepClock clock{ 120_Hz };
 	bool paused = false;

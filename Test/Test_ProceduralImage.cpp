@@ -10,11 +10,23 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
+# include <concepts>
 # include <limits>
 
-namespace PI = s3d::ParticleImage;
+namespace PI = s3d::ProceduralImage::v1;
 
-TEST_CASE("ParticleImage.brush_local_coordinates_and_dryness")
+TEST_CASE("ProceduralImage.default_version")
+{
+	static_assert(std::same_as<ProceduralImage::GemOptions, PI::GemOptions>);
+	static_assert(std::same_as<ProceduralImage::FlameGenerator, PI::FlameGenerator>);
+	static_assert(&ProceduralImage::ShardSheet == &PI::ShardSheet);
+
+	const PI::StarOptions star{ .points = 6 };
+	CHECK(ProceduralImage::Painted(ProceduralImage::Star(32, star), PI::PaintOptions::Gold())
+		== PI::Painted(PI::Star(32, star), PI::PaintOptions::Gold()));
+}
+
+TEST_CASE("ProceduralImage.brush_local_coordinates_and_dryness")
 {
 	CHECK_FALSE(PI::Brush(MutableImageView{}));
 	CHECK_FALSE(PI::Brush(-1));
@@ -44,7 +56,7 @@ TEST_CASE("ParticleImage.brush_local_coordinates_and_dryness")
 	CHECK(std::count(atlas.begin(), atlas.end(), Color{ 28 }) == (atlas.size().area() - 2 * left.size().area()));
 }
 
-TEST_CASE("ParticleImage.brush_wet_start_and_split_tip")
+TEST_CASE("ProceduralImage.brush_wet_start_and_split_tip")
 {
 	// Vertical sections of the InkSlash stroke start solid and separate into strands.
 	Image stroke{ 600, 160 };
@@ -74,7 +86,7 @@ TEST_CASE("ParticleImage.brush_wet_start_and_split_tip")
 	}
 }
 
-TEST_CASE("ParticleImage.brush_bend_and_resolution")
+TEST_CASE("ProceduralImage.brush_bend_and_resolution")
 {
 	const PI::BrushOptions options{ .bend = 0.500, .dryness = 0.74 };
 	const Image stroke = PI::Brush(128, options);
@@ -100,7 +112,7 @@ TEST_CASE("ParticleImage.brush_bend_and_resolution")
 	CHECK(error < (coverage / 16));
 }
 
-TEST_CASE("ParticleImage.paint_preserves_coverage")
+TEST_CASE("ProceduralImage.paint_preserves_coverage")
 {
 	CHECK_FALSE(PI::Paint(MutableImageView{}, {}));
 	CHECK_FALSE(PI::Painted({}, PI::PaintOptions::Gold()));
@@ -125,7 +137,7 @@ TEST_CASE("ParticleImage.paint_preserves_coverage")
 	CHECK(PI::Painted(Image{ 1, Color{ 0, 0 } }, PI::PaintOptions::Sticker()) == Image{ 1, Color{ 0, 0 } });
 }
 
-TEST_CASE("ParticleImage.paint_surface_and_bevel")
+TEST_CASE("ProceduralImage.paint_surface_and_bevel")
 {
 	CHECK(PI::PaintOptions::Sticker().surface == PI::PaintSurface::Resin);
 	CHECK(PI::PaintOptions::Gold().surface == PI::PaintSurface::Metal);
@@ -155,7 +167,7 @@ TEST_CASE("ParticleImage.paint_surface_and_bevel")
 	}
 }
 
-TEST_CASE("ParticleImage.paint_light_direction_and_scale")
+TEST_CASE("ProceduralImage.paint_light_direction_and_scale")
 {
 	const auto lit = [](const int32 height, const double angle)
 	{
@@ -177,7 +189,7 @@ TEST_CASE("ParticleImage.paint_light_direction_and_scale")
 	}
 }
 
-TEST_CASE("ParticleImage.paint_thin_outline_threshold")
+TEST_CASE("ProceduralImage.paint_thin_outline_threshold")
 {
 	const PI::PaintOptions paint{ .outline = (0.25 / 16), .shadowColor = ColorF{ 0, 1 }, .shadowOffset = Vec2{ 0, 0.5 } };
 	Image mask{ 24, 16, Color{ 0, 0 } };
@@ -191,7 +203,7 @@ TEST_CASE("ParticleImage.paint_thin_outline_threshold")
 	CHECK(solid[12, 12].a == 255);
 }
 
-TEST_CASE("ParticleImage.paint_outline_shadow_and_atlas")
+TEST_CASE("ProceduralImage.paint_outline_shadow_and_atlas")
 {
 	Image mask{ 64, Color{ 0, 0 } };
 	mask(20, 20, 24).fill(Palette::White);
@@ -223,7 +235,7 @@ TEST_CASE("ParticleImage.paint_outline_shadow_and_atlas")
 	CHECK(ImageProcessing::GenerateMipmaps(atlas, layout).size() == 3);
 }
 
-TEST_CASE("ParticleImage.loop_sheets")
+TEST_CASE("ProceduralImage.loop_sheets")
 {
 	constexpr SpriteSheetLayout layout{ { 34, 41 }, 3, 2, 4 };
 	const DefaultRNG saved = GetDefaultRNG();
@@ -254,7 +266,7 @@ TEST_CASE("ParticleImage.loop_sheets")
 	CHECK(saved == GetDefaultRNG());
 }
 
-TEST_CASE("ParticleImage.generate_sheet_variants_and_subviews")
+TEST_CASE("ProceduralImage.generate_sheet_variants_and_subviews")
 {
 	constexpr SpriteSheetLayout layout{ { 9, 5 }, 4, 3, 2 };
 	const PI::SheetRange range{ .first = 2, .count = 8, .variants = 2 };
@@ -291,7 +303,7 @@ TEST_CASE("ParticleImage.generate_sheet_variants_and_subviews")
 	CHECK(atlas == reference);
 }
 
-TEST_CASE("ParticleImage.generate_sheet_keeps_initial_layout_and_range")
+TEST_CASE("ProceduralImage.generate_sheet_keeps_initial_layout_and_range")
 {
 	SpriteSheetLayout layout{ { 4, 2 }, 2, 1 };
 	PI::SheetRange range{ .variants = 2 };
@@ -306,7 +318,7 @@ TEST_CASE("ParticleImage.generate_sheet_keeps_initial_layout_and_range")
 	CHECK(sheet[1, 7] == Palette::Blue);
 }
 
-TEST_CASE("ParticleImage.generate_sheet_single_frames_and_invalid_ranges")
+TEST_CASE("ProceduralImage.generate_sheet_single_frames_and_invalid_ranges")
 {
 	constexpr SpriteSheetLayout layout{ { 13, 13 }, 3, 2, 1 };
 	int32 calls = 0;

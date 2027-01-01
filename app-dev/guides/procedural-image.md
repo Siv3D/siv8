@@ -1,7 +1,10 @@
-# 粒子の絵柄とゲームの演出を作る
+# 画像を生成してゲームの演出に使う
 
 - 演出を丸ごと試すには、[ゲーム中のイベント](#ゲーム中のイベントから出す)か[時間で動く作例](#時間に合わせて動かす)から選び、[動きと重なり方](#動きと重なり方を調整する)を調整します。
-- 絵柄を作るには、[素材の選び方](#素材を選んで組み合わせる)と[素材ギャラリー](../../Test/Manual/ParticleImage.md)で見た目を比較します。[ParticleImage](../../Siv3D/include/Siv3D/ParticleImage.hpp) で初期化時に作った画像は、粒子やアイテム、UI でテクスチャを共有できます。
+- 絵柄を作るには、[素材の選び方](#素材を選んで組み合わせる)と[素材ギャラリー](../../Test/Manual/ProceduralImage.md)で見た目を比較します。[ProceduralImage](../../Siv3D/include/Siv3D/ProceduralImage.hpp) で初期化時に作った画像は、粒子やアイテム、UI でテクスチャを共有できます。
+
+`ProceduralImage::Star(64)` のように呼ぶと既定の版を使います。生成方法の版を選ぶには、
+`namespace PI = ProceduralImage::v1;` と書き、画像も設定も `PI::Star(64)`、`PI::StarOptions` のように同じ版でそろえます。
 
 ## 作例をゲームに組み込む
 
@@ -37,6 +40,9 @@ while (System::Update())
 上の例では 1 フレームに更新が何回あっても、クリック 1 回で爆発は 1 回です。物理の衝突で発生させる場合は、
 そのステップの `fx.update()` の後に追加します。次のヒットでも同じ `fx` を使えば、前の粒子も寿命まで残ります。
 
+`InkSlash` は太い筆跡と、同じ反りの細い筆跡を重ねます。細い方を `PaintOptions::Gold()` で着色し、
+`ImageProcessing::MultiplyAlpha()` で太い筆跡からはみ出す部分を消すと、かすれの隙間も残ります。
+
 ### 時間に合わせて動かす
 
 花火 `Hanabi`、焚き火 `Ember`、花吹雪 `Petals`、魔法陣 `Sigil`、波面 `Current`、
@@ -44,9 +50,8 @@ while (System::Update())
 上の例で `fx` の型を置き換え、ループの外で `int32 tick = 0;` を用意します。
 固定更新で `fx.update(++tick);`、描画で `fx.draw(tick / 120.0);` を呼びます。クリック処理は省きます。
 
-- `Ember` は `fx.draw(tick / 120.0, pos);` で薪の位置を指定できます。炎だけなら `Ember::FlameField fire;` と `int32 frame = 0;` を用意し、
-  60 Hz で `fire.advance(++frame);` を呼び、`fire.draw(pos);` で根元を合わせます。熱を進めた後の最初の描画で画像を更新します。
-  多数の火元に同じ絵を使うときは、[炎の連番](#炎のループを作る) を一度生成して共有できます。
+- `Ember` は `fx.draw(tick / 120.0, pos);` で薪の位置を指定できます。炎だけを使う場合は [炎の連番](#炎のループを作る)を一度作って共有できます。
+  周囲も照らす場合は、各コマの明るさを初期化時に記録し、`loopedIndexAt()` で炎と照明に同じコマ番号を使います。
 
 ## 動きと重なり方を調整する
 
@@ -79,7 +84,7 @@ while (System::Update())
 
 ## 光点と光跡を重ねる
 
-[`SoftDot` と `Streak`](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は白い画像なので、
+[`SoftDot` と `Streak`](../../Siv3D/include/Siv3D/ProceduralImageLight.hpp) は白い画像なので、
 同じテクスチャを使い回しながら描画時に色を変えられます。次の例では、一つの粒子群に淡い光と短くなっていく尾を重ねます。
 クリックで別の位置にも火花が出ます。
 
@@ -88,8 +93,8 @@ while (System::Update())
 
 void Main()
 {
-	const Texture dot{ ParticleImage::SoftDot(96) };
-	const Texture streak{ ParticleImage::Streak(96) };
+	const Texture dot{ ProceduralImage::SoftDot(96) };
+	const Texture streak{ ProceduralImage::Streak(96) };
 	ParticleSystem2D sparks;
 	const auto burst = [&](Vec2 pos)
 	{
@@ -121,7 +126,7 @@ void Main()
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 
 void Main()
 {
@@ -150,7 +155,7 @@ void Main()
 
 ## 炎のループを作る
 
-1 枚だけなら `ParticleImage::Flame(128)`、1 周分なら `ParticleImage::FlameSheet(layout)` で作れます。
+1 枚だけなら `ProceduralImage::Flame(128)`、1 周分なら `ProceduralImage::FlameSheet(layout)` で作れます。
 同じ炎を 2 色で作る場合は、`FlameGenerator` で熱の分布を一度だけ計算し、配色を変えて 2 本の連番を作ります。
 次の例では、左の炎は 12 コマを 1 秒、右の青い炎は 1.5 秒で 1 周します。
 配色だけを比較するときは、左右とも `12_Hz` にします。
@@ -158,7 +163,7 @@ void Main()
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 
 void Main()
 {
@@ -192,7 +197,7 @@ void Main()
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 
 void Main()
 {
@@ -215,21 +220,21 @@ void Main()
 }
 ```
 
-[生成器](../../Siv3D/include/Siv3D/ParticleImageFields.hpp)は初回の生成時に必要な分布を用意します。
+[生成器](../../Siv3D/include/Siv3D/ProceduralImageFields.hpp)は初回の生成時に必要な分布を用意します。
 この例では `precompute()` で丸い煙と渦の両方を用意し、渦を混ぜ始める瞬間の待ち時間を省いています。
-丸い煙だけを使うなら `ParticleImage::SmokeSheet(layout)` で渦の計算を省けます。
+丸い煙だけを使うなら `ProceduralImage::SmokeSheet(layout)` で渦の計算を省けます。
 事前計算しても生成時の既定値は変わりません。別のシードを試すときは `precompute(options)` と `generate(dst, options)` に同じ `options` を渡します。
 画風が決まったら初期化時に `generateSheet()` で連番を作り、ゲーム中は `SpriteSheet` を再生します。
 
 ## 複数の連番をまとめて作る
 
-[GenerateSheet](../../Siv3D/include/Siv3D/ParticleImage.hpp) に描画関数を渡すと、絵柄ごとにコマを順に生成できます。
+[GenerateSheet](../../Siv3D/include/Siv3D/ProceduralImage.hpp) に描画関数を渡すと、絵柄ごとにコマを順に生成できます。
 例えば 16 コマを 2 本に分け、光条が 4 本と 6 本のきらめきをそれぞれ 8 コマで回します。
 
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 
 void Main()
 {
@@ -258,7 +263,7 @@ void Main()
 
 手持ちの画像に書くときは `PI::GenerateSheet(atlas, layout, generate, { .first = 4, .count = 16, .variants = 2 })`
 のように範囲を指定します。各コマは余白を除いたビューです。生成後は `sheet.clip(4, 16)` を初期化時に切り出して使えます。
-[素材ギャラリー](../../Test/Manual/ParticleImage.md) では先頭に静止画を並べ、残りに連番を生成しています。
+[素材ギャラリー](../../Test/Manual/ProceduralImage.md) では先頭に静止画を並べ、残りに連番を生成しています。
 
 ## 粒子ごとに絵柄を選ぶ
 
@@ -281,7 +286,7 @@ void Main()
 void Main()
 {
 	constexpr SpriteSheetLayout layout{ { 96, 96 }, 4, 3, 8 };
-	const SpriteSheet fire{ ParticleImage::FlameSheet(layout, {
+	const SpriteSheet fire{ ProceduralImage::FlameSheet(layout, {
 		.gradient = ColorGradient{ { 0, Color{ 100, 33, 224 } }, { 0.5, Color{ 22, 216, 247 } }, { 1, Palette::White } }
 	}), layout };
 	ParticleSystem2D motes;
@@ -306,10 +311,10 @@ void Main()
 ```
 
 - 焚き火のように火元が一つなら、炎の芯を根元に保ち、煙と火の粉を別の粒子群で飛ばします。
-  [Ember](../../Test/Manual/ParticleSystem2D.md#particle-studies) は燃料の粒子からひとつの炎を作ります。丸い煙と、渦を加えた煙を 12 コマずつ並べ、
+  [Ember](../../Test/Manual/ParticleSystem2D.md#particle-studies) は薪の間で `FlameSheet` を再生します。丸い煙と、渦を加えた煙を 12 コマずつ並べ、
   `.tag = { 0, 23 }` と `ParticleFrame2D::Loop(6_Hz, { .variants = 2, .phaseByTag = true })` を使います。
   偶数なら前半、奇数なら後半、整数の `tag / 2` が各連番の開始コマです。寿命再生でも `OverLife(2)` で絵柄を選べます。
-- 静止画と異なる長さの連番を重ねるときは、[素材ギャラリー](../../Test/Manual/ParticleImage.md)のように
+- 静止画と異なる長さの連番を重ねるときは、[素材ギャラリー](../../Test/Manual/ProceduralImage.md)のように
   `draw(sheet, 選択関数, style)` を使います。関数は `const Particle2D&` を受け取り、そのシート内のコマ番号を返します。
   `-1` など範囲外の番号ならその粒子を省けます。絵柄が違っても半透明の重なりは追加順です。
 - `size` はシートの外側の余白を除いた 1 コマの幅です。全員に同じスタイルを使うときも、
@@ -319,21 +324,21 @@ void Main()
 
 | 表現 | 作り方 |
 |---|---|
-| 風、霊気、クラゲの触手 | [WispSheet](../../Siv3D/include/Siv3D/ParticleImage.hpp) は下から上へ流れます。[Moon Jellies](../../Test/Manual/ParticleSystem2D.md#particle-studies) では上下反転した連番の位相をずらして重ねています。 |
-| 水滴、絵の具の塊 | [Blob](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) の丸い輪郭を `seed` で変え、`Paint` で光沢を付けます。 |
-| 砂埃、花粉 | [Dust](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) は細かな粒がまとまって動きます。個別に飛ばす光点には `SoftDot` が使えます。 |
-| 紙吹雪、花吹雪 | [Petal・Leaf・Feather](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) の幅や反りを変えて数コマ作り、粒子の発生時に選びます。 |
-| 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ParticleImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
-| 煙突の煙、星雲 | 煙突からは [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の丸い粒を少しずつ重ね、上がるほど大きく薄くします。星雲は `.advection = 0.78` で渦を加え、濃度ごとに色を変えます。[炎の画風と煙の渦を調整する](#炎の画風と煙の渦を調整する) |
-| 宝石、結晶片 | [Gem](../../Siv3D/include/Siv3D/ParticleImageGem.hpp) でカット石や原石の内部の反射を、[Shard](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) で回転する破片の大きな明暗を表現できます。[宝石を砕く](#宝石を砕く) |
-| シャボン玉 | [Bubble](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は `.lightAngle = 45_deg` で右上に光が映ります。光だけを動かすときは角度を変えた連番を用意し、膜の模様ごと回すときは描画時に回転させます。 |
-| 閃光 | 破片と白い [Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
-| 衝撃、放電 | [Shockwave](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の模様は位相で動かし、輪全体の大きさは描画時に変えます。[Lightning](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は両端を固定したまま揺らせます。 |
+| 風、霊気、クラゲの触手 | [WispSheet](../../Siv3D/include/Siv3D/ProceduralImage.hpp) は下から上へ流れます。[Moon Jellies](../../Test/Manual/ParticleSystem2D.md#particle-studies) では上下反転した連番の位相をずらして重ねています。 |
+| 水滴、絵の具の塊 | [Blob](../../Siv3D/include/Siv3D/ProceduralImageShapes.hpp) の丸い輪郭を `seed` で変え、`Paint` で光沢を付けます。 |
+| 砂埃、花粉 | [Dust](../../Siv3D/include/Siv3D/ProceduralImageShapes.hpp) は細かな粒がまとまって動きます。個別に飛ばす光点には `SoftDot` が使えます。 |
+| 紙吹雪、花吹雪 | [Petal・Leaf・Feather](../../Siv3D/include/Siv3D/ProceduralImageShapes.hpp) の幅や反りを変えて数コマ作り、粒子の発生時に選びます。 |
+| 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ProceduralImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ProceduralImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
+| 煙突の煙、星雲 | 煙突からは [Smoke](../../Siv3D/include/Siv3D/ProceduralImageFields.hpp) の丸い粒を少しずつ重ね、上がるほど大きく薄くします。星雲は `.advection = 0.78` で渦を加え、濃度ごとに色を変えます。[炎の画風と煙の渦を調整する](#炎の画風と煙の渦を調整する) |
+| 宝石、結晶片 | [Gem](../../Siv3D/include/Siv3D/ProceduralImageGem.hpp) でカット石や原石の内部の反射を、[Shard](../../Siv3D/include/Siv3D/ProceduralImageLight.hpp) で回転する破片の大きな明暗を表現できます。[宝石を砕く](#宝石を砕く) |
+| シャボン玉 | [Bubble](../../Siv3D/include/Siv3D/ProceduralImageLight.hpp) は `.lightAngle = 45_deg` で右上に光が映ります。光だけを動かすときは角度を変えた連番を用意し、膜の模様ごと回すときは描画時に回転させます。 |
+| 閃光 | 破片と白い [Sparkle](../../Siv3D/include/Siv3D/ProceduralImageLight.hpp) を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
+| 衝撃、放電 | [Shockwave](../../Siv3D/include/Siv3D/ProceduralImageFields.hpp) の模様は位相で動かし、輪全体の大きさは描画時に変えます。[Lightning](../../Siv3D/include/Siv3D/ProceduralImageLight.hpp) は両端を固定したまま揺らせます。 |
 
 異なる素材を混ぜる場合は `Image atlas{ layout.size(), Color{ 0, 0 } };` を用意し、
 `PI::Feather(atlas(layout.region(i)), { .seed = seed });` のように各領域に生成します。
 8～16 px では羽根の切れ込みや筆跡の筋が見えにくくなるので、色や輪郭でも絵柄を区別できるようにします。
-[ギャラリー](../../Test/Manual/ParticleImage.md)の 3 キーで大きさを、B キーで背景とのコントラストを確認できます。
+[ギャラリー](../../Test/Manual/ProceduralImage.md)の 3 キーで大きさを、B キーで背景とのコントラストを確認できます。
 小さく描くときは[縮小と余白](../../docs/image/README.md#スプライトシートの縮小と余白)も確認してください。
 
 ### 宝石を砕く
@@ -349,7 +354,7 @@ void Main()
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 
 void Main()
 {

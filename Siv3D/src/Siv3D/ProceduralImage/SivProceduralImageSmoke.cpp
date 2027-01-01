@@ -12,7 +12,7 @@
 # include <bitset>
 # include "SmokeField.hpp"
 
-namespace s3d::ParticleImage::detail::smoke
+namespace s3d::ProceduralImage::inline v1::detail::smoke
 {
 	using Frames = std::bitset<Steps>;
 	using Sequence = std::array<std::vector<uint16>, Steps>;
@@ -319,7 +319,7 @@ namespace s3d::ParticleImage::detail::smoke
 	};
 }
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{

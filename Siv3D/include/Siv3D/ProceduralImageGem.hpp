@@ -12,7 +12,7 @@
 # pragma once
 # include "Image.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	/// @brief 宝石の形状
 	enum class GemShape : uint8
@@ -67,7 +67,7 @@ namespace s3d::ParticleImage
 	/// @param options 宝石の設定
 	/// @return 生成した画像。無効な寸法では空の画像
 	/// @remark 光路を計算するため、初期化時に生成して使い回すのに適しています。多数の絵柄を作るときは GemQuality::Fast で生成時間を短縮できます。
-	/// @see @ref particle_image, GemQuality
+	/// @see @ref procedural_image, GemQuality
 	[[nodiscard]]
 	Image Gem(int32 size, const GemOptions& options = {});
 
@@ -75,6 +75,6 @@ namespace s3d::ParticleImage
 	/// @param dst 出力先
 	/// @param options 宝石の設定
 	/// @return 空のビューなら false、それ以外は true
-	/// @see @ref particle_image, GemQuality
+	/// @see @ref procedural_image, GemQuality
 	bool Gem(MutableImageView dst, const GemOptions& options = {});
 }

@@ -10,11 +10,11 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-# include <Siv3D/ParticleImageGem.hpp>
+# include <Siv3D/ProceduralImageGem.hpp>
 
-namespace PI = s3d::ParticleImage;
+namespace PI = s3d::ProceduralImage::v1;
 
-TEST_CASE("ParticleImage.gem_dimensions_and_rectangular_view")
+TEST_CASE("ProceduralImage.gem_dimensions_and_rectangular_view")
 {
 	CHECK_FALSE(PI::Gem(-1));
 	CHECK_FALSE(PI::Gem(0));
@@ -42,7 +42,7 @@ TEST_CASE("ParticleImage.gem_dimensions_and_rectangular_view")
 	}
 }
 
-TEST_CASE("ParticleImage.gem_fast_preserves_coverage_for_all_shapes")
+TEST_CASE("ProceduralImage.gem_fast_preserves_coverage_for_all_shapes")
 {
 	const DefaultRNG saved = GetDefaultRNG();
 	const auto premultiplied = [](Color c)
@@ -74,7 +74,7 @@ TEST_CASE("ParticleImage.gem_fast_preserves_coverage_for_all_shapes")
 	CHECK(GetDefaultRNG() == saved);
 }
 
-TEST_CASE("ParticleImage.gem_base_color_and_opacity")
+TEST_CASE("ProceduralImage.gem_base_color_and_opacity")
 {
 	const Image white = PI::Gem(20, { .color = Palette::White });
 	const Image black = PI::Gem(20, { .color = Palette::Black });

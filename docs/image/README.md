@@ -109,13 +109,18 @@ void Main()
 | [切り出し・拡縮・変形](../../Siv3D/include/Siv3D/ImageTransform.hpp) | 寸法を保つ切り出しは Clipped、等幅の余白は Padded。FitSize で出力を準備すれば Resize で繰り返し使える。直角回転は Rotate90、固定キャンバスの回転は Rotate。任意の出力範囲には WarpAffine / WarpPerspective を使う。 |
 | [アルファによる画素の抽選](../../Siv3D/include/Siv3D/AlphaSampler2D.hpp) | 密度に沿って点を選ぶときは分布を一度作る。一般の重み列には DiscreteDistribution が使える。AlphaSampler2D は透明な区間を省き、整数の重みと局所座標を保持する。全透明なら抽選結果は none。 |
 
-### 粒子用の素材
+### 素材画像と連番の生成
 
-[ParticleImage](../../Siv3D/include/Siv3D/ParticleImage.hpp) の[使い分けと連番の作成](../../app-dev/guides/particle-image.md)。
+[ProceduralImage](../../Siv3D/include/Siv3D/ProceduralImage.hpp) の[使い分けと連番の作成](../../app-dev/guides/procedural-image.md)。
+
+`ProceduralImage` では、同じ入力に対する絵柄を選べるよう、生成関数とその設定型、生成器、着色、連番生成を同じ名前空間で版管理する。
+`v1` はインライン名前空間で、版を省略しても同じ関数と型を使う。Siv3D v0.8 のリリースまでは絵柄や既定値を `v1` 内で調整する。
+版の比較ではシードと設定をそろえ、形や配色の変更と、処理系や計算順による丸めの差を区別する。
+
 すべての生成座標と乱数列をビュー内で完結させる。配置の変更や他の素材の追加で絵柄が変わると、
 同じ粒子の動きで配色や仕上げを比較できない。位置と姿勢の抽選には別の乱数列を使う。
 
-[複数の連番を作る](../../app-dev/guides/particle-image.md#複数の連番をまとめて作る)場合、`GenerateSheet` の出力先指定版では各コマの外側を消去しない。
+[複数の連番を作る](../../app-dev/guides/procedural-image.md#複数の連番をまとめて作る)場合、`GenerateSheet` の出力先指定版では各コマの外側を消去しない。
 別の素材や描きかけのセルを保てる一方、縮小用の余白は全体を用意するときに透明な黒で初期化する必要がある。
 位相や進行度は開始位置に依存させず、切り出してからの [コマ選択](../renderer2d/particle-system-2d.md#同じシートから粒子ごとに選ぶ) と揃える。
 
@@ -124,27 +129,27 @@ void Main()
 光沢はエッジの向きに合わせ、輪郭の内側や穴にも反映する。煙と炎は画素ごとの濃度で配色を選ぶ。
 このとき配色のアルファは素材の被覆率に掛ける。配色側だけでアルファを決める Colorize とは役割が異なる。
 
-[素材ギャラリー](../../Test/Manual/ParticleImage.md) では、原寸と縮小時の明暗両背景を比較する。
+[素材ギャラリー](../../Test/Manual/ProceduralImage.md) では、原寸と縮小時の明暗両背景を比較する。
 粒子の見た目を比較するときは同じシミュレーションを繰り返し描き、発生順・時刻・姿勢を固定する。
 負荷を比較するときは初期化時の素材生成、ミップ生成と転送、[毎フレームの描画](../renderer2d/particle-system-2d.md#同じシートから粒子ごとに選ぶ)を分ける。
 
 [Gems の比較](../../Test/Manual/ParticleSystem2D.md#particle-studies)では、原石の大きな面、薄片の側面、単粒と小片の輪郭を同じシードで確認する。
-[Gem](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageGem.cpp) は内部反射の光路を面ごとに束ねる。
+[Gem](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageGem.cpp) は内部反射の光路を面ごとに束ねる。
 Fast は輪郭と縁取りを横切りうる画素では High と同じ位置をサンプリングする。
 細長いセルでも被覆率を保つため、判定には正規化した画素の長い方の辺を使う。
-[Shard](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageLight.cpp) は多数の回転コマを作るため、
+[Shard](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageLight.cpp) は多数の回転コマを作るため、
 固定した光源と回転する面の法線から色を求める。半透明の面を別々に合成すると継ぎ目が出るので、画素内の面積と色を集計してからアルファを掛ける。
-両者の[配色](../../Siv3D/src/Siv3D/ParticleImage/GemPalette.cpp)は、6 色の基準パレットから OKLab で基調色に対する明度・彩度・色相の変化を補間する。
+両者の[配色](../../Siv3D/src/Siv3D/ProceduralImage/GemPalette.cpp)は、6 色の基準パレットから OKLab で基調色に対する明度・彩度・色相の変化を補間する。
 無彩色の近くでは色相の重みを弱め、色域外では明度と色相を保ってクロマを下げる。
 
 #### 星の輪郭と仕上げ
 
-[Star](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageShapes.cpp) の先端と谷は、辺と接線を共有する円弧で丸める。
+[Star](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageShapes.cpp) の先端と谷は、辺と接線を共有する円弧で丸める。
 手描き風の揺らぎは先端と谷に割り当て、極角で補間する。分割点ごとに乱数を引くと、辺が直線になるときに輪郭まで変わってしまう。
 先端と谷の角度差を 1 とすると、角度の変位は最大 1/8、補間の傾きは最大 3/2 なので、変形後の角度の微分は
 `1 − (2/8) × (3/2) = 5/8` 以上になり、角度の順序を保てる。
 
-[Paint](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImage.cpp) では `gloss` の省略と明示的な 0 を区別する。
+[Paint](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImage.cpp) では `gloss` の省略と明示的な 0 を区別する。
 同じ設定の `surface` だけを切り替えても光沢が材質に追従し、0 を指定したときはどの材質でも反射を消せる。
 行ごとに着色できるかの判定と陰影計算には、画像ごとに一度決めた同じ光沢の強さを使う。
 
@@ -155,7 +160,7 @@ Fast は輪郭と縁取りを横切りうる画素では High と同じ位置を
 
 #### シャボン玉の干渉色と反射
 
-[Bubble](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageBubble.cpp) は球の手前と奥の膜をそれぞれ空気に挟まれた水の薄膜として扱う。
+[Bubble](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageBubble.cpp) は球の手前と奥の膜をそれぞれ空気に挟まれた水の薄膜として扱う。
 球面の法線と視線から[屈折角と偏光ごとの反射率](https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission)を求め、
 [薄膜干渉](https://doi.org/10.1145/3072959.3073620)による反射を 380～780 nm の 41 波長で計算する。
 等エネルギーの白色光を仮定し、[Wyman らの式 4・表 1](https://jcgt.org/published/0002/02/01/paper.pdf)で近似した CIE 1931 等色関数から線形 RGB に変換する。
@@ -177,20 +182,20 @@ Windows x64 の Core i9-14900HX で AVX2 を使用した測定例（MSVC 19.52�
 
 #### 炎と煙の周期と再利用
 
-[画風と渦の調整例](../../app-dev/guides/particle-image.md#炎の画風と煙の渦を調整する)。
-静止画・シート・生成器で同じ位相の絵をそろえるため、[時刻の計算](../../Siv3D/src/Siv3D/ParticleImage/ParticleField.hpp)は
+[画風と渦の調整例](../../app-dev/guides/procedural-image.md#炎の画風と煙の渦を調整する)。
+静止画・シート・生成器で同じ位相の絵をそろえるため、[時刻の計算](../../Siv3D/src/Siv3D/ProceduralImage/ProceduralField.hpp)は
 出力のコマ数にかかわらず 1 周を 96 等分する。位相を 1 周内に戻してからステップ内の位置を 24 ビットに丸める。
 例えば 60 コマ用に移流の刻み幅を変えると、同じ位相でも移動距離や冷却の積み重ねが変わる。
 中間時刻では前後の基準コマを循環参照する。取得順に依存する状態や共有のキャッシュは持たない。
 
-[炎](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageFlame.cpp)では燃料と熱を上へ運び、燃料の消費量に応じて発熱させる。
+[炎](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageFlame.cpp)では燃料と熱を上へ運び、燃料の消費量に応じて発熱させる。
 256 行の格子で 1 ステップに (0.5～2.75) × 256 / 96 行進むので、双線形補間の参照先は必ず下の行に収まる。
 この条件から下の行から順に周期全体を解ける。高さ方向の履歴は 16 行で足りる。
 単発で必要なのは指定時刻を挟む 4 面で、画面上端に近いほど計算を省ける時刻が増える。
 中間コマは、炎の先端が二重に見えないよう流れに沿って熱を補間してから着色する。
 幅と傾きは出力時に適用し、細い炎も画素を覆う面積で縮小する。
 
-[煙](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageSmoke.cpp)は[丸い粒と渦の分布](../../Siv3D/src/Siv3D/ParticleImage/SmokeField.hpp)を
+[煙](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageSmoke.cpp)は[丸い粒と渦の分布](../../Siv3D/src/Siv3D/ProceduralImage/SmokeField.hpp)を
 着色前の 16 ビットの被覆率で別々に保持する。丸い粒だけなら要求された時刻を直接計算できる。
 渦は上昇方向に限定されないため、単発でも先頭の 3 周前から同じ順に計算する。末尾の次は保存済みの先頭に戻る。
 両者を混ぜるときは時間補間後の被覆率を光学的厚みに戻し、大きな形と局所的な濃淡を分けて混ぜる。
@@ -202,7 +207,7 @@ Windows x64 の Core i9-14900HX で AVX2 を使用した測定例（MSVC 19.52�
 
 #### 稲妻の分岐と発光
 
-[Lightning](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageLightning.cpp) は位相 0 の主線で枝の根元と方向を選び、
+[Lightning](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageLightning.cpp) は位相 0 の主線で枝の根元と方向を選び、
 揺らした主線の同じ節から枝を伸ばす。毎コマ折れ方を評価し直すと、隣の節に枝が飛び移る。
 再生順によらず静止画と連番を一致させるため、主線と各枝に独立した乱数列を使う。
 
@@ -215,7 +220,7 @@ Windows x64 の Core i9-14900HX で AVX2 を使用した測定例（MSVC 19.52�
 
 #### きらめきと光の輪
 
-[Sparkle](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageLight.cpp) は主光条と副光条をそれぞれ最も近い軸からの距離で評価する。
+[Sparkle](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageLight.cpp) は主光条と副光条をそれぞれ最も近い軸からの距離で評価する。
 光条を増やしても中心が白く広がらないよう、芯の周囲では光条の強さの二乗に応じて白を混ぜる。
 主光条は中心からの距離 `r` に対して `1 − r⁴` で減衰させ、先端まで色を残す。
 
@@ -230,7 +235,7 @@ SoftRing はぼかした外円から内円を引いて輪を作る。輪の太�
 
 #### 小さな粒の被覆率
 
-[Feather・Leaf・Petal](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageShapes.cpp) は、幅が狭いと輪郭全体が
+[Feather・Leaf・Petal](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageShapes.cpp) は、幅が狭いと輪郭全体が
 隣り合う標本列の間に収まる。縦に 16 分割した各走査線で横方向の区間長を積分すると、最小幅を設けずに
 細い葉や羽軸を残せる。輪郭の揺らぎで生じる交差は偶奇規則で塗り、飛沫の重なりも不透明に保つ Ink とは区別する。
 
@@ -239,9 +244,9 @@ Feather の切れ込みは羽弁の外縁から羽軸へ向かうほど根元側
 深い裂け目には広い間隔を割り当て、羽軸に沿う隙間を白マスクに残す。
 
 細い光跡や砂粒は画素の中心だけを検査すると、幅が 1 px を下回ったときに消えたり明るさが跳ねたりする。
-[Streak](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageLight.cpp) は横方向、
-[Dust](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageShapes.cpp) は縦横の画素幅にわたって濃度を積分する。
-[Wisp](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageFields.cpp) は傾きと画素幅に応じて筋を広げた分だけ濃度を下げる。
+[Streak](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageLight.cpp) は横方向、
+[Dust](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageShapes.cpp) は縦横の画素幅にわたって濃度を積分する。
+[Wisp](../../Siv3D/src/Siv3D/ProceduralImage/SivProceduralImageFields.cpp) は傾きと画素幅に応じて筋を広げた分だけ濃度を下げる。
 
 同じ M2 で基本素材を確保済みの 64 px / 160 px のビューに生成したときの参考値（µs）。
 Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央値。Wisp は位相を 1 周、ほかは既定の設定を使用した。

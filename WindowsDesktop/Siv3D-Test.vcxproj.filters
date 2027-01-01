@@ -238,19 +238,19 @@
     <ClCompile Include="..\Test\Test_ShapeMask.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_ParticleImage.cpp">
+    <ClCompile Include="..\Test\Test_ProceduralImage.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_ParticleImageShapes.cpp">
+    <ClCompile Include="..\Test\Test_ProceduralImageShapes.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_ParticleImageFields.cpp">
+    <ClCompile Include="..\Test\Test_ProceduralImageFields.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_ParticleImageLight.cpp">
+    <ClCompile Include="..\Test\Test_ProceduralImageLight.cpp">
       <Filter>Test</Filter>
     </ClCompile>
-    <ClCompile Include="..\Test\Test_ParticleImageGem.cpp">
+    <ClCompile Include="..\Test\Test_ProceduralImageGem.cpp">
       <Filter>Test</Filter>
     </ClCompile>
     <ClCompile Include="..\Test\Test_AlphaSampler2D.cpp">

@@ -16,7 +16,7 @@
 # include "Optional.hpp"
 # include "SpriteSheetLayout.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	////////////////////////////////////////////////////////////////
 	//
@@ -25,13 +25,13 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 煙のふくらみと濃淡の設定
-	/// @anchor particle_image_fields
+	/// @anchor procedural_image_fields
 	/// @remark Smoke, Wisp, Flame, Shockwave の phase は 1 周を 1 とし、小数部分を使います。
 	/// N コマをループさせる場合は seed を固定し、0 番から順に phase を `i / double(N)` とします。
 	/// 設定値は各項目の範囲に制限します。
 	/// @remark gradient は薄い部分を 0、濃い部分や明るい芯を 1 として色を選びます。
 	/// 色のアルファ値は素材の不透明度に掛かります。不透明な色だけでも素材の輪郭を保てます。
-	/// @see @ref particle_image
+	/// @see @ref procedural_image
 	struct SmokeOptions
 	{
 		/// @brief ふくらみの配置や内部の模様を決めるシード
@@ -60,12 +60,12 @@ namespace s3d::ParticleImage
 	/// @param size 正方形の一辺（ピクセル）
 	/// @param options 煙の設定
 	/// @remark advection が正のときは渦の初期計算が必要です。連番は SmokeSheet()、繰り返しの調整は SmokeGenerator で計算を共有できます。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	[[nodiscard]]
 	Image Smoke(int32 size, const SmokeOptions& options = {});
 
 	/// @brief 出力先全体に煙の粒を作ります。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	bool Smoke(MutableImageView dst, const SmokeOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -135,7 +135,7 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 風や霊気のようにたなびく半透明の筋の設定
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	struct WispOptions
 	{
 		/// @brief 筋の並びや流れの形を決めるシード
@@ -157,12 +157,12 @@ namespace s3d::ParticleImage
 	/// @brief 上へたなびく細い筋を重ねた画像を作ります。`.width = 0.32, .curl = 0.25` で細く穏やかな流れになります。
 	/// @param size 正方形の一辺（ピクセル）
 	/// @param options 流れの設定
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	[[nodiscard]]
 	Image Wisp(int32 size, const WispOptions& options = {});
 
 	/// @brief 出力先全体に流れを作ります。縦長の領域を使うと筋が長く伸びます。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	bool Wisp(MutableImageView dst, const WispOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -172,7 +172,7 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 下から上に向かって揺らめく炎の設定
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	struct FlameOptions
 	{
 		/// @brief 火の先の分かれ方や内部の模様を決めるシード
@@ -201,12 +201,12 @@ namespace s3d::ParticleImage
 	/// @param size 正方形の一辺（ピクセル）
 	/// @param options 炎の設定
 	/// @remark 1 枚でも熱分布の計算が必要です。連番は FlameSheet()、繰り返しの調整は FlameGenerator で計算を共有できます。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	[[nodiscard]]
 	Image Flame(int32 size, const FlameOptions& options = {});
 
 	/// @brief 出力先全体に上向きの炎を作ります。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	bool Flame(MutableImageView dst, const FlameOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -276,7 +276,7 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 衝撃波の輪と飛沫の設定。中心から画像の辺までの距離を 1 とします。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	struct ShockwaveOptions
 	{
 		/// @brief 輪の切れ目や飛沫の配置を決めるシード
@@ -304,11 +304,11 @@ namespace s3d::ParticleImage
 	/// @brief 衝撃波を作ります。`.roughness = 0, .spray = 0` で滑らかな輪になります。
 	/// @param size 正方形の一辺（ピクセル）
 	/// @param options 衝撃波の設定
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	[[nodiscard]]
 	Image Shockwave(int32 size, const ShockwaveOptions& options = {});
 
 	/// @brief 出力先全体に衝撃波を作ります。
-	/// @see @ref particle_image_fields
+	/// @see @ref procedural_image_fields
 	bool Shockwave(MutableImageView dst, const ShockwaveOptions& options = {});
 }

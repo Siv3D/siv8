@@ -14,7 +14,7 @@
 # include <Siv3D/Colors.hpp>
 # include <Siv3D/Math.hpp>
 
-namespace s3d::ParticleImage::detail
+namespace s3d::ProceduralImage::inline v1::detail
 {
 	// Display-space stops from the outline through the body color to the brightest reflection.
 	struct GemPalette

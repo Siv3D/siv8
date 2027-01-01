@@ -12,10 +12,10 @@
 # pragma once
 # include <cmath>
 # include <random>
-# include <Siv3D/ParticleImage.hpp>
+# include <Siv3D/ProceduralImage.hpp>
 # include <Siv3D/Vector4D.hpp>
 
-namespace s3d::ParticleImage::Field
+namespace s3d::ProceduralImage::inline v1::Field
 {
 	inline constexpr int32 Resolution = 256;
 	inline constexpr int32 Steps = 96;

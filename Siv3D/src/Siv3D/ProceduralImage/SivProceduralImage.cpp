@@ -14,14 +14,14 @@
 # include <cmath>
 # include <memory>
 # include <type_traits>
-# include <Siv3D/ParticleImage.hpp>
+# include <Siv3D/ProceduralImage.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/SIMD.hpp>
 # include <Siv3D/Utility.hpp>
-# include "ParticleField.hpp"
-# include "ParticleFieldSIMD.hpp"
+# include "ProceduralField.hpp"
+# include "ProceduralFieldSIMD.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{
@@ -627,7 +627,7 @@ namespace s3d::ParticleImage
 				return (static_cast<float>(q) * 0x1p-31f - 1.0f);
 			}
 
-		# if SIV3D_PARTICLE_AVX2
+		# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 			using Field::Float8;
 
@@ -688,7 +688,7 @@ namespace s3d::ParticleImage
 					return (a + Ease(y - i) * (point(k + Y) - a));
 				}
 
-			# if SIV3D_PARTICLE_AVX2
+			# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 				[[nodiscard]] Float8 point(__m256i k, uint32 stride = X) const noexcept
 				{
@@ -723,7 +723,7 @@ namespace s3d::ParticleImage
 					for (int32 i = -Radius; i < Radius; i += Field::Lanes<V>)
 					{
 						const uint32 k = (slice.key + static_cast<uint32>(i) * dy);
-					# if SIV3D_PARTICLE_AVX2
+					# if SIV3D_PROCEDURAL_IMAGE_AVX2
 						if constexpr (std::is_same_v<V, Float8>)
 						{
 							const auto offsets = _mm256_mullo_epi32(_mm256_set1_epi32(dy), _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7));
@@ -740,7 +740,7 @@ namespace s3d::ParticleImage
 				[[nodiscard]] V operator ()(V y) const noexcept
 				{
 					const float* center = (values + Radius);
-				# if SIV3D_PARTICLE_AVX2
+				# if SIV3D_PROCEDURAL_IMAGE_AVX2
 					if constexpr (std::is_same_v<V, Float8>)
 					{
 						const Float8 i = _mm256_floor_ps(y.value);

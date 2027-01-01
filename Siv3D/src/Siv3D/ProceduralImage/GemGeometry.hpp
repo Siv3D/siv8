@@ -15,11 +15,11 @@
 # include <cmath>
 # include <utility>
 # include <vector>
-# include <Siv3D/ParticleImageGem.hpp>
+# include <Siv3D/ProceduralImageGem.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Random.hpp>
 
-namespace s3d::ParticleImage::detail::gem
+namespace s3d::ProceduralImage::inline v1::detail::gem
 {
 	// All distances are measured in the normalized cut, before scaling to
 	// the target view. The camera looks down the negative Z axis.

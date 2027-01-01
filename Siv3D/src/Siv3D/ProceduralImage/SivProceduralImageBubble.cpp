@@ -14,11 +14,11 @@
 # include <cmath>
 # include <cstring>
 # include <numbers>
-# include <Siv3D/ParticleImageLight.hpp>
+# include <Siv3D/ProceduralImageLight.hpp>
 # include <Siv3D/Math.hpp>
-# include "ParticleFieldSIMD.hpp"
+# include "ProceduralFieldSIMD.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{
@@ -49,7 +49,7 @@ namespace s3d::ParticleImage
 		[[nodiscard]] inline float Tanh(float x) noexcept { return std::tanh(x); }
 		[[nodiscard]] inline Phase<float> SinCos(float x) noexcept { return { std::sin(x), std::cos(x) }; }
 
-	# if SIV3D_PARTICLE_AVX2
+	# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 		using Field::Float8;
 
@@ -224,7 +224,7 @@ namespace s3d::ParticleImage
 				return { fetch(row), fetch(row + Width), fetch(row + 2 * Width) };
 			}
 
-		# if SIV3D_PARTICLE_AVX2
+		# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 			[[nodiscard]] RGB<Float8> lookup(Float8 z, Float8 distance) const noexcept
 			{
@@ -494,7 +494,7 @@ namespace s3d::ParticleImage
 			void finish() const noexcept {}
 		};
 
-	# if SIV3D_PARTICLE_AVX2
+	# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 		// An eight-lane packet holds half a 4x4 grid, two 2x2 grids or
 		// eight pixel centers. Queue only the latter two across pixels.

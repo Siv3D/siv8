@@ -13,7 +13,7 @@
 # include <cmath>
 # include "GemPalette.hpp"
 
-namespace s3d::ParticleImage::detail
+namespace s3d::ProceduralImage::inline v1::detail
 {
 	namespace
 	{

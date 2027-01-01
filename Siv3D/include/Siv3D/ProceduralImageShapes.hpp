@@ -12,7 +12,7 @@
 # pragma once
 # include "Image.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	////////////////////////////////////////////////////////////////
 	//
@@ -21,10 +21,10 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 辺の曲がり方と角の丸みを別々に指定する星の設定
-	/// @anchor particle_image_shapes
+	/// @anchor procedural_image_shapes
 	/// @remark Star, Petal, Leaf, Feather, Ink, Blob, Dust は透明な背景に白い素材を描きます。
 	/// 設定値は各項目の範囲に制限します。
-	/// @see @ref particle_image
+	/// @see @ref procedural_image
 	struct StarOptions
 	{
 		/// @brief 先端の数（3～32）。最初の先端が真上を向きます。
@@ -52,12 +52,12 @@ namespace s3d::ParticleImage
 	/// @brief 白い星を作ります。`.points = 4, .bulge = -1, .tipRoundness = 0` で鋭い四方向の光になります。
 	/// @param size 正方形の一辺（ピクセル）
 	/// @param options 星の設定
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Star(int32 size, const StarOptions& options = {});
 
 	/// @brief 出力先全体に白い星を作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Star(MutableImageView dst, const StarOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -86,12 +86,12 @@ namespace s3d::ParticleImage
 	};
 
 	/// @brief 上がふくらみ、根元に向かって細くなる白い花びらを作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Petal(int32 size, const PetalOptions& options = {});
 
 	/// @brief 出力先全体に白い花びらを作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Petal(MutableImageView dst, const PetalOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -117,12 +117,12 @@ namespace s3d::ParticleImage
 	};
 
 	/// @brief 先端が上を向いた、両端のとがった白い葉を作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Leaf(int32 size, const LeafOptions& options = {});
 
 	/// @brief 出力先全体に白い葉を作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Leaf(MutableImageView dst, const LeafOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -148,12 +148,12 @@ namespace s3d::ParticleImage
 	};
 
 	/// @brief 羽軸に向かって斜めに裂けた白い羽根を作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Feather(int32 size, const FeatherOptions& options = {});
 
 	/// @brief 出力先全体に白い羽根を作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Feather(MutableImageView dst, const FeatherOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -176,12 +176,12 @@ namespace s3d::ParticleImage
 	};
 
 	/// @brief 長く伸びた突起の先にしずくが飛び散る、白いインクのシルエットを作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Ink(int32 size, const InkOptions& options = {});
 
 	/// @brief 出力先全体にインクの飛び散りを作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Ink(MutableImageView dst, const InkOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -204,12 +204,12 @@ namespace s3d::ParticleImage
 	};
 
 	/// @brief なめらかな輪郭の白い塊を作ります。`.lobes = 3, .irregularity = 0.35` で丸い水滴のような形になります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Blob(int32 size, const BlobOptions& options = {});
 
 	/// @brief 出力先全体になめらかな輪郭の白い塊を作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Blob(MutableImageView dst, const BlobOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -236,11 +236,11 @@ namespace s3d::ParticleImage
 
 	/// @brief 中心ほど密になる白い粒の集まりを作ります。`.count = 180, .grainSize = 0.024` で細かい砂埃になります。
 	/// @remark 粒をまとめて 1 枚の画像として動かせます。個々の粒は独立して動きません。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	[[nodiscard]]
 	Image Dust(int32 size, const DustOptions& options = {});
 
 	/// @brief 出力先全体に白い粒の集まりを作ります。
-	/// @see @ref particle_image_shapes
+	/// @see @ref procedural_image_shapes
 	bool Dust(MutableImageView dst, const DustOptions& options = {});
 }

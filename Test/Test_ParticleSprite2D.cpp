@@ -17,7 +17,7 @@
 TEST_CASE("ParticleSprite2D::clipped_variants_preserve_order_and_aspect")
 {
 	constexpr SpriteSheetLayout layout{ { 8, 12 }, 3, 2, 2 };
-	const Image atlas = ParticleImage::GenerateSheet(layout, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
+	const Image atlas = ProceduralImage::v1::GenerateSheet(layout, [](MutableImageView cell, const ProceduralImage::v1::SheetFrame& f)
 	{
 		constexpr Color frames[][2]{
 			{ Color{ 0, 128, 0, 128 }, Color{ 0, 0, 128, 128 } },

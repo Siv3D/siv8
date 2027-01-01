@@ -10,11 +10,11 @@
 //-----------------------------------------------
 
 # include "Siv3DTest.hpp"
-# include <Siv3D/ParticleImageLight.hpp>
+# include <Siv3D/ProceduralImageLight.hpp>
 
-namespace PI = s3d::ParticleImage;
+namespace PI = s3d::ProceduralImage::v1;
 
-TEST_CASE("ParticleImage.light_views_and_alpha")
+TEST_CASE("ProceduralImage.light_views_and_alpha")
 {
 	const auto check = [](const auto generate, const bool whiteMask = false)
 	{
@@ -63,7 +63,7 @@ TEST_CASE("ParticleImage.light_views_and_alpha")
 	check([](auto dst) { return PI::Shard(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 }
 
-TEST_CASE("ParticleImage.soft_dot_falloff")
+TEST_CASE("ProceduralImage.soft_dot_falloff")
 {
 	Image expected{ 96, Arg::generator0_1 = [](const Vec2 uv)
 	{
@@ -81,7 +81,7 @@ TEST_CASE("ParticleImage.soft_dot_falloff")
 	CHECK(PI::SoftDot(9, { .falloff = 0 }) == PI::SoftDot(9, { .falloff = 0.25 }));
 }
 
-TEST_CASE("ParticleImage.streak_direction_and_subpixel_width")
+TEST_CASE("ProceduralImage.streak_direction_and_subpixel_width")
 {
 	const Image streak = PI::Streak(101);
 	CHECK(streak[20, 50].a > 250);
@@ -99,7 +99,7 @@ TEST_CASE("ParticleImage.streak_direction_and_subpixel_width")
 	CHECK(PI::Streak(16, { .width = 0 }) == Image{ 16, Color{ 0, 0 } });
 }
 
-TEST_CASE("ParticleImage.soft_ring_rim_and_bokeh")
+TEST_CASE("ProceduralImage.soft_ring_rim_and_bokeh")
 {
 	const Image ring = PI::SoftRing(101);
 	CHECK(ring[50, 50] == Color{ 0, 0 });
@@ -122,7 +122,7 @@ TEST_CASE("ParticleImage.soft_ring_rim_and_bokeh")
 	CHECK(thin[4, 7].a < PI::SoftRing(9)[4, 7].a);
 }
 
-TEST_CASE("ParticleImage.soft_ring_diameter")
+TEST_CASE("ProceduralImage.soft_ring_diameter")
 {
 	// Once the inner disk disappears, extra thickness must not spread out the blur.
 	for (const int32 size : { 32, 129 })
@@ -136,7 +136,7 @@ TEST_CASE("ParticleImage.soft_ring_diameter")
 	}
 }
 
-TEST_CASE("ParticleImage.sparkle_rays")
+TEST_CASE("ProceduralImage.sparkle_rays")
 {
 	const Image cross = PI::Sparkle(81);
 	CHECK(cross[40, 40] == Palette::White);
@@ -156,7 +156,7 @@ TEST_CASE("ParticleImage.sparkle_rays")
 	CHECK(wide[39, 62].a > cross[39, 62].a);
 }
 
-TEST_CASE("ParticleImage.sparkle_core_and_tips")
+TEST_CASE("ProceduralImage.sparkle_core_and_tips")
 {
 	// The main rays should still be distinct four fifths of the way to the edge.
 	CHECK(PI::Sparkle(128)[64, 114].a > 96);
@@ -169,7 +169,7 @@ TEST_CASE("ParticleImage.sparkle_core_and_tips")
 	CHECK(PI::Sparkle(32, { .color = ColorF{ 1.0, 0.0 } }) == Image{ 32, Color{ 0, 0 } });
 }
 
-TEST_CASE("ParticleImage.sparkle_thin_ray_rotation")
+TEST_CASE("ProceduralImage.sparkle_thin_ray_rotation")
 {
 	// At zero angle each main ray falls between two pixel centers.
 	const auto coverage = [](const double angle)
@@ -191,7 +191,7 @@ TEST_CASE("ParticleImage.sparkle_thin_ray_rotation")
 	}
 }
 
-TEST_CASE("ParticleImage.bubble_film_and_reflection")
+TEST_CASE("ProceduralImage.bubble_film_and_reflection")
 {
 	const Image bubble = PI::Bubble(101);
 	CHECK(bubble[50, 50].a < 32);
@@ -218,7 +218,7 @@ TEST_CASE("ParticleImage.bubble_film_and_reflection")
 	CHECK(std::ranges::any_of(rainbow, [](Color c) { return (c.r + 60 < c.b); }));
 }
 
-TEST_CASE("ParticleImage.bubble_coverage_and_premultiplication")
+TEST_CASE("ProceduralImage.bubble_coverage_and_premultiplication")
 {
 	Image small{ 32, 16, Palette::Yellow };
 	REQUIRE(PI::Bubble(MutableImageView{ small }));
@@ -231,7 +231,7 @@ TEST_CASE("ParticleImage.bubble_coverage_and_premultiplication")
 	CHECK(std::ranges::all_of(large, [](Color c) { return (c.r <= c.a) && (c.g <= c.a) && (c.b <= c.a); }));
 }
 
-TEST_CASE("ParticleImage.shard_seed_and_width")
+TEST_CASE("ProceduralImage.shard_seed_and_width")
 {
 	const DefaultRNG saved = GetDefaultRNG();
 	const Image crystal = PI::Shard(96, { .seed = 87 });
@@ -247,7 +247,7 @@ TEST_CASE("ParticleImage.shard_seed_and_width")
 	CHECK(std::ranges::none_of(thin, [](Color c) { return (c.a == 255); }));
 }
 
-TEST_CASE("ParticleImage.shard_rotation_and_opacity")
+TEST_CASE("ProceduralImage.shard_rotation_and_opacity")
 {
 	const Image front = PI::Shard(48);
 	const Image side = PI::Shard(48, { .phase = 0.25 });
@@ -282,7 +282,7 @@ TEST_CASE("ParticleImage.shard_rotation_and_opacity")
 	CHECK(minWidth >= (0.60 * maxWidth));
 }
 
-TEST_CASE("ParticleImage.lightning_fixed_endpoints_and_cycle")
+TEST_CASE("ProceduralImage.lightning_fixed_endpoints_and_cycle")
 {
 	const auto bolt = PI::Lightning(101);
 	REQUIRE(bolt);
@@ -313,7 +313,7 @@ TEST_CASE("ParticleImage.lightning_fixed_endpoints_and_cycle")
 	CHECK(std::count(atlas.begin(), atlas.end(), Palette::Yellow) == (atlas.size().area() - slot.size().area()));
 }
 
-TEST_CASE("ParticleImage.lightning_subpixel_core_and_glow")
+TEST_CASE("ProceduralImage.lightning_subpixel_core_and_glow")
 {
 	// With a blue halo, red measures the white core. A branch must not mask a gap.
 	for (const int32 size : { 16, 32 })

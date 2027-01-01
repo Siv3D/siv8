@@ -19,12 +19,12 @@
 // MSVC emits the AVX2 intrinsics locally, without changing the ISA for the
 // whole translation unit. Other compilers use the scalar kernel by default.
 # if SIV3D_INTRINSIC(SSE) && ((defined(_MSC_VER) && !defined(__clang__)) || defined(__AVX2__))
-#	define SIV3D_PARTICLE_AVX2 1
+#	define SIV3D_PROCEDURAL_IMAGE_AVX2 1
 # else
-#	define SIV3D_PARTICLE_AVX2 0
+#	define SIV3D_PROCEDURAL_IMAGE_AVX2 0
 # endif
 
-namespace s3d::ParticleImage::Field
+namespace s3d::ProceduralImage::inline v1::Field
 {
 	template <class V>
 	inline constexpr int32 Lanes = (sizeof(V) / sizeof(float));
@@ -42,7 +42,7 @@ namespace s3d::ParticleImage::Field
 
 	[[nodiscard]] inline float Exp(float x) noexcept { return std::exp(x); }
 
-# if SIV3D_PARTICLE_AVX2
+# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 	struct Float8
 	{
@@ -91,7 +91,7 @@ namespace s3d::ParticleImage::Field
 	template <class F>
 	decltype(auto) Dispatch(F&& kernel)
 	{
-	# if SIV3D_PARTICLE_AVX2
+	# if SIV3D_PROCEDURAL_IMAGE_AVX2
 		if (SupportsAVX2())
 		{
 			return kernel.template operator ()<Float8>();

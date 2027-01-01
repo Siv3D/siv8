@@ -13,7 +13,7 @@
 # include "Image.hpp"
 # include "MathConstants.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	////////////////////////////////////////////////////////////////
 	//
@@ -22,9 +22,9 @@ namespace s3d::ParticleImage
 	////////////////////////////////////////////////////////////////
 
 	/// @brief 光点の濃淡の設定
-	/// @anchor particle_image_masks
+	/// @anchor procedural_image_masks
 	/// @remark SoftDot, Streak, SoftRing は描画時に着色できる白い素材です。各設定値は記載した範囲に制限します。
-	/// @see @ref particle_image
+	/// @see @ref procedural_image
 	struct SoftDotOptions
 	{
 		/// @brief 中心からの減衰の指数（0.25～32）。大きいほど光が中心に集まります。
@@ -33,12 +33,12 @@ namespace s3d::ParticleImage
 
 	/// @brief 中心が白く、外側へなめらかに消える光点を作ります。
 	/// @remark 中心から辺までを 1 とした距離 r が 1 未満のとき、不透明度は `(1 - r²)` の falloff 乗です。
-	/// @see @ref particle_image_masks
+	/// @see @ref procedural_image_masks
 	[[nodiscard]]
 	Image SoftDot(int32 size, const SoftDotOptions& options = {});
 
 	/// @brief ビュー全体に光点を作ります。
-	/// @see @ref particle_image_masks
+	/// @see @ref procedural_image_masks
 	bool SoftDot(MutableImageView dst, const SoftDotOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -62,12 +62,12 @@ namespace s3d::ParticleImage
 
 	/// @brief 上向きの光跡を作ります。最も明るい部分は上端から高さの約 20% の位置です。
 	/// @remark ParticleStyle2D の `.scaleY = 3, .alignToVelocity = true` で進行方向に伸びた火花になります。
-	/// @see @ref particle_image_masks
+	/// @see @ref procedural_image_masks
 	[[nodiscard]]
 	Image Streak(int32 size, const StreakOptions& options = {});
 
 	/// @brief ビュー全体に上向きの光跡を作ります。
-	/// @see @ref particle_image_masks
+	/// @see @ref procedural_image_masks
 	bool Streak(MutableImageView dst, const StreakOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -97,12 +97,12 @@ namespace s3d::ParticleImage
 	};
 
 	/// @brief 光の輪を作ります。`SoftRing(96, SoftRingOptions::Bokeh())` で玉ボケを作れます。
-	/// @see @ref particle_image_masks
+	/// @see @ref procedural_image_masks
 	[[nodiscard]]
 	Image SoftRing(int32 size, const SoftRingOptions& options = {});
 
 	/// @brief ビュー全体に光の輪を作ります。
-	/// @see @ref particle_image_masks
+	/// @see @ref procedural_image_masks
 	bool SoftRing(MutableImageView dst, const SoftRingOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -113,9 +113,9 @@ namespace s3d::ParticleImage
 
 	/// @brief 光条のあるきらめきの設定
 	/// @remark 細い光条が多いほど生成に時間がかかります。向きだけを変える場合は、テクスチャを回転して描くと細線が少しぼけることがありますが、角度ごとの生成を省けます。
-	/// @anchor particle_image_light
+	/// @anchor procedural_image_light
 	/// @remark Sparkle, Bubble, Shard, Lightning は color の各成分を 0～1 に制限し、アルファ値を光沢を含む全体の不透明度に掛けます。
-	/// @see @ref particle_image
+	/// @see @ref procedural_image
 	struct SparkleOptions
 	{
 		/// @brief 光の色。中心に近づくほど白くなります。
@@ -137,14 +137,14 @@ namespace s3d::ParticleImage
 	/// @brief 白い中心から細い光条が伸びるきらめきを作ります。`.rayPairs = 2, .angle = 45_deg` で斜め十字になります。
 	/// @param size 一辺の長さ（ピクセル）
 	/// @param options 光条と色の設定
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	[[nodiscard]]
 	Image Sparkle(int32 size, const SparkleOptions& options = {});
 
 	/// @brief 出力先全体にきらめきを生成します。
 	/// @param dst 出力先
 	/// @param options 光条と色の設定
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	bool Sparkle(MutableImageView dst, const SparkleOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -169,14 +169,14 @@ namespace s3d::ParticleImage
 	/// @brief 透明感のある中心を虹色の膜と白い反射が囲むシャボン玉を作ります。
 	/// @param size 一辺の長さ（ピクセル）
 	/// @param options 膜の色と光の設定
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	[[nodiscard]]
 	Image Bubble(int32 size, const BubbleOptions& options = {});
 
 	/// @brief 出力先全体にシャボン玉を生成します。
 	/// @param dst 出力先
 	/// @param options 膜の色と光の設定
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	bool Bubble(MutableImageView dst, const BubbleOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -205,14 +205,14 @@ namespace s3d::ParticleImage
 	/// @remark ShardSheet() で回転 1 周分の連番を作れます。
 	/// @param size 一辺の長さ（ピクセル）
 	/// @param options 破片の形、色、回転の設定
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	[[nodiscard]]
 	Image Shard(int32 size, const ShardOptions& options = {});
 
 	/// @brief 出力先全体に結晶の破片を生成します。
 	/// @param dst 出力先
 	/// @param options 破片の形、色、回転の設定
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	bool Shard(MutableImageView dst, const ShardOptions& options = {});
 
 	////////////////////////////////////////////////////////////////
@@ -245,11 +245,11 @@ namespace s3d::ParticleImage
 
 	/// @brief 上端から 6% と 94% の高さで左右中央を結ぶ稲妻を作ります。
 	/// @remark 軸を固定した連番は seed をそろえ、phase だけを変えます。
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	[[nodiscard]]
 	Image Lightning(int32 size, const LightningOptions& options = {});
 
 	/// @brief ビュー全体に稲妻を作ります。細長い領域では放電経路が細長くなります。
-	/// @see @ref particle_image_light
+	/// @see @ref procedural_image_light
 	bool Lightning(MutableImageView dst, const LightningOptions& options = {});
 }

@@ -17,14 +17,14 @@
 # include <limits>
 # include <span>
 # include <type_traits>
-# include <Siv3D/ParticleImageLight.hpp>
+# include <Siv3D/ProceduralImageLight.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/Utility.hpp>
 # include "GemPalette.hpp"
-# include "ParticleFieldSIMD.hpp"
+# include "ProceduralFieldSIMD.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{
@@ -294,7 +294,7 @@ namespace s3d::ParticleImage
 				// Reflect the top-left quadrant. In a square the preceding rows
 				// have already filled [0, y) by reflection across the diagonal.
 				int32 x = (square ? y : 0);
-			# if SIV3D_PARTICLE_AVX2
+			# if SIV3D_PROCEDURAL_IMAGE_AVX2
 				if constexpr (std::is_same_v<V, Field::Float8>)
 				{
 					// Evaluate four radii in double precision to resolve narrow rings.
@@ -360,7 +360,7 @@ namespace s3d::ParticleImage
 
 		[[nodiscard]] inline float SpikeRoot(float x) noexcept { return std::sqrt(x); }
 
-	# if SIV3D_PARTICLE_AVX2
+	# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 		using Field::Float8;
 
@@ -528,7 +528,7 @@ namespace s3d::ParticleImage
 				V left = (x - 0.5f * (dx - sx)), top = (y - 0.5f * (dy - sy));
 				constexpr int32 StepX = (Field::Lanes<V> == 8 ? 4 : 1);
 				constexpr int32 StepY = (Field::Lanes<V> / StepX);
-			# if SIV3D_PARTICLE_AVX2
+			# if SIV3D_PROCEDURAL_IMAGE_AVX2
 				if constexpr (std::is_same_v<V, Float8>)
 				{
 					left = (left + Float8{ _mm256_setr_ps(0, 1, 2, 3, 0, 1, 2, 3) } * sx);
@@ -545,7 +545,7 @@ namespace s3d::ParticleImage
 						white = (white + p.white);
 					}
 				}
-			# if SIV3D_PARTICLE_AVX2
+			# if SIV3D_PROCEDURAL_IMAGE_AVX2
 				if constexpr (std::is_same_v<V, Float8>)
 				{
 					return resolve(SumLanes(alpha), SumLanes(white), weight);
@@ -557,7 +557,7 @@ namespace s3d::ParticleImage
 				}
 			}
 
-		# if SIV3D_PARTICLE_AVX2
+		# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 			void store(Color* row, SparkleSample<Float8> s, int32 count) const noexcept
 			{
@@ -587,7 +587,7 @@ namespace s3d::ParticleImage
 				for (int32 x = 0; x < count; x += Lanes)
 				{
 					const float u = ((x - left) * dx);
-				# if SIV3D_PARTICLE_AVX2
+				# if SIV3D_PROCEDURAL_IMAGE_AVX2
 					if constexpr (std::is_same_v<V, Float8>)
 					{
 						// Shade adjacent pixels together, then refine only the lanes

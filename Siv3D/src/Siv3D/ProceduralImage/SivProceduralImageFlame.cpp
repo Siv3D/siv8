@@ -18,12 +18,12 @@
 # include <type_traits>
 # include <utility>
 # include <vector>
-# include <Siv3D/ParticleImage.hpp>
+# include <Siv3D/ProceduralImage.hpp>
 # include <Siv3D/Vector3D.hpp>
-# include "ParticleField.hpp"
-# include "ParticleFieldSIMD.hpp"
+# include "ProceduralField.hpp"
+# include "ProceduralFieldSIMD.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{
@@ -104,7 +104,7 @@ namespace s3d::ParticleImage
 			}
 		};
 
-	# if SIV3D_PARTICLE_AVX2
+	# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 		template <bool History>
 		struct Lookup<Field::Float8, History>
@@ -513,7 +513,7 @@ namespace s3d::ParticleImage
 				*dst = Float4{ r * scale, g * scale, b * scale, alpha };
 			}
 
-		# if SIV3D_PARTICLE_AVX2
+		# if SIV3D_PROCEDURAL_IMAGE_AVX2
 
 			static void Write(Float4* dst, Field::Float8 r, Field::Float8 g, Field::Float8 b, Field::Float8 alpha)
 			{

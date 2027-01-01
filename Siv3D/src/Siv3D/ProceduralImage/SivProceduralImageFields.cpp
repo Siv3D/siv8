@@ -17,9 +17,9 @@
 # include <Siv3D/PerlinNoise.hpp>
 # include <Siv3D/Random.hpp>
 # include <Siv3D/Utility.hpp>
-# include "ParticleField.hpp"
+# include "ProceduralField.hpp"
 
-namespace s3d::ParticleImage::Field
+namespace s3d::ProceduralImage::inline v1::Field
 {
 	namespace
 	{
@@ -185,7 +185,7 @@ namespace s3d::ParticleImage::Field
 	}
 }
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{
