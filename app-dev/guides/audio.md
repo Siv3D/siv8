@@ -152,6 +152,10 @@ S でフェードアウトを開始し、途中でもう一度 S を押すとす
 
 ## MIDI の演奏と表示
 
+[Cadence](../samples/MIDIPlayer/Main.cpp) は標準音源ですぐに試せる MIDI プレイヤー。
+波形をドラッグするとピアノロールも移動する。テンポや音色を変更すると、`Async()` で新しい音を合成し、
+演奏位置を引き継いで音と表示を一緒に切り替える。
+
 譜面だけが必要なときは `MIDISequence::Load(path)` で標準 MIDI ファイル（Format 0 / 1、PPQ）を開く。
 `notes()` で全ノート、`notesAt(tick)` でその瞬間に押鍵中またはペダル保持中のノートを取得できる。
 読み込んだ曲を編集するには `toBuilder()`、新規作成には `MIDISequenceBuilder` を使い、`build()` の結果を保存または演奏する。
