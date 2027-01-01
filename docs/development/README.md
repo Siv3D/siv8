@@ -462,7 +462,7 @@ quantization and count changed pixels separately after `Color::ToUint8()`.
 For height maps, inspect a cross section or the slope around a known peak.
 Conversion to 8-bit color already saturates, so identical pixels can hide a
 flat summit. Compare raw noise separately when the output mapping changes.
-Include a warped field such as [Smoke](../../Siv3D/src/Siv3D/ParticleImage/SivParticleImageFields.cpp),
+Include a warped field such as [Smoke](../../Siv3D/src/Siv3D/ProceduralImage/SmokeField.hpp),
 where a sample changes the coordinates of later samples.
 
 Run [the regression tests](../../Test/Test_PerlinNoise.cpp) with

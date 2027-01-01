@@ -12,14 +12,180 @@
 # include <algorithm>
 # include <array>
 # include <cmath>
-# include <Siv3D/ParticleImageFields.hpp>
 # include <Siv3D/ImageProcessing.hpp>
 # include <Siv3D/Math.hpp>
 # include <Siv3D/PerlinNoise.hpp>
 # include <Siv3D/Random.hpp>
 # include <Siv3D/Utility.hpp>
+# include "ProceduralField.hpp"
 
-namespace s3d::ParticleImage
+namespace s3d::ProceduralImage::inline v1::Field
+{
+	namespace
+	{
+		// 16, 32, 64, 128 px など、格子を等分できる場合は重みの参照を省く。
+		template <class Sum, class Pixel, class Write>
+		bool Reduce(const Pixel* src, const Size size, Write write)
+		{
+			if ((Resolution % size.x) || (Resolution % size.y))
+			{
+				return false;
+			}
+
+			const int32 w = (Resolution / size.x), h = (Resolution / size.y);
+			const float scale = (1.0f / (w * h));
+			for (int32 y = 0; y < size.y; ++y)
+			{
+				for (int32 x = 0; x < size.x; ++x)
+				{
+					Sum sum{};
+					for (int32 j = 0; j < h; ++j)
+					{
+						const Pixel* row = (src + (y * h + j) * Resolution + x * w);
+						for (int32 i = 0; i < w; ++i)
+						{
+							sum += row[i];
+						}
+					}
+					write(x, y, sum * scale);
+				}
+			}
+			return true;
+		}
+
+		[[nodiscard]]
+		Color ToColor(const Float4 c) noexcept
+		{
+			return Color{ Color::ToUint8(c.x), Color::ToUint8(c.y), Color::ToUint8(c.z), Color::ToUint8(c.w) };
+		}
+	}
+
+	std::mt19937 MakeRNG(const uint64 seed)
+	{
+		const uint32 low = static_cast<uint32>(seed);
+		const uint32 high = static_cast<uint32>(seed >> 32);
+		if (high == 0)
+		{
+			return std::mt19937{ low };
+		}
+
+		std::seed_seq sequence{ low, high };
+		return std::mt19937{ sequence };
+	}
+
+	Resampler::Span Resampler::GetSpan(const double start, const double length) noexcept
+	{
+		if (length < 1.0)
+		{
+			// 拡大では画素中心を挟む 2 点を線形補間する。
+			const double center = Clamp((start + length * 0.5 - 0.5), -1.0, static_cast<double>(Resolution));
+			const int32 i = static_cast<int32>(std::floor(center));
+			const float f = static_cast<float>(center - i);
+			if (i < 0)
+			{
+				return{ 0, 0, f, 0, 0 };
+			}
+			if ((Resolution - 1) <= i)
+			{
+				return{ Resolution - 1, Resolution - 1, ((i == Resolution) ? 0.0f : (1.0f - f)), 0, 0 };
+			}
+			return{ i, (i + 1), (1.0f - f), f, 0 };
+		}
+
+		// 縮小では投影された区間と各格子の共通部分を積分する。両端以外は同じ重み。
+		const double left = Max(start, 0.0);
+		const double right = Min((start + length), static_cast<double>(Resolution));
+		if (right <= left)
+		{
+			return{ 0, 0, 0, 0, 0 };
+		}
+
+		const int32 first = static_cast<int32>(left);
+		const int32 last = (static_cast<int32>(std::ceil(right)) - 1);
+		const double scale = (1.0 / length);
+		return{ first, last, static_cast<float>((Min(first + 1.0, right) - left) * scale),
+			static_cast<float>((right - last) * scale), static_cast<float>(scale) };
+	}
+
+	void Resampler::resize(const Size dstSize)
+	{
+		const auto prepare = [](Array<Span>& spans, const int32 count)
+		{
+			if (spans.size() == static_cast<size_t>(count))
+			{
+				return;
+			}
+			spans.resize(count);
+			const double length = (static_cast<double>(Resolution) / count);
+			for (int32 i = 0; i < count; ++i)
+			{
+				spans[i] = GetSpan((i * length), length);
+			}
+		};
+		prepare(m_x, dstSize.x);
+		prepare(m_y, dstSize.y);
+	}
+
+	void Resampler::smoke(const uint16* const src, float* const dst) const
+	{
+		const size_t width = m_x.size();
+		const Size size{ static_cast<int32>(width), static_cast<int32>(m_y.size()) };
+		if (Reduce<uint32>(src, size, [&](int32 x, int32 y, float value) { dst[y * width + x] = (value / 65535.0f); }))
+		{
+			return;
+		}
+		for (size_t y = 0; y < m_y.size(); ++y)
+		{
+			for (size_t x = 0; x < width; ++x)
+			{
+				const float sum = Filter<float>(m_y[y], [&](const int32 j)
+				{
+					const uint16* row = (src + j * Resolution);
+					return Filter<float>(m_x[x], [row](const int32 i) { return static_cast<float>(row[i]); });
+				});
+				dst[y * width + x] = (sum / 65535.0f);
+			}
+		}
+	}
+
+	void Resampler::flame(const Float4* const src, const MutableImageView dst, const double width, const double bend)
+	{
+		const bool transform = ((width != 0.55) || (bend != 0.0));
+		if ((not transform) && Reduce<Float4>(src, dst.size(), [&](int32 x, int32 y, Float4 value) { dst[y][x] = ToColor(value); }))
+		{
+			return;
+		}
+		resize(dst.size());
+		m_row.resize(dst.width());
+		// 幅がごく小さい場合も被覆率が 8 ビットで 0 になる範囲で逆倍率を抑える。
+		const double length = (Resolution * 0.55 / Max((dst.width() * width), 0.0001));
+		for (int32 y = 0; y < dst.height(); ++y)
+		{
+			const Span& rows = m_y[y];
+			for (int32 j = rows.first; j <= rows.last; ++j)
+			{
+				const Float4* row = (src + j * Resolution);
+				const double h = ((0.96 - (j + 0.5) / Resolution) / 0.93);
+				const double center = ((0.5 + 0.30 * bend * h * h) * dst.width());
+				const float weight = ((j == rows.first) ? rows.left : ((j == rows.last) ? rows.right : rows.step));
+				for (int32 x = 0; x < dst.width(); ++x)
+				{
+					const Span span = (transform ? GetSpan((Resolution * 0.5 + (x - center) * length), length) : m_x[x]);
+					const auto value = (Filter<Float4>(span, [row](const int32 i) { return row[i]; }) * weight);
+					m_row[x] = ((j == rows.first) ? value : (m_row[x] + value));
+				}
+			}
+
+			Color* out = dst[y];
+			for (int32 x = 0; x < dst.width(); ++x)
+			{
+				out[x] = ToColor(m_row[x]);
+			}
+		}
+	}
+}
+
+namespace s3d::ProceduralImage::inline v1
 {
 	namespace
 	{
@@ -59,86 +225,6 @@ namespace s3d::ParticleImage
 				row[x] += ((1.0 - row[x]) * peak * f * f);
 			}
 		}
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	Smoke
-	//
-	////////////////////////////////////////////////////////////////
-
-	Image Smoke(const int32 size, const SmokeOptions& options)
-	{
-		Image image{ size };
-		Smoke(image, options);
-		return image;
-	}
-
-	bool Smoke(const MutableImageView dst, const SmokeOptions& options)
-	{
-		if (not dst)
-		{
-			return false;
-		}
-		if (options.density <= 0.0)
-		{
-			dst.fill(Clear);
-			return true;
-		}
-
-		const double density = Min(options.density, 1.0);
-		const double roughness = Clamp(options.roughness, 0.0, 1.0);
-		const double softness = Clamp(options.softness, 0.0, 1.0);
-		const Vec2 wind = Orbit(options.phase);
-		const PerlinNoise noise{ options.seed };
-
-		// 房の配置と縁の細かな揺れを分け、輪郭を滑らかにしても大きな起伏を残す。
-		struct Billow
-		{
-			Vec2 center;
-			double radius;
-		};
-		std::array<Billow, 7> billows;
-		for (size_t i = 0; i < billows.size(); ++i)
-		{
-			const double k = static_cast<double>(i);
-			const double angle = (k * Math::TwoPi / billows.size() + 0.21 * noise.noise(k + 0.4) + 0.1 * wind.x);
-			const double reach = (0.43 + 0.14 * noise.noise(k, 7.3));
-			const double radius = (0.32 + 0.13 * noise.noise(k + 3.7, 2.8) + 0.035 * std::sin(angle) * wind.y);
-			billows[i] = { Vec2{ std::cos(angle), std::sin(angle) } * reach, radius };
-		}
-
-		const double feather = (0.5 / Min(dst.width(), dst.height()));
-		const double outer = -(feather + 0.24 * softness);
-		const double inner = (feather + 0.02 + 0.56 * softness);
-		ImageProcessing::Generate0_1(dst, [&](const Vec2 uv)
-		{
-			const Vec2 p = (uv * 2.0 - Vec2{ 1, 1 });
-			const double r = p.length();
-			if (0.99 <= r)
-			{
-				return Clear;
-			}
-
-			double distance = (0.49 - r);
-			for (const auto& billow : billows)
-			{
-				distance = Max(distance, billow.radius - p.distanceFrom(billow.center));
-			}
-
-			double eddy = 0.0;
-			if (0.0 < roughness)
-			{
-				const Vec2 q = (p * 2.5 + wind * 0.28);
-				const Vec2 bend{ noise.octaveSum(q, { 2 }), noise.octaveSum(q + Vec2{ 3, 8 }, { 2 }) };
-				eddy = noise.octaveSum(q + bend * 0.94 + wind * 0.12, { 5, 0.56 });
-			}
-			const double shape = Math::Smoothstep(outer, inner, distance + roughness * 0.37 * eddy);
-			const double depth = Clamp(1.0 - roughness * (0.36 - 0.92 * eddy), 0.0, 1.0);
-			const double alpha = (density * shape * depth * (1.0 - Math::Smoothstep(0.78, 0.99, r)));
-			return (options.gradient ? Shade(*options.gradient, alpha, alpha) : ColorF{ alpha, alpha }.toColor());
-		});
-		return true;
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -226,96 +312,6 @@ namespace s3d::ParticleImage
 				const double edge = ((Min(x, w - 1 - x) + 0.5) / w);
 				const double a = (alpha[x] * Math::Smoothstep(0.015, 0.1, edge));
 				row[x] = (options.gradient ? Shade(*options.gradient, a, a) : ColorF{ a, a }.toColor());
-			}
-		}
-		return true;
-	}
-
-	////////////////////////////////////////////////////////////////
-	//
-	//	Flame
-	//
-	////////////////////////////////////////////////////////////////
-
-	Image Flame(const int32 size, const FlameOptions& options)
-	{
-		Image image{ size };
-		Flame(image, options);
-		return image;
-	}
-
-	bool Flame(const MutableImageView dst, const FlameOptions& options)
-	{
-		if (not dst)
-		{
-			return false;
-		}
-		if (options.width <= 0.0)
-		{
-			dst.fill(Clear);
-			return true;
-		}
-
-		static const ColorGradient fire{
-			{ 0.00, Color{ 190, 18, 26 } }, { 0.24, Color{ 255, 61, 13 } },
-			{ 0.52, Color{ 255, 142, 14 } }, { 0.74, Color{ 255, 218, 53 } }, { 1.00, Color{ 255, 255, 224 } }
-		};
-		const auto& gradient = (options.gradient ? *options.gradient : fire);
-		const double width = Min(options.width, 1.0);
-		const double bend = Clamp(options.bend, -1.0, 1.0);
-		const double turbulence = Clamp(options.turbulence, 0.0, 1.0);
-		const PerlinNoise noise{ options.seed };
-
-		// 上昇する模様を 1 周分ずらした模様に引き継ぎ、周期の境目でも上へ流す。
-		const double phase = (options.phase - std::floor(options.phase));
-		const double angle = (phase * Math::TwoPi);
-		const double blend = Math::Smoothstep(phase);
-		const double gain = (turbulence / std::sqrt(blend * blend + (1.0 - blend) * (1.0 - blend)));
-		const double dx = (1.0 / dst.width());
-		const double dy = (1.0 / dst.height());
-		const double halfWidth = (0.43 * Max(dx, width));
-		const double coverage = Min(1.0, width * dst.width());
-		for (int32 y = 0; y < dst.height(); ++y)
-		{
-			Color* row = dst[y];
-			const double height = ((0.96 - (y + 0.5) * dy) / 0.93);
-			if ((height <= 0.0) || (1.0 <= height))
-			{
-				std::fill_n(row, dst.width(), Clear);
-				continue;
-			}
-
-			const double wave = (0.31 * std::sin(angle - 7.0 * height) + 0.10 * std::sin(2 * angle - 13.0 * height));
-			const double center = (0.5 + 0.30 * bend * height * height + width * turbulence * wave * height);
-			// 根元は下半分を丸く閉じ、上半分だけを伸ばして炎の先へつなぐ。
-			const double base = ((height - 0.29) * ((height < 0.29) ? 4.8 : 3.2));
-			const double lift = Math::Smoothstep(0.15, 0.39, height);
-			const double fade = (coverage * Math::Smoothstep(0.0, 0.045, height) * (1.0 - Math::Smoothstep(0.85, 1.0, height)));
-			const double rise = (2.1 * height - 1.8 * phase);
-			for (int32 x = 0; x < dst.width(); ++x)
-			{
-				const double u = ((x + 0.5) * dx);
-				const double side = ((u - center) / halfWidth);
-				if (1.65 <= std::abs(side))
-				{
-					row[x] = Clear;
-					continue;
-				}
-
-				double n = 0.0;
-				if (0.0 < turbulence)
-				{
-					const double a = noise.octaveSum(side * 2.3, rise, { 3 });
-					const double b = noise.octaveSum(side * 2.3, rise + 1.8, { 3 });
-					n = (gain * (a + (b - a) * blend));
-				}
-				const double streak = (1.13 * side - 0.38 * lift * n);
-				const double core = (1.10 - std::sqrt(streak * streak + base * base) + (0.12 + 0.30 * lift) * n);
-				const double tongue = (0.89 - height - 0.72 * std::abs(side) + n * (0.48 + 0.38 * height));
-				const double heat = (core + lift * Max(0.0, tongue - core));
-				const double edge = Math::Smoothstep(0.0, 0.07, Min(u, 1.0 - u));
-				const double alpha = (Math::Smoothstep(-0.08, 0.20, heat) * fade * edge);
-				row[x] = Shade(gradient, heat, alpha);
 			}
 		}
 		return true;

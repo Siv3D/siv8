@@ -293,7 +293,7 @@ const auto flame = sheet.clip(4, 12);
   同じコマを本体と発光に使うなら、一度取り出した部分テクスチャを両方の描画に使う。
 - 500 ms の爆発なら `blast.atProgress(Timing::Progress(t, 500ms)).drawAt(pos);`。
   最後のコマを残すか消すかは呼び出し側で決める。
-- [粒子ごとの連番](particle-image.md#粒子ごとに絵柄を選ぶ)は `particles.draw(flame, ParticleFrame2D::OverLife())` で各自の寿命に合わせ、
+- [粒子ごとの連番](procedural-image.md#粒子ごとに絵柄を選ぶ)は `particles.draw(flame, ParticleFrame2D::OverLife())` で各自の寿命に合わせ、
   `particles.draw(flame, ParticleFrame2D::Loop(12_Hz))` で生まれた時点から繰り返す。
 
 外部の横 8 枚・縦 2 枚、各 32×48 px、余白なしの画像なら

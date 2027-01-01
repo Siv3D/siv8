@@ -901,7 +901,7 @@
     <Filter Include="src\Siv3D\SpriteSheet">
       <UniqueIdentifier>{2ffb283d-8e0c-4aa5-89ef-c5c88044792b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="src\Siv3D\ParticleImage">
+    <Filter Include="src\Siv3D\ProceduralImage">
       <UniqueIdentifier>{9433638b-2721-4a6b-a084-b47799575d14}</UniqueIdentifier>
     </Filter>
     <Filter Include="src\Siv3D\Transformer2D">
@@ -5406,16 +5406,19 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\ShapeMask.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImage.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\ProceduralImage.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageShapes.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\ProceduralImageShapes.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageFields.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\ProceduralImageFields.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\include\Siv3D\ParticleImageLight.hpp">
+    <ClInclude Include="..\Siv3D\include\Siv3D\ProceduralImageLight.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\ProceduralImageGem.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ImageProcessing.ipp">
@@ -6557,6 +6560,21 @@
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\StereoSampleInt16.ipp">
       <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ProceduralImage\GemGeometry.hpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ProceduralImage\GemPalette.hpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ProceduralImage\ProceduralField.hpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ProceduralImage\ProceduralFieldSIMD.hpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\ProceduralImage\SmokeField.hpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\PDFRenderer\CPDFRenderer.hpp">
       <Filter>src\Siv3D\PDFRenderer</Filter>
@@ -9179,17 +9197,35 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\SpriteSheet\SivSpriteSheet.cpp">
       <Filter>src\Siv3D\SpriteSheet</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImage.cpp">
-      <Filter>src\Siv3D\ParticleImage</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImage.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageShapes.cpp">
-      <Filter>src\Siv3D\ParticleImage</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageShapes.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageFields.cpp">
-      <Filter>src\Siv3D\ParticleImage</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageFields.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
     </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\ParticleImage\SivParticleImageLight.cpp">
-      <Filter>src\Siv3D\ParticleImage</Filter>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageFlame.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageSmoke.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageLight.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageLightning.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageBubble.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\GemPalette.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\ProceduralImage\SivProceduralImageGem.cpp">
+      <Filter>src\Siv3D\ProceduralImage</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Transformer2D\SivTransformer2D.cpp">
       <Filter>src\Siv3D\Transformer2D</Filter>

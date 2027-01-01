@@ -10,9 +10,10 @@
 //-----------------------------------------------
 
 # pragma once
-# include "ParticleImageShapes.hpp"
-# include "ParticleImageFields.hpp"
-# include "ParticleImageLight.hpp"
+# include "ProceduralImageShapes.hpp"
+# include "ProceduralImageFields.hpp"
+# include "ProceduralImageLight.hpp"
+# include "ProceduralImageGem.hpp"
 # include "ColorGradient.hpp"
 # include "FunctionRef.hpp"
 # include "Image.hpp"
@@ -21,15 +22,16 @@
 
 namespace s3d
 {
-	/// @brief 粒子や装飾に使う透明な画像を CPU で生成します。
-	/// @anchor particle_image
+	/// @brief 粒子、アイテム、UI などに使う透明な画像や連番を CPU で生成します。
+	/// @anchor procedural_image
+	/// @remark `ProceduralImage::Gem(64)` と `ProceduralImage::v1::Gem(64)` は同じ関数を呼びます。生成方法の版を指定するときは v1 を明記します。
 	/// @remark 各素材の size は正方形の一辺（ピクセル）です。無効な寸法では空の Image を返します。
 	/// 単体の素材の出力先指定版は長方形にも合わせて伸縮し、ビュー全体を上書きします。空のビューなら false、それ以外は true を返します。
 	/// @pre 浮動小数点数には有限値を指定してください。色の各成分は、範囲外の扱いが明記されている場合を除き、0～1 で指定してください。
 	/// @remark 色指定はアルファ非乗算、出力は乗算済みです。そのまま Texture や SpriteSheet に渡せます。
 	/// seed は素材ごとの局所的な乱数に使い、ゲームの乱数列を進めません。
 	/// @remark 連番や複数の絵柄は初期化時にシートの各領域へ直接生成すると、中間画像のコピーや毎フレームの再生成を省けます。
-	namespace ParticleImage
+	namespace ProceduralImage::inline v1
 	{
 		////////////////////////////////////////////////////////////////
 		//
@@ -49,20 +51,20 @@ namespace s3d
 			/// @brief 右端で筆を細くする強さ（0～1）
 			double taper = 0.8;
 
-			/// @brief 穂先の割れとかすれ（0～1）
+			/// @brief 穂先の割れとかすれ（0～1）。大きいほど払いの途中から毛筋が目立ちます。
 			double dryness = 0.62;
 
 			/// @brief 筆の筋と紙の凹凸を選ぶシード値
 			uint64 seed = 0;
 		};
 
-		/// @brief 毛の流れに沿ってかすれる白い筆跡を作ります。
-		/// @see @ref particle_image
+		/// @brief 入りに墨が乗り、払いに沿ってかすれる白い筆跡を作ります。
+		/// @see @ref procedural_image
 		[[nodiscard]]
 		Image Brush(int32 size, const BrushOptions& options = {});
 
 		/// @brief ビューに白い筆跡を作ります。横長の領域を使うと長い払いになります。
-		/// @see @ref particle_image
+		/// @see @ref procedural_image
 		bool Brush(MutableImageView dst, const BrushOptions& options = {});
 
 		////////////////////////////////////////////////////////////////
@@ -71,6 +73,19 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 着色した面の質感
+		enum class PaintSurface : uint8
+		{
+			/// @brief 輪郭に沿って光を反射する滑らかな面
+			Smooth,
+
+			/// @brief 丸い縁と面の映り込みがある樹脂
+			Resin,
+
+			/// @brief 面取りに沿って明暗の帯が曲がる金属
+			Metal,
+		};
+
 		/// @brief 画像のアルファを使って着色する設定。長さは画像の短辺に対する割合です。
 		struct PaintOptions
 		{
@@ -78,10 +93,19 @@ namespace s3d
 			ColorGradient gradient{ { 0, ColorF{ 1 } } };
 
 			/// @brief グラデーションの向き（下向きを 0 として時計回り、ラジアン）
-			double angle = 0.0;
+			double gradientAngle = 0.0;
 
-			/// @brief 輪郭に沿う光沢の強さ（0～1）
-			double gloss = 0.0;
+			/// @brief 表面の質感。Metal では短辺が 128 px 未満のとき粒状感を弱めます。
+			PaintSurface surface = PaintSurface::Smooth;
+
+			/// @brief 光沢の強さ（0～1）。省略時は Smooth で 0、Resin と Metal で 1。0 を指定すると光沢を消します。
+			Optional<double> gloss = unspecified;
+
+			/// @brief 樹脂や金属の面取りの強さ（0～1）。0 では同じ光沢の強さの Smooth と同じ反射になります。
+			double bevel = 1.0;
+
+			/// @brief 光沢の光源の方向（上向きを 0 として時計回り、ラジアン）
+			double lightAngle = -0.588;
 
 			/// @brief 明暗の粒状感（0～1）
 			double grain = 0.0;
@@ -104,11 +128,11 @@ namespace s3d
 			/// @brief 影のぼかし半径（0～0.5）
 			double shadowBlur = 0.0;
 
-			/// @brief 白い縁と影を付けた光沢のあるステッカーの設定を返します。
+			/// @brief 白い縁と影を付けた樹脂のステッカーの設定を返します。
 			[[nodiscard]]
 			static PaintOptions Sticker();
 
-			/// @brief 明暗の帯を重ねた金箔の設定を返します。
+			/// @brief 金属の縁に明暗の帯が映る金箔の設定を返します。
 			[[nodiscard]]
 			static PaintOptions Gold();
 		};
@@ -122,7 +146,7 @@ namespace s3d
 		bool Paint(MutableImageView image, const PaintOptions& options);
 
 		/// @brief Paint() を適用した画像を返します。一時画像はそのまま再利用します。
-		/// @remark 例: `ParticleImage::Painted(ParticleImage::Star(128), ParticleImage::PaintOptions::Sticker())`
+		/// @remark 例: `ProceduralImage::Painted(ProceduralImage::Star(128), ProceduralImage::PaintOptions::Sticker())`
 		/// @see Paint()
 		[[nodiscard]]
 		Image Painted(Image image, const PaintOptions& options);
@@ -167,13 +191,13 @@ namespace s3d
 		/// @param generate 各コマにアルファ乗算済みの画像を描く関数
 		/// @param range 生成範囲。省略時は全コマを 1 本の連番として扱います。
 		/// @return 余白と範囲外が透明なシート。配置や範囲が無効なら空の画像
-		/// @see @ref particle_image_generate_sheet
+		/// @see @ref procedural_image_generate_sheet
 		[[nodiscard]]
 		Image GenerateSheet(const SpriteSheetLayout& layout, FunctionRef<void(MutableImageView, const SheetFrame&)> generate,
 			const SheetRange& range = {});
 
 		/// @brief 用意したシートの指定範囲に絵柄や連番を生成します。余白やほかのコマは変更しません。
-		/// @anchor particle_image_generate_sheet
+		/// @anchor procedural_image_generate_sheet
 		/// @param dst layout.size() と同じ寸法の出力先
 		/// @param layout 全コマの配置
 		/// @param generate コマのビューと位置を受け取る関数。絵柄ごとに全コマを続けて、左上から行順に 1 回ずつ呼びます。
@@ -187,39 +211,45 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet
+		//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet, ShardSheet
 		//
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 煙のループ 1 周分を画像にまとめます。
-		/// @anchor particle_image_sheet
+		/// @anchor procedural_image_sheet
 		/// @param layout 全コマの配置。余白は透明な黒になります。
 		/// @param options 先頭コマの設定。seed は固定し、phase を 1 周分の等間隔で進めます。
 		/// @return 左上から行順に並べた乗算済み画像。配置が無効なら空の画像
 		/// @remark 例えば 4 列 3 行なら 12 コマで、先頭と同じ位相の末尾コマを重ねません。
+		/// 煙と炎では各コマの初期計算を共有し、同じ位相と寸法で 1 枚ずつ生成したときと同じ画像が得られます。
 		/// 複数の素材を混ぜる場合は GenerateSheet() で各コマに直接描けます。
 		[[nodiscard]]
 		Image SmokeSheet(const SpriteSheetLayout& layout, SmokeOptions options = {});
 
 		/// @brief たなびく筋のループ 1 周分を画像にまとめます。
-		/// @see @ref particle_image_sheet
+		/// @see @ref procedural_image_sheet
 		[[nodiscard]]
 		Image WispSheet(const SpriteSheetLayout& layout, WispOptions options = {});
 
 		/// @brief 炎のループ 1 周分を画像にまとめます。
-		/// @remark 例: `SpriteSheet fire{ ParticleImage::FlameSheet(layout), layout };`
-		/// @see @ref particle_image_sheet
+		/// @remark 例: `SpriteSheet fire{ ProceduralImage::FlameSheet(layout), layout };`
+		/// @see @ref procedural_image_sheet
 		[[nodiscard]]
 		Image FlameSheet(const SpriteSheetLayout& layout, FlameOptions options = {});
 
 		/// @brief 衝撃波の輪が波打つループ 1 周分を画像にまとめます。
-		/// @see @ref particle_image_sheet
+		/// @see @ref procedural_image_sheet
 		[[nodiscard]]
 		Image ShockwaveSheet(const SpriteSheetLayout& layout, ShockwaveOptions options = {});
 
 		/// @brief 稲妻のループ 1 周分を画像にまとめます。
-		/// @see @ref particle_image_sheet
+		/// @see @ref procedural_image_sheet
 		[[nodiscard]]
 		Image LightningSheet(const SpriteSheetLayout& layout, LightningOptions options = {});
+
+		/// @brief 結晶の破片が縦軸まわりに 1 回転する連番を画像にまとめます。
+		/// @see @ref procedural_image_sheet
+		[[nodiscard]]
+		Image ShardSheet(const SpriteSheetLayout& layout, ShardOptions options = {});
 	}
 }

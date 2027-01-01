@@ -570,8 +570,8 @@ namespace player
 		Font body{ FontMethod::MSDF, 38, Typeface::Medium };
 		Font bold{ FontMethod::MSDF, 40, Typeface::Bold };
 		Font digits{ FontMethod::MSDF, 40, Typeface::Oxanium_ExtraBold };
-		Texture glow{ ParticleImage::SoftDot(128) };
-		Texture sparkle{ ParticleImage::Sparkle(64, { .color = Palette::White, .width = 2.4 }) };
+		Texture glow{ ProceduralImage::v1::SoftDot(128) };
+		Texture sparkle{ ProceduralImage::v1::Sparkle(64, { .color = Palette::White, .rayWidthScale = 2.4 }) };
 		Texture mute{ 0xF0581_icon, 22 }; // volume-off
 		Texture solo{ 0xF02CB_icon, 22 }; // headphones
 		Texture loopStart{ 0xF0798_icon, 22 }; // arrow-expand-right

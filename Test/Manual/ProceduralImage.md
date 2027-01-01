@@ -1,4 +1,4 @@
-# Particle materials
+# Procedural images
 
 A sheet of 32 procedural designs, including eight loops. The second view draws
 one simulation six times to isolate the effect of changing the artwork.
@@ -9,21 +9,27 @@ Build the program below. The view changes every four seconds. Use **1** for
 the sheet, **2** for motion, **3** for small sizes, **0** to resume the tour,
 **B** to switch the background, **Space** to
 pause, and **Right** for a single step while paused. For a fixed comparison,
-run `python3 app-dev/run.py Test/Manual/ParticleImage.md --fixed-fps 60 --capture 0,55,60,300,510,660`
+run `python3 app-dev/run.py Test/Manual/ProceduralImage.md --fixed-fps 60 --capture 0,55,60,300,510,660`
 on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 
 ## Expected results
 
-- Compare the first three stars. Follow the curvature of the sides and tips
-  through the white border and the reflections. The heart uses an independent
-  shape mask with the same finish. Grain stays attached to the painted shapes.
-- The brush has broken strands along the sweep. Look for the cuts in the feather,
-  colored facets inside the crystals and the background through the soap film.
-- The third row includes a rounded blob, a cloud of dust, and four white masks.
+- Compare the straight sides of the first star with the rounded tips and
+  white border of the sticker. On the gold star, look for a highlight that
+  follows the rim and a band of light across the face. The heart uses the
+  sticker finish on a different mask. Grain stays attached to the painted shapes.
+- The brush has broken strands along the sweep. Look for the cuts in the feather
+  and the background through the soap film.
+- The third row starts with a pointed shard and an oval gem. Compare the broad
+  facets of the shard with the reflections inside the gem. For more shapes,
+  select **2** in [Particle studies](ParticleSystem2D.md#particle-studies).
+  The row continues with a rounded blob, a cloud of dust, and four white masks.
   Compare the diffuse dot, tapered streak, hollow ring and bright-edged bokeh.
-- The bottom row moves through twelve frames per loop. The two flames share an
-  outline. Watch the transition from the last frame to the first. The turbulent
-  ring changes while its center stays fixed. The bolt keeps both endpoints.
+- The bottom row moves through twelve frames per loop. Compare the rounded
+  white puff with the swirls in the violet nebula. Follow a fork in the orange
+  flame and the same motion in the blue flame with its simpler contour and
+  bands of color. Watch the transition from the last frame to the first.
+  The turbulent ring changes while its center stays fixed. The bolt keeps both endpoints.
   The last two wisps flow upward and wrap without a sudden jump.
 - In motion, the same particles appear at the same relative positions across
   the six panels. Pause and switch backgrounds to check the translucent edges.
@@ -36,7 +42,7 @@ on Apple Silicon, or use `python` in a VS x64 developer shell on Windows.
 ```cpp
 # include <Siv3D.hpp>
 
-namespace PI = ParticleImage;
+namespace PI = ProceduralImage::v1;
 namespace IP = ImageProcessing;
 
 constexpr int32 Columns = 8, Stills = 24, Loops = 8, Frames = 12;
@@ -69,7 +75,7 @@ Image MakeMaterials()
 		.gloss = 0.4, .grain = 0.18, .outline = 0.009, .outlineColor = ColorF{ 0.84, 0.38, 0.51 } });
 	PI::Leaf(cell(7), { .width = 0.65, .bend = 0.6, .roughness = 0.35 });
 	PI::Paint(cell(7), { .gradient = { { 0, Color{ 210, 228, 53 } }, { 0.50, Color{ 51, 175, 93 } },
-		{ 0.51, Color{ 16, 132, 71 } }, { 1, Color{ 7, 59, 71 } } }, .angle = 72_deg, .grain = 0.28 });
+		{ 0.51, Color{ 16, 132, 71 } }, { 1, Color{ 7, 59, 71 } } }, .gradientAngle = 72_deg, .grain = 0.28 });
 	PI::Feather(cell(8), { .width = 0.52, .splits = 13 });
 	PI::Paint(cell(8), { .gradient = { { 0.12, Color{ 255, 155, 42 } }, { 0.44, Color{ 238, 65, 73 } },
 		{ 0.45, Color{ 71, 53, 131 } }, { 0.78, Color{ 16, 44, 89 } } }, .grain = 0.22 });
@@ -79,14 +85,14 @@ Image MakeMaterials()
 	IP::Tint(cell(10), cell(10), Color{ 18, 41, 64 });
 	PI::Brush(cell(11), { .width = 0.89, .bend = -0.62, .taper = 0.90, .dryness = 0.76, .seed = 11 });
 	PI::Paint(cell(11), { .gradient = { { 0.16, Color{ 239, 62, 62 } }, { 0.54, Color{ 255, 119, 22 } },
-		{ 0.89, Color{ 254, 201, 43 } } }, .angle = -108_deg, .grain = 0.26 });
+		{ 0.89, Color{ 254, 201, 43 } } }, .gradientAngle = -108_deg, .grain = 0.26 });
 
 	PI::Sparkle(cell(12));
-	PI::Sparkle(cell(13), { .color = ColorF{ 0.4, 0.6, 1 }, .rayPairs = 4, .width = 1.75, .angle = 18_deg });
+	PI::Sparkle(cell(13), { .color = ColorF{ 0.4, 0.6, 1 }, .rayPairs = 4, .rayWidthScale = 1.75, .angle = 18_deg });
 	PI::Bubble(cell(14));
-	PI::Bubble(cell(15), { .color = ColorF{ 0.99, 0.37, 0.48 }, .iridescence = 0.18, .angle = 85_deg });
+	PI::Bubble(cell(15), { .color = ColorF{ 0.99, 0.37, 0.48 }, .iridescence = 0.18, .lightAngle = 40_deg });
 	PI::Shard(cell(16));
-	PI::Shard(cell(17), { .color = ColorF{ 1, 0.32, 0.66 }, .width = 0.80, .seed = 81 });
+	PI::Gem(cell(17), { .color = ColorF{ 1, 0.32, 0.66 }, .shape = PI::GemShape::Oval, .seed = 81 });
 
 	PI::Blob(cell(18), { .lobes = 6, .irregularity = 0.97, .seed = 48 });
 	PI::Paint(cell(18), { .gradient = { { 0.1, Color{ 178, 255, 137 } }, { 0.89, Color{ 11, 164, 161 } } },
@@ -97,19 +103,20 @@ Image MakeMaterials()
 	PI::SoftRing(cell(22));
 	PI::SoftRing(cell(23), PI::SoftRingOptions::Bokeh());
 
-	PI::SmokeOptions cloud{ .roughness = 0.1, .softness = 0.05 };
-	PI::SmokeOptions nebula{ .density = 1, .roughness = 0.89, .softness = 0.86,
+	PI::SmokeGenerator smoke;
+	PI::FlameGenerator fire;
+	PI::SmokeOptions nebula{ .density = 1, .advection = 0.78,
 		.gradient = ColorGradient{ { 0, Color{ 68, 3, 136 } }, { 0.52, Color{ 216, 74, 248 } }, { 1, Color{ 234, 213, 255 } } } };
-	PI::FlameOptions blue{ .gradient = ColorGradient{ { 0, Color{ 37, 18, 195 } },
+	PI::FlameOptions blue{ .stylization = 1.0, .gradient = ColorGradient{ { 0, Color{ 37, 18, 195 } },
 		{ 0.46, Color{ 6, 210, 232 } }, { 1, Color{ 225, 255, 246 } } } };
 	PI::GenerateSheet(atlas, Layout, [&](MutableImageView dst, const PI::SheetFrame& f)
 	{
 		switch (f.variant)
 		{
-		case 0: cloud.phase = f.phase; PI::Smoke(dst, cloud); break;
-		case 1: nebula.phase = f.phase; PI::Smoke(dst, nebula); break;
-		case 2: PI::Flame(dst, { .phase = f.phase }); break;
-		case 3: blue.phase = f.phase; PI::Flame(dst, blue); break;
+		case 0: smoke.generate(dst, { .phase = f.phase }); break;
+		case 1: nebula.phase = f.phase; smoke.generate(dst, nebula); break;
+		case 2: fire.generate(dst, { .phase = f.phase, .stylization = 0.0 }); break;
+		case 3: blue.phase = f.phase; fire.generate(dst, blue); break;
 		case 4: PI::Shockwave(dst, { .phase = f.phase }); break;
 		case 5: PI::Lightning(dst, { .phase = f.phase }); break;
 		case 6: PI::Wisp(dst, { .phase = f.phase }); break;
@@ -122,7 +129,7 @@ Image MakeMaterials()
 void Main()
 {
 	Window::Resize(1200, 840);
-	Window::SetTitle(U"ParticleImage    1   Sheet     2   Motion     3   Small     0   Tour     B   Background     Space   Pause     Right   Step");
+	Window::SetTitle(U"ProceduralImage v1    1   Sheet     2   Motion     3   Small     0   Tour     B   Background     Space   Pause     Right   Step");
 	Scene::Configure(SceneConfig::Fixed({ 1200, 840 }));
 	const Font label{ 16, Typeface::Medium };
 	const Color dusk{ 23, 24, 54 }, paper{ 255, 246, 230 };
@@ -136,15 +143,15 @@ void Main()
 	constexpr StringView names[]{
 		U"Straight", U"Sticker", U"Gold leaf", U"Four points", U"Crayon", U"Heart mask",
 		U"Petal", U"Leaf", U"Feather", U"Ink", U"Dry brush", U"Vermilion",
-		U"Sparkle", U"Diffraction", U"Soap film", U"Rose glass", U"Ice", U"Tourmaline",
+		U"Sparkle", U"Diffraction", U"Soap film", U"Rose glass", U"Shard", U"Oval gem",
 		U"Blob", U"Dust", U"Soft dot", U"Streak", U"Soft ring", U"Bokeh",
-		U"Cloud", U"Nebula", U"Flame", U"Cold flame", U"Shockwave", U"Lightning", U"Wisp", U"Aura"
+		U"Smoke", U"Nebula", U"Flame", U"Cel flame", U"Shockwave", U"Lightning", U"Wisp", U"Aura"
 	};
 
 	ParticleSystem2D particles{ 96 };
 	particles.restart(17).setEmitter(18_Hz, { .speed = { 52, 86 }, .lifeTime = { 1.2, 1.72 },
 		.size = { 24, 76 }, .rotation = { -0.8, 0.8 }, .angularVelocity = { -1.5, 1.5 }, .tag = { 0, 2 } }).update(2s);
-	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Prism", U"Drift", U"Afterglow" };
+	constexpr StringView groups[]{ U"Candy", U"Garden", U"Print", U"Gems", U"Drift", U"Afterglow" };
 	constexpr int32 picks[][3]{ { 1, 5, 2 }, { 6, 7, 8 }, { 9, 10, 4 }, { 16, 17, 13 }, { 19, 30, 23 }, { 25, 14, 31 } };
 	bool paused = false, invert = false;
 	double t = 0;
