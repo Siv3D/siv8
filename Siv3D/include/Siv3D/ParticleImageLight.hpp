@@ -11,6 +11,7 @@
 
 # pragma once
 # include "Image.hpp"
+# include "MathConstants.hpp"
 
 namespace s3d::ParticleImage
 {
@@ -124,7 +125,7 @@ namespace s3d::ParticleImage
 		int32 rayPairs = 2;
 
 		/// @brief 光条の太さの倍率（0～3 に制限）。0 で中心と光のにじみだけを残します。
-		double width = 1.0;
+		double rayWidthScale = 1.0;
 
 		/// @brief 周囲の光のにじみの強さ（0～1 に制限）
 		double glow = 0.65;
@@ -161,8 +162,8 @@ namespace s3d::ParticleImage
 		/// @brief 膜の虹色の強さ（0～1 に制限）。0 で基調色と白い反射だけを残します。
 		double iridescence = 0.82;
 
-		/// @brief 膜の模様を固定したまま、光の映り込みだけを左上から回す角度（ラジアン、時計回りが正）
-		double angle = 0.0;
+		/// @brief 光源の方向（真上を 0 として時計回り、ラジアン）。膜の模様を固定したまま、光の映り込みだけを回します。
+		double lightAngle = -Math::QuarterPi;
 	};
 
 	/// @brief 透明感のある中心を虹色の膜と白い反射が囲むシャボン玉を作ります。
@@ -190,18 +191,18 @@ namespace s3d::ParticleImage
 		/// @brief 結晶の基調色
 		ColorF color{ 0.22, 0.82, 1.0 };
 
-		/// @brief 出力先の幅に対する破片の幅の上限（0～1 に制限）。見える幅は回転に応じて変わります。0 で全体が透明になります。
-		double width = 0.56;
-
 		/// @brief 結晶の形を決めるシード
 		uint64 seed = 0;
 
 		/// @brief 縦軸まわりの回転の位相（1 周を 1 とし、小数部分を使用）。値を増やすと手前の面が右に動きます。
 		double phase = 0.0;
+
+		/// @brief 出力先の幅に対する破片の幅の上限（0～1 に制限）。見える幅は回転に応じて変わります。0 で全体が透明になります。
+		double width = 0.56;
 	};
 
 	/// @brief 両端が尖った結晶の破片を、面の向きに応じた明暗で描きます。
-	/// @remark 回転の連番は seed をそろえ、各コマの phase に SheetFrame::phase を指定します。
+	/// @remark ShardSheet() で回転 1 周分の連番を作れます。
 	/// @param size 一辺の長さ（ピクセル）
 	/// @param options 破片の形、色、回転の設定
 	/// @see @ref particle_image_light
@@ -232,8 +233,8 @@ namespace s3d::ParticleImage
 		/// @brief 揺らぎの位相（1 周を 1 とし、小数部分を使用）
 		double phase = 0.0;
 
-		/// @brief 芯の太さの倍率（0～3）。0 で透明
-		double width = 1.0;
+		/// @brief 芯の太さの倍率（0～3 に制限）。0 で透明
+		double coreWidthScale = 1.0;
 
 		/// @brief 主線と枝が折れ曲がる強さ（0～1）
 		double roughness = 0.82;

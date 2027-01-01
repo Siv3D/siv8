@@ -632,7 +632,7 @@ struct SweetComet
 	const SpriteSheet glints{ ParticleImage::GenerateSheet(flashes, [](MutableImageView cell, const ParticleImage::SheetFrame& f)
 	{
 		ParticleImage::Sparkle(cell, { .color = ColorF{ 1, 0.94, 0.82 }, .rayPairs = 2 + f.variant,
-			.width = 2.4 - 1.5 * f.progress, .angle = f.progress * 40_deg });
+			.rayWidthScale = 2.4 - 1.5 * f.progress, .angle = f.progress * 40_deg });
 	}, { .variants = 2 }), flashes };
 	const Texture star{ ParticleImage::Painted(ParticleImage::Star(320, { .innerRadius = 0.54,
 		.bulge = 0.74, .tipRoundness = 0.55 }), ParticleImage::PaintOptions::Sticker()) };

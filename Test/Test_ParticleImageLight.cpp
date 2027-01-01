@@ -58,7 +58,7 @@ TEST_CASE("ParticleImage.light_views_and_alpha")
 	check([](auto dst) { return PI::SoftRing(dst); }, true);
 	check([](auto dst) { return PI::Sparkle(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 	check([](auto dst) { return PI::Sparkle(dst, { .color = ColorF{ 0.4, 0.6, 1, 0.5 }, .rayPairs = 3, .angle = 17_deg }); });
-	check([](auto dst) { return PI::Lightning(dst, { .color = ColorF{ 1.0, 0.5 }, .width = 3 }); });
+	check([](auto dst) { return PI::Lightning(dst, { .color = ColorF{ 1.0, 0.5 }, .coreWidthScale = 3 }); });
 	check([](auto dst) { return PI::Bubble(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 	check([](auto dst) { return PI::Shard(dst, { .color = ColorF{ 1.0, 0.5 } }); });
 }
@@ -147,12 +147,12 @@ TEST_CASE("ParticleImage.sparkle_rays")
 	CHECK(rotated[40, 62].a > rotated[18, 40].a);
 	CHECK(PI::Sparkle(81, { .rayPairs = 0 }) == line);
 
-	const Image glow = PI::Sparkle(81, { .width = 0 });
-	const Image core = PI::Sparkle(81, { .width = 0, .glow = 0 });
-	CHECK(glow == PI::Sparkle(81, { .rayPairs = 7, .width = 0, .angle = 23_deg }));
+	const Image glow = PI::Sparkle(81, { .rayWidthScale = 0 });
+	const Image core = PI::Sparkle(81, { .rayWidthScale = 0, .glow = 0 });
+	CHECK(glow == PI::Sparkle(81, { .rayPairs = 7, .rayWidthScale = 0, .angle = 23_deg }));
 	CHECK(glow[40, 62].a == glow[18, 40].a);
 	CHECK(glow[40, 62].a > core[40, 62].a);
-	const Image wide = PI::Sparkle(81, { .width = 2 });
+	const Image wide = PI::Sparkle(81, { .rayWidthScale = 2 });
 	CHECK(wide[39, 62].a > cross[39, 62].a);
 }
 
@@ -174,7 +174,7 @@ TEST_CASE("ParticleImage.sparkle_thin_ray_rotation")
 	// At zero angle each main ray falls between two pixel centers.
 	const auto coverage = [](const double angle)
 	{
-		const Image image = PI::Sparkle(32, { .width = 0.25, .glow = 0, .angle = angle });
+		const Image image = PI::Sparkle(32, { .rayWidthScale = 0.25, .glow = 0, .angle = angle });
 		int32 total = 0;
 		for (const Color c : image)
 		{
@@ -198,7 +198,10 @@ TEST_CASE("ParticleImage.bubble_film_and_reflection")
 	CHECK(bubble[50, 95].a > 160);
 	CHECK(bubble[50, 100] == Color{ 0, 0 });
 
-	const Image rotated = PI::Bubble(101, { .angle = 90_deg });
+	const Image overhead = PI::Bubble(101, { .lightAngle = 0 });
+	const Image rotated = PI::Bubble(101, { .lightAngle = 45_deg });
+	CHECK(bubble == PI::Bubble(101, { .lightAngle = -45_deg }));
+	CHECK(overhead[17, 50] == Palette::White);
 	CHECK(bubble[27, 27] == Palette::White);
 	CHECK(rotated[27, 27].a < 100);
 	CHECK(bubble[27, 73].a < 100);
@@ -289,7 +292,7 @@ TEST_CASE("ParticleImage.lightning_fixed_endpoints_and_cycle")
 	CHECK(later == PI::Lightning(101, { .phase = -0.75 }));
 	CHECK(bolt != PI::Lightning(101, { .seed = 88 }));
 	CHECK(bolt != PI::Lightning(101, { .branches = 0 }));
-	CHECK(PI::Lightning(48, { .width = 0 }) == Image{ 48, Color{ 0, 0 } });
+	CHECK(PI::Lightning(48, { .coreWidthScale = 0 }) == Image{ 48, Color{ 0, 0 } });
 
 	// The first fork turns upward. Only its halo should reach the top of the cell.
 	const Image forks = PI::Lightning(128, { .seed = 47553, .roughness = 1, .branches = 8 });
@@ -329,7 +332,7 @@ TEST_CASE("ParticleImage.lightning_subpixel_core_and_glow")
 	// Reducing the sample count must not change the weight of a thin channel.
 	const auto coverage = [](const int32 size)
 	{
-		const Image image = PI::Lightning(size, { .width = 0.25 });
+		const Image image = PI::Lightning(size, { .coreWidthScale = 0.25 });
 		int32 total = 0;
 		for (const Color c : image)
 		{

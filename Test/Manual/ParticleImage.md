@@ -75,7 +75,7 @@ Image MakeMaterials()
 		.gloss = 0.4, .grain = 0.18, .outline = 0.009, .outlineColor = ColorF{ 0.84, 0.38, 0.51 } });
 	PI::Leaf(cell(7), { .width = 0.65, .bend = 0.6, .roughness = 0.35 });
 	PI::Paint(cell(7), { .gradient = { { 0, Color{ 210, 228, 53 } }, { 0.50, Color{ 51, 175, 93 } },
-		{ 0.51, Color{ 16, 132, 71 } }, { 1, Color{ 7, 59, 71 } } }, .angle = 72_deg, .grain = 0.28 });
+		{ 0.51, Color{ 16, 132, 71 } }, { 1, Color{ 7, 59, 71 } } }, .gradientAngle = 72_deg, .grain = 0.28 });
 	PI::Feather(cell(8), { .width = 0.52, .splits = 13 });
 	PI::Paint(cell(8), { .gradient = { { 0.12, Color{ 255, 155, 42 } }, { 0.44, Color{ 238, 65, 73 } },
 		{ 0.45, Color{ 71, 53, 131 } }, { 0.78, Color{ 16, 44, 89 } } }, .grain = 0.22 });
@@ -85,12 +85,12 @@ Image MakeMaterials()
 	IP::Tint(cell(10), cell(10), Color{ 18, 41, 64 });
 	PI::Brush(cell(11), { .width = 0.89, .bend = -0.62, .taper = 0.90, .dryness = 0.76, .seed = 11 });
 	PI::Paint(cell(11), { .gradient = { { 0.16, Color{ 239, 62, 62 } }, { 0.54, Color{ 255, 119, 22 } },
-		{ 0.89, Color{ 254, 201, 43 } } }, .angle = -108_deg, .grain = 0.26 });
+		{ 0.89, Color{ 254, 201, 43 } } }, .gradientAngle = -108_deg, .grain = 0.26 });
 
 	PI::Sparkle(cell(12));
-	PI::Sparkle(cell(13), { .color = ColorF{ 0.4, 0.6, 1 }, .rayPairs = 4, .width = 1.75, .angle = 18_deg });
+	PI::Sparkle(cell(13), { .color = ColorF{ 0.4, 0.6, 1 }, .rayPairs = 4, .rayWidthScale = 1.75, .angle = 18_deg });
 	PI::Bubble(cell(14));
-	PI::Bubble(cell(15), { .color = ColorF{ 0.99, 0.37, 0.48 }, .iridescence = 0.18, .angle = 85_deg });
+	PI::Bubble(cell(15), { .color = ColorF{ 0.99, 0.37, 0.48 }, .iridescence = 0.18, .lightAngle = 40_deg });
 	PI::Shard(cell(16));
 	PI::Gem(cell(17), { .color = ColorF{ 1, 0.32, 0.66 }, .shape = PI::GemShape::Oval, .seed = 81 });
 
@@ -105,11 +105,10 @@ Image MakeMaterials()
 
 	PI::SmokeGenerator smoke;
 	PI::FlameGenerator fire;
-	PI::SmokeOptions nebula{ .density = 1,
-		.gradient = ColorGradient{ { 0, Color{ 68, 3, 136 } }, { 0.52, Color{ 216, 74, 248 } }, { 1, Color{ 234, 213, 255 } } },
-		.advection = 0.78 };
-	PI::FlameOptions blue{ .gradient = ColorGradient{ { 0, Color{ 37, 18, 195 } },
-		{ 0.46, Color{ 6, 210, 232 } }, { 1, Color{ 225, 255, 246 } } }, .stylization = 1.0 };
+	PI::SmokeOptions nebula{ .density = 1, .advection = 0.78,
+		.gradient = ColorGradient{ { 0, Color{ 68, 3, 136 } }, { 0.52, Color{ 216, 74, 248 } }, { 1, Color{ 234, 213, 255 } } } };
+	PI::FlameOptions blue{ .stylization = 1.0, .gradient = ColorGradient{ { 0, Color{ 37, 18, 195 } },
+		{ 0.46, Color{ 6, 210, 232 } }, { 1, Color{ 225, 255, 246 } } } };
 	PI::GenerateSheet(atlas, Layout, [&](MutableImageView dst, const PI::SheetFrame& f)
 	{
 		switch (f.variant)

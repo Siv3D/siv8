@@ -676,7 +676,7 @@ namespace s3d::ParticleImage
 
 	FlameGenerator& FlameGenerator::operator =(FlameGenerator&&) noexcept = default;
 
-	void FlameGenerator::prepare(const FlameOptions& options)
+	void FlameGenerator::precompute(const FlameOptions& options)
 	{
 		if ((not pImpl) || (pImpl->seed != options.seed) || (pImpl->turbulence != std::clamp(options.turbulence, 0.0, 1.0)))
 		{
@@ -702,7 +702,7 @@ namespace s3d::ParticleImage
 			dst.fill(Color{ 0, 0 });
 			return true;
 		}
-		prepare(options);
+		precompute(options);
 		pImpl->painter.render(pImpl->heat, dst, options);
 		return true;
 	}

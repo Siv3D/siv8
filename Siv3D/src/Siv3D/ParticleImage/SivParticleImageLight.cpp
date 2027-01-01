@@ -390,7 +390,7 @@ namespace s3d::ParticleImage
 			SparkleProfile(const Size size, const SparkleOptions& options, const int32 rayPairs) noexcept
 				: pairs{ rayPairs }
 			{
-				width = static_cast<float>(Clamp(options.width, 0.0, 3.0));
+				width = static_cast<float>(Clamp(options.rayWidthScale, 0.0, 3.0));
 				glow = static_cast<float>(Math::Saturate(options.glow));
 				opacity = static_cast<float>(Math::Saturate(options.color.a));
 				tintLoss = Float3{ Vec3::One() - Math::Saturate(options.color.rgb()) };
@@ -684,7 +684,7 @@ namespace s3d::ParticleImage
 			return true;
 		}
 
-		const int32 pairs = ((0.0 < options.width) ? Clamp(options.rayPairs, 1, 8) : 0);
+		const int32 pairs = ((0.0 < options.rayWidthScale) ? Clamp(options.rayPairs, 1, 8) : 0);
 		Field::Dispatch([&]<class V>()
 		{
 			if (pairs == 2)

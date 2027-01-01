@@ -73,7 +73,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 着色した面の質感
-		enum class Surface : uint8
+		enum class PaintSurface : uint8
 		{
 			/// @brief 輪郭に沿って光を反射する滑らかな面
 			Smooth,
@@ -92,10 +92,19 @@ namespace s3d
 			ColorGradient gradient{ { 0, ColorF{ 1 } } };
 
 			/// @brief グラデーションの向き（下向きを 0 として時計回り、ラジアン）
-			double angle = 0.0;
+			double gradientAngle = 0.0;
 
-			/// @brief 輪郭に沿う光沢の強さ（0～1）
-			double gloss = 0.0;
+			/// @brief 表面の質感。Metal では短辺が 128 px 未満のとき粒状感を弱めます。
+			PaintSurface surface = PaintSurface::Smooth;
+
+			/// @brief 光沢の強さ（0～1）。省略時は Smooth で 0、Resin と Metal で 1。0 を指定すると光沢を消します。
+			Optional<double> gloss = unspecified;
+
+			/// @brief 樹脂や金属の面取りの強さ（0～1）。0 では同じ光沢の強さの Smooth と同じ反射になります。
+			double bevel = 1.0;
+
+			/// @brief 光沢の光源の方向（上向きを 0 として時計回り、ラジアン）
+			double lightAngle = -0.588;
 
 			/// @brief 明暗の粒状感（0～1）
 			double grain = 0.0;
@@ -117,15 +126,6 @@ namespace s3d
 
 			/// @brief 影のぼかし半径（0～0.5）
 			double shadowBlur = 0.0;
-
-			/// @brief 表面の質感。Metal では短辺が 128 px 未満のとき粒状感を弱めます。
-			Surface surface = Surface::Smooth;
-
-			/// @brief 樹脂や金属の面取りの強さ（0～1）。0 では滑らかな面と同じ光沢になります。
-			double bevel = 0.0;
-
-			/// @brief 光沢の光源の方向（上向きを 0 として時計回り、ラジアン）
-			double lightAngle = -0.588;
 
 			/// @brief 白い縁と影を付けた樹脂のステッカーの設定を返します。
 			[[nodiscard]]
@@ -210,7 +210,7 @@ namespace s3d
 
 		////////////////////////////////////////////////////////////////
 		//
-		//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet
+		//	SmokeSheet, WispSheet, FlameSheet, ShockwaveSheet, LightningSheet, ShardSheet
 		//
 		////////////////////////////////////////////////////////////////
 
@@ -245,5 +245,10 @@ namespace s3d
 		/// @see @ref particle_image_sheet
 		[[nodiscard]]
 		Image LightningSheet(const SpriteSheetLayout& layout, LightningOptions options = {});
+
+		/// @brief 結晶の破片が縦軸まわりに 1 回転する連番を画像にまとめます。
+		/// @see @ref particle_image_sheet
+		[[nodiscard]]
+		Image ShardSheet(const SpriteSheetLayout& layout, ShardOptions options = {});
 	}
 }

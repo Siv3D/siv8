@@ -49,11 +49,11 @@ namespace s3d::ParticleImage
 		/// @brief 縁の柔らかさ（0～1）。小さいと房の形がくっきりし、大きいと霞のように広がります。
 		double softness = 0.55;
 
-		/// @brief 煙の配色。省略時は描画色で着色できる白
-		Optional<ColorGradient> gradient = none;
-
 		/// @brief 渦の流れを取り入れる強さ（0～1）。0 で丸い煙、1 で渦の目立つ煙になります。
 		double advection = 0.0;
+
+		/// @brief 煙の配色。省略時は描画色で着色できる白
+		Optional<ColorGradient> gradient = none;
 	};
 
 	/// @brief 煙の粒を作ります。`.roughness = 0.1, .softness = 0.05` で雲のような煙になります。
@@ -99,9 +99,9 @@ namespace s3d::ParticleImage
 		SmokeGenerator& operator =(SmokeGenerator&&) noexcept;
 
 		/// @brief advection の値によらず丸い煙と渦の両方を 1 周分、先に計算します。
-		/// @param options 準備する設定。生成時の既定値は変わりません。
-		/// @remark 省略すると生成時に必要な分布を用意します。丸い煙だけを使う場合は省略してください。
-		void prepare(const SmokeOptions& options = {});
+		/// @param options 濃度分布の計算に使う設定。generate() と generateSheet() には引き継がれません。
+		/// @remark この呼び出しを省くと、生成時に必要な分布だけを計算します。丸い煙だけなら渦の計算は不要です。
+		void precompute(const SmokeOptions& options = {});
 
 		/// @brief Smoke() と同じ画像を作ります。
 		/// @param size 正方形の一辺（ピクセル）
@@ -190,11 +190,11 @@ namespace s3d::ParticleImage
 		/// @brief 揺れと炎の分裂の強さ（0～1）
 		double turbulence = 0.65;
 
-		/// @brief 炎の配色。省略時は赤橙から黄、白へ変化します。
-		Optional<ColorGradient> gradient = none;
-
 		/// @brief 炎の形と階調をまとめる強さ（0～1）。0 で熱の細部を保ち、1 でアニメ調になります。
 		double stylization = 0.20;
+
+		/// @brief 炎の配色。省略時は赤橙から黄、白へ変化します。
+		Optional<ColorGradient> gradient = none;
 	};
 
 	/// @brief 上向きの炎を作ります。`.width = 0.24, .turbulence = 0.2` で細く穏やかな炎になります。
@@ -240,9 +240,9 @@ namespace s3d::ParticleImage
 		FlameGenerator& operator =(FlameGenerator&&) noexcept;
 
 		/// @brief 炎の熱分布を 1 周分、先に計算します。
-		/// @param options 準備する設定。生成時の既定値は変わりません。
-		/// @remark 省略すると生成時に必要な分布を用意します。
-		void prepare(const FlameOptions& options = {});
+		/// @param options 熱分布の計算に使う設定。generate() と generateSheet() には引き継がれません。
+		/// @remark この呼び出しを省くと、生成時に熱分布を計算します。
+		void precompute(const FlameOptions& options = {});
 
 		/// @brief Flame() と同じ画像を作ります。
 		/// @param size 正方形の一辺（ピクセル）

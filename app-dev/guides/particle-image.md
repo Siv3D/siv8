@@ -126,23 +126,26 @@ namespace PI = ParticleImage;
 void Main()
 {
 	const Image mask = PI::Star(160, { .bulge = 0.65, .tipRoundness = 0.48 });
+	const Texture plain{ mask };
+	const Texture metal{ PI::Painted(mask, { .surface = PI::PaintSurface::Metal }) };
 	const Texture sticker{ PI::Painted(mask, PI::PaintOptions::Sticker()) };
 	const Texture foil{ PI::Painted(mask, PI::PaintOptions::Gold()) };
-	const Texture plain{ mask };
 
 	while (System::Update())
 	{
 		Scene::Rect().draw(Color{ 30, 24, 60 });
-		plain.drawAt(200, 300, ColorF{ 0.78, 0.57, 1 });
-		sticker.drawAt(400, 300);
-		foil.drawAt(600, 300);
+		plain.drawAt(100, 300, ColorF{ 0.78, 0.57, 1 });
+		metal.drawAt(300, 300);
+		sticker.drawAt(500, 300);
+		foil.drawAt(700, 300);
 	}
 }
 ```
 
 - 辺を外にふくらませるには `bulge` を正に、くびれさせるには負にします。先端と谷の丸みはそれぞれ `tipRoundness` と `valleyRoundness` で調整します。手描き風にするには `roughness` を上げ、`seed` を固定したまま丸みを比べます。
-- `Sticker()` は樹脂のような光沢、`Gold()` は明暗の帯が入った金属の仕上げです。`auto paint = PI::PaintOptions::Gold();` で設定を取り出し、`paint.bevel = 0.7;` にすると面取りが強調されます。配色を保って反射を樹脂風に変えるには `paint.surface = PI::Surface::Resin;`、光沢を消すには `paint.gloss = 0;` とします。
-- 配色の向きは `angle`、光源の向きは `lightAngle` で別々に変えられます。例えば `paint.lightAngle = 35_deg;` で右上から光が当たります。`outline` は外側の縁の太さで、160 px の画像なら 0.025 で約 4 px です。影と縁が収まるよう、マスクの周りに透明域を残します。
+- 縁や影を付けずに質感を出すには、`surface` に `PI::PaintSurface::Resin`（樹脂）か `PI::PaintSurface::Metal`（金属）を指定します。`gloss` は省略すると材質に従います。光沢を消すには `paint.gloss = 0;`、材質の既定値に戻すには `paint.gloss = unspecified;` とします。
+- `Sticker()` は白い縁と影のある樹脂、`Gold()` は明暗の帯が入った金箔です。`auto paint = PI::PaintOptions::Gold();` で設定を取り出し、`paint.bevel = 0.7;` にすると面取りが強調されます。
+- 配色の向きは `gradientAngle`、光源の向きは `lightAngle` で別々に変えられます。例えば `paint.lightAngle = 35_deg;` で右上から光が当たります。`outline` は外側の縁の太さで、160 px の画像なら 0.025 で約 4 px です。影と縁が収まるよう、マスクの周りに透明域を残します。
 - 光沢はマスクの起伏に沿います。元の RGB を使わないので、[任意の図形のマスク](../../Siv3D/include/Siv3D/ShapeMask.hpp) や透過 PNG にも使えます。多色の絵を保ったまま染めるには [Tint](../../Siv3D/include/Siv3D/ImageMask.hpp) が使えます。
 
 ## 炎のループを作る
@@ -178,7 +181,7 @@ void Main()
 ```
 
 2 本を作り終えたら、`release()` で熱の分布や作業領域を解放できます。生成済みのシートはそのまま再生できます。
-`SmokeSheet`、`WispSheet`、`FlameSheet`、`ShockwaveSheet`、`LightningSheet` は先頭の `phase` から 1 周を等分します。
+`SmokeSheet`、`WispSheet`、`FlameSheet`、`ShockwaveSheet`、`LightningSheet`、`ShardSheet` は先頭の `phase` から 1 周を等分します。
 同じ連番では `seed` を固定し、別の絵柄を用意するときに変えます。配色のアルファは素材の不透明度に掛かります。
 
 ## 炎の画風と煙の渦を調整する
@@ -195,8 +198,8 @@ void Main()
 {
 	PI::FlameGenerator fire;
 	PI::SmokeGenerator smoke;
-	fire.prepare();
-	smoke.prepare();
+	fire.precompute();
+	smoke.precompute();
 	Image image{ 512, 256 };
 	DynamicTexture preview{ image.size() };
 	double phase = 0;
@@ -213,9 +216,9 @@ void Main()
 ```
 
 [生成器](../../Siv3D/include/Siv3D/ParticleImageFields.hpp)は初回の生成時に必要な分布を用意します。
-この例では `prepare()` で丸い煙と渦の両方を用意し、渦を混ぜ始める瞬間の待ち時間を省いています。
+この例では `precompute()` で丸い煙と渦の両方を用意し、渦を混ぜ始める瞬間の待ち時間を省いています。
 丸い煙だけを使うなら `ParticleImage::SmokeSheet(layout)` で渦の計算を省けます。
-別のシードを試すときは `prepare(options)` と `generate(dst, options)` に同じ `options` を渡します。
+事前計算しても生成時の既定値は変わりません。別のシードを試すときは `precompute(options)` と `generate(dst, options)` に同じ `options` を渡します。
 画風が決まったら初期化時に `generateSheet()` で連番を作り、ゲーム中は `SpriteSheet` を再生します。
 
 ## 複数の連番をまとめて作る
@@ -233,7 +236,7 @@ void Main()
 	constexpr SpriteSheetLayout layout{ { 96, 96 }, 8, 2, 8 };
 	const SpriteSheet glints{ PI::GenerateSheet(layout, [](MutableImageView cell, const PI::SheetFrame& f)
 	{
-		PI::Sparkle(cell, { .rayPairs = 2 + f.variant, .width = 2.4 - 1.5 * f.progress, .angle = 40_deg * f.progress });
+		PI::Sparkle(cell, { .rayPairs = 2 + f.variant, .rayWidthScale = 2.4 - 1.5 * f.progress, .angle = 40_deg * f.progress });
 	}, { .variants = 2 }), layout };
 	ParticleSystem2D glitter;
 	glitter.setEmitter(45_Hz, { .speed = { 50, 160 }, .lifeTime = { 1.0, 1.8 }, .size = { 40, 120 }, .tag = { 0, 1 } });
@@ -323,7 +326,7 @@ void Main()
 | 墨、絵の具、斬撃 | [Ink](../../Siv3D/include/Siv3D/ParticleImageShapes.hpp) を飛沫に、[Brush](../../Siv3D/include/Siv3D/ParticleImage.hpp) を払いに使います。横長の領域に生成すると筋の長い筆跡になります。 |
 | 煙突の煙、星雲 | 煙突からは [Smoke](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の丸い粒を少しずつ重ね、上がるほど大きく薄くします。星雲は `.advection = 0.78` で渦を加え、濃度ごとに色を変えます。[炎の画風と煙の渦を調整する](#炎の画風と煙の渦を調整する) |
 | 宝石、結晶片 | [Gem](../../Siv3D/include/Siv3D/ParticleImageGem.hpp) でカット石や原石の内部の反射を、[Shard](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) で回転する破片の大きな明暗を表現できます。[宝石を砕く](#宝石を砕く) |
-| シャボン玉 | [Bubble](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は `.angle = 90_deg` で右上に光が映ります。光だけを動かすときは角度を変えた連番を用意し、膜の模様ごと回すときは描画時に回転させます。 |
+| シャボン玉 | [Bubble](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は `.lightAngle = 45_deg` で右上に光が映ります。光だけを動かすときは角度を変えた連番を用意し、膜の模様ごと回すときは描画時に回転させます。 |
 | 閃光 | 破片と白い [Sparkle](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) を別々の寿命で重ねると、砕けた瞬間だけ強く光らせられます。 |
 | 衝撃、放電 | [Shockwave](../../Siv3D/include/Siv3D/ParticleImageFields.hpp) の模様は位相で動かし、輪全体の大きさは描画時に変えます。[Lightning](../../Siv3D/include/Siv3D/ParticleImageLight.hpp) は両端を固定したまま揺らせます。 |
 
@@ -341,8 +344,7 @@ void Main()
 多数の絵柄を用意するときは、Q キーで `GemQuality::Fast` に切り替え、使う大きさで細い反射の違いを確認してください。
 
 次の例ではクリックで宝石が砕け、破片がすべて消えると元に戻ります。
-宝石と飛び散る破片に同じ基調色を使います。回転中も破片の形を保つには、
-連番の `seed` を固定して `phase` だけを変えます。
+宝石と飛び散る破片に同じ基調色を使います。`ShardSheet` は破片の形を保ったまま 1 回転分の連番を作ります。
 
 ```cpp
 # include <Siv3D.hpp>
@@ -354,10 +356,7 @@ void Main()
 	const ColorF blue{ U"#168DE3" };
 	const Texture gem{ PI::Gem(128, { .color = blue, .shape = PI::GemShape::Round }) };
 	constexpr SpriteSheetLayout layout{ { 64, 96 }, 8, 2, 8 };
-	const SpriteSheet pieces{ PI::GenerateSheet(layout, [&](MutableImageView cell, const PI::SheetFrame& f)
-	{
-		PI::Shard(cell, { .color = blue, .phase = f.phase });
-	}), layout };
+	const SpriteSheet pieces{ PI::ShardSheet(layout, { .color = blue }), layout };
 	ParticleSystem2D shards;
 
 	while (System::Update())

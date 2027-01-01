@@ -433,7 +433,7 @@ namespace s3d::ParticleImage
 
 	SmokeGenerator& SmokeGenerator::operator =(SmokeGenerator&&) noexcept = default;
 
-	void SmokeGenerator::prepare(const SmokeOptions& options)
+	void SmokeGenerator::precompute(const SmokeOptions& options)
 	{
 		const smoke::Shape shape{ options };
 		if (!pImpl || (pImpl->data.key != shape))

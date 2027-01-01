@@ -72,7 +72,7 @@ namespace
 		constexpr SpriteSheetLayout layout{ { 33, 41 }, 5, 1, 2 };
 		const Image expected = sheet(layout, options);
 		REQUIRE(expected.size() == layout.size());
-		gen.prepare(options);
+		gen.precompute(options);
 		CHECK(gen.generateSheet(layout, options) == expected);
 
 		const double start = options.phase;
@@ -98,6 +98,11 @@ namespace
 		CHECK(moved.generate(17, options) == small);
 		gen = std::move(moved);
 		CHECK(gen.generate(17, options) == small);
+
+		// Precomputation must not change the default seed or appearance.
+		Image defaults{ 17 };
+		REQUIRE(write(defaults, { .phase = 0.5 }));
+		CHECK(gen.generate(17, { .phase = 0.5 }) == defaults);
 		gen.release();
 		gen.release();
 	}
@@ -177,12 +182,12 @@ TEST_CASE("ParticleImage.generators_match_individual_frames_and_sheets")
 	SECTION("Flame")
 	{
 		CheckGenerator<FlameGenerator>(FlameOptions{ .seed = 7, .phase = -0.037, .bend = -0.45,
-			.gradient = tint, .stylization = 0.85 }, FlameSheet, Flame);
+			.stylization = 0.85, .gradient = tint }, FlameSheet, Flame);
 	}
 	SECTION("Smoke")
 	{
 		CheckGenerator<SmokeGenerator>(SmokeOptions{ .seed = 17, .phase = -0.037, .density = 1,
-			.gradient = tint, .advection = 0.78 }, SmokeSheet, Smoke);
+			.advection = 0.78, .gradient = tint }, SmokeSheet, Smoke);
 	}
 	CHECK(saved == GetDefaultRNG());
 }

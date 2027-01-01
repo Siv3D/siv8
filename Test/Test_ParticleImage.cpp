@@ -127,15 +127,20 @@ TEST_CASE("ParticleImage.paint_preserves_coverage")
 
 TEST_CASE("ParticleImage.paint_surface_and_bevel")
 {
-	CHECK(PI::PaintOptions::Sticker().surface == PI::Surface::Resin);
-	CHECK(PI::PaintOptions::Gold().surface == PI::Surface::Metal);
+	CHECK(PI::PaintOptions::Sticker().surface == PI::PaintSurface::Resin);
+	CHECK(PI::PaintOptions::Gold().surface == PI::PaintSurface::Metal);
 	const Image mask = PI::Star(48);
 	PI::PaintOptions paint{ .gradient = { { 0, ColorF{ 1, 0, 0, 0 } }, { 1, ColorF{ 0, 0, 1, 0.75 } } } };
 	const Image flat = PI::Painted(mask, paint);
 	paint.gloss = 1;
 	const Image smooth = PI::Painted(mask, paint);
-	for (const auto surface : { PI::Surface::Resin, PI::Surface::Metal })
+	for (const auto surface : { PI::PaintSurface::Resin, PI::PaintSurface::Metal })
 	{
+		const Image automatic = PI::Painted(mask, { .surface = surface });
+		CHECK(automatic != mask);
+		CHECK(automatic == PI::Painted(mask, { .surface = surface, .gloss = 1, .bevel = 1 }));
+		CHECK(PI::Painted(mask, { .surface = surface, .gloss = 0 }) == mask);
+
 		paint.surface = surface;
 		paint.gloss = 1;
 		paint.bevel = 0;
@@ -243,7 +248,9 @@ TEST_CASE("ParticleImage.loop_sheets")
 	check(PI::FlameOptions{ .phase = -0.75, .gradient = PI::PaintOptions::Gold().gradient }, PI::FlameSheet, PI::Flame);
 	check(PI::ShockwaveOptions{ .phase = 0.25 }, PI::ShockwaveSheet, PI::Shockwave);
 	check(PI::LightningOptions{ .phase = 0.25 }, PI::LightningSheet, PI::Lightning);
+	check(PI::ShardOptions{ .color = Palette::Orange, .seed = 11, .phase = -0.75, .width = 0.7 }, PI::ShardSheet, PI::Shard);
 	CHECK(PI::FlameSheet({ { 64, 64 } }) == PI::Flame(64));
+	CHECK(PI::ShardSheet({ { 64, 64 } }) == PI::Shard(64));
 	CHECK(saved == GetDefaultRNG());
 }
 

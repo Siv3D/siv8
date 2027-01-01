@@ -387,14 +387,14 @@ namespace s3d::ParticleImage
 		{
 			const PaintOptions& options;
 			const double scale;
+			const double gloss;
 			const double bevel = Unit(options.bevel);
-			const double gloss = Unit(options.gloss);
 			const double lx = -std::sin(options.lightAngle), ly = std::cos(options.lightAngle);
-			const double gx = -std::sin(options.angle), gy = std::cos(options.angle);
-			const bool metal = (options.surface == Surface::Metal);
+			const double gx = -std::sin(options.gradientAngle), gy = std::cos(options.gradientAngle);
+			const bool metal = (options.surface == PaintSurface::Metal);
 
 			// Blend from smooth to the material, then widen the metal bevel.
-			const double relief = ((options.surface == Surface::Smooth) ? 0.0 : Ease(0, 0.35, bevel));
+			const double relief = ((options.surface == PaintSurface::Smooth) ? 0.0 : Ease(0, 0.35, bevel));
 			const double profile = Ease(0.35, 1, bevel);
 			const double resinGain = Ease(12, 56, scale);
 			const double blur = ((2.3 - 0.9 * profile) / scale);
@@ -1021,14 +1021,12 @@ namespace s3d::ParticleImage
 				{ 0.09, Color{ 255, 181, 58 } }, { 0.32, Color{ 255, 135, 58 } },
 				{ 0.57, Color{ 255, 75, 86 } }, { 0.81, Color{ 230, 27, 108 } },
 				{ 0.95, Color{ 182, 26, 114 } } },
-			.angle = -0.19,
-			.gloss = 1.0,
+			.gradientAngle = -0.19,
+			.surface = PaintSurface::Resin,
 			.outline = 0.035,
 			.shadowColor = ColorF{ 0.16, 0.045, 0.25, 0.49 },
 			.shadowOffset = Vec2{ 0, 0.031 },
-			.shadowBlur = 0.052,
-			.surface = Surface::Resin,
-			.bevel = 1.0
+			.shadowBlur = 0.052
 		};
 	}
 
@@ -1041,13 +1039,12 @@ namespace s3d::ParticleImage
 				{ 0.50, Color{ 255, 180, 21 } }, { 0.545, Color{ 180, 80, 6 } },
 				{ 0.63, Color{ 230, 129, 9 } }, { 0.80, Color{ 255, 217, 56 } },
 				{ 0.92, Color{ 255, 244, 139 } }, { 0.99, Color{ 204, 104, 7 } } },
-			.angle = 0.52,
-			.gloss = 1.0,
+			.gradientAngle = 0.52,
+			.surface = PaintSurface::Metal,
+			.bevel = 0.35,
 			.grain = 0.093,
 			.outline = 0.014,
-			.outlineColor = Color{ 158, 70, 6 },
-			.surface = Surface::Metal,
-			.bevel = 0.35
+			.outlineColor = Color{ 158, 70, 6 }
 		};
 	}
 
@@ -1058,7 +1055,8 @@ namespace s3d::ParticleImage
 			return false;
 		}
 
-		if ((options.angle == 0) && (options.gloss <= 0) && (options.outline <= 0)
+		const double gloss = Unit(options.gloss.value_or((options.surface == PaintSurface::Smooth) ? 0.0 : 1.0));
+		if ((options.gradientAngle == 0) && (gloss == 0) && (options.outline <= 0)
 			&& (options.grain <= 0) && (options.shadowColor.a <= 0))
 		{
 			PaintRows(image, options.gradient);
@@ -1067,7 +1065,7 @@ namespace s3d::ParticleImage
 
 		const int32 w = image.width(), h = image.height();
 		const double scale = Min(w, h);
-		const Lighting light{ options, scale };
+		const Lighting light{ options, scale, gloss };
 		const double outline = (Clamp(options.outline, 0.0, 0.25) * scale);
 		const Image backing = (outline > 0.0 ? MakeBacking(image, outline) : Image{});
 		const bool litRim = (backing && light.metal && (light.gloss > 0) && (light.relief > 0));
@@ -1188,5 +1186,10 @@ namespace s3d::ParticleImage
 	Image LightningSheet(const SpriteSheetLayout& layout, LightningOptions options)
 	{
 		return Field::MakeSheet(layout, options, Lightning);
+	}
+
+	Image ShardSheet(const SpriteSheetLayout& layout, ShardOptions options)
+	{
+		return Field::MakeSheet(layout, options, Shard);
 	}
 }

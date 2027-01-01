@@ -432,7 +432,7 @@ namespace s3d::ParticleImage
 		}
 
 		const int32 side = Min(dst.width(), dst.height());
-		const double width = Clamp(options.width, 0.0, 3.0);
+		const double width = Clamp(options.coreWidthScale, 0.0, 3.0);
 		if ((width == 0) || (options.color.a <= 0))
 		{
 			dst.fill(Color{ 0, 0 });

@@ -338,7 +338,7 @@ namespace s3d::ParticleImage
 				, variation{ Smooth(0.0f, 0.82f, iridescence) * (1.0f - 0.28f * small) }
 				, opacity{ Saturate(float(options.color.a)) }
 				, base{ Math::Saturate(options.color.rgb()) }
-				, light{ Vec2{ -Math::InvSqrt2, -Math::InvSqrt2 }.rotated(options.angle) } {}
+				, light{ Vec2::Up().rotated(options.lightAngle) } {}
 
 			template <class V>
 			[[nodiscard]] Sample<V> shade(V x, V y, V r2, V z) const noexcept
