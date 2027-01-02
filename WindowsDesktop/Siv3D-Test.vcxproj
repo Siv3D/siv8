@@ -55,6 +55,7 @@
     <ClCompile Include="..\Test\Test_Color.cpp" />
     <ClCompile Include="..\Test\Test_ColorF.cpp" />
     <ClCompile Include="..\Test\Test_HSV.cpp" />
+    <ClCompile Include="..\Test\Test_OKLab.cpp" />
     <ClCompile Include="..\Test\Test_Compression.cpp" />
     <ClCompile Include="..\Test\Test_ZIPDisk.cpp" />
     <ClCompile Include="..\Test\Test_ZIPWriter.cpp" />

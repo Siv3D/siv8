@@ -513,6 +513,7 @@
 		F9070C6C2B9F175000383E4D /* Memory.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B902B9F175000383E4D /* Memory.ipp */; };
 		F9070C6D2B9F175000383E4D /* NonNull.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B912B9F175000383E4D /* NonNull.ipp */; };
 		F9070C6E2B9F175000383E4D /* Number.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B922B9F175000383E4D /* Number.ipp */; };
+		F0357EA6E484487E9B426301 /* OKLab.ipp in Headers */ = {isa = PBXBuildFile; fileRef = 610DFCD7E6C0428D91E1317C /* OKLab.ipp */; };
 		F9070C6F2B9F175000383E4D /* Optional.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B932B9F175000383E4D /* Optional.ipp */; };
 		F9070C702B9F175000383E4D /* Parse.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B942B9F175000383E4D /* Parse.ipp */; };
 		F9070C712B9F175000383E4D /* ParseInt.ipp in Headers */ = {isa = PBXBuildFile; fileRef = F9070B952B9F175000383E4D /* ParseInt.ipp */; };
@@ -622,6 +623,8 @@
 		F9070CDF2B9F175100383E4D /* Number.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C062B9F175000383E4D /* Number.hpp */; };
 		F9070CE02B9F175100383E4D /* Obfuscation.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C072B9F175000383E4D /* Obfuscation.hpp */; };
 		F9070CE12B9F175100383E4D /* FileWriteMode.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C082B9F175000383E4D /* FileWriteMode.hpp */; };
+		B05163B08802401E9E9D274E /* OKLab.hpp in Headers */ = {isa = PBXBuildFile; fileRef = A5E3DA58845C477A93E41151 /* OKLab.hpp */; };
+		9531F0EE1E354EA9910AC79B /* OKLabConversion.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F1E0ACF5C83D4EECB3EAF668 /* OKLabConversion.hpp */; };
 		F9070CE22B9F175100383E4D /* Optional.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C092B9F175000383E4D /* Optional.hpp */; };
 		F9070CE52B9F175100383E4D /* Palette.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C0C2B9F175000383E4D /* Palette.hpp */; };
 		F9070CE62B9F175100383E4D /* Parse.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9070C0D2B9F175000383E4D /* Parse.hpp */; };
@@ -717,6 +720,7 @@
 		F9070DDA2B9F175E00383E4D /* SivLoggerBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D672B9F175E00383E4D /* SivLoggerBuffer.cpp */; };
 		F9070DDB2B9F175E00383E4D /* SivMD5Value.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D692B9F175E00383E4D /* SivMD5Value.cpp */; };
 		F9070DDC2B9F175E00383E4D /* SivMonitorInfo.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D6B2B9F175E00383E4D /* SivMonitorInfo.cpp */; };
+		A0DEF049BA1C42458C0865E7 /* SivOKLab.cpp in Sources */ = {isa = PBXBuildFile; fileRef = A26EEDFA60E44DB1A0337279 /* SivOKLab.cpp */; };
 		F9070DDD2B9F175E00383E4D /* SivOptional.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D6D2B9F175E00383E4D /* SivOptional.cpp */; };
 		F9070DDE2B9F175E00383E4D /* SivParseBool.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D6F2B9F175E00383E4D /* SivParseBool.cpp */; };
 		F9070DDF2B9F175E00383E4D /* SivParseBoolExtended.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9070D712B9F175E00383E4D /* SivParseBoolExtended.cpp */; };
@@ -2698,6 +2702,7 @@
 		F99BC36C2FF6048900D4ECDE /* LineStringBuffer.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F99BC36A2FF6048900D4ECDE /* LineStringBuffer.hpp */; };
 		F99BC36D2FF6048900D4ECDE /* LineStringBuffer.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F99BC36B2FF6048900D4ECDE /* LineStringBuffer.cpp */; };
 		F9A000012FC0000000000001 /* Test_HSV.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A000022FC0000000000001 /* Test_HSV.cpp */; };
+		8430B858561C437280008044 /* Test_OKLab.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 78E7BD8F366B4D1BABE67006 /* Test_OKLab.cpp */; };
 		F9A000032FC0000000000001 /* Test_Smooth.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A000042FC0000000000001 /* Test_Smooth.cpp */; };
 		F9A000052FC0000000000001 /* Test_Interpolation.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F9A000062FC0000000000001 /* Test_Interpolation.cpp */; };
 		F9A3D00130A1000000C0DE01 /* Vertex3D.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F9A3D01130A1000000C0DE01 /* Vertex3D.hpp */; };
@@ -4073,6 +4078,7 @@
 		F9070B902B9F175000383E4D /* Memory.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Memory.ipp; sourceTree = "<group>"; };
 		F9070B912B9F175000383E4D /* NonNull.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = NonNull.ipp; sourceTree = "<group>"; };
 		F9070B922B9F175000383E4D /* Number.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Number.ipp; sourceTree = "<group>"; };
+		610DFCD7E6C0428D91E1317C /* OKLab.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OKLab.ipp; sourceTree = "<group>"; };
 		F9070B932B9F175000383E4D /* Optional.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Optional.ipp; sourceTree = "<group>"; };
 		F9070B942B9F175000383E4D /* Parse.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Parse.ipp; sourceTree = "<group>"; };
 		F9070B952B9F175000383E4D /* ParseInt.ipp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = ParseInt.ipp; sourceTree = "<group>"; };
@@ -4182,6 +4188,8 @@
 		F9070C062B9F175000383E4D /* Number.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Number.hpp; sourceTree = "<group>"; };
 		F9070C072B9F175000383E4D /* Obfuscation.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Obfuscation.hpp; sourceTree = "<group>"; };
 		F9070C082B9F175000383E4D /* FileWriteMode.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = FileWriteMode.hpp; sourceTree = "<group>"; };
+		A5E3DA58845C477A93E41151 /* OKLab.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OKLab.hpp; sourceTree = "<group>"; };
+		F1E0ACF5C83D4EECB3EAF668 /* OKLabConversion.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = OKLabConversion.hpp; sourceTree = "<group>"; };
 		F9070C092B9F175000383E4D /* Optional.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Optional.hpp; sourceTree = "<group>"; };
 		F9070C0C2B9F175000383E4D /* Palette.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Palette.hpp; sourceTree = "<group>"; };
 		F9070C0D2B9F175000383E4D /* Parse.hpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.h; path = Parse.hpp; sourceTree = "<group>"; };
@@ -4278,6 +4286,7 @@
 		F9070D672B9F175E00383E4D /* SivLoggerBuffer.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivLoggerBuffer.cpp; sourceTree = "<group>"; };
 		F9070D692B9F175E00383E4D /* SivMD5Value.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivMD5Value.cpp; sourceTree = "<group>"; };
 		F9070D6B2B9F175E00383E4D /* SivMonitorInfo.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivMonitorInfo.cpp; sourceTree = "<group>"; };
+		A26EEDFA60E44DB1A0337279 /* SivOKLab.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivOKLab.cpp; sourceTree = "<group>"; };
 		F9070D6D2B9F175E00383E4D /* SivOptional.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivOptional.cpp; sourceTree = "<group>"; };
 		F9070D6F2B9F175E00383E4D /* SivParseBool.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParseBool.cpp; sourceTree = "<group>"; };
 		F9070D712B9F175E00383E4D /* SivParseBoolExtended.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SivParseBoolExtended.cpp; sourceTree = "<group>"; };
@@ -6366,6 +6375,7 @@
 		F99BC36A2FF6048900D4ECDE /* LineStringBuffer.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = LineStringBuffer.hpp; sourceTree = "<group>"; };
 		F99BC36B2FF6048900D4ECDE /* LineStringBuffer.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = LineStringBuffer.cpp; sourceTree = "<group>"; };
 		F9A000022FC0000000000001 /* Test_HSV.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_HSV.cpp; sourceTree = "<group>"; };
+		78E7BD8F366B4D1BABE67006 /* Test_OKLab.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_OKLab.cpp; sourceTree = "<group>"; };
 		F9A000042FC0000000000001 /* Test_Smooth.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Smooth.cpp; sourceTree = "<group>"; };
 		F9A000062FC0000000000001 /* Test_Interpolation.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = Test_Interpolation.cpp; sourceTree = "<group>"; };
 		F9A3D01130A1000000C0DE01 /* Vertex3D.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = Vertex3D.hpp; sourceTree = "<group>"; };
@@ -7665,6 +7675,7 @@
 				F90702BA2B9DAEB900383E4D /* Test_ColorF.cpp */,
 				36D38289ABC948A9810E2D02 /* Test_Finite.cpp */,
 				F9A000022FC0000000000001 /* Test_HSV.cpp */,
+				78E7BD8F366B4D1BABE67006 /* Test_OKLab.cpp */,
 				F9528C482BBF028E00222F45 /* Test_Compression.cpp */,
 				2B95FE3B723441118F12C4AF /* Test_ZIPDisk.cpp */,
 				3D822F1DA4E1450C8A6A96E4 /* Test_ZIPWriter.cpp */,
@@ -8535,6 +8546,7 @@
 				F9070B922B9F175000383E4D /* Number.ipp */,
 				F9D41CFA2C9FD81F00290998 /* OffsetCircular.ipp */,
 				A5D4F49030A5000000000002 /* Spherical.ipp */,
+				610DFCD7E6C0428D91E1317C /* OKLab.ipp */,
 				F9070B932B9F175000383E4D /* Optional.ipp */,
 				F99881EA2F5808E300C8991D /* OSCArgument.ipp */,
 				F9070B942B9F175000383E4D /* Parse.ipp */,
@@ -9039,6 +9051,7 @@
 				46566BB18C9B42AD8280B555 /* OggVorbisQuality.hpp */,
 				F35855C42D18460F9D13BE63 /* OpusQuality.hpp */,
 				F91D41392F5DA80500E7FEEF /* OpenFileDialogOptions.hpp */,
+				A5E3DA58845C477A93E41151 /* OKLab.hpp */,
 				F9070C092B9F175000383E4D /* Optional.hpp */,
 				F99881DC2F5808C500C8991D /* OSCArgument.hpp */,
 				F99881DD2F5808C500C8991D /* OSCMessage.hpp */,
@@ -9578,6 +9591,15 @@
 			path = MonitorInfo;
 			sourceTree = "<group>";
 		};
+		174A8892DD474E5C83DA3ECA /* OKLab */ = {
+			isa = PBXGroup;
+			children = (
+				F1E0ACF5C83D4EECB3EAF668 /* OKLabConversion.hpp */,
+				A26EEDFA60E44DB1A0337279 /* SivOKLab.cpp */,
+			);
+			path = OKLab;
+			sourceTree = "<group>";
+		};
 		F9070D6E2B9F175E00383E4D /* Optional */ = {
 			isa = PBXGroup;
 			children = (
@@ -9991,6 +10013,7 @@
 				F91D41532F5E997F00E7FEEF /* NotificationAvailability */,
 				F91D41552F5E997F00E7FEEF /* NotificationResponseType */,
 				F91D41592F5E997F00E7FEEF /* Notifications */,
+				174A8892DD474E5C83DA3ECA /* OKLab */,
 				F9070D6E2B9F175E00383E4D /* Optional */,
 				F99881EF2F58091000C8991D /* OSCMessage */,
 				F99881F52F58091000C8991D /* OSCReceiver */,
@@ -15624,6 +15647,8 @@
 				F9070CBD2B9F175000383E4D /* FloatToString.hpp in Headers */,
 				701A85ECF1084728993BBFD1 /* RichText.hpp in Headers */,
 				F986061B2BEB7651006A4C0F /* RoundRect.hpp in Headers */,
+				B05163B08802401E9E9D274E /* OKLab.hpp in Headers */,
+				9531F0EE1E354EA9910AC79B /* OKLabConversion.hpp in Headers */,
 				F9070CE22B9F175100383E4D /* Optional.hpp in Headers */,
 				F9E794612C198133002615BA /* ListUtility.hpp in Headers */,
 				F90F2BE52D9278A400CC89CA /* IsPrime.hpp in Headers */,
@@ -16888,6 +16913,7 @@
 				F9D41B642C534D8900290998 /* LinePattern.hpp in Headers */,
 				F980C4642C01B22900A86B68 /* RasterizerStateBuilder.ipp in Headers */,
 				F986F9C62BCA9D25006A4C0F /* SVG.hpp in Headers */,
+				F0357EA6E484487E9B426301 /* OKLab.ipp in Headers */,
 				F9070C6F2B9F175000383E4D /* Optional.ipp in Headers */,
 				F9712A572C289A6D0049CC26 /* Smooth.ipp in Headers */,
 				3DAEECEC89FA4409981E3659 /* SoundEffect.ipp in Headers */,
@@ -17838,6 +17864,7 @@
 				F90702FA2B9DAEB900383E4D /* Test_ColorF.cpp in Sources */,
 				1F13900D16FF4E439715F589 /* Test_Finite.cpp in Sources */,
 				F9A000012FC0000000000001 /* Test_HSV.cpp in Sources */,
+				8430B858561C437280008044 /* Test_OKLab.cpp in Sources */,
 				F9A000032FC0000000000001 /* Test_Smooth.cpp in Sources */,
 				A74AC0B835E7469897B31618 /* Test_QR.cpp in Sources */,
 				A5D4F41030A5000000000001 /* Test_Quaternion.cpp in Sources */,
@@ -18791,6 +18818,7 @@
 				F9E5FC242BC13CD00081A4F7 /* JPEGEncoder.cpp in Sources */,
 				F934BD9D2BFA59000003EAD5 /* SivHLSL.cpp in Sources */,
 				F986F83A2BC7B043006A4C0F /* SivINIItem.cpp in Sources */,
+				A0DEF049BA1C42458C0865E7 /* SivOKLab.cpp in Sources */,
 				F9070DDD2B9F175E00383E4D /* SivOptional.cpp in Sources */,
 				F98605452BD203BC006A4C0F /* SivMathParser.cpp in Sources */,
 				F9E7947F2C248B29002615BA /* SivGraphics2D.cpp in Sources */,

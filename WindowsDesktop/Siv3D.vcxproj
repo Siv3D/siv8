@@ -599,6 +599,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Memory.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\NonNull.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Number.ipp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\OKLab.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\Optional.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\ParseInt.ipp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\RoundRect.ipp" />
@@ -916,6 +917,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\NonNull.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Number.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Obfuscation.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\OKLab.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\Optional.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ParseBool.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\ParseBoolExtended.hpp" />
@@ -1394,6 +1396,7 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Mouse\IMouse.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\NativeShare\INativeShare.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Notifications\INotifications.hpp" />
+    <ClInclude Include="..\Siv3D\src\Siv3D\OKLab\OKLabConversion.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCMessage\OSCMessageDetail.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCReceiver\OSCPacketListener.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\OSCReceiver\OSCReceiverDetail.hpp" />
@@ -2620,6 +2623,7 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\NotificationResponseType\SivNotificationResponseType.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Notifications\NotificationsFactory.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Notifications\SivNotifications.cpp" />
+    <ClCompile Include="..\Siv3D\src\Siv3D\OKLab\SivOKLab.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Optional\SivOptional.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\OSCMessage\OSCMessageDetail.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\OSCMessage\SivOSCMessage.cpp" />

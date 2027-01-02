@@ -12,43 +12,24 @@
 # include <algorithm>
 # include <cmath>
 # include "GemPalette.hpp"
+# include "../OKLab/OKLabConversion.hpp"
 
 namespace s3d::ProceduralImage::inline v1::detail
 {
 	namespace
 	{
-		// OKLab is used only while building the palette, never in the pixel loop.
+		// Preserve the original palette lightness even for neutral colors.
 		[[nodiscard]]
 		Vec3 ToOKLab(const ColorF& srgb) noexcept
 		{
-			const auto rgb = srgb.srgbToLinear();
-			const double l = std::cbrt(0.4122214708 * rgb.r + 0.5363325363 * rgb.g + 0.0514459929 * rgb.b);
-			const double m = std::cbrt(0.2119034982 * rgb.r + 0.6806995451 * rgb.g + 0.1073969566 * rgb.b);
-			const double s = std::cbrt(0.0883024619 * rgb.r + 0.2817188376 * rgb.g + 0.6299787005 * rgb.b);
-			return {
-				0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
-				1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
-				0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
-			};
-		}
-
-		[[nodiscard]]
-		Vec3 ToLinearRGB(const double light, const double a, const double b) noexcept
-		{
-			const auto cube = [](double x) { return (x * x * x); };
-			const double l = cube(light + 0.3963377774 * a + 0.2158037573 * b);
-			const double m = cube(light - 0.1055613458 * a - 0.0638541728 * b);
-			const double s = cube(light - 0.0894841775 * a - 1.2914855480 * b);
-			return {
-				4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-				-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-				-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
-			};
+			return s3d::detail::LinearSRGBToOKLab(srgb.srgbToLinear());
 		}
 
 		[[nodiscard]]
 		Vec3 DisplayColor(const double light, const double chroma, const double hue) noexcept
 		{
+			using s3d::detail::OKLabToLinearSRGB;
+
 			if (chroma < 1e-7)
 			{
 				return ColorF{ light * light * light }.linearToSRGB().rgb();
@@ -61,7 +42,7 @@ namespace s3d::ProceduralImage::inline v1::detail
 			};
 			const double a = (chroma * std::cos(hue));
 			const double b = (chroma * std::sin(hue));
-			Vec3 v = ToLinearRGB(light, a, b);
+			Vec3 v = OKLabToLinearSRGB(light, a, b);
 
 			if (not inGamut(v))
 			{
@@ -69,9 +50,9 @@ namespace s3d::ProceduralImage::inline v1::detail
 				for (int32 i = 0; i < 21; ++i)
 				{
 					const double t = ((lo + hi) * 0.5);
-					(inGamut(ToLinearRGB(light, a * t, b * t)) ? lo : hi) = t;
+					(inGamut(OKLabToLinearSRGB(light, a * t, b * t)) ? lo : hi) = t;
 				}
-				v = ToLinearRGB(light, a * lo, b * lo);
+				v = OKLabToLinearSRGB(light, a * lo, b * lo);
 			}
 
 			return ColorF{ Math::Saturate(v) }.linearToSRGB().rgb();

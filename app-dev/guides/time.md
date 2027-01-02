@@ -273,6 +273,20 @@ void DrawRipples(Duration t)
 この組み合わせなら、座標の小数部分とイージングで範囲を超えた色を保てる。位置だけ止めたい区間の両端には同じ座標のキーを置く。
 点滅も同期させるなら [Periodic](../../Siv3D/include/Siv3D/Periodic.hpp) に秒を渡す。`Periodic::Sine0_1(2_Hz, t.count())` は 1 秒に 2 周し、`t` を固定すると止まる。
 
+色の変化の途中で暗く沈むのを避けたいときは、色のキーを [OKLab](../../Siv3D/include/Siv3D/OKLab.hpp) に変換しておく。
+例えば赤から緑への中点は、`ColorF` の補間で `#808000`、OKLab で `#D0A800` になる。
+
+```cpp
+// ループの外で準備する
+const KeyframeTrack<OKLab> signal{
+	{ 0s, Palette::Red.toOKLab() },
+	{ 1500ms, Palette::Lime.toOKLab(), EaseInOutSine },
+};
+
+// 描画ループ内。t は演出の開始からの経過時間
+Circle{ 120, 80, 32 }.draw(signal(t).toColorF());
+```
+
 表示時間が変わる字幕には `Timing::FadeInOut` が使いやすい。例えば 8 フレームの字幕に前後 6 フレームずつのフェードを付けると、
 フェードインが終わる前にフェードアウトが始まる。キーの順序を組み直すことなく両方を反映できる。
 

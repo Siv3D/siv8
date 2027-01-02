@@ -75,6 +75,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [Renderer2DRMSScaling](../../Test/Manual/Renderer2DRMSScaling.md) |
   [Renderer2DGeometryExtensions](../../Test/Manual/Renderer2DGeometryExtensions.md)
 - **Proposals and measurements** [Texture processing](proposals/texture-processing.md) |
+  [OKLab gradients](../image/proposals/oklab.md#図形の塗りとグラデーション) |
   [Shadows and glows](proposals/shadow-and-glow.md) |
   [Shader optimization](proposals/shader-optimization-plan.md)
 

@@ -283,6 +283,9 @@
     <Filter Include="src\Siv3D\HSV">
       <UniqueIdentifier>{509503ee-44a4-435f-bd4c-040a16a9d229}</UniqueIdentifier>
     </Filter>
+    <Filter Include="src\Siv3D\OKLab">
+      <UniqueIdentifier>{c0cf5924-944d-4c06-9b55-0ddc605f2e1b}</UniqueIdentifier>
+    </Filter>
     <Filter Include="src\Siv3D-Platform\WindowsDesktop\Siv3D\Windows">
       <UniqueIdentifier>{b010b876-7831-4db2-94c5-ea1ea74e1849}</UniqueIdentifier>
     </Filter>
@@ -2409,6 +2412,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\HSV.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\OKLab.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Palette.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
@@ -2428,6 +2434,9 @@
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\detail\HSV.ipp">
+      <Filter>include\Siv3D\detail</Filter>
+    </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\detail\OKLab.ipp">
       <Filter>include\Siv3D\detail</Filter>
     </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\Vector3D.hpp">
@@ -6495,6 +6504,9 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Notifications\INotifications.hpp">
       <Filter>src\Siv3D\Notifications</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\src\Siv3D\OKLab\OKLabConversion.hpp">
+      <Filter>src\Siv3D\OKLab</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Notifications\CNotifications.hpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Notifications</Filter>
     </ClInclude>
@@ -8029,6 +8041,9 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\HSV\SivHSV.cpp">
       <Filter>src\Siv3D\HSV</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Siv3D\src\Siv3D\OKLab\SivOKLab.cpp">
+      <Filter>src\Siv3D\OKLab</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D-Platform\WindowsDesktop\Siv3D\Windows\SivWindows.cpp">
       <Filter>src\Siv3D-Platform\WindowsDesktop\Siv3D\Windows</Filter>

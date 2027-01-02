@@ -21,6 +21,7 @@ namespace s3d
 {
 	struct ColorF;
 	struct HSV;
+	struct OKLab;
 	class HalfFloat;
 	template <Concept::FloatingPoint Float> struct Vector2D;
 	using Float2 = Vector2D<float>;
@@ -603,6 +604,17 @@ namespace s3d
 		/// @return 変換された HSV
 		[[nodiscard]]
 		HSV toHSV() const noexcept;
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	toOKLab
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief アルファを乗算していない sRGB の色を OKLab に変換します。
+		/// @return アルファを 0～1 に正規化した OKLab の色
+		[[nodiscard]]
+		OKLab toOKLab() const noexcept;
 
 		////////////////////////////////////////////////////////////////
 		//

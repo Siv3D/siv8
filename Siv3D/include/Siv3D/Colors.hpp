@@ -13,6 +13,7 @@
 # include "Color.hpp"
 # include "ColorF.hpp"
 # include "HSV.hpp"
+# include "OKLab.hpp"
 # include "detail/Color.ipp"
 # include "detail/ColorF.ipp"
 # include "detail/HSV.ipp"

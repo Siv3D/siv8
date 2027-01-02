@@ -448,10 +448,11 @@
 ////////////////////////////////////////////////////////////////
 
 // 色表現とパレット
-# include <Siv3D/Colors.hpp> // Color・ColorF・HSV と色定数を集約
+# include <Siv3D/Colors.hpp> // Color・ColorF・HSV・OKLab と色定数を集約
 # include <Siv3D/Color.hpp> // 各成分を 8 ビット整数で表す RGBA カラー
 # include <Siv3D/ColorF.hpp> // 各成分を double で表す RGBA カラー
 # include <Siv3D/HSV.hpp> // 色相・彩度・明度とアルファ値で表す色
+# include <Siv3D/OKLab.hpp> // 知覚的な明度を使った色の補間・色差の計算・OKLCH による配色
 # include <Siv3D/Palette.hpp> // sRGB とリニア色空間の色定数（Palette・Linear::Palette）
 
 // カラーマップ
