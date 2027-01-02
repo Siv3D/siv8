@@ -17,10 +17,10 @@ static_assert(requires (const PDFDocument& document, RenderedPDFPage& page)
 	{ document.renderPage(0, page) } -> std::same_as<bool>;
 });
 
-TEST_CASE("RenderedPDFPage.alpha")
+namespace
 {
 	// A 4 x 2 page with a 50%-opaque red rectangle covering the left half.
-	constexpr std::string_view pdf =
+	constexpr std::string_view TestPDF =
 		"%PDF-1.4\n"
 		"1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n"
 		"2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n"
@@ -28,7 +28,26 @@ TEST_CASE("RenderedPDFPage.alpha")
 		"4 0 obj\n<</Length 29>>\nstream\n/GS gs 1 0 0 rg 0 0 2 2 re f\nendstream\nendobj\n"
 		"xref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000054 00000 n \n0000000105 00000 n \n0000000223 00000 n \n"
 		"trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n299\n%%EOF\n";
-	const PDFDocument document{ MemoryViewReader{ pdf.data(), pdf.size() } };
+}
+
+TEST_CASE("RenderedPDFPage.scale")
+{
+	const PDFDocument document{ MemoryViewReader{ TestPDF.data(), TestPDF.size() } };
+	REQUIRE(document.pageCount() == 1);
+
+	CHECK(document.getPageSize(0, 1.25) == Size{ 5, 3 });
+	CHECK(document.renderPage(0, { .scale = 1.25 }).size() == Size{ 5, 3 });
+	CHECK(document.getPageSize(0, 0.0) == Size{ 1, 1 });
+	CHECK(document.renderPage(0, { .scale = -1e10 }).size() == Size{ 1, 1 });
+	CHECK(document.getPageSize(0, Math::QNaN) == Size{ 1, 1 });
+
+	// Check dimensions beyond int32 without allocating a maximum-size image.
+	CHECK(document.getPageSize(0, 1e10) == Size{ Image::MaxWidth, Image::MaxHeight });
+}
+
+TEST_CASE("RenderedPDFPage.alpha")
+{
+	const PDFDocument document{ MemoryViewReader{ TestPDF.data(), TestPDF.size() } };
 	REQUIRE(document.pageCount() == 1);
 
 	RenderedPDFPage straight;

@@ -81,13 +81,22 @@ namespace s3d
 		}
 
 		[[nodiscard]]
+		static Size GetPagePixelSize(const double widthPt, const double heightPt, const double scale) noexcept
+		{
+			const auto toPixels = [scale](const double points, const int32 limit)
+			{
+				// NaN も下限に収め、整数変換の前に上限を適用する。
+				const double pixels = Max(1.0, Math::Round(points * scale));
+				return static_cast<int32>(Min(pixels, static_cast<double>(limit)));
+			};
+
+			return{ toPixels(widthPt, Image::MaxWidth), toPixels(heightPt, Image::MaxHeight) };
+		}
+
+		[[nodiscard]]
 		static bool RenderImage(const PDFiumAPI* api, const FPDF_PAGE page, const PDFRenderOptions& options, RenderedPDFPage& result)
 		{
-			const double pageWidthPt = api->FPDF_GetPageWidthF(page);
-			const double pageHeightPt = api->FPDF_GetPageHeightF(page);
-
-			const int32 width = Clamp(static_cast<int32>(Math::Round(pageWidthPt * options.scale)), 1, Image::MaxWidth);
-			const int32 height = Clamp(static_cast<int32>(Math::Round(pageHeightPt * options.scale)), 1, Image::MaxHeight);
+			const auto [width, height] = GetPagePixelSize(api->FPDF_GetPageWidthF(page), api->FPDF_GetPageHeightF(page), options.scale);
 
 			// FPDFBitmap_BGRA はアルファ未乗算。背景からページまで同じバッファに合成する。
 			const Color bg = options.backgroundColor;
@@ -385,13 +394,7 @@ namespace s3d
 		FS_SIZEF pageSize{ 0.0f, 0.0f };
 		m_api->FPDF_GetPageSizeByIndexF(m_document.data, pageIndex, &pageSize);
 
-		const double pageWidthPt = pageSize.width;
-		const double pageHeightPt = pageSize.height;
-
-		const int32 width = Clamp(static_cast<int32>(Math::Round(pageWidthPt * scale)), 1, Image::MaxWidth);
-		const int32 height = Clamp(static_cast<int32>(Math::Round(pageHeightPt * scale)), 1, Image::MaxHeight);
-
-		return{ width, height };
+		return GetPagePixelSize(pageSize.width, pageSize.height, scale);
 	}
 
 	////////////////////////////////////////////////////////////////
