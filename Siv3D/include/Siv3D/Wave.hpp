@@ -19,6 +19,8 @@
 # include "Blob.hpp"
 # include "PredefinedNamedParameter.hpp"
 # include "AudioFormat.hpp"
+# include "GMInstrument.hpp"
+# include "MIDIKey.hpp"
 # include "WAVSaveFormat.hpp"
 # include "AIFFSaveFormat.hpp"
 # include "FLACSaveFormat.hpp"
@@ -1281,6 +1283,38 @@ namespace s3d
 		template <detail::WaveGenerator F>
 		[[nodiscard]]
 		static constexpr Wave Generate(const Duration& duration, F&& generator, Arg::sampleRate_<uint32> sampleRate = DefaultSampleRate);
+
+		////////////////////////////////////////////////////////////////
+		//
+		//	Note
+		//
+		////////////////////////////////////////////////////////////////
+
+		/// @brief 標準音源 GMGSx で楽器の単音を作成します。離鍵後の余韻は最長 500 ms です。
+		/// @param instrument 楽器
+		/// @param key MIDI 鍵番号（0～127）。例えば MIDIKey::C4 は中央のドです。
+		/// @param noteOn 押鍵から離鍵までの時間。48,000 Hz で丸めて 1 フレーム以上必要です。
+		/// @param velocity 打鍵の強さ（1～127）
+		/// @return 前後の完全な無音を除いた 48,000 Hz の波形。標準音源の未同梱、引数不正、合成失敗、全体が無音の場合は空の波形
+		/// @remark 余韻が上限に達しても発音中の場合だけ、離鍵から上限まで線形にフェードアウトします。
+		/// @remark 呼び出すたびに音源を展開します。同じ音を何度も鳴らすには SoundEffect を作って使い回してください。
+		/// 多数の音を合成するときは SoundFont::LoadDefault() で音源を一度だけ読み込み、SoundFont::renderNote() で余韻や無音を含む波形を取得できます。
+		/// @code
+		/// const SoundEffect coin{ Wave::Note(GMInstrument::Marimba, MIDIKey::C5, 100ms) };
+		/// @endcode
+		[[nodiscard]]
+		static Wave Note(GMInstrument instrument, int32 key, Duration noteOn, int32 velocity = 100);
+
+		/// @brief 離鍵後の余韻の上限を指定して楽器の単音を作成します。
+		/// @param instrument 楽器
+		/// @param key MIDI 鍵番号（0～127）
+		/// @param noteOn 押鍵から離鍵までの時間
+		/// @param tailLimit 余韻の上限（0 以上）。0ms では離鍵時にフェードせず終了します。
+		/// @param velocity 打鍵の強さ（1～127）
+		/// @return 前後の完全な無音を除いた波形。合成できない場合は空の波形
+		/// @see Note(GMInstrument, int32, Duration, int32)
+		[[nodiscard]]
+		static Wave Note(GMInstrument instrument, int32 key, Duration noteOn, Duration tailLimit, int32 velocity = 100);
 
 		////////////////////////////////////////////////////////////////
 		//

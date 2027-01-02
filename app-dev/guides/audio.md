@@ -150,6 +150,28 @@ AudioTrack LoadBGM(FilePathView path)
 P で海鳴りを一時停止し、音が消える前にもう一度押すと途中から音量が戻る。M で探信音を消しても操作音は聞こえる。
 S でフェードアウトを開始し、途中でもう一度 S を押すとすぐに停止する。
 
+## 楽器の単音を効果音に使う
+
+[`Wave::Note()`](../../Siv3D/include/Siv3D/Wave.hpp) に楽器、音の高さ、押鍵時間を渡す。
+[`MIDIKey`](../../Siv3D/include/Siv3D/MIDIKey.hpp) では中央のドが `C4`、その半音上が `CSharp4`（別名 `DFlat4`）になる。
+オクターブ −1 の音は `CMinus1`、`CSharpMinus1` のように書く。
+呼び出すたびに標準音源を読み込むので、ゲーム開始時に `SoundEffect` を作っておく。
+
+```cpp
+const SoundEffect coin{ Wave::Note(GMInstrument::Marimba, MIDIKey::C5, 100ms) };
+if (not coin) { return; }
+
+while (System::Update())
+{
+	if (KeySpace.down()) { coin.playOneShot(); }
+}
+```
+
+打鍵の強さ（velocity）は既定で 100、余韻は最長 500 ms。第 4 引数が `80` なら打鍵の強さ、
+`80ms` なら余韻の上限を指定する。両方指定するときは `Wave::Note(GMInstrument::Piano1, MIDIKey::C4, 200ms, 300ms, 80)` と書く。
+余韻が上限まで続くときだけ離鍵からフェードアウトし、波形の前後の完全な無音を取り除く。
+標準音源を同梱していない場合は空の波形が返る。多くの音を作るときは、次の例のように `SoundFont` を使い回せる。
+
 ## MIDI の演奏と表示
 
 [Cadence](../samples/MIDIPlayer/Main.cpp) は標準音源ですぐに試せる MIDI プレイヤー。
@@ -168,7 +190,7 @@ S でフェードアウトを開始し、途中でもう一度 S を押すとす
 ```cpp
 const auto font = SoundFont::LoadDefault();
 if (not font) { Logger << font.error().message; return; }
-const auto piano = font->renderNote(GMInstrument::Piano1, 60, 350ms);
+const auto piano = font->renderNote(GMInstrument::Piano1, MIDIKey::C4, 350ms);
 ```
 
 標準音源の同梱は任意。省くには、macOS ではアプリのリソースから `engine/soundfont/` を外す。

@@ -3494,6 +3494,7 @@
 		16297AB1D2675329ABA49B0C /* SkLog_stdio.cpp in Sources */ = {isa = PBXBuildFile; fileRef = F8A78C478FE35AC79158A37F /* SkLog_stdio.cpp */; };
 		63AE07ABE3235ACC93A8D885 /* SkLogHandler.cpp in Sources */ = {isa = PBXBuildFile; fileRef = AB9778BF25C45B979BB02A70 /* SkLogHandler.cpp */; };
 		10138AAC086E5CD18762AC14 /* GMInstrument.hpp in Headers */ = {isa = PBXBuildFile; fileRef = CE9FEF2C0EB3585FB8A2E322 /* GMInstrument.hpp */; };
+		6DC31407716F434E8A87D20E /* MIDIKey.hpp in Headers */ = {isa = PBXBuildFile; fileRef = FF11EA7FDDC54E49A15AD938 /* MIDIKey.hpp */; };
 		0562FB38B4E3542DAF2BE9E6 /* MIDITimeline.hpp in Headers */ = {isa = PBXBuildFile; fileRef = 8683FF82A884560492531817 /* MIDITimeline.hpp */; };
 		741048E4288A5A5F8CAE16F7 /* MIDITypes.hpp in Headers */ = {isa = PBXBuildFile; fileRef = D2B2D6A3FFFE5BABAD7F2361 /* MIDITypes.hpp */; };
 		E3C689D6A7AA5AF49E89D02D /* MIDISequence.hpp in Headers */ = {isa = PBXBuildFile; fileRef = F782E48AA6575208B8A126A4 /* MIDISequence.hpp */; };
@@ -3520,6 +3521,7 @@
 		86772C1FD52B5CF9833E365A /* Test_MIDISequenceBuilder.cpp in Sources */ = {isa = PBXBuildFile; fileRef = C2AE8F7E529458209E930651 /* Test_MIDISequenceBuilder.cpp */; };
 		B7F52FFF701C5A76B050DBEB /* Test_MIDITimeline.cpp in Sources */ = {isa = PBXBuildFile; fileRef = D9201522D2A65C758D157A4C /* Test_MIDITimeline.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 		7FABC7AC46775C4586E5AB3A /* Test_SoundFont.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CD5D64CA375751CABA81CBE1 /* Test_SoundFont.cpp */; };
+		9EB7B0D7A8794FADA01466DA /* Test_WaveNote.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 8E2843419EF14A278B2F6356 /* Test_WaveNote.cpp */; };
 		9EE5B3363BEB5A0C98DEA8E6 /* Test_SoundFontMIDI.cpp in Sources */ = {isa = PBXBuildFile; fileRef = CF67CF2B62295C8D93F6FBF2 /* Test_SoundFontMIDI.cpp */; };
 		EFFCE4B6A3A5555DA2237696 /* Test_MIDILoop.cpp in Sources */ = {isa = PBXBuildFile; fileRef = 3CB5898DB29352EE82A7D836 /* Test_MIDILoop.cpp */; settings = {COMPILER_FLAGS = "-I$(SRCROOT)/../Siv3D/src"; }; };
 /* End PBXBuildFile section */
@@ -7219,6 +7221,7 @@
 		F8A78C478FE35AC79158A37F /* SkLog_stdio.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkLog_stdio.cpp; sourceTree = "<group>"; };
 		AB9778BF25C45B979BB02A70 /* SkLogHandler.cpp */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.cpp.cpp; path = SkLogHandler.cpp; sourceTree = "<group>"; };
 		CE9FEF2C0EB3585FB8A2E322 /* GMInstrument.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = GMInstrument.hpp; sourceTree = "<group>"; };
+		FF11EA7FDDC54E49A15AD938 /* MIDIKey.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MIDIKey.hpp; sourceTree = "<group>"; };
 		8683FF82A884560492531817 /* MIDITimeline.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MIDITimeline.hpp; sourceTree = "<group>"; };
 		D2B2D6A3FFFE5BABAD7F2361 /* MIDITypes.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MIDITypes.hpp; sourceTree = "<group>"; };
 		F782E48AA6575208B8A126A4 /* MIDISequence.hpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.h; path = MIDISequence.hpp; sourceTree = "<group>"; };
@@ -7246,6 +7249,7 @@
 		C2AE8F7E529458209E930651 /* Test_MIDISequenceBuilder.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MIDISequenceBuilder.cpp; sourceTree = "<group>"; };
 		D9201522D2A65C758D157A4C /* Test_MIDITimeline.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MIDITimeline.cpp; sourceTree = "<group>"; };
 		CD5D64CA375751CABA81CBE1 /* Test_SoundFont.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SoundFont.cpp; sourceTree = "<group>"; };
+		8E2843419EF14A278B2F6356 /* Test_WaveNote.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_WaveNote.cpp; sourceTree = "<group>"; };
 		CF67CF2B62295C8D93F6FBF2 /* Test_SoundFontMIDI.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_SoundFontMIDI.cpp; sourceTree = "<group>"; };
 		3CB5898DB29352EE82A7D836 /* Test_MIDILoop.cpp */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.cpp; path = Test_MIDILoop.cpp; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -7810,6 +7814,7 @@
 				C2AE8F7E529458209E930651 /* Test_MIDISequenceBuilder.cpp */,
 				D9201522D2A65C758D157A4C /* Test_MIDITimeline.cpp */,
 				CD5D64CA375751CABA81CBE1 /* Test_SoundFont.cpp */,
+				8E2843419EF14A278B2F6356 /* Test_WaveNote.cpp */,
 				CF67CF2B62295C8D93F6FBF2 /* Test_SoundFontMIDI.cpp */,
 				3CB5898DB29352EE82A7D836 /* Test_MIDILoop.cpp */,
 				20DCE9C2695B4C3A859FF984 /* Test_WaveProcessing.cpp */,
@@ -9244,6 +9249,7 @@
 				F9797DC12F60272200518D26 /* Wave.hpp */,
 				D320AA5CB2E943669DF75D01 /* WaveView.hpp */,
 				CE9FEF2C0EB3585FB8A2E322 /* GMInstrument.hpp */,
+				FF11EA7FDDC54E49A15AD938 /* MIDIKey.hpp */,
 				8683FF82A884560492531817 /* MIDITimeline.hpp */,
 				D2B2D6A3FFFE5BABAD7F2361 /* MIDITypes.hpp */,
 				F782E48AA6575208B8A126A4 /* MIDISequence.hpp */,
@@ -16710,6 +16716,7 @@
 				F933AD782E54A375005624D7 /* MSDFErrorCorrection.h in Headers */,
 				F933AD792E54A375005624D7 /* DistanceMapping.h in Headers */,
 				10138AAC086E5CD18762AC14 /* GMInstrument.hpp in Headers */,
+				6DC31407716F434E8A87D20E /* MIDIKey.hpp in Headers */,
 				0562FB38B4E3542DAF2BE9E6 /* MIDITimeline.hpp in Headers */,
 				741048E4288A5A5F8CAE16F7 /* MIDITypes.hpp in Headers */,
 				E3C689D6A7AA5AF49E89D02D /* MIDISequence.hpp in Headers */,
@@ -18075,6 +18082,7 @@
 				86772C1FD52B5CF9833E365A /* Test_MIDISequenceBuilder.cpp in Sources */,
 				B7F52FFF701C5A76B050DBEB /* Test_MIDITimeline.cpp in Sources */,
 				7FABC7AC46775C4586E5AB3A /* Test_SoundFont.cpp in Sources */,
+				9EB7B0D7A8794FADA01466DA /* Test_WaveNote.cpp in Sources */,
 				9EE5B3363BEB5A0C98DEA8E6 /* Test_SoundFontMIDI.cpp in Sources */,
 				EFFCE4B6A3A5555DA2237696 /* Test_MIDILoop.cpp in Sources */,
 				0FD6B7C443784EDDB83A81C1 /* Test_WaveProcessing.cpp in Sources */,

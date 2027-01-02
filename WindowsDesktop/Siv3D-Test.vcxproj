@@ -227,6 +227,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <ClCompile Include="..\Test\Test_SoundFont.cpp" />
+    <ClCompile Include="..\Test\Test_WaveNote.cpp" />
     <ClCompile Include="..\Test\Test_SoundFontMIDI.cpp" />
     <ClCompile Include="..\Test\Test_MIDILoop.cpp">
       <AdditionalIncludeDirectories>$(SolutionDir)..\Siv3D\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>

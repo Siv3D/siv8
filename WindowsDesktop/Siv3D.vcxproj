@@ -1080,6 +1080,7 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\Wave.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\WaveView.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\GMInstrument.hpp" />
+    <ClInclude Include="..\Siv3D\include\Siv3D\MIDIKey.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MIDITimeline.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MIDITypes.hpp" />
     <ClInclude Include="..\Siv3D\include\Siv3D\MIDISequence.hpp" />

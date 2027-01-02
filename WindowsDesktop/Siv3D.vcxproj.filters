@@ -6750,6 +6750,9 @@
     <ClInclude Include="..\Siv3D\include\Siv3D\GMInstrument.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>
+    <ClInclude Include="..\Siv3D\include\Siv3D\MIDIKey.hpp">
+      <Filter>include\Siv3D</Filter>
+    </ClInclude>
     <ClInclude Include="..\Siv3D\include\Siv3D\MIDITimeline.hpp">
       <Filter>include\Siv3D</Filter>
     </ClInclude>

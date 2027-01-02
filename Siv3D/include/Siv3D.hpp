@@ -941,7 +941,7 @@
 ////////////////////////////////////////////////////////////////
 
 // 波形とサンプリング周波数
-# include <Siv3D/Wave.hpp> // ステレオ音声の波形データの生成・読み込み・編集・保存
+# include <Siv3D/Wave.hpp> // ステレオ音声の波形データの生成・読み込み・編集・保存、楽器の単音合成
 # include <Siv3D/WaveView.hpp> // サンプリング周波数を保って波形の区間をコピーせずに参照
 # include <Siv3D/WaveProcessing.hpp> // 波形の合成・音量解析・無音除去・波形表示用の集計・リサンプリング
 
@@ -959,6 +959,7 @@
 # include <Siv3D/StereoSampleFloat32.hpp> // 左右各 32 ビット浮動小数点の音声サンプル
 
 // MIDI とサウンドフォント
+# include <Siv3D/MIDIKey.hpp> // 音名に対応する MIDI ノート番号
 # include <Siv3D/MIDITypes.hpp> // MIDI のイベント・ノート・読み込み条件・診断情報
 # include <Siv3D/MIDITimeline.hpp> // 演奏位置と同期したノート・ループ区間の取得
 # include <Siv3D/MIDISequence.hpp> // 標準 MIDI ファイルの読み書き・譜面やテンポの取得

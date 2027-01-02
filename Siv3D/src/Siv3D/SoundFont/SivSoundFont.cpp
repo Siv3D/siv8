@@ -10,6 +10,7 @@
 //-----------------------------------------------
 
 # include "SoundFontDetail.hpp"
+# include <Siv3D/WaveProcessing.hpp>
 # include <Siv3D/detail/WaveTime.hpp>
 # include <algorithm>
 # include <cmath>
@@ -301,5 +302,47 @@ namespace s3d
 			dst = {};
 			return Err{ ResourceLimit() };
 		}
+	}
+
+	////////////////////////////////////////////////////////////////
+	//
+	//	Wave::Note
+	//
+	////////////////////////////////////////////////////////////////
+
+	Wave Wave::Note(const GMInstrument instrument, const int32 key, const Duration noteOn, const int32 velocity)
+	{
+		return Note(instrument, key, noteOn, Milliseconds{ 500 }, velocity);
+	}
+
+	Wave Wave::Note(const GMInstrument instrument, const int32 key, const Duration noteOn, const Duration tailLimit, const int32 velocity)
+	{
+		const auto font = SoundFont::LoadDefault();
+		SoundFontNoteResult note;
+		if ((not font) || (not font->renderNote(instrument, key, noteOn, note,
+			{ .velocity = velocity, .tail = SoundFontTail::Natural(tailLimit) })))
+		{
+			return{};
+		}
+
+		Wave& wave = note.wave;
+		if (note.tailLimited)
+		{
+			wave.fadeOut(wave.size() - note.keyUpFrame);
+		}
+
+		const auto range = WaveProcessing::NonSilentRange(wave);
+		if (not range)
+		{
+			return{};
+		}
+
+		// 余分な容量が大きいときは、先頭を詰めてから再確保する代わりに必要な区間だけをコピーする。
+		const size_t length = (range->end - range->begin);
+		if ((wave.capacity() - length) > (length / 4))
+		{
+			return wave.slice(range->begin, length);
+		}
+		return std::move(wave).slice(range->begin, length);
 	}
 }
