@@ -98,9 +98,9 @@ namespace s3d::ImageProcessing
 		}
 	}
 
-	Image Resize(const Image& src, const Size& size)
+	Image Resize(const Image& src, const Size size, const IsAlphaPremultiplied premultiplied)
 	{
-		return ResizeImpl(src, size, ResizeMode::Premultiplied);
+		return Resize(ImageView{ src }, size, premultiplied);
 	}
 
 	Image Resize(const ImageView src, const Size size, const IsAlphaPremultiplied premultiplied)

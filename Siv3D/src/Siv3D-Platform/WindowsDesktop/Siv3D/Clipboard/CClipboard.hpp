@@ -37,7 +37,7 @@ namespace s3d
 
 		bool hasText() override;
 
-		void setImage(const Image& image) override;
+		void setImage(ImageView image, IsAlphaPremultiplied premultiplied) override;
 
 		bool getImage(Image& image, PremultiplyAlpha premultiplyAlpha) override;
 

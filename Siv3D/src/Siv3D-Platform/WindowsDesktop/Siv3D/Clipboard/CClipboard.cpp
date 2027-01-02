@@ -13,6 +13,7 @@
 # include <shlobj_core.h>
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/Image.hpp>
+# include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include <Siv3D/MemoryViewReader.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
@@ -94,7 +95,7 @@ namespace s3d
 
 		// CF_DIB 用の HGLOBAL を作る（24bpp / top-down）
 		[[nodiscard]]
-		static HGLOBAL MakeCFDIB24(const Image& image)
+		static HGLOBAL MakeCFDIB24(const ImageView image, const IsAlphaPremultiplied premultiplied)
 		{
 			const int32 w = image.width();
 			const int32 h = image.height();
@@ -124,52 +125,7 @@ namespace s3d
 			bih->biCompression	= BI_RGB;
 			bih->biSizeImage	= static_cast<DWORD>(pixelBytes);
 
-			uint8* dstBase = p + sizeof(BITMAPINFOHEADER);
-
-			// Image: RGBA -> DIB（白背景合成）
-			const Color* src = image.data();
-			for (int32 y = 0; y < h; ++y)
-			{
-				uint8* dst = dstBase + rowBytes * static_cast<size_t>(y);
-
-				for (int32 x = 0; x < w; ++x)
-				{
-					uint8 r, g, b;
-
-					if (src->a == 255)
-					{
-						r = src->r;
-						g = src->g;
-						b = src->b;
-					}
-					else if (src->a == 0)
-					{
-						r = 255;
-						g = 255;
-						b = 255;
-					}
-					else
-					{
-						const uint32 srcAlpha = src->a;
-						const uint32 invSrcAlpha = (255 - srcAlpha);
-						b = static_cast<uint8>(invSrcAlpha + Color::Div255Round(src->b * srcAlpha));
-						g = static_cast<uint8>(invSrcAlpha + Color::Div255Round(src->g * srcAlpha));
-						r = static_cast<uint8>(invSrcAlpha + Color::Div255Round(src->r * srcAlpha));
-					}
-
-					*dst++ = b;
-					*dst++ = g;
-					*dst++ = r;
-					++src;
-				}
-
-				// パディング（0で埋める）
-				const size_t pad = rowBytes - static_cast<size_t>(w) * 3;
-				if (pad)
-				{
-					std::memset(dst, 0, pad);
-				}
-			}
+			detail::WriteClipboardDIB24(image, premultiplied, (p + sizeof(BITMAPINFOHEADER)), rowBytes);
 
 			::GlobalUnlock(hMem);
 			return hMem;
@@ -438,47 +394,52 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CClipboard::setImage(const Image& image)
+	void CClipboard::setImage(const ImageView image, const IsAlphaPremultiplied premultiplied)
 	{
-		if (image.isEmpty())
+		HGLOBAL hPng = nullptr;
+		HGLOBAL hDib = nullptr;
+		const ScopeExit freeUnused{ [&]()
+			{
+				if (hPng)
+				{
+					::GlobalFree(hPng);
+				}
+				if (hDib)
+				{
+					::GlobalFree(hDib);
+				}
+			} };
+
+		// Prepare both formats before acquiring and clearing the clipboard.
+		if (m_cfPNG)
+		{
+			if (const Blob png = PNGEncoder{}.encode(image, premultiplied))
+			{
+				hPng = MakeGlobalCopy(png.data(), png.size_bytes());
+			}
+		}
+
+		hDib = MakeCFDIB24(image, premultiplied);
+		if ((not hPng) && (not hDib))
 		{
 			return;
 		}
 
 		{
 			ClipboardGuard clipboard{ m_hWnd };
-			if (not clipboard)
-			{
-				return;
-			}
-			
-			if (not ::EmptyClipboard())
+			if ((not clipboard) || (not ::EmptyClipboard()))
 			{
 				return;
 			}
 
-			if (const Blob png = image.encodePNG())
+			// A successful SetClipboardData transfers ownership to the OS.
+			if (hPng && ::SetClipboardData(m_cfPNG, hPng))
 			{
-				if (m_cfPNG)
-				{
-					if (const HGLOBAL hPng = MakeGlobalCopy(png.data(), png.size_bytes()))
-					{
-						if (not ::SetClipboardData(m_cfPNG, hPng))
-						{
-							::GlobalFree(hPng); // 失敗時のみ解放（成功時は OS 所有）
-						}
-					}
-				}
+				hPng = nullptr;
 			}
-
-			// CF_DIB
-			if (HGLOBAL hDib = MakeCFDIB24(image))
+			if (hDib && ::SetClipboardData(CF_DIB, hDib))
 			{
-				// 成功時は OS 所有。失敗時のみ GlobalFree
-				if (!::SetClipboardData(CF_DIB, hDib))
-				{
-					::GlobalFree(hDib);
-				}
+				hDib = nullptr;
 			}
 		}
 
@@ -554,9 +515,10 @@ namespace s3d
 			// 最低限の妥当性
 			if ((headerSize < sizeof(BITMAPINFOHEADER))
 				|| (headerSize > sizeof(BITMAPV5HEADER))
+				|| (headerSize > ::GlobalSize(hData))
 				|| (bih->biPlanes != 1)
-				|| (bih->biWidth <= 0)
-				|| (bih->biHeight == 0))
+				|| (bih->biWidth <= 0) || (Image::MaxWidth < bih->biWidth)
+				|| (bih->biHeight == 0) || (bih->biHeight < -Image::MaxHeight) || (Image::MaxHeight < bih->biHeight))
 			{
 				return false;
 			}
@@ -564,11 +526,6 @@ namespace s3d
 			const int32 width = static_cast<int32>(bih->biWidth);
 			const int32 heightAbs = static_cast<int32>(std::abs(bih->biHeight));
 			const bool topDown = (bih->biHeight < 0);
-
-			if ((Image::MaxWidth < width) || (Image::MaxHeight < heightAbs))
-			{
-				return false;
-			}
 
 			const uint16 bpp = static_cast<uint16>(bih->biBitCount);
 			const DWORD compression = bih->biCompression;

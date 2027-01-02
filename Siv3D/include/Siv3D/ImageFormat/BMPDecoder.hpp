@@ -20,7 +20,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief BMP 形式画像データのデコーダ
+	/// @brief 非圧縮の BMP 画像のデコーダ
+	/// @remark BITMAPINFOHEADER を持つ 1 / 4 / 8 / 16 / 24 / 32 ビットの BI_RGB 画像に対応します。
+	/// 16 ビット画像は RGB555 として読み込み、いずれの形式でもアルファ値は 255 になります。
 	class BMPDecoder : public IImageDecoder
 	{
 	public:

@@ -17,11 +17,24 @@
 # include <Siv3D/2DShapes.hpp>
 # include <Siv3D/Cursor.hpp>
 # include <Siv3D/Mouse.hpp>
-# include <Siv3D/Image.hpp>
-# include <Siv3D/ImagePixel.hpp>
+# include <Siv3D/ImagePaintTarget.hpp>
 
 namespace s3d
 {
+	namespace
+	{
+		[[nodiscard]]
+		static Color* PixelAt(const MutableImageView image, const Point pos) noexcept
+		{
+			if ((pos.x < 0) || (image.width() <= pos.x) || (pos.y < 0) || (image.height() <= pos.y))
+			{
+				return nullptr;
+			}
+
+			return &image[pos];
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	asCircle
@@ -94,11 +107,9 @@ namespace s3d
 
 	const Point& Point::paint(const ImagePaintTarget dst, const Color& color) const noexcept
 	{
-		Image& image = dst.image();
-		if (image.indexInBounds(*this))
+		if (Color* pixel = PixelAt(dst.view(), *this))
 		{
-			Color& pixel = image[*this];
-			pixel = ImagePixel::Apply(dst.blendMode(), color, pixel);
+			*pixel = ImagePixel::Apply(dst.blendMode(), color, *pixel);
 		}
 
 		return *this;
@@ -110,14 +121,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Point& Point::overwrite(Image& dst, const Color& color) const noexcept
+	const Point& Point::overwrite(const MutableImageView dst, const Color& color) const noexcept
 	{
-		if (not dst.indexInBounds(*this))
+		if (Color* pixel = PixelAt(dst, *this))
 		{
-			return *this;
+			*pixel = color;
 		}
-
-		dst[*this] = color;
 
 		return *this;
 	}

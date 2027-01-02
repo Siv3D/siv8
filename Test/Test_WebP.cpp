@@ -41,13 +41,13 @@ TEST_CASE("WebP.lossless_registration_and_stream_offsets")
 	Image original{ 3, 1, Palette::Red };
 	original[0][1] = Color{ 111, 222, 33, 128 };
 	original[0][2] = Color{ 150, 50, 30, 0 };
-	const Blob bytes = ImageEncoder::Encode(original, ImageFormat::WebP);
+	const Blob bytes = ImageEncoder::Encode(original, ImageFormat::WebP, IsAlphaPremultiplied::No);
 	CheckHeader(bytes, "VP8L");
 	CHECK(Image{ View(bytes), PremultiplyAlpha::No } == original);
 
 	MemoryWriter writer;
 	REQUIRE(writer.write("PACK", 4) == 4);
-	REQUIRE(ImageEncoder::Encode(original, ImageFormat::WebP, writer));
+	REQUIRE(ImageEncoder::Encode(original, ImageFormat::WebP, writer, IsAlphaPremultiplied::No));
 	const int64 end = writer.getPos();
 	REQUIRE(writer.write("NEXT", 4) == 4);
 	const Blob& packet = writer.getBlob();
@@ -69,7 +69,7 @@ TEST_CASE("WebP.lossy_alpha_and_quality")
 {
 	const Image image{ 17, 17, Arg::generator = [](const int32 x, const int32 y)
 	{
-		return Color{ (x * 10 + 10), (y * 8 + 30), 200, ((y * 17 + x) & 255) };
+		return Color{ (x * 10 + 10), (y * 8 + 30), 200, ((y * 17 + x) & 255) }.premultiplied();
 	} };
 	const WebPEncoder encoder;
 	const Blob bytes = encoder.encodeLossy(image);
@@ -136,8 +136,8 @@ TEST_CASE("WebP.encoder_dimension_limits")
 		CHECK_FALSE(encoder.save(invalid, path));
 		CHECK_FALSE(encoder.saveLossy(invalid, path));
 	}
-	CHECK_FALSE(encoder.encode(Image{}));
-	CHECK_FALSE(encoder.encodeLossy(Image{}, writer));
+	CHECK_FALSE(encoder.encode(ImageView{}));
+	CHECK_FALSE(encoder.encodeLossy(ImageView{}, writer));
 	CHECK(writer.size() == 0);
 	CHECK(Blob{ path } == bytes);
 }
@@ -152,7 +152,7 @@ TEST_CASE("WebP.large_payload_and_short_io")
 		pixel = Color::FromRGBA8888(static_cast<uint32>(rng()));
 	}
 	const WebPEncoder encoder;
-	const Blob bytes = encoder.encode(image);
+	const Blob bytes = encoder.encode(image, IsAlphaPremultiplied::No);
 	REQUIRE(bytes.size() > 65536);
 	const auto info = ImageDecoder::GetImageInfo(Test::ChunkedReader{ bytes, 30 });
 	REQUIRE(info);

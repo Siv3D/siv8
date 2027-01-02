@@ -25,6 +25,28 @@ namespace s3d
 {
 	namespace
 	{
+		// ビューの先頭や各行のアラインメントは保証されないので、整列を要求しない処理だけを使う。
+		template <auto Convert>
+		static void ConvertView(const MutableImageView view) noexcept
+		{
+			if (view.isEmpty())
+			{
+				return;
+			}
+
+			if (view.bytesPerRow() == (view.width() * sizeof(Color)))
+			{
+				Convert(view.data(), view.pixelCount());
+				return;
+			}
+
+			for (int32 y = 0; y < view.height(); ++y)
+			{
+				const auto row = view.row(y);
+				Convert(row.data(), row.size());
+			}
+		}
+
 		////////////////////////////////////////////////////////////////
 		//
 		//	PremultiplyAlpha_*
@@ -489,6 +511,11 @@ namespace s3d
 		return PremultiplyAlpha_plain(m_pixels.data(), m_pixels.size());
 	}
 
+	void MutableImageView::premultiplyAlpha() const noexcept
+	{
+		ConvertView<PremultiplyAlpha_plain>(*this);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	unpremultiplyAlpha
@@ -516,9 +543,14 @@ namespace s3d
 		return UnpremultiplyAlpha_plain(m_pixels.data(), m_pixels.size());
 	}
 
+	void MutableImageView::unpremultiplyAlpha() const noexcept
+	{
+		ConvertView<UnpremultiplyAlpha_plain>(*this);
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
-	//	swapBGRAtoRGBA
+	//	bgraToRGBA
 	//
 	////////////////////////////////////////////////////////////////
 
@@ -548,6 +580,11 @@ namespace s3d
 	# endif
 
 		return BGRAtoRGBA_plain(m_pixels.data(), m_pixels.size());
+	}
+
+	void MutableImageView::bgraToRGBA() const noexcept
+	{
+		ConvertView<BGRAtoRGBA_plain>(*this);
 	}
 }
 

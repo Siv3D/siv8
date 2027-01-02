@@ -89,20 +89,17 @@ namespace s3d
 			const int32 width = Clamp(static_cast<int32>(Math::Round(pageWidthPt * options.scale)), 1, Image::MaxWidth);
 			const int32 height = Clamp(static_cast<int32>(Math::Round(pageHeightPt * options.scale)), 1, Image::MaxHeight);
 
-			const FPDF_BITMAP bitmap = api->FPDFBitmap_Create(width, height, 1);
+			// FPDFBitmap_BGRA はアルファ未乗算。背景からページまで同じバッファに合成する。
+			const Color bg = options.backgroundColor;
+			result.image.resize(width, height, Color{ bg.b, bg.g, bg.r, bg.a });
+			const FPDF_BITMAP bitmap = api->FPDFBitmap_CreateEx(width, height, FPDFBitmap_BGRA,
+				result.image.data(), static_cast<int32>(result.image.bytesPerRow()));
 			if (not bitmap)
 			{
+				result.image.clear();
 				return false;
 			}
 			const ScopeExit destroyBitmap{ [&]() { api->FPDFBitmap_Destroy(bitmap); } };
-
-			const Color backgroundColor = options.backgroundColor;
-			const uint32 bg =
-				(static_cast<uint32>(backgroundColor.a) << 24) |
-				(static_cast<uint32>(backgroundColor.r) << 16) |
-				(static_cast<uint32>(backgroundColor.g) << 8) |
-				(static_cast<uint32>(backgroundColor.b));
-			api->FPDFBitmap_FillRect(bitmap, 0, 0, width, height, bg);
 
 			int32 flags = 0;
 			if (options.renderAnnotations)
@@ -119,32 +116,10 @@ namespace s3d
 				flags
 			);
 
-			const uint8* pSrc = static_cast<const uint8*>(api->FPDFBitmap_GetBuffer(bitmap));
-			const int32 stride = api->FPDFBitmap_GetStride(bitmap);
-
-			if ((not pSrc) || (stride <= 0))
+			result.image.bgraToRGBA();
+			if (options.premultiplyAlpha && (bg.a != 255))
 			{
-				return false;
-			}
-
-			result.image.resize(width, height);
-
-			Color* pDst = result.image.data();
-
-			for (int32 y = 0; y < height; ++y)
-			{
-				const uint8* pSrcLine = pSrc;
-
-				for (int32 x = 0; x < width; ++x)
-				{
-					pDst->b = (*pSrcLine++);
-					pDst->g = (*pSrcLine++);
-					pDst->r = (*pSrcLine++);
-					pDst->a = (*pSrcLine++);
-					++pDst;
-				}
-
-				pSrc += stride;
+				result.image.premultiplyAlpha();
 			}
 
 			return true;

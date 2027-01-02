@@ -21,6 +21,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief SVG 形式画像データのデコーダ
+	/// @remark 元のサイズが Image の範囲外の場合、画像情報の取得とデコードは失敗します。大きな SVG の縮小には SVG::render() を使用できます。
 	class SVGDecoder : public IImageDecoder
 	{
 	public:

@@ -517,12 +517,12 @@ namespace s3d
 				const FilePath name = U"frame-{:06}.png"_fmt(frame);
 				SaveFile(FileSystem::PathAppend(directory, name), [&](const FilePathView path)
 				{
-					// 連番は圧縮率より速度を優先する。単発の撮影には標準設定を使う。
+					// 画素比較用に読み戻した RGBA をそのまま残す。連番は圧縮率より速度を優先する。
 					if (record && (not plan.record.video))
 					{
-						return PNGEncoder{}.save(image, path, PNGFilter::None_, 1);
+						return PNGEncoder{}.save(image, path, PNGFilter::None_, 1, IsAlphaPremultiplied::No);
 					}
-					return PNGEncoder{}.save(image, path);
+					return PNGEncoder{}.save(image, path, IsAlphaPremultiplied::No);
 				});
 				if (record)
 				{

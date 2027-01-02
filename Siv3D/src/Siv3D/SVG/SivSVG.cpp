@@ -11,10 +11,21 @@
 
 # include <Siv3D/SVG.hpp>
 # include <Siv3D/Blob.hpp>
+# include <limits>
 # include "SVGDetail.hpp"
 
 namespace s3d
 {
+	namespace
+	{
+		[[nodiscard]]
+		static int32 ToPixelLength(const double length) noexcept
+		{
+			return ((0.0 < length) && (length <= std::numeric_limits<int32>::max()))
+				? static_cast<int32>(std::ceil(length)) : 0;
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	(constructor)
@@ -100,12 +111,12 @@ namespace s3d
 
 	int32 SVG::width() const
 	{
-		return static_cast<int32>(std::ceil(pImpl->width()));
+		return ToPixelLength(pImpl->width());
 	}
 
 	int32 SVG::height() const
 	{
-		return static_cast<int32>(std::ceil(pImpl->height()));
+		return ToPixelLength(pImpl->height());
 	}
 
 	////////////////////////////////////////////////////////////////

@@ -102,12 +102,13 @@ namespace
 		CHECK(saved == ScreenCapture::GetFrame());
 	}
 
-	void CheckPNGEncoding(const FilePathView path, const Image& image, const bool sequence = false)
+	void CheckPNGEncoding(const FilePathView path, const Image& image, const bool sequence = false,
+		const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes)
 	{
 		INFO(Unicode::ToUTF8(path));
 		const Blob expected = (sequence
-			? PNGEncoder{}.encode(image, PNGFilter::None_, 1)
-			: PNGEncoder{}.encode(image, PNGFilter::Fast, 2));
+			? PNGEncoder{}.encode(image, PNGFilter::None_, 1, premultiplied)
+			: PNGEncoder{}.encode(image, PNGFilter::Fast, 2, premultiplied));
 		REQUIRE(expected);
 		CHECK(Blob{ path } == expected);
 	}
@@ -198,7 +199,7 @@ TEST_CASE("ScreenCapture.automation_shares_app_readback_without_retry")
 		if (success)
 		{
 			CHECK(Image{ frame } == renderer.image);
-			CheckPNGEncoding(frame, renderer.image);
+			CheckPNGEncoding(frame, renderer.image, false, IsAlphaPremultiplied::No);
 		}
 		else
 		{
@@ -240,7 +241,7 @@ TEST_CASE("ScreenCapture.recording_and_snapshot_share_one_image")
 		if (requested)
 		{
 			CHECK(Image{ path, PremultiplyAlpha::No } == renderer.image);
-			CheckPNGEncoding(path, renderer.image, sequence);
+			CheckPNGEncoding(path, renderer.image, sequence, IsAlphaPremultiplied::No);
 		}
 	}
 	CHECK(renderer.imageReads == 3);

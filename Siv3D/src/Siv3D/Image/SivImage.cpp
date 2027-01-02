@@ -250,14 +250,19 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	Blob Image::encodePNG(const PNGFilter filter) const
+	Blob Image::encodePNG(const IsAlphaPremultiplied premultiplied) const
 	{
-		return PNGEncoder{}.encode(*this, filter);
+		return PNGEncoder{}.encode(*this, premultiplied);
 	}
 
-	Blob Image::encodePNG(const PNGFilter filter, const int32 compressionLevel) const
+	Blob Image::encodePNG(const PNGFilter filter, const IsAlphaPremultiplied premultiplied) const
 	{
-		return PNGEncoder{}.encode(*this, filter, compressionLevel);
+		return PNGEncoder{}.encode(*this, filter, PNGEncoder::DefaultCompressionLevel, premultiplied);
+	}
+
+	Blob Image::encodePNG(const PNGFilter filter, const int32 compressionLevel, const IsAlphaPremultiplied premultiplied) const
+	{
+		return PNGEncoder{}.encode(*this, filter, compressionLevel, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -266,9 +271,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool Image::save(const FilePathView path, const ImageFormat format) const
+	bool Image::save(const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
-		return ImageEncoder::Save(*this, format, path);
+		return save(path, ImageFormat::Unspecified, premultiplied);
+	}
+
+	bool Image::save(const FilePathView path, const ImageFormat format, const IsAlphaPremultiplied premultiplied) const
+	{
+		return ImageEncoder::Save(*this, format, path, premultiplied);
 	}
 
 	

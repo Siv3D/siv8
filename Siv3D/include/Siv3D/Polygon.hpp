@@ -1058,19 +1058,19 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 多角形を Image に上書きします。
-		/// @param dst 上書き先の Image
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Polygon& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Polygon& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 多角形を移動させた位置で Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param offset 座標のオフセット
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Polygon& overwrite(Image& dst, const Vec2& offset, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Polygon& overwrite(MutableImageView dst, const Vec2& offset, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1115,34 +1115,34 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 多角形の枠を Image に上書きします。
-		/// @param dst 上書き先の Image
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Polygon& overwriteFrame(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Polygon& overwriteFrame(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 多角形の枠を Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Polygon& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Polygon& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 多角形の枠を移動させた位置で Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param offset 座標のオフセット
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		void overwriteFrame(Image& dst, const Vec2& offset, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		void overwriteFrame(MutableImageView dst, const Vec2& offset, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 多角形の枠を移動させた位置で Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param offset 座標のオフセット
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
-		void overwriteFrame(Image& dst, const Vec2& offset, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		void overwriteFrame(MutableImageView dst, const Vec2& offset, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

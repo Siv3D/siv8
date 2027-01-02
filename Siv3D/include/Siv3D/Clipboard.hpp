@@ -86,9 +86,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 画像をクリップボードにセットします。
-		/// @param image 画像（非アルファ乗算）
-		void SetImage(const Image& image);
+		/// @brief 画像またはその一部をクリップボードにコピーします。
+		/// @param image コピーする領域。空の場合は何もしません。
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
+		/// @remark Windows では PNG に加え、白い背景に合成したビットマップも用意します。
+		void SetImage(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
+
+		/// @brief 画像全体をクリップボードにコピーします。
+		/// @param image コピーする画像。空の場合は何もしません。
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
+		/// @see SetImage(ImageView, IsAlphaPremultiplied)
+		void SetImage(const Image& image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		/// @brief クリップボードから画像を取得します。
 		/// @param premultiplyAlpha 取得した画像にアルファ乗算処理を適用するか

@@ -21,6 +21,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief JPEG 形式画像のエンコーダ
+	/// @see @ref image_save_alpha
 	class JPEGEncoder : public IImageEncoder
 	{
 	public:
@@ -70,15 +71,16 @@ namespace s3d
 		/// @brief Image を JPEG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を JPEG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
 		/// @param quality エンコード品質 [0, 100], 低いと低画質高圧縮
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path, int32 quality) const;
+		bool save(ImageView image, FilePathView path, int32 quality) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -89,27 +91,29 @@ namespace s3d
 		/// @brief Image を JPEG 形式でエンコードして書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を JPEG 形式でエンコードして書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
 		/// @param quality エンコード品質 [0, 100], 低いと低画質高圧縮
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer, int32 quality) const;
+		bool encode(ImageView image, IWriter& writer, int32 quality) const;
 
 		/// @brief Image を JPEG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return エンコード結果
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を JPEG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
 		/// @param quality エンコード品質 [0, 100], 低いと低画質高圧縮
 		/// @return エンコード結果
 		[[nodiscard]]
-		Blob encode(const Image& image, int32 quality) const;
+		Blob encode(ImageView image, int32 quality) const;
 	};
 }

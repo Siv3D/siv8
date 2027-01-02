@@ -257,7 +257,7 @@ namespace s3d::ImageProcessing
 		const ImageBorder border, const IsAlphaPremultiplied premultiplied, BlurWorkspace* workspace)
 	{
 		const Size radii{ radius, radius };
-		if (not src || (src.size() != dst.size()) || not ValidRadius(radii) || (amount < 0.0))
+		if (not src || (src.size() != dst.size()) || not ValidRadius(radii) || (not (0.0 <= amount)))
 		{
 			return false;
 		}
@@ -284,7 +284,7 @@ namespace s3d::ImageProcessing
 	Image Sharpen(const ImageView src, const int32 radius, const double amount, const ImageBorder border,
 		const IsAlphaPremultiplied premultiplied)
 	{
-		if (amount < 0.0)
+		if (not (0.0 <= amount))
 		{
 			return{};
 		}

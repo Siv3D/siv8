@@ -16,6 +16,19 @@
 
 namespace s3d
 {
+	namespace
+	{
+		[[nodiscard]]
+		static bool IsSupportedHeader(const TGAHeader& header) noexcept
+		{
+			return ((header.imageType == 2) && (header.cmapType == 0)
+				&& ((header.bpp == 24) || (header.bpp == 32))
+				&& ((header.attrib & 0xC0) == 0)
+				&& InRange<int32>(header.width, 1, Image::MaxWidth)
+				&& InRange<int32>(header.height, 1, Image::MaxHeight));
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	name
@@ -46,7 +59,7 @@ namespace s3d
 
 	bool TGADecoder::isHeader(const uint8(&)[RequiredHeaderBytes]) const noexcept
 	{
-		// [Siv3D ToDo]
+		// TGA has no signature in its first 16 bytes.
 		return false;
 	}
 
@@ -77,28 +90,13 @@ namespace s3d
 	{
 		TGAHeader header;
 
-		if (not reader.lookaheadFully(&header, sizeof(header)))
+		if ((not reader.lookaheadFully(&header, sizeof(header))) || (not IsSupportedHeader(header)))
 		{
-			LOG_FAIL("❌ TGADecoder::getImageInfo(): Failed to load the header");
 			return{};
 		}
 
 		const Size size{ header.width, header.height };
-		
-		ImagePixelFormat pixelFormat = ImagePixelFormat::Unknown;
-
-		if (header.imageType == 2)
-		{
-			if (header.bpp == 24)
-			{
-				pixelFormat = ImagePixelFormat::R8G8B8X8;
-			}
-			else if (header.bpp == 32)
-			{
-				pixelFormat = ImagePixelFormat::R8G8B8A8;
-			}
-		}
-
+		const auto pixelFormat = ((header.bpp == 24) ? ImagePixelFormat::R8G8B8 : ImagePixelFormat::R8G8B8A8);
 		return ImageInfo{ size, ImageFormat::TGA, pixelFormat, false };
 	}
 
@@ -113,7 +111,7 @@ namespace s3d
 		return IImageDecoder::decode(path, premultiplyAlpha);
 	}
 
-	Image TGADecoder::decode(std::unique_ptr<IReader> reader, const FilePathView, const PremultiplyAlpha) const
+	Image TGADecoder::decode(std::unique_ptr<IReader> reader, const FilePathView, const PremultiplyAlpha premultiplyAlpha) const
 	{
 		LOG_SCOPED_DEBUG("TGADecoder::decode()");
 
@@ -124,16 +122,9 @@ namespace s3d
 
 		TGAHeader header;
 			
-		if (not reader->readFully(&header, sizeof(header)))
+		if ((not reader->readFully(&header, sizeof(header))) || (not IsSupportedHeader(header)))
 		{
-			return{};
-		}
-
-		if ((header.imageType != 2) || header.cmapType
-			|| ((header.bpp != 24) && (header.bpp != 32))
-			|| not InRange<int32>(header.width, 1, Image::MaxWidth)
-			|| not InRange<int32>(header.height, 1, Image::MaxHeight))
-		{
+			LOG_FAIL("❌ TGADecoder::decode(): Invalid or unsupported TGA header");
 			return{};
 		}
 
@@ -147,67 +138,55 @@ namespace s3d
 			}
 		}
 
-		const int32 width		= header.width;
-		const int32 height		= header.height;
-		const int32 pixelSize	= (header.bpp / 8);
-		const int64 dataBytes	= (static_cast<int64>(width) * height * pixelSize);
-		const bool reversed		= !(header.attrib & 0x20);
-
-		std::unique_ptr<uint8[]> readPixels;
-		try
-		{
-			readPixels = std::make_unique_for_overwrite<uint8[]>(dataBytes);
-		}
-		catch (const std::bad_alloc&)
+		const int32 width = header.width;
+		const int32 height = header.height;
+		const int64 rowBytes = (width * (header.bpp / 8));
+		if ((reader->size() - reader->getPos()) < (rowBytes * height))
 		{
 			return{};
 		}
 
-		if (not reader->readFully(readPixels.get(), dataBytes))
-		{
-			LOG_FAIL("TGADecoder::decode(): Failed to read pixel data");
-			return{};
-		}
+		const bool topDown = (header.attrib & 0x20);
+		const bool rightToLeft = (header.attrib & 0x10);
+		Image image{ width, height };
+		Array<uint8> bgrRow((header.bpp == 24) ? rowBytes : 0);
 
-		Image image{ Size{ width, height }, Color{ 255 } };
-
-		switch (header.bpp)
+		for (int32 y = 0; y < height; ++y)
 		{
-		case 24:
+			Color* const dst = image[topDown ? y : (height - 1 - y)];
+
+			if (header.bpp == 24)
 			{
-				const uint8* pSrc = &readPixels[0];
-
-				for (int32 y = 0; y < height; ++y)
+				if (not reader->readFully(bgrRow.data(), rowBytes))
 				{
-					Color* pDst = image[reversed ? (height - 1 - y) : y];
-
-					for (int32 x = 0; x < width; ++x)
-					{
-						pDst->set(pSrc[2], pSrc[1], pSrc[0]);
-						pSrc += 3;
-						++pDst;
-					}
+					return{};
 				}
 
-				break;
+				const uint8* src = bgrRow.data();
+				for (int32 x = 0; x < width; ++x)
+				{
+					dst[x].set(src[2], src[1], src[0]);
+					src += 3;
+				}
 			}
-		case 32:
+			else if (not reader->readFully(dst, rowBytes))
 			{
-				const uint8* pSrc = &readPixels[0];
+				return{};
+			}
 
-				for (int32 y = 0; y < height; ++y)
-				{
-					Color* pDst = image[reversed ? (height - 1 - y) : y];
+			if (rightToLeft)
+			{
+				std::reverse(dst, (dst + width));
+			}
+		}
 
-					for (int32 x = 0; x < width; ++x)
-					{
-						pDst->set(pSrc[2], pSrc[1], pSrc[0], pSrc[3]);
-						pSrc += 4;
-						++pDst;
-					}
-				}
+		if (header.bpp == 32)
+		{
+			image.bgraToRGBA();
 
-				break;
+			if (premultiplyAlpha == PremultiplyAlpha::Yes)
+			{
+				image.premultiplyAlpha();
 			}
 		}
 

@@ -126,9 +126,13 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	{
 		CAPTURE(encoder.name());
 		REQUIRE(encoder.save(image, path));
-		fault.arm(utf8Path.c_str(), 4);
-		CHECK_FALSE(encoder.save(image, path));
-		CHECK(fault.hits() == 1);
+		for (const int32 kind : { 1, 2, 3, 4 }) // Failed write, short write, flush, close.
+		{
+			CAPTURE(kind);
+			fault.arm(utf8Path.c_str(), kind);
+			CHECK_FALSE(encoder.save(image, path));
+			CHECK(fault.hits() == 1);
+		}
 	};
 	checkImage(BMPEncoder{});
 	checkImage(TGAEncoder{});
@@ -136,6 +140,9 @@ TEST_CASE("BinaryFileWriter.injected_close_errors_and_save", "[.writer-errors]")
 	checkImage(PPMEncoder{});
 	checkImage(JPEGEncoder{});
 	checkImage(BCnEncoder{});
+	checkImage(GIFEncoder{});
+	checkImage(TIFFEncoder{});
+	checkImage(WebPEncoder{});
 
 	const Wave wave{ 4, Arg::sampleRate = 44100 };
 	REQUIRE(WAVEncoder{}.save(wave, path));

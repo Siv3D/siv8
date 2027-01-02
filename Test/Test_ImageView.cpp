@@ -285,6 +285,37 @@ TEST_CASE("ImageView.fill_strided_and_contiguous")
 	}
 }
 
+TEST_CASE("ImageView.pixel_conversions")
+{
+	// The view starting at x = 1 covers every (channel, alpha) pair.
+	const Image source{ 259, 256, Arg::generator = [](const int32 x, const int32 y)
+	{
+		return Color{ y, 255 - y, (y + 1) % 256, x % 256 };
+	} };
+
+	const auto check = [&](const auto convert)
+	{
+		Image converted = source;
+		convert(converted);
+
+		for (const Rect region : { Rect{ 1, 0, 256, 256 }, Rect{ 0, 1, 259, 3 },
+			Rect{ 250, 254, 9, 2 }, Rect{ 258, 255, 1, 1 }, Rect{ 0, 0, 0, 0 } })
+		{
+			CAPTURE(region);
+			Image expected = source;
+			ReferenceOverwrite(converted, region, expected, region, Point{ 0, 0 });
+			Image actual = source;
+			const MutableImageView view = actual(region);
+			convert(view);
+			CHECK(actual == expected);
+		}
+	};
+
+	SECTION("premultiply") { check([](auto& image) { image.premultiplyAlpha(); }); }
+	SECTION("unpremultiply") { check([](auto& image) { image.unpremultiplyAlpha(); }); }
+	SECTION("BGRA to RGBA") { check([](auto& image) { image.bgraToRGBA(); }); }
+}
+
 TEST_CASE("ImageView.copy_and_clone_reuse")
 {
 	const Image src = MakeViewTestImage({ 17, 11 });

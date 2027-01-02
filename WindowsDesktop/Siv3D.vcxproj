@@ -1374,7 +1374,6 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageFormat\WebP\AnimatedWebPStream.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImagePixel\SolidColorWriter.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageAlpha.hpp" />
-    <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImagePainting.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageRegion.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageProcessing\ImageProcessingCommon.hpp" />
     <ClInclude Include="..\Siv3D\src\Siv3D\ImageProcessing\ColorQuantization.hpp" />
@@ -2441,7 +2440,6 @@
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageColor.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageFilter.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\ImageProcessing\SivImageAlphaFilter.cpp" />
-    <ClCompile Include="..\Siv3D\src\Siv3D\Image\ImagePainting.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImage.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImageView.cpp" />
     <ClCompile Include="..\Siv3D\src\Siv3D\Image\SivImage_SIMD.cpp" />

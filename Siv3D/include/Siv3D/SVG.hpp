@@ -129,12 +129,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief SVG の幅（ピクセル）を返します。
-		/// @return SVG の幅（ピクセル）
+		/// @return 小数点以下を切り上げた幅。正の int32 で表せない場合は 0
 		[[nodiscard]]
 		int32 width() const;
 
 		/// @brief SVG の高さ（ピクセル）を返します。
-		/// @return SVG の高さ（ピクセル）
+		/// @return 小数点以下を切り上げた高さ。正の int32 で表せない場合は 0
 		[[nodiscard]]
 		int32 height() const;
 
@@ -145,7 +145,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief SVG の幅と高さ（ピクセル）を返します。
-		/// @return SVG の幅と高さ（ピクセル）
+		/// @return `{ width(), height() }`
 		[[nodiscard]]
 		Size size() const;
 
@@ -191,27 +191,28 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief SVG を Image にレンダリングします。
-		/// @param background 無色部分の背景色
+		/// @brief SVG を元のサイズで Image にレンダリングします。
+		/// @param background アルファ未乗算の背景色
 		/// @param premultiplyAlpha レンダリング結果にアルファ乗算を適用するか
-		/// @return レンダリング結果
+		/// @return size() と同じサイズの画像。レンダリングできない場合は空の画像
 		[[nodiscard]]
 		Image render(const Color& background, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::Yes) const;
 
-		/// @brief SVG を Image にレンダリングします。
+		/// @brief 縦横比を保ち、指定した範囲に収まる最大のサイズに拡大・縮小してレンダリングします。
 		/// @param maxWidth 幅の最大値（ピクセル）
 		/// @param maxHeight 高さの最大値（ピクセル）
-		/// @param background 無色部分の背景色
+		/// @param background アルファ未乗算の背景色
 		/// @param premultiplyAlpha レンダリング結果にアルファ乗算を適用するか
-		/// @return レンダリング結果
+		/// @return レンダリング結果。指定した寸法が 0 以下、出力サイズが Image の上限を超えるなど、レンダリングできない場合は空の画像
+		/// @remark 一方だけ指定した場合は、その寸法に合わせて他方を求めます。両方とも省略した場合は size() を使います。
 		[[nodiscard]]
 		Image render(const Optional<int32>& maxWidth, const Optional<int32>& maxHeight, const Color& background = Color{ 0, 0 }, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::Yes) const;
 
-		/// @brief SVG を Image にレンダリングします。
-		/// @param maxSize 幅と高さの最大値（ピクセル）
-		/// @param background 無色部分の背景色
+		/// @brief 縦横比を保ち、指定した範囲に収まる最大のサイズに拡大・縮小してレンダリングします。
+		/// @param maxSize 幅と高さの最大値（ピクセル）。省略した場合は size() を使います。
+		/// @param background アルファ未乗算の背景色
 		/// @param premultiplyAlpha レンダリング結果にアルファ乗算を適用するか
-		/// @return レンダリング結果
+		/// @return レンダリング結果。レンダリングできない場合は空の画像
 		[[nodiscard]]
 		Image render(const Optional<Size>& maxSize = unspecified, const Color& background = Color{ 0, 0 }, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::Yes) const;
 

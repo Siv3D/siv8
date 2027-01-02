@@ -489,7 +489,7 @@ namespace s3d
 
 	const RoundRect& RoundRect::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -499,7 +499,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -518,7 +518,7 @@ namespace s3d
 
 	const RoundRect& RoundRect::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::RoundRectFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::RoundRectFrame(dst.view(), *this, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -528,12 +528,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::overwriteFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteFrame(dst, (thickness * 0.5), (thickness * 0.5), color, enableAntialiasing);
 	}
 
-	const RoundRect& RoundRect::overwriteFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::overwriteFrame(const MutableImageView dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::RoundRectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -547,7 +547,7 @@ namespace s3d
 
 	const RoundRect& RoundRect::paintBalloon(const ImagePaintTarget dst, const Vec2& target, const double tailWidth, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::Balloon(dst.image(), *this, target, tailWidth, color, dst.blendMode(), enableAntialiasing);
+		detail::ImageShape::Balloon(dst.view(), *this, target, tailWidth, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -559,7 +559,7 @@ namespace s3d
 
 	const RoundRect& RoundRect::paintBalloonFrame(const ImagePaintTarget dst, const Vec2& target, const double tailWidth, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::BalloonFrame(dst.image(), *this, target, tailWidth, thickness, color, dst.blendMode(), enableAntialiasing);
+		detail::ImageShape::BalloonFrame(dst.view(), *this, target, tailWidth, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -569,7 +569,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::overwriteBalloon(Image& dst, const Vec2& target, const double tailWidth, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::overwriteBalloon(const MutableImageView dst, const Vec2& target, const double tailWidth, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		detail::ImageShape::Balloon(dst, *this, target, tailWidth, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -581,7 +581,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RoundRect& RoundRect::overwriteBalloonFrame(Image& dst, const Vec2& target, const double tailWidth, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RoundRect& RoundRect::overwriteBalloonFrame(const MutableImageView dst, const Vec2& target, const double tailWidth, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		detail::ImageShape::BalloonFrame(dst, *this, target, tailWidth, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;

@@ -21,6 +21,7 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief BMP 形式画像のエンコーダ
+	/// @see @ref image_save_alpha
 	class BMPEncoder : public IImageEncoder
 	{
 	public:
@@ -67,8 +68,9 @@ namespace s3d
 		/// @brief Image を BMP 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 	
 		////////////////////////////////////////////////////////////////
 		//
@@ -79,13 +81,15 @@ namespace s3d
 		/// @brief Image を BMP 形式でエンコードして書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を BMP 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return エンコード結果
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 	};
 }

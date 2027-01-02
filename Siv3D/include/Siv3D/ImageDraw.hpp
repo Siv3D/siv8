@@ -11,6 +11,7 @@
 
 # pragma once
 # include "ImagePixel.hpp"
+# include "MutableImageView.hpp"
 # include "LineCap.hpp"
 # include "JoinStyle.hpp"
 # include "2DShapesFwd.hpp"
@@ -18,11 +19,13 @@
 
 namespace s3d
 {
-	/// @brief Image に図形を描き込みます。
+	/// @brief 画像またはビューに図形を描き込みます。
+	/// @remark 描き込み先の左上を原点とし、範囲外を切り捨てます。空の描き込み先では何もしません。
 	/// @remark 既定の ImagePixel::BlendMode::SourceOverPremultipliedDst は、図形の paint() と同じく
 	/// 未乗算の描画色をアルファ乗算済みの画像に合成します。未乗算の画像に合成するには ImagePixel::BlendMode::SourceOverStraightDst を指定します。
-	/// @remark ImagePaintTarget を使う場合は、ImagePaintTarget::image() と ImagePaintTarget::blendMode() を組み合わせて渡します。
+	/// @remark ImagePaintTarget を使う場合は、ImagePaintTarget::view() と ImagePaintTarget::blendMode() を組み合わせて渡します。
 	/// @see @ref image_paint_alpha "描き込み先のアルファ表現と使い分け"
+	/// @see @ref image_overwrite_alpha "上書きで指定する色"
 	namespace ImageDraw
 	{
 		/// @brief Source Over 合成での描画先 alpha の扱い
@@ -52,7 +55,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Rect& rect,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -66,7 +69,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const RectF& rect,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -84,7 +87,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void RectFrame(
-			Image& image,
+			MutableImageView image,
 			const Rect& rect,
 			int32 innerThickness,
 			int32 outerThickness,
@@ -104,7 +107,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void RectFrame(
-			Image& image,
+			MutableImageView image,
 			const RectF& rect,
 			double innerThickness,
 			double outerThickness,
@@ -122,7 +125,7 @@ namespace s3d
 		/// @remark アンチエイリアスを無効にすると、中心座標と半径を整数に丸めて描画します。
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -143,7 +146,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void CircleFrame(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			double innerThickness,
 			double outerThickness,
@@ -168,7 +171,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark circle.r が正でない場合、または angle が 0 の場合、この関数は何もしません。
 		void CirclePie(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			double startAngle,
 			double angle,
@@ -191,7 +194,7 @@ namespace s3d
 		/// @remark 線端は LineCap::Flat です。
 		/// @see @ref image_draw_circle_arc
 		void CircleArc(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			double startAngle,
 			double angle,
@@ -222,7 +225,7 @@ namespace s3d
 		/// @remark 円弧と線端が重なる部分も一度だけ描き込みます。画像の範囲外はクリップされます。
 		/// @remark circle.r が正でない場合、太さのいずれかが負の場合、または両方の太さが 0 の場合は何もしません。
 		void CircleArc(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			LineCap lineCap,
 			double startAngle,
@@ -248,7 +251,7 @@ namespace s3d
 		/// @remark circle.r または height が正でない場合は何もしません。
 		/// @remark 画像の範囲外はクリップされます。
 		void CircleSegment(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			double arcMidpointAngle,
 			double height,
@@ -271,7 +274,7 @@ namespace s3d
 		/// @remark circle.r が正でない場合、または angle が 0 の場合は何もしません。
 		/// @remark 画像の範囲外はクリップされます。
 		void CircleSegmentFromAngles(
-			Image& image,
+			MutableImageView image,
 			const Circle& circle,
 			double startAngle,
 			double angle,
@@ -289,7 +292,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Ellipse& ellipse,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -310,7 +313,7 @@ namespace s3d
 		/// @remark 半径のいずれかが正でない場合、または angle が 0 の場合は何もしません。
 		/// @remark 画像の範囲外はクリップされます。
 		void EllipsePie(
-			Image& image,
+			MutableImageView image,
 			const Ellipse& ellipse,
 			double startAngle,
 			double angle,
@@ -330,7 +333,7 @@ namespace s3d
 		/// @remark 半径は絶対値を使用します。半径のいずれかが 0、または n が 0 以下の場合は何もしません。
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const SuperEllipse& superEllipse,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -350,7 +353,7 @@ namespace s3d
 		/// @remark 半径は絶対値を使用します。半径のいずれかが 0、n または thickness が 0 以下の場合は何もしません。
 		/// @remark 画像の範囲外はクリップされます。
 		void SuperEllipseFrame(
-			Image& image,
+			MutableImageView image,
 			const SuperEllipse& superEllipse,
 			double thickness,
 			Color color,
@@ -371,7 +374,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void EllipseFrame(
-			Image& image,
+			MutableImageView image,
 			const Ellipse& ellipse,
 			double innerThickness,
 			double outerThickness,
@@ -389,7 +392,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const RoundRect& roundRect,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -409,7 +412,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark innerThickness または outerThickness が負の場合、この関数は何もしません。
 		void RoundRectFrame(
-			Image& image,
+			MutableImageView image,
 			const RoundRect& roundRect,
 			double innerThickness,
 			double outerThickness,
@@ -427,7 +430,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Triangle& triangle,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -445,7 +448,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see Triangle::paintFrame(ImagePaintTarget, JoinStyle, double, const Color&, EnableAntialiasing) const
 		void TriangleFrame(
-			Image& image,
+			MutableImageView image,
 			const Triangle& triangle,
 			JoinStyle joinStyle,
 			double thickness,
@@ -465,7 +468,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see Triangle::paintFrame(ImagePaintTarget, double, double, const Color&, EnableAntialiasing) const
 		void TriangleFrame(
-			Image& image,
+			MutableImageView image,
 			const Triangle& triangle,
 			double innerThickness,
 			double outerThickness,
@@ -486,7 +489,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see Triangle::paintFrame(ImagePaintTarget, JoinStyle, double, double, const Color&, EnableAntialiasing) const
 		void TriangleFrame(
-			Image& image,
+			MutableImageView image,
 			const Triangle& triangle,
 			JoinStyle joinStyle,
 			double innerThickness,
@@ -505,7 +508,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @remark 画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Quad& quad,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -523,7 +526,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see Quad::paintFrame(ImagePaintTarget, JoinStyle, double, const Color&, EnableAntialiasing) const
 		void QuadFrame(
-			Image& image,
+			MutableImageView image,
 			const Quad& quad,
 			JoinStyle joinStyle,
 			double thickness,
@@ -543,7 +546,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see Quad::paintFrame(ImagePaintTarget, double, double, const Color&, EnableAntialiasing) const
 		void QuadFrame(
-			Image& image,
+			MutableImageView image,
 			const Quad& quad,
 			double innerThickness,
 			double outerThickness,
@@ -564,7 +567,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see Quad::paintFrame(ImagePaintTarget, JoinStyle, double, double, const Color&, EnableAntialiasing) const
 		void QuadFrame(
-			Image& image,
+			MutableImageView image,
 			const Quad& quad,
 			JoinStyle joinStyle,
 			double innerThickness,
@@ -584,11 +587,11 @@ namespace s3d
 		/// @remark 頂点列の向き（時計回り / 反時計回り）は問いません。
 		/// @remark winding rule は even-odd です。
 		/// @remark 自己交差を含む場合も even-odd rule に従って塗りつぶされます。
-		/// @remark 複数 contour や穴を持つ Polygon には Fill(Image&, const Polygon&, ...) を使用してください。
+		/// @remark 複数 contour や穴を持つ Polygon には Fill(MutableImageView, const Polygon&, ...) を使用してください。
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 3 未満の場合、この関数は何もしません。
 		void FillPolygon(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -607,7 +610,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark polygon が空の場合、この関数は何もしません。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Polygon& polygon,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -628,7 +631,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark polygon が空の場合、この関数は何もしません。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Polygon& polygon,
 			const Vec2& offset,
 			Color color,
@@ -648,7 +651,7 @@ namespace s3d
 		/// @remark 輪郭が交差する場合は、辺を横切るたびに塗る領域と塗らない領域が切り替わります（偶奇規則）。
 		/// @remark 頂点数が 3 未満の場合は何もしません。画像の範囲外はクリップされます。
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Shape2D& shape,
 			Color color,
 			ImagePixel::BlendMode blendMode = ImagePixel::BlendMode::SourceOverPremultipliedDst,
@@ -665,7 +668,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see @ref image_draw_shape2d "Shape2D の塗りつぶし"
 		void Fill(
-			Image& image,
+			MutableImageView image,
 			const Shape2D& shape,
 			const Vec2& offset,
 			Color color,
@@ -686,7 +689,7 @@ namespace s3d
 		/// @remark 枠の角は丸くなります。線が重なる部分も一度だけ描き込みます。
 		/// @remark 頂点数が 3 未満、または thickness が正でない場合は何もしません。画像の範囲外はクリップされます。
 		void Shape2DFrame(
-			Image& image,
+			MutableImageView image,
 			const Shape2D& shape,
 			double thickness,
 			Color color,
@@ -705,7 +708,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see @ref image_draw_shape2d_frame "Shape2D の枠の描画"
 		void Shape2DFrame(
-			Image& image,
+			MutableImageView image,
 			const Shape2D& shape,
 			const Vec2& offset,
 			double thickness,
@@ -726,7 +729,7 @@ namespace s3d
 		/// @remark 外周と穴の枠を、角を丸めて描画します。枠が重なる部分も一度だけ描き込みます。
 		/// @remark polygon が空、または thickness が正でない場合は何もしません。画像の範囲外はクリップされます。
 		void PolygonFrame(
-			Image& image,
+			MutableImageView image,
 			const Polygon& polygon,
 			double thickness,
 			Color color,
@@ -745,7 +748,7 @@ namespace s3d
 		/// @param dstAlpha 描画先 alpha の扱い
 		/// @see @ref image_draw_polygon_frame "Polygon の枠の描画"
 		void PolygonFrame(
-			Image& image,
+			MutableImageView image,
 			const Polygon& polygon,
 			const Vec2& offset,
 			double thickness,
@@ -774,7 +777,7 @@ namespace s3d
 		/// @remark 始点と終点が同じ場合、Round は直径 thickness の円、Square は一辺 thickness の正方形を描きます。Flat では何も描きません。
 		/// @remark 画像の範囲外はクリップされます。
 		void Line(
-			Image& image,
+			MutableImageView image,
 			const Vec2& from,
 			const Vec2& to,
 			double thickness,
@@ -799,7 +802,7 @@ namespace s3d
 		/// @remark 始点と終点が同じ場合、どちらかが Square なら一辺 thickness の正方形、そうでなく Round があれば直径 thickness の円を描きます。両方 Flat では何も描きません。
 		/// @remark 画像の範囲外はクリップされます。
 		void Line(
-			Image& image,
+			MutableImageView image,
 			const Vec2& from,
 			const Vec2& to,
 			double thickness,
@@ -824,7 +827,7 @@ namespace s3d
 		/// @remark 先端の長さが線分より長い場合、headSize を同じ比率で縮小します。
 		/// @remark 始点と終点が同じ、または width、headSize のいずれかの成分が正でない場合は何も描きません。
 		void Arrow(
-			Image& image,
+			MutableImageView image,
 			const Vec2& from,
 			const Vec2& to,
 			double width,
@@ -851,7 +854,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 2 未満、または thickness が正でない場合、この関数は何もしません。
 		void LineString(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			double thickness,
 			Color color,
@@ -877,7 +880,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 2 未満、または thickness が正でない場合、この関数は何もしません。
 		void LineString(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			double thickness,
 			Color color,
@@ -903,7 +906,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 2 未満、または thickness が正でない場合、この関数は何もしません。
 		void LineString(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			const Vec2& offset,
 			double thickness,
@@ -930,7 +933,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 2 未満、または thickness が正でない場合、この関数は何もしません。
 		void LineString(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			const Vec2& offset,
 			double thickness,
@@ -956,7 +959,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 3 未満、または thickness が正でない場合、この関数は何もしません。
 		void ClosedLineString(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			double thickness,
 			Color color,
@@ -980,7 +983,7 @@ namespace s3d
 		/// @remark 画像の範囲外はクリップされます。
 		/// @remark points.size() が 3 未満、または thickness が正でない場合、この関数は何もしません。
 		void ClosedLineString(
-			Image& image,
+			MutableImageView image,
 			std::span<const Vec2> points,
 			const Vec2& offset,
 			double thickness,

@@ -11,6 +11,7 @@
 
 # include <Siv3D/ImageFormat/TIFFEncoder.hpp>
 # include <Siv3D/BinaryFileWriter.hpp>
+# include "../../Image/ImageAlpha.hpp"
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/Utility.hpp>
 # include <algorithm>
@@ -130,9 +131,16 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static uint16 SamplesPerPixel(const Image& image) noexcept
+		static uint16 SamplesPerPixel(const ImageView image) noexcept
 		{
-			return std::all_of(image.begin(), image.end(), [](const Color color) { return (color.a == 255); }) ? 3 : 4;
+			for (int32 y = 0; y < image.height(); ++y)
+			{
+				if (not std::ranges::all_of(image.row(y), [](const Color c) { return (c.a == 255); }))
+				{
+					return 4;
+				}
+			}
+			return 3;
 		}
 
 		[[nodiscard]]
@@ -161,7 +169,7 @@ namespace s3d
 		}
 
 		template <class Pixel>
-		static void PackStrip(uint8* dst, const Pixel* src, const uint32 count, const uint16 samples) noexcept
+		static void PackRow(uint8* dst, const Pixel* src, const uint32 count, const uint16 samples, const IsAlphaPremultiplied premultiplied) noexcept
 		{
 			if constexpr (std::is_same_v<Pixel, Color>)
 			{
@@ -175,13 +183,22 @@ namespace s3d
 					}
 					return;
 				}
+				if (premultiplied)
+				{
+					for (uint32 i = 0; i < count; ++i)
+					{
+						const Color c = detail::ImageAlpha::Unpremultiply(src[i]);
+						std::memcpy((dst + i * sizeof(Color)), &c, sizeof(Color));
+					}
+					return;
+				}
 			}
 			std::memcpy(dst, src, (count * sizeof(Pixel)));
 		}
 
 		template <class Writer>
 		[[nodiscard]]
-		static bool WriteTIFF(const auto& image, Writer& writer, const uint16 compression)
+		static bool WriteTIFF(const auto& image, Writer& writer, const uint16 compression, const IsAlphaPremultiplied premultiplied)
 		{
 			const uint32 width = static_cast<uint32>(image.width());
 			const uint32 height = static_cast<uint32>(image.height());
@@ -208,18 +225,18 @@ namespace s3d
 
 			// libtiff はエンコード時に入力バッファを変更できる。ストリップ単位で作業領域を再利用する。
 			const auto buffer = std::make_unique_for_overwrite<uint8[]>(rowsPerStrip * rowBytes);
-			const auto* src = image.data();
 			for (uint32 y = 0, strip = 0; y < height; y += rowsPerStrip, ++strip)
 			{
 				const uint32 rows = Min(rowsPerStrip, (height - y));
-				const uint32 count = (width * rows);
 				const uint32 bytes = (rowBytes * rows);
-				PackStrip(buffer.get(), src, count, samples);
+				for (uint32 row = 0; row < rows; ++row)
+				{
+					PackRow((buffer.get() + row * rowBytes), image[y + row], width, samples, premultiplied);
+				}
 				if (::TIFFWriteEncodedStrip(tif.get(), strip, buffer.get(), bytes) != bytes)
 				{
 					return false;
 				}
-				src += count;
 			}
 
 			// TIFFClose() は結果を返さないため、ここでディレクトリの書き込みまで確認する。
@@ -229,7 +246,8 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool SaveTIFF(const auto& image, const FilePathView path, const TIFFCompression compression)
+		static bool SaveTIFF(const auto& image, const FilePathView path, const TIFFCompression compression,
+			const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 		{
 			const uint16 tag = CompressionTag(compression);
 			if (not IsValidInput(image, tag))
@@ -238,17 +256,18 @@ namespace s3d
 			}
 
 			BinaryFileWriter writer{ path };
-			const bool encoded = (writer && WriteTIFF(image, writer, tag));
+			const bool encoded = (writer && WriteTIFF(image, writer, tag, premultiplied));
 			const bool closed = writer.close();
 			return (encoded && closed);
 		}
 
 		[[nodiscard]]
-		static Blob EncodeTIFF(const auto& image, const TIFFCompression compression)
+		static Blob EncodeTIFF(const auto& image, const TIFFCompression compression,
+			const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 		{
 			const uint16 tag = CompressionTag(compression);
 			MemoryWriter writer;
-			if ((not IsValidInput(image, tag)) || (not WriteTIFF(image, writer, tag)))
+			if ((not IsValidInput(image, tag)) || (not WriteTIFF(image, writer, tag, premultiplied)))
 			{
 				return{};
 			}
@@ -256,14 +275,15 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool EncodeTIFF(const auto& image, IWriter& writer, const TIFFCompression compression)
+		static bool EncodeTIFF(const auto& image, IWriter& writer, const TIFFCompression compression,
+			const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 		{
 			if (not writer.isOpen())
 			{
 				return false;
 			}
 
-			const Blob blob = EncodeTIFF(image, compression);
+			const Blob blob = EncodeTIFF(image, compression, premultiplied);
 			return (blob && (writer.write(blob.data(), blob.ssize()) == blob.ssize()));
 		}
 	}
@@ -308,14 +328,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool TIFFEncoder::save(const Image& image, const FilePathView path) const
+	bool TIFFEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
-		return save(image, path, DefaultCompression);
+		return save(image, path, DefaultCompression, premultiplied);
 	}
 
-	bool TIFFEncoder::save(const Image& image, const FilePathView path, const TIFFCompression compression) const
+	bool TIFFEncoder::save(const ImageView image, const FilePathView path, const TIFFCompression compression, const IsAlphaPremultiplied premultiplied) const
 	{
-		return SaveTIFF(image, path, compression);
+		return SaveTIFF(image, path, compression, premultiplied);
 	}
 
 	bool TIFFEncoder::save(const Grid<uint16>& image, const FilePathView path, const TIFFCompression compression) const
@@ -329,14 +349,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool TIFFEncoder::encode(const Image& image, IWriter& writer) const
+	bool TIFFEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encode(image, writer, DefaultCompression);
+		return encode(image, writer, DefaultCompression, premultiplied);
 	}
 
-	bool TIFFEncoder::encode(const Image& image, IWriter& writer, const TIFFCompression compression) const
+	bool TIFFEncoder::encode(const ImageView image, IWriter& writer, const TIFFCompression compression, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodeTIFF(image, writer, compression);
+		return EncodeTIFF(image, writer, compression, premultiplied);
 	}
 
 	bool TIFFEncoder::encode(const Grid<uint16>& image, IWriter& writer, const TIFFCompression compression) const
@@ -344,14 +364,14 @@ namespace s3d
 		return EncodeTIFF(image, writer, compression);
 	}
 
-	Blob TIFFEncoder::encode(const Image& image) const
+	Blob TIFFEncoder::encode(const ImageView image, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encode(image, DefaultCompression);
+		return encode(image, DefaultCompression, premultiplied);
 	}
 
-	Blob TIFFEncoder::encode(const Image& image, const TIFFCompression compression) const
+	Blob TIFFEncoder::encode(const ImageView image, const TIFFCompression compression, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodeTIFF(image, compression);
+		return EncodeTIFF(image, compression, premultiplied);
 	}
 
 	Blob TIFFEncoder::encode(const Grid<uint16>& image, const TIFFCompression compression) const

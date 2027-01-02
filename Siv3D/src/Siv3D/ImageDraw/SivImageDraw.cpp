@@ -102,14 +102,9 @@ namespace s3d
 		};
 
 		[[nodiscard]]
-		ImageDrawView MakeImageDrawView(Image& image) noexcept
+		ImageDrawView MakeImageDrawView(const MutableImageView image) noexcept
 		{
-			return ImageDrawView{
-				image.data(),
-				static_cast<int32>(image.width()),
-				static_cast<int32>(image.height()),
-				static_cast<size_t>(image.width())
-			};
+			return { image.data(), image.width(), image.height(), (image.bytesPerRow() / sizeof(Color)) };
 		}
 
 		[[nodiscard]]
@@ -4381,7 +4376,7 @@ namespace s3d
 		}
 
 		template <size_t N>
-		void DrawSmallJoinedFrame(Image& image, const Vec2 (&input)[N], const JoinStyle joinStyle,
+		void DrawSmallJoinedFrame(const MutableImageView image, const Vec2 (&input)[N], const JoinStyle joinStyle,
 			const double thickness, const Color color, const ImagePixel::BlendMode blendMode,
 			const EnableAntialiasing enableAntialiasing, const ImageDraw::DstAlpha dstAlpha)
 		{
@@ -4872,7 +4867,7 @@ namespace s3d
 			EnableAntialiasing enableAntialiasing, ImageDraw::DstAlpha dstAlpha);
 
 		template <size_t N>
-		void DrawSmallJoinedPolygonFrame(Image& image, const Vec2 (&input)[N], const JoinStyle joinStyle,
+		void DrawSmallJoinedPolygonFrame(const MutableImageView image, const Vec2 (&input)[N], const JoinStyle joinStyle,
 			const double innerThickness, const double outerThickness, const Color color,
 			const ImagePixel::BlendMode blendMode, const EnableAntialiasing aa, const ImageDraw::DstAlpha dstAlpha)
 		{
@@ -5462,7 +5457,7 @@ namespace s3d
 			return result;
 		}
 
-		bool DrawImageArrow(Image& image, Array<Vec2>& points, const double thickness,
+		bool DrawImageArrow(const MutableImageView image, Array<Vec2>& points, const double thickness,
 			const ImageArrowHead& endHead, const Optional<ImageArrowHead>& startHead, const LineCap startCap,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
@@ -5506,7 +5501,7 @@ namespace s3d
 		}
 
 		template <bool Double, class Bezier>
-		void PaintBezierArrow(Image& image, const Bezier& curve, const LineCap cap, const double thickness,
+		void PaintBezierArrow(const MutableImageView image, const Bezier& curve, const LineCap cap, const double thickness,
 			const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa,
 			const double error, const int32 budget)
 		{
@@ -5545,7 +5540,7 @@ namespace s3d
 		}
 
 		template <bool Double>
-		void PaintSplineArrow(Image& image, const std::span<const Bezier3> curves, const LineCap cap, const double thickness,
+		void PaintSplineArrow(const MutableImageView image, const std::span<const Bezier3> curves, const LineCap cap, const double thickness,
 			const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa,
 			const double error, const int32 budget)
 		{
@@ -5598,7 +5593,7 @@ namespace s3d
 		}
 
 		template <bool Double>
-		void PaintArcArrow(Image& image, const Circle& circle, const LineCap cap, const double startAngle, const double angle,
+		void PaintArcArrow(const MutableImageView image, const Circle& circle, const LineCap cap, const double startAngle, const double angle,
 			const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
@@ -5795,7 +5790,7 @@ namespace s3d
 				return false;
 			}
 
-			const ImageDrawView view{ dst.data(), dst.width(), dst.height(), (dst.bytesPerRow() / sizeof(Color)) };
+			const ImageDrawView view = MakeImageDrawView(dst);
 			const Vec2 origin = options.origin.value_or(dst.size() * 0.5);
 			if (options.thickness)
 			{
@@ -5856,7 +5851,7 @@ namespace s3d
 
 	namespace detail::ImageShape
 	{
-		void Rounded(Image& image, const RectF& rect, std::array<double, 4> radii, const Color color,
+		void Rounded(const MutableImageView image, const RectF& rect, std::array<double, 4> radii, const Color color,
 			const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (rect.w <= 0) || (rect.h <= 0)) return;
@@ -5872,7 +5867,7 @@ namespace s3d
 				[&](const double y, auto&& add) { double l, r; if (outline.spanAt(y, l, r)) add(l, r); });
 		}
 
-		void RoundedFrame(Image& image, const RectF& rect, std::array<double, 4> radii, const double inner, const double outer,
+		void RoundedFrame(const MutableImageView image, const RectF& rect, std::array<double, 4> radii, const double inner, const double outer,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (rect.w <= 0) || (rect.h <= 0) || (inner < 0) || (outer < 0) || (inner + outer == 0)) return;
@@ -5897,7 +5892,7 @@ namespace s3d
 				});
 		}
 
-		void Balloon(Image& image, const RoundRect& shape, const Vec2& target, const double tailWidth,
+		void Balloon(const MutableImageView image, const RoundRect& shape, const Vec2& target, const double tailWidth,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (shape.w <= 0) || (shape.h <= 0)) return;
@@ -5920,7 +5915,7 @@ namespace s3d
 				});
 		}
 
-		void BalloonFrame(Image& image, const RoundRect& shape, const Vec2& target, const double tailWidth, const double thickness,
+		void BalloonFrame(const MutableImageView image, const RoundRect& shape, const Vec2& target, const double tailWidth, const double thickness,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (shape.w <= 0) || (shape.h <= 0) || (thickness <= 0)) return;
@@ -5931,7 +5926,7 @@ namespace s3d
 			RoundRectBalloon::MakeContour(contour, *placement, 1.0f);
 			ImageDraw::ClosedLineString(image, contour.points(), thickness, color, mode, aa);
 		}
-		void Crescent(Image& image, const Circle& circle, const double openingAngle, const double width,
+		void Crescent(const MutableImageView image, const Circle& circle, const double openingAngle, const double width,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty()) return;
@@ -5956,7 +5951,7 @@ namespace s3d
 				});
 		}
 
-		void Teardrop(Image& image, const Circle& circle, const Vec2& tip,
+		void Teardrop(const MutableImageView image, const Circle& circle, const Vec2& tip,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty()) return;
@@ -5983,7 +5978,7 @@ namespace s3d
 					if (triangle.spanAt(y, cursor, left, right)) add(left, right);
 				});
 		}
-		void CircleArc(Image& image, const Circle& circle, const LineCap startCap, const LineCap endCap,
+		void CircleArc(const MutableImageView image, const Circle& circle, const LineCap startCap, const LineCap endCap,
 			const double startAngle, const double angle, const double innerThickness, const double outerThickness,
 			const Color color, const ImagePixel::BlendMode blendMode, const EnableAntialiasing enableAntialiasing,
 			const ImageDraw::DstAlpha dstAlpha)
@@ -6010,7 +6005,7 @@ namespace s3d
 				FillCircleArcBySpans<false>(MakeImageDrawView(image), circle, sector, innerRadius, outerRadius, (angle < 0 ? endCap : startCap), (angle < 0 ? startCap : endCap), color, blendMode, dstAlpha);
 			}
 		}
-		void CircleTrimmedArc(Image& image, const Circle& circle, const double startAngle, const double angle,
+		void CircleTrimmedArc(const MutableImageView image, const Circle& circle, const double startAngle, const double angle,
 			const double innerThickness, const double outerThickness, const double trim,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
@@ -6073,7 +6068,7 @@ namespace s3d
 				});
 		}
 
-		void EllipseRotated(Image& image, const Ellipse& ellipse, const double rotation,
+		void EllipseRotated(const MutableImageView image, const Ellipse& ellipse, const double rotation,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (ellipse.a <= 0) || (ellipse.b <= 0)) return;
@@ -6095,7 +6090,7 @@ namespace s3d
 				});
 		}
 
-		void EllipseFrameRotated(Image& image, const Ellipse& ellipse, const double rotation,
+		void EllipseFrameRotated(const MutableImageView image, const Ellipse& ellipse, const double rotation,
 			const double innerThickness, const double outerThickness, const Color color,
 			const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
@@ -6109,7 +6104,7 @@ namespace s3d
 				mode, ImageDraw::DstAlpha::UseStored, color, (aa == EnableAntialiasing::Yes), rotation);
 		}
 
-		void EllipseArc(Image& image, const Ellipse& ellipse, LineCap startCap, LineCap endCap,
+		void EllipseArc(const MutableImageView image, const Ellipse& ellipse, LineCap startCap, LineCap endCap,
 			const double startAngle, const double angle, const double innerThickness, const double outerThickness,
 			const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
@@ -6170,37 +6165,37 @@ namespace s3d
 			shape.cap(last.inner.lerp(last.outer, 0.5), {-last.normal.y, last.normal.x}, last.inner.distanceFrom(last.outer) * 0.5, endCap);
 			shape.draw(color, mode, aa);
 		}
-		void BezierArrow(Image& image, const Bezier2& curve, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
+		void BezierArrow(const MutableImageView image, const Bezier2& curve, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
 		{
 			PaintBezierArrow<false>(image, curve, cap, thickness, size, color, mode, aa, error, budget);
 		}
 
-		void BezierDoubleArrow(Image& image, const Bezier2& curve, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
+		void BezierDoubleArrow(const MutableImageView image, const Bezier2& curve, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
 		{
 			PaintBezierArrow<true>(image, curve, LineCap::Flat, thickness, size, color, mode, aa, error, budget);
 		}
 
-		void BezierArrow(Image& image, const Bezier3& curve, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
+		void BezierArrow(const MutableImageView image, const Bezier3& curve, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
 		{
 			PaintBezierArrow<false>(image, curve, cap, thickness, size, color, mode, aa, error, budget);
 		}
 
-		void BezierDoubleArrow(Image& image, const Bezier3& curve, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
+		void BezierDoubleArrow(const MutableImageView image, const Bezier3& curve, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
 		{
 			PaintBezierArrow<true>(image, curve, LineCap::Flat, thickness, size, color, mode, aa, error, budget);
 		}
 
-		void SplineArrow(Image& image, std::span<const Bezier3> curves, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
+		void SplineArrow(const MutableImageView image, std::span<const Bezier3> curves, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
 		{
 			PaintSplineArrow<false>(image, curves, cap, thickness, size, color, mode, aa, error, budget);
 		}
 
-		void SplineDoubleArrow(Image& image, std::span<const Bezier3> curves, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
+		void SplineDoubleArrow(const MutableImageView image, std::span<const Bezier3> curves, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa, const double error, const int32 budget)
 		{
 			PaintSplineArrow<true>(image, curves, LineCap::Flat, thickness, size, color, mode, aa, error, budget);
 		}
 
-		void PolylineArrow(Image& image, std::span<const Vec2> source, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
+		void PolylineArrow(const MutableImageView image, std::span<const Vec2> source, const LineCap cap, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
 			const auto head = detail::FindLineStringArrowHead(source, size.y);
@@ -6213,7 +6208,7 @@ namespace s3d
 			}
 		}
 
-		void PolylineDoubleArrow(Image& image, std::span<const Vec2> source, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
+		void PolylineDoubleArrow(const MutableImageView image, std::span<const Vec2> source, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			if (image.isEmpty() || (thickness <= 0) || (size.x <= 0) || (size.y <= 0)) return;
 			const auto head = detail::FindLineStringDoubleArrowHeads(source, size.y);
@@ -6227,12 +6222,12 @@ namespace s3d
 			}
 		}
 
-		void CircleArcArrow(Image& image, const Circle& circle, const LineCap cap, const double startAngle, const double angle, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
+		void CircleArcArrow(const MutableImageView image, const Circle& circle, const LineCap cap, const double startAngle, const double angle, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			PaintArcArrow<false>(image, circle, cap, startAngle, angle, thickness, size, color, mode, aa);
 		}
 
-		void CircleArcDoubleArrow(Image& image, const Circle& circle, const double startAngle, const double angle, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
+		void CircleArcDoubleArrow(const MutableImageView image, const Circle& circle, const double startAngle, const double angle, const double thickness, const SizeF& size, const Color color, const ImagePixel::BlendMode mode, const EnableAntialiasing aa)
 		{
 			PaintArcArrow<true>(image, circle, LineCap::Flat, startAngle, angle, thickness, size, color, mode, aa);
 		}
@@ -6242,7 +6237,7 @@ namespace s3d
 	namespace ImageDraw
 	{
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Rect& rect,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6259,7 +6254,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const RectF& rect,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6276,7 +6271,7 @@ namespace s3d
 		}
 
 		void RectFrame(
-			Image& image,
+			const MutableImageView image,
 			const Rect& rect,
 			const int32 innerThickness,
 			const int32 outerThickness,
@@ -6303,7 +6298,7 @@ namespace s3d
 		}
 
 		void RectFrame(
-			Image& image,
+			const MutableImageView image,
 			const RectF& rect,
 			const double innerThickness,
 			const double outerThickness,
@@ -6330,7 +6325,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Circle& circle,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6355,7 +6350,7 @@ namespace s3d
 		}
 
 		void CircleFrame(
-			Image& image,
+			const MutableImageView image,
 			const Circle& circle,
 			const double innerThickness,
 			const double outerThickness,
@@ -6382,7 +6377,7 @@ namespace s3d
 		}
 
 		void CirclePie(
-			Image& image,
+			const MutableImageView image,
 			const Circle& circle,
 			const double startAngle,
 			const double angle,
@@ -6427,7 +6422,7 @@ namespace s3d
 		}
 
 		void CircleArc(
-			Image& image, const Circle& circle, const double startAngle, const double angle,
+			const MutableImageView image, const Circle& circle, const double startAngle, const double angle,
 			const double innerThickness, const double outerThickness, const Color color,
 			const ImagePixel::BlendMode blendMode, const EnableAntialiasing enableAntialiasing, const DstAlpha dstAlpha)
 		{
@@ -6436,7 +6431,7 @@ namespace s3d
 		}
 
 		void CircleArc(
-			Image& image, const Circle& circle, const LineCap lineCap, const double startAngle, const double angle,
+			const MutableImageView image, const Circle& circle, const LineCap lineCap, const double startAngle, const double angle,
 			const double innerThickness, const double outerThickness, const Color color,
 			const ImagePixel::BlendMode blendMode, const EnableAntialiasing enableAntialiasing, const DstAlpha dstAlpha)
 		{
@@ -6445,7 +6440,7 @@ namespace s3d
 		}
 
 		void CircleSegment(
-			Image& image, const Circle& circle, const double arcMidpointAngle, const double height,
+			const MutableImageView image, const Circle& circle, const double arcMidpointAngle, const double height,
 			const Color color, const ImagePixel::BlendMode blendMode,
 			const EnableAntialiasing enableAntialiasing, const DstAlpha dstAlpha)
 		{
@@ -6469,7 +6464,7 @@ namespace s3d
 		}
 
 		void CircleSegmentFromAngles(
-			Image& image, const Circle& circle, const double startAngle, const double angle,
+			const MutableImageView image, const Circle& circle, const double startAngle, const double angle,
 			const Color color, const ImagePixel::BlendMode blendMode,
 			const EnableAntialiasing enableAntialiasing, const DstAlpha dstAlpha)
 		{
@@ -6489,7 +6484,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Ellipse& ellipse,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6514,7 +6509,7 @@ namespace s3d
 		}
 
 		void EllipsePie(
-			Image& image,
+			const MutableImageView image,
 			const Ellipse& ellipse,
 			const double startAngle,
 			const double angle,
@@ -6537,7 +6532,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const SuperEllipse& superEllipse,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6599,7 +6594,7 @@ namespace s3d
 		}
 
 		void SuperEllipseFrame(
-			Image& image,
+			const MutableImageView image,
 			const SuperEllipse& superEllipse,
 			const double thickness,
 			const Color color,
@@ -6623,7 +6618,7 @@ namespace s3d
 		}
 
 		void EllipseFrame(
-			Image& image,
+			const MutableImageView image,
 			const Ellipse& ellipse,
 			const double innerThickness,
 			const double outerThickness,
@@ -6653,7 +6648,7 @@ namespace s3d
 
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const RoundRect& roundRect,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6678,7 +6673,7 @@ namespace s3d
 		}
 
 		void RoundRectFrame(
-			Image& image,
+			const MutableImageView image,
 			const RoundRect& roundRect,
 			const double innerThickness,
 			const double outerThickness,
@@ -6708,7 +6703,7 @@ namespace s3d
 
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Triangle& triangle,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6741,7 +6736,7 @@ namespace s3d
 		}
 
 		void TriangleFrame(
-			Image& image,
+			const MutableImageView image,
 			const Triangle& triangle,
 			const JoinStyle joinStyle,
 			const double thickness,
@@ -6755,7 +6750,7 @@ namespace s3d
 		}
 
 		void TriangleFrame(
-			Image& image,
+			const MutableImageView image,
 			const Triangle& triangle,
 			const double innerThickness,
 			const double outerThickness,
@@ -6768,7 +6763,7 @@ namespace s3d
 		}
 
 		void TriangleFrame(
-			Image& image,
+			const MutableImageView image,
 			const Triangle& triangle,
 			const JoinStyle joinStyle,
 			const double innerThickness,
@@ -6784,7 +6779,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Quad& quad,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6817,7 +6812,7 @@ namespace s3d
 		}
 
 		void QuadFrame(
-			Image& image,
+			const MutableImageView image,
 			const Quad& quad,
 			const JoinStyle joinStyle,
 			const double thickness,
@@ -6831,7 +6826,7 @@ namespace s3d
 		}
 
 		void QuadFrame(
-			Image& image,
+			const MutableImageView image,
 			const Quad& quad,
 			const double innerThickness,
 			const double outerThickness,
@@ -6844,7 +6839,7 @@ namespace s3d
 		}
 
 		void QuadFrame(
-			Image& image,
+			const MutableImageView image,
 			const Quad& quad,
 			const JoinStyle joinStyle,
 			const double innerThickness,
@@ -6860,7 +6855,7 @@ namespace s3d
 		}
 
 		void FillPolygon(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6872,7 +6867,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Polygon& polygon,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6883,7 +6878,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Polygon& polygon,
 			const Vec2& offset,
 			const Color color,
@@ -6896,7 +6891,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Shape2D& shape,
 			const Color color,
 			const ImagePixel::BlendMode blendMode,
@@ -6907,7 +6902,7 @@ namespace s3d
 		}
 
 		void Fill(
-			Image& image,
+			const MutableImageView image,
 			const Shape2D& shape,
 			const Vec2& offset,
 			const Color color,
@@ -6920,7 +6915,7 @@ namespace s3d
 		}
 
 		void Shape2DFrame(
-			Image& image,
+			const MutableImageView image,
 			const Shape2D& shape,
 			const double thickness,
 			const Color color,
@@ -6932,7 +6927,7 @@ namespace s3d
 		}
 
 		void Shape2DFrame(
-			Image& image,
+			const MutableImageView image,
 			const Shape2D& shape,
 			const Vec2& offset,
 			const double thickness,
@@ -6946,7 +6941,7 @@ namespace s3d
 		}
 
 		void PolygonFrame(
-			Image& image,
+			const MutableImageView image,
 			const Polygon& polygon,
 			const double thickness,
 			const Color color,
@@ -6958,7 +6953,7 @@ namespace s3d
 		}
 
 		void PolygonFrame(
-			Image& image,
+			const MutableImageView image,
 			const Polygon& polygon,
 			const Vec2& offset,
 			const double thickness,
@@ -6972,7 +6967,7 @@ namespace s3d
 		}
 
 		void Line(
-			Image& image,
+			const MutableImageView image,
 			const Vec2& from,
 			const Vec2& to,
 			const double thickness,
@@ -6986,7 +6981,7 @@ namespace s3d
 		}
 
 		void Line(
-			Image& image,
+			const MutableImageView image,
 			const Vec2& from,
 			const Vec2& to,
 			const double thickness,
@@ -7015,7 +7010,7 @@ namespace s3d
 		}
 
 		void Arrow(
-			Image& image, const Vec2& from, const Vec2& to, const double width, const SizeF& headSize,
+			const MutableImageView image, const Vec2& from, const Vec2& to, const double width, const SizeF& headSize,
 			const Color color, const ImagePixel::BlendMode blendMode,
 			const EnableAntialiasing enableAntialiasing, const LineCap startCap, const DstAlpha dstAlpha)
 		{
@@ -7039,7 +7034,7 @@ namespace s3d
 		}
 
 		void LineString(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const double thickness,
 			const Color color,
@@ -7052,7 +7047,7 @@ namespace s3d
 		}
 
 		void LineString(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const double thickness,
 			const Color color,
@@ -7066,7 +7061,7 @@ namespace s3d
 		}
 
 		void LineString(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const Vec2& offset,
 			const double thickness,
@@ -7080,7 +7075,7 @@ namespace s3d
 		}
 
 		void LineString(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const Vec2& offset,
 			const double thickness,
@@ -7122,7 +7117,7 @@ namespace s3d
 		}
 
 		void ClosedLineString(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const double thickness,
 			const Color color,
@@ -7143,7 +7138,7 @@ namespace s3d
 		}
 
 		void ClosedLineString(
-			Image& image,
+			const MutableImageView image,
 			const std::span<const Vec2> points,
 			const Vec2& offset,
 			const double thickness,

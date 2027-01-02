@@ -2767,39 +2767,39 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 連続する線分を Image に上書きします。
-		/// @param dst 上書き先の Image
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const LineString& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 連続する線分を Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 線の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const LineString& overwrite(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwrite(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 連続する線分を Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param lineCap 線端の形状
 		/// @param thickness 線の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const LineString& overwrite(Image& dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwrite(MutableImageView dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 連続する線分を Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端の形状
 		/// @param endCap 終点の線端の形状
 		/// @param thickness 線の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @see ImageDraw::LineString()
 		/// @return *this
-		const LineString& overwrite(Image& dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwrite(MutableImageView dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2829,19 +2829,19 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 終点と始点を結んだ連続する線分を Image に上書きします。
-		/// @param dst 上書き先の Image
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const LineString& overwriteClosed(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwriteClosed(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 終点と始点を結んだ連続する線分を Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 線の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const LineString& overwriteClosed(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwriteClosed(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2877,25 +2877,25 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArrow()
-		const LineString& overwriteArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwriteArrow(MutableImageView dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArrow()
-		const LineString& overwriteArrow(Image& dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwriteArrow(MutableImageView dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2920,14 +2920,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両端矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintDoubleHeadedArrow()
-		const LineString& overwriteDoubleHeadedArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const LineString& overwriteDoubleHeadedArrow(MutableImageView dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

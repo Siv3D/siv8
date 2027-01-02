@@ -195,52 +195,52 @@ namespace s3d
 		const Spline2D& paint(ImagePaintTarget dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に上書きします。
-		/// @param dst 描き込み先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
 		/// @remark 開いた経路の線端は Round です。線の太さは 1 です。
-		const Spline2D& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に上書きします。
-		/// @param dst 描き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 線の太さ。0 以下では描き込みません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
 		/// @remark 開いた経路の線端は Round です。
-		const Spline2D& overwrite(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwrite(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に上書きします。
-		/// @param dst 描き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param lineCap 両端の線端形状。閉じた経路では無視します。
 		/// @param thickness 線の太さ。0 以下では描き込みません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
-		const Spline2D& overwrite(Image& dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwrite(MutableImageView dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 経路を適応分割して Image に上書きします。
-		/// @param dst 描き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端形状。閉じた経路では無視します。
 		/// @param endCap 終点の線端形状。閉じた経路では無視します。
 		/// @param thickness 線の太さ。0 以下では描き込みません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegmentsPerCurve 各 Bezier3 区間の分割数の上限。1～4096
 		/// @return *this
 		/// @see @ref spline2d_image_writing "Spline2D の Image 描画の条件と結果"
-		const Spline2D& overwrite(Image& dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwrite(MutableImageView dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -282,29 +282,29 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegmentsPerCurve 分割数の上限（1～4096）、区間ごと
 		/// @return *this
 		/// @see paintArrow()
-		const Spline2D& overwriteArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwriteArrow(MutableImageView dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegmentsPerCurve 分割数の上限（1～4096）、区間ごと
 		/// @return *this
 		/// @see paintArrow()
-		const Spline2D& overwriteArrow(Image& dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwriteArrow(MutableImageView dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -332,16 +332,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両端矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegmentsPerCurve 分割数の上限（1～4096）、区間ごと
 		/// @return *this
 		/// @see paintDoubleHeadedArrow()
-		const Spline2D& overwriteDoubleHeadedArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
+		const Spline2D& overwriteDoubleHeadedArrow(MutableImageView dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegmentsPerCurve = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//

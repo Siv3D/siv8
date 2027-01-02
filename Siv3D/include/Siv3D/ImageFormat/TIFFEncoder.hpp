@@ -24,10 +24,11 @@ namespace s3d
 
 	/// @brief TIFF 画像のエンコーダ
 	/// @remark Image の全画素が不透明なら RGB、それ以外は未乗算アルファの RGBA として各成分を 8 ビットで保存します。
-	/// 格納値をそのまま使うため、乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
+	/// 乗算済みの入力は未乗算に戻して保存します。
 	/// @remark 空の画像、Image の最大寸法を超える Grid、無効な圧縮方式では書き込みを行いません。
 	/// @remark IWriter への出力はエンコード結果全体を一時的にメモリに保持します。
 	/// ファイルへの保存では save() を使うと、画像を分割して書き出すため一時メモリを節約できます。
+	/// @see @ref image_save_alpha
 	class TIFFEncoder final : public IImageEncoder
 	{
 	public:
@@ -77,15 +78,17 @@ namespace s3d
 		/// @brief 画像を既定の圧縮方式で保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を指定した圧縮方式で保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のパス
 		/// @param compression 圧縮方式
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path, TIFFCompression compression) const;
+		bool save(ImageView image, FilePathView path, TIFFCompression compression, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 16 ビットグレースケール画像を保存します。
 		/// @param image 保存する画素値（0 が黒、65535 が白）
@@ -103,15 +106,17 @@ namespace s3d
 		/// @brief 画像を既定の圧縮方式で書き出します。
 		/// @param image 書き出す画像
 		/// @param writer 書き出し先
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を指定した圧縮方式で書き出します。
 		/// @param image 書き出す画像
 		/// @param writer 書き出し先
 		/// @param compression 圧縮方式
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer, TIFFCompression compression) const;
+		bool encode(ImageView image, IWriter& writer, TIFFCompression compression, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 16 ビットグレースケール画像を書き出します。
 		/// @param image 書き出す画素値
@@ -122,16 +127,18 @@ namespace s3d
 
 		/// @brief 画像を既定の圧縮方式でエンコードします。
 		/// @param image エンコードする画像
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return TIFF データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を指定した圧縮方式でエンコードします。
 		/// @param image エンコードする画像
 		/// @param compression 圧縮方式
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return TIFF データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image, TIFFCompression compression) const;
+		Blob encode(ImageView image, TIFFCompression compression, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 16 ビットグレースケール画像をエンコードします。
 		/// @param image エンコードする画素値

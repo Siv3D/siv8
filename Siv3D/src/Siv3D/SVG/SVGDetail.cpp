@@ -9,6 +9,7 @@
 //
 //-----------------------------------------------
 
+# include <limits>
 # include "SVGDetail.hpp"
 
 namespace s3d
@@ -95,21 +96,43 @@ namespace s3d
 
 	Image SVG::SVGDetail::render(const Optional<int32>& maxWidth, const Optional<int32>& maxHeight, const Color& background, const PremultiplyAlpha premultiplyAlpha) const
 	{
-		if (not m_document)
+		const SizeF original{ width(), height() };
+		if ((not original.isFinite()) || (original.x <= 0) || (original.y <= 0)
+			|| (maxWidth && (*maxWidth <= 0)) || (maxHeight && (*maxHeight <= 0)))
 		{
 			return{};
 		}
 
-		const int32 maxImageWidth = maxWidth.value_or(static_cast<int32>(std::ceil(m_document->width())));
-		const int32 maxImageHeight = maxHeight.value_or(static_cast<int32>(std::ceil(m_document->height())));
-		const uint32 color = background.toRGBA8888();
+		// 小数の元寸法を保ったまま、指定した枠に収まる最大のサイズを求める。
+		SizeF target{ std::ceil(original.x), std::ceil(original.y) };
+		if (maxWidth && ((not maxHeight) || ((*maxWidth * original.y) <= (*maxHeight * original.x))))
+		{
+			target.x = *maxWidth;
+			target.y = Max(1.0, std::round((*maxWidth * original.y) / original.x));
+		}
+		else if (maxHeight)
+		{
+			target.x = Max(1.0, std::round((*maxHeight * original.x) / original.y));
+			target.y = *maxHeight;
+		}
 
-		lunasvg::Bitmap bitmap = m_document->renderToBitmap(maxImageWidth, maxImageHeight, color);
+		const SizeF scale = (target / original);
+		if ((Image::MaxWidth < target.x) || (Image::MaxHeight < target.y)
+			|| (std::numeric_limits<float>::max() < scale.x) || (std::numeric_limits<float>::max() < scale.y))
+		{
+			return{};
+		}
 
-		Image image{ bitmap.width(), bitmap.height() };
-		SIV3D_ASSERT(static_cast<int64>(image.size_bytes()) == (bitmap.stride() * bitmap.height()));
-		
-		std::memcpy(image.data(), bitmap.data(), image.size_bytes());
+		// LunaSVG の乗算済み BGRA の描画先として Image の領域を直接使う。
+		const Color bg = background.premultiplied();
+		Image image{ static_cast<int32>(target.x), static_cast<int32>(target.y), Color{ bg.b, bg.g, bg.r, bg.a } };
+		lunasvg::Bitmap bitmap{ image.dataAsUint8(), image.width(), image.height(), static_cast<int32>(image.bytesPerRow()) };
+		if (bitmap.isNull())
+		{
+			return{};
+		}
+
+		m_document->render(bitmap, lunasvg::Matrix{ static_cast<float>(scale.x), 0, 0, static_cast<float>(scale.y), 0, 0 });
 		image.bgraToRGBA();
 
 		if (not premultiplyAlpha)

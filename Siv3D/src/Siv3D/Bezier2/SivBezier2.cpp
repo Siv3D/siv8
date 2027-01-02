@@ -461,22 +461,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Bezier2& Bezier2::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return overwrite(dst, LineCap::Round, 1.0, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier2& Bezier2::overwrite(Image& dst, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwrite(const MutableImageView dst, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return overwrite(dst, LineCap::Round, thickness, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier2& Bezier2::overwrite(Image& dst, const LineCap lineCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwrite(const MutableImageView dst, const LineCap lineCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return overwrite(dst, lineCap, lineCap, thickness, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier2& Bezier2::overwrite(Image& dst, const LineCap startCap, const LineCap endCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwrite(const MutableImageView dst, const LineCap startCap, const LineCap endCap, double thickness, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		toLineStringAdaptive(targetError, maxSegments).overwrite(dst, startCap, endCap, thickness, color, enableAntialiasing);
 		return *this;
@@ -495,7 +495,7 @@ namespace s3d
 
 	const Bezier2& Bezier2::paintArrow(const ImagePaintTarget dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
-		detail::ImageShape::BezierArrow(dst.image(), *this, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegments);
+		detail::ImageShape::BezierArrow(dst.view(), *this, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegments);
 		return *this;
 	}
 
@@ -505,12 +505,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Bezier2& Bezier2::overwriteArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwriteArrow(const MutableImageView dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		return overwriteArrow(dst, LineCap::Flat, thickness, headSize, color, enableAntialiasing, targetError, maxSegments);
 	}
 
-	const Bezier2& Bezier2::overwriteArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwriteArrow(const MutableImageView dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		detail::ImageShape::BezierArrow(dst, *this, startCap, thickness, headSize, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing, targetError, maxSegments);
 		return *this;
@@ -524,7 +524,7 @@ namespace s3d
 
 	const Bezier2& Bezier2::paintDoubleHeadedArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
-		detail::ImageShape::BezierDoubleArrow(dst.image(), *this, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegments);
+		detail::ImageShape::BezierDoubleArrow(dst.view(), *this, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegments);
 		return *this;
 	}
 
@@ -534,7 +534,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Bezier2& Bezier2::overwriteDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
+	const Bezier2& Bezier2::overwriteDoubleHeadedArrow(const MutableImageView dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegments) const
 	{
 		detail::ImageShape::BezierDoubleArrow(dst, *this, thickness, headSize, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing, targetError, maxSegments);
 		return *this;

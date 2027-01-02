@@ -19,6 +19,66 @@
 
 namespace s3d
 {
+	namespace
+	{
+		struct BMPLayout
+		{
+			Size size;
+			uint32 paletteEntries;
+			int64 gap;
+		};
+
+		[[nodiscard]]
+		static Optional<BMPLayout> ParseBMPHeader(const BMPHeader& header) noexcept
+		{
+			if ((header.bfType != 0x4D42) || (header.biSize != 40)
+				|| (header.biPlanes != 1) || (header.biCompression != 0))
+			{
+				return{};
+			}
+
+			const int32 depth = header.biBitCount;
+			if ((depth != 1) && (depth != 4) && (depth != 8)
+				&& (depth != 16) && (depth != 24) && (depth != 32))
+			{
+				return{};
+			}
+
+			const int32 width = header.biWidth;
+			const int64 height = Abs(static_cast<int64>(header.biHeight));
+			if (not InRange(width, 1, Image::MaxWidth)
+				|| not InRange<int64>(height, 1, Image::MaxHeight))
+			{
+				return{};
+			}
+
+			uint32 paletteEntries = 0;
+			if (depth <= 8)
+			{
+				const uint32 maxEntries = (1u << depth);
+				paletteEntries = ((header.biClrUsed == 0) ? maxEntries : header.biClrUsed);
+				if (maxEntries < paletteEntries)
+				{
+					return{};
+				}
+			}
+
+			const int64 gap = (static_cast<int64>(header.bfOffBits) - static_cast<int64>(sizeof(BMPHeader)) - paletteEntries * 4);
+			if (gap < 0)
+			{
+				return{};
+			}
+
+			return BMPLayout{ { width, static_cast<int32>(height) }, paletteEntries, gap };
+		}
+
+		[[nodiscard]]
+		static constexpr uint32 Expand5Bits(const uint32 value) noexcept
+		{
+			return ((value * 255 + 15) / 31);
+		}
+	}
+
 	////////////////////////////////////////////////////////////////
 	//
 	//	name
@@ -81,22 +141,19 @@ namespace s3d
 	{
 		BMPHeader header;
 
-		if (not reader.lookaheadFully(&header, offsetof(BMPHeader, biCompression)))
+		if (not reader.lookaheadFully(&header, sizeof(header)))
 		{
-			LOG_FAIL("❌ BMPDecoder::getImageInfo(): Failed to read header");
 			return{};
 		}
 
-		const Size size{ header.biWidth, Abs(header.biHeight) };
-
-		ImagePixelFormat pixelFormat = ImagePixelFormat::R8G8B8;
-
-		if (header.biBitCount == 32)
+		const auto layout = ParseBMPHeader(header);
+		if (not layout)
 		{
-			pixelFormat = ImagePixelFormat::R8G8B8X8;
+			return{};
 		}
 
-		return ImageInfo{ size, ImageFormat::BMP, pixelFormat, false };
+		const auto pixelFormat = ((header.biBitCount == 32) ? ImagePixelFormat::R8G8B8X8 : ImagePixelFormat::R8G8B8);
+		return ImageInfo{ layout->size, ImageFormat::BMP, pixelFormat, false };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -127,87 +184,15 @@ namespace s3d
 			return{};
 		}
 
-		if (header.bfType != 0x4d42)
+		const auto layout = ParseBMPHeader(header);
+		if (not layout)
 		{
-			LOG_FAIL("❌ BMPDecoder::decode(): BMPHeader::bfType is invalid");
+			LOG_FAIL("❌ BMPDecoder::decode(): Invalid or unsupported BMP header");
 			return{};
 		}
 
-		if (header.biSize != 40)
-		{
-			LOG_FAIL("❌ BMPDecoder::decode(): BMPHeader::biSize != 40");
-			return{};
-		}
-
-		if (header.biPlanes != 1)
-		{
-			LOG_FAIL("❌ BMPDecoder::decode(): BMPHeader::biPlanes != 1");
-			return{};
-		}
-
-		if (header.biCompression)
-		{
-			LOG_FAIL("❌ BMPDecoder::decode(): Compressed BMP is not supported");
-			return{};
-		}
-
-		const int32 depth = header.biBitCount;
-
-		if ((depth != 1)
-			&& (depth != 4)
-			&& (depth != 8)
-			&& (depth != 16)
-			&& (depth != 24)
-			&& (depth != 32))
-		{
-			LOG_FAIL("❌ BMPDecoder::decode(): BMPHeader::biBitCount is invalid");
-			return{};
-		}
-
-		const bool indexed = ((depth == 1) || (depth == 4) || (depth == 8));
-		const bool reverse = (0 < header.biHeight);
-
-		const int64 width64 = header.biWidth;
-		const int64 height64 = reverse
-			? static_cast<int64>(header.biHeight)
-			: -static_cast<int64>(header.biHeight);
-
-		if (not InRange<int64>(width64, 1, Image::MaxWidth)
-			|| not InRange<int64>(height64, 1, Image::MaxHeight))
-		{
-			LOG_FAIL(fmt::format("BMPDecoder::decode(): Image size {}x{} is not supported", width64, height64));
-			return{};
-		}
-
-		const int32 width = static_cast<int32>(width64);
-		const int32 height = static_cast<int32>(height64);
-
-		uint32 paletteEntries = 0;
-
-		if (indexed)
-		{
-			const uint32 maxPaletteEntries = (1u << depth);
-
-			paletteEntries = (header.biClrUsed == 0)
-				? maxPaletteEntries
-				: header.biClrUsed;
-
-			if ((paletteEntries == 0) || (maxPaletteEntries < paletteEntries))
-			{
-				LOG_FAIL("❌ BMPDecoder::decode(): BMPHeader::biClrUsed is invalid");
-				return{};
-			}
-		}
-
+		const uint32 paletteEntries = layout->paletteEntries;
 		const size_t paletteBytes = (static_cast<size_t>(paletteEntries) * 4);
-		const size_t minimumPixelOffset = (sizeof(BMPHeader) + paletteBytes);
-
-		if (header.bfOffBits < minimumPixelOffset)
-		{
-			LOG_FAIL("❌ BMPDecoder::decode(): BMPHeader::bfOffBits is invalid");
-			return{};
-		}
-
 		Array<uint8> paletteOwner(paletteBytes);
 		const uint8* const palette = paletteOwner.data();
 
@@ -220,19 +205,30 @@ namespace s3d
 			}
 		}
 
-		if (header.bfOffBits != minimumPixelOffset)
+		if (layout->gap)
 		{
-			const int64 gap = (header.bfOffBits - minimumPixelOffset);
 			const int64 pos = reader->getPos();
 
-			if ((reader->skip(gap) - pos) != gap)
+			if ((reader->skip(layout->gap) - pos) != layout->gap)
 			{
 				LOG_FAIL("❌ BMPDecoder::decode(): Failed to seek to pixel data");
 				return{};
 			}
 		}
 
-		Image image(width, height);
+		const int32 depth = header.biBitCount;
+		const int32 width = layout->size.x;
+		const int32 height = layout->size.y;
+		const bool reverse = (0 < header.biHeight);
+		const int32 rowSize = (((width * depth + 31) / 32) * 4);
+		if ((reader->size() - reader->getPos()) < (static_cast<int64>(rowSize) * height))
+		{
+			return{};
+		}
+
+		Image image{ width, height };
+		Array<uint8> bufferOwner(rowSize);
+		uint8* const buffer = bufferOwner.data();
 
 		LOG_TRACE(fmt::format("BMPHeader::biBitCount: {}", depth));
 
@@ -253,11 +249,6 @@ namespace s3d
 		{
 		case 1:
 			{
-				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-
-				Array<uint8> bufferOwner(rowSize);
-				uint8* const buffer = bufferOwner.data();
-
 				for (int32 y = 0; y < height; ++y)
 				{
 					if (not reader->readFully(buffer, rowSize))
@@ -293,11 +284,6 @@ namespace s3d
 			}
 		case 4:
 			{
-				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-
-				Array<uint8> bufferOwner(rowSize);
-				uint8* const buffer = bufferOwner.data();
-
 				for (int32 y = 0; y < height; ++y)
 				{
 					if (not reader->readFully(buffer, rowSize))
@@ -348,11 +334,6 @@ namespace s3d
 			}
 		case 8:
 			{
-				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-
-				Array<uint8> bufferOwner(rowSize);
-				uint8* const buffer = bufferOwner.data();
-
 				for (int32 y = 0; y < height; ++y)
 				{
 					if (not reader->readFully(buffer, rowSize))
@@ -380,11 +361,6 @@ namespace s3d
 			}
 		case 16:
 			{
-				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
-
-				Array<uint8> bufferOwner(rowSize);
-				uint8* const buffer = bufferOwner.data();
-
 				for (int32 y = 0; y < height; ++y)
 				{
 					if (not reader->readFully(buffer, rowSize))
@@ -401,11 +377,8 @@ namespace s3d
 					{
 						const uint16 pixel = static_cast<uint16>(pSrc[0] | (pSrc[1] << 8));
 
-						const uint32 b = ((pixel & 0x001f) << 3);
-						const uint32 g = ((pixel & 0x07e0) >> 2);
-						const uint32 r = ((pixel & 0xf800) >> 7);
-
-						pDst->set(r, g, b);
+						// BI_RGB uses RGB555. The high bit is unused.
+						pDst->set(Expand5Bits((pixel >> 10) & 31), Expand5Bits((pixel >> 5) & 31), Expand5Bits(pixel & 31));
 
 						pSrc += 2;
 					}
@@ -416,11 +389,7 @@ namespace s3d
 		case 24:
 		case 32:
 			{
-				const size_t rowSize = (((static_cast<size_t>(width) * depth + 31) / 32) * 4);
 				const size_t depthBytes = (depth / 8);
-
-				Array<uint8> bufferOwner(rowSize);
-				uint8* const buffer = bufferOwner.data();
 
 				for (int32 y = 0; y < height; ++y)
 				{

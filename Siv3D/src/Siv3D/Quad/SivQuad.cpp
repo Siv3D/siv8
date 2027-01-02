@@ -523,7 +523,7 @@ namespace s3d
 
 	const Quad& Quad::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -533,7 +533,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Quad& Quad::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -552,7 +552,7 @@ namespace s3d
 
 	const Quad& Quad::paintFrame(const ImagePaintTarget dst, const JoinStyle joinStyle, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::QuadFrame(dst.image(), *this, joinStyle, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::QuadFrame(dst.view(), *this, joinStyle, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -563,7 +563,7 @@ namespace s3d
 
 	const Quad& Quad::paintFrame(const ImagePaintTarget dst, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::QuadFrame(dst.image(), *this, joinStyle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::QuadFrame(dst.view(), *this, joinStyle, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -573,23 +573,23 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Quad& Quad::overwriteFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteFrame(dst, JoinStyle::Bevel, thickness, color, enableAntialiasing);
 	}
 
-	const Quad& Quad::overwriteFrame(Image& dst, const JoinStyle joinStyle, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::overwriteFrame(const MutableImageView dst, const JoinStyle joinStyle, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::QuadFrame(dst, *this, joinStyle, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
 	}
 
-	const Quad& Quad::overwriteFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::overwriteFrame(const MutableImageView dst, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteFrame(dst, JoinStyle::Bevel, innerThickness, outerThickness, color, enableAntialiasing);
 	}
 
-	const Quad& Quad::overwriteFrame(Image& dst, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Quad& Quad::overwriteFrame(const MutableImageView dst, const JoinStyle joinStyle, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::QuadFrame(dst, *this, joinStyle, innerThickness, outerThickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;

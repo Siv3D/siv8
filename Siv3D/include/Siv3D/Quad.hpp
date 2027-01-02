@@ -931,11 +931,11 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 四角形を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Quad& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Quad& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -994,48 +994,48 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 四角形の枠を Bevel 結合で Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ。0 以下の場合は何もしません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		/// @see overwriteFrame(Image&, JoinStyle, double, const Color&, EnableAntialiasing) const
-		const Quad& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		/// @see overwriteFrame(MutableImageView, JoinStyle, double, const Color&, EnableAntialiasing) const
+		const Quad& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 角の結合方法を指定して、四角形の中央配置の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param joinStyle 角の結合方法
 		/// @param thickness 枠の太さ。0 以下の場合は何もしません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 凹形状や自己交差でも、辺と角の領域を合わせて一度だけ合成します。
 		/// @remark 隣り合う重複点を除いて 3 点未満になる場合は何もしません。
 		/// @remark Bevel と Miter は、直線上の折り返しに角を追加しません。
 		/// @return *this
-		const Quad& overwriteFrame(Image& dst, JoinStyle joinStyle, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Quad& overwriteFrame(MutableImageView dst, JoinStyle joinStyle, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 四角形の内側と外側の太さを指定して、枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param innerThickness 輪郭から内側への太さ
 		/// @param outerThickness 輪郭から外側への太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 頂点の回り順にかかわらず、偶奇規則による塗りつぶし領域を内側とします。角は Bevel 結合になります。
 		/// @remark 太さが負、両方の太さが 0、または塗りつぶし領域を持たない場合は何もしません。
 		/// @return *this
-		const Quad& overwriteFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Quad& overwriteFrame(MutableImageView dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 四角形の内側と外側の太さを指定して、枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param joinStyle 角の結合方法
 		/// @param innerThickness 輪郭から内側への太さ
 		/// @param outerThickness 輪郭から外側への太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @remark 頂点の回り順にかかわらず、偶奇規則による塗りつぶし領域を内側とします。
 		/// @remark 太さが負、両方の太さが 0、または塗りつぶし領域を持たない場合は何もしません。
 		/// @return *this
-		const Quad& overwriteFrame(Image& dst, JoinStyle joinStyle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Quad& overwriteFrame(MutableImageView dst, JoinStyle joinStyle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

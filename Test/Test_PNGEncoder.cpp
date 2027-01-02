@@ -21,7 +21,7 @@ TEST_CASE("PNGEncoder.rgba_defaults")
 {
 	const PNGEncoder encoder;
 	Image image{ 32, 16, Color{ 12, 34, 56, 78 } };
-	image[0][0] = Color{ 255, 128, 55, 0 };
+	image[0][0] = Color{ 0, 0 };
 	image[15][31] = Palette::Red;
 	const Blob expected = encoder.encode(image, PNGFilter::Fast, 2);
 	REQUIRE(expected);
@@ -35,7 +35,7 @@ TEST_CASE("PNGEncoder.rgba_defaults")
 	const auto path = Test::OutputPath(U"png/default.png");
 	REQUIRE(image.save(path));
 	CHECK(Blob{ path } == expected);
-	CHECK(Image{ path, PremultiplyAlpha::No } == image);
+	CHECK(Image{ path } == image);
 }
 
 TEST_CASE("PNGEncoder.filter_and_compression_level")
@@ -55,7 +55,7 @@ TEST_CASE("PNGEncoder.filter_and_compression_level")
 		CHECK(writer.getBlob() == bytes);
 		REQUIRE(encoder.save(image, path, filter, level));
 		CHECK(Blob{ path } == bytes);
-		CHECK(Image{ path, PremultiplyAlpha::No } == image);
+		CHECK(Image{ path } == image);
 	}
 	CHECK(image.encodePNG(PNGFilter::Sub) == encoder.encode(image, PNGFilter::Sub, 2));
 	CHECK(image.encodePNG(PNGFilter::Sub, 1) != image.encodePNG(PNGFilter::None_, 1));
@@ -103,7 +103,7 @@ TEST_CASE("PNGEncoder.invalid_input_does_not_write")
 		CHECK_FALSE(encoder.encode(gray, writer, PNGFilter::All, level));
 		CHECK_FALSE(encoder.save(gray, path, PNGFilter::All, level));
 	}
-	CHECK_FALSE(encoder.save(Image{}, path));
+	CHECK_FALSE(encoder.save(ImageView{}, path));
 	CHECK_FALSE(encoder.save(Grid<uint16>{}, path));
 	CHECK(writer.size() == 0);
 	CHECK(Blob{ path } == original);

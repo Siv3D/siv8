@@ -116,7 +116,7 @@ TEST_CASE("TIFF.rgba_registration_and_stream_offsets")
 	Image image{ 3, 1, Palette::Red };
 	image[0][1] = Color{ 111, 222, 33, 128 };
 	image[0][2] = Color{ 150, 50, 30, 0 };
-	const Blob bytes = ImageEncoder::Encode(image, ImageFormat::TIFF);
+	const Blob bytes = ImageEncoder::Encode(image, ImageFormat::TIFF, IsAlphaPremultiplied::No);
 	REQUIRE(bytes);
 	CHECK(ShortTag(bytes, 259) == 5); // LZW
 	CHECK(ShortTag(bytes, 338) == 2); // unassociated alpha
@@ -125,7 +125,7 @@ TEST_CASE("TIFF.rgba_registration_and_stream_offsets")
 
 	MemoryWriter writer;
 	REQUIRE(writer.write("PACK", 4) == 4);
-	REQUIRE(ImageEncoder::Encode(image, ImageFormat::TIFF, writer));
+	REQUIRE(ImageEncoder::Encode(image, ImageFormat::TIFF, writer, IsAlphaPremultiplied::No));
 	const Blob& packet = writer.getBlob();
 	Test::ChunkedReader reader{ packet, packet.ssize() };
 	REQUIRE(reader.setPos(4) == 4);
@@ -164,7 +164,7 @@ TEST_CASE("TIFF.compression_and_multiple_strips")
 		CHECK(Image{ View(bytes) } == rgb);
 		Image source = rgba;
 		MemoryWriter writer;
-		REQUIRE(encoder.encode(source, writer, compression));
+		REQUIRE(encoder.encode(source, writer, compression, IsAlphaPremultiplied::No));
 		CHECK(source == rgba);
 		CHECK(Image{ View(writer.getBlob()), PremultiplyAlpha::No } == rgba);
 		Grid<uint16> samples = gray;
@@ -346,7 +346,7 @@ TEST_CASE("TIFF.invalid_inputs_and_short_io")
 	CHECK_FALSE(encoder.encode(image, invalid));
 	CHECK_FALSE(encoder.encode(image, writer, invalid));
 	CHECK_FALSE(encoder.save(image, path, invalid));
-	CHECK_FALSE(encoder.save(Image{}, path));
+	CHECK_FALSE(encoder.save(ImageView{}, path));
 	CHECK_FALSE(encoder.encode(Grid<uint16>{}, writer));
 	CHECK_FALSE(encoder.save(Grid<uint16>{ Image::MaxWidth + 1, 1 }, path));
 	CHECK(writer.size() == 0);

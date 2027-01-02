@@ -839,7 +839,7 @@ namespace s3d
 
 	const LineString& LineString::paint(const ImagePaintTarget dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::LineString(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing, startCap, endCap);
+		ImageDraw::LineString(dst.view(), *this, thickness, color, dst.blendMode(), enableAntialiasing, startCap, endCap);
 		return *this;
 	}
 
@@ -892,22 +892,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwrite(dst, LineCap::Round, 1.0, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::overwrite(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwrite(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwrite(dst, LineCap::Round, thickness, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::overwrite(Image& dst, const LineCap lineCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwrite(const MutableImageView dst, const LineCap lineCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwrite(dst, lineCap, lineCap, thickness, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::overwrite(Image& dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwrite(const MutableImageView dst, const LineCap startCap, const LineCap endCap, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::LineString(dst, *this, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing, startCap, endCap);
 		return *this;
@@ -926,7 +926,7 @@ namespace s3d
 
 	const LineString& LineString::paintClosed(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::ClosedLineString(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::ClosedLineString(dst.view(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -936,12 +936,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::overwriteClosed(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwriteClosed(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteClosed(dst, 1.0, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::overwriteClosed(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwriteClosed(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::ClosedLineString(dst, *this, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -960,7 +960,7 @@ namespace s3d
 
 	const LineString& LineString::paintArrow(const ImagePaintTarget dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::PolylineArrow(dst.image(), std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
+		detail::ImageShape::PolylineArrow(dst.view(), std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -970,12 +970,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::overwriteArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwriteArrow(const MutableImageView dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteArrow(dst, LineCap::Flat, thickness, headSize, color, enableAntialiasing);
 	}
 
-	const LineString& LineString::overwriteArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwriteArrow(const MutableImageView dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		detail::ImageShape::PolylineArrow(dst, std::span<const Vec2>{ data(), size() }, startCap, thickness, headSize, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -989,7 +989,7 @@ namespace s3d
 
 	const LineString& LineString::paintDoubleHeadedArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::PolylineDoubleArrow(dst.image(), std::span<const Vec2>{ data(), size() }, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
+		detail::ImageShape::PolylineDoubleArrow(dst.view(), std::span<const Vec2>{ data(), size() }, thickness, headSize, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -999,7 +999,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const LineString& LineString::overwriteDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const LineString& LineString::overwriteDoubleHeadedArrow(const MutableImageView dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		detail::ImageShape::PolylineDoubleArrow(dst, std::span<const Vec2>{ data(), size() }, thickness, headSize, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;

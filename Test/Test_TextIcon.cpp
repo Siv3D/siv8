@@ -120,7 +120,7 @@ TEST_CASE("TextIcon.shared_replacement_and_lifetime")
 	const Image straight{ 4, 4, Color{ 255, 128, 64, 128 } };
 	CHECK_FALSE(retained.replace(straight(0, 0, 4, 2)));
 	check(Palette::Red);
-	REQUIRE(retained.replace(straight, PremultiplyAlpha::Yes));
+	REQUIRE(retained.replace(straight, IsAlphaPremultiplied::No));
 	CHECK_FALSE(retained.replace(TextureRegion{}));
 	CHECK_FALSE(retained.replace(ImageView{}));
 
@@ -128,6 +128,9 @@ TEST_CASE("TextIcon.shared_replacement_and_lifetime")
 	CHECK_FALSE(retained.replace(texture(0, 0, 1, 2)));
 	CHECK_FALSE(retained.replace(texture.scaled(0, 1)));
 	check(Color{ 128, 64, 32, 128 });
+	const Image premultiplied{ 2, 2, Color{ 16, 32, 64, 128 } };
+	REQUIRE(retained.replace(premultiplied));
+	check(Color{ 16, 32, 64, 128 });
 	REQUIRE(retained.replace(texture(0, 0, 1, 1)));
 	check(Palette::Blue);
 }
@@ -227,7 +230,7 @@ TEST_CASE("TextIcon.strided_image_alpha_and_tint")
 		const ImageView view = sheet(2, 1, 2, 2);
 		original = TextIcon{ view, U"", { .baseline = 1.0 } };
 		sheet[1][2] = Color{ 255, 128, 64, 128 };
-		tinted = TextIcon{ view, U"", { .baseline = 1.0, .tint = true }, PremultiplyAlpha::Yes };
+		tinted = TextIcon{ view, U"", { .baseline = 1.0, .tint = true }, IsAlphaPremultiplied::No };
 		CHECK(sheet[1][2] == Color{ 255, 128, 64, 128 });
 		sheet.fill(Palette::White);
 	}

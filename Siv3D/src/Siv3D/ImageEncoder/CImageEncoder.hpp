@@ -32,11 +32,11 @@ namespace s3d
 
 		String getEncoderNameFromExtension(StringView extension) const override;
 
-		bool save(const Image& image, StringView encoderName, FilePathView path) const override;
+		bool save(ImageView image, StringView encoderName, FilePathView path, IsAlphaPremultiplied premultiplied) const override;
 
-		bool encode(const Image& image, StringView encoderName, IWriter& writer) const override;
+		bool encode(ImageView image, StringView encoderName, IWriter& writer, IsAlphaPremultiplied premultiplied) const override;
 
-		Blob encode(const Image& image, StringView encoderName) const override;
+		Blob encode(ImageView image, StringView encoderName, IsAlphaPremultiplied premultiplied) const override;
 
 	private:
 

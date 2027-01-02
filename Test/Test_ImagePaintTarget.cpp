@@ -14,6 +14,9 @@
 using namespace s3d::ImageDrawingTest;
 
 static_assert(std::is_convertible_v<Image&, ImagePaintTarget>);
+static_assert(std::is_convertible_v<MutableImageView, ImagePaintTarget>);
+static_assert(!std::is_convertible_v<ImageView, ImagePaintTarget>);
+static_assert(!std::is_convertible_v<Image&&, MutableImageView>);
 static_assert(std::is_trivially_copyable_v<ImagePaintTarget>);
 static_assert(!std::is_constructible_v<ImagePaintTarget, const Image&>);
 static_assert(!std::is_constructible_v<ImagePaintTarget, Image&&>);
@@ -27,7 +30,7 @@ TEST_CASE("ImagePaintTarget.default_and_explicit_destinations")
 	ImageDraw::Fill(image, Rect{ 2, 1 }, blue);
 	CHECK_THAT(image, ImageEquals(Image{ 2, 1, Color{ 0, 0, 128, 128 } }));
 	const ImagePaintTarget target = image;
-	CHECK(&target.image() == &image);
+	CHECK(target.view().data() == image.data());
 	CHECK(target.isAlphaPremultiplied() == IsAlphaPremultiplied::Yes);
 	CHECK(target.blendMode() == ImagePixel::BlendMode::SourceOverPremultipliedDst);
 	Point{ 0, 0 }.paint(image, ink);
@@ -44,9 +47,51 @@ TEST_CASE("ImagePaintTarget.default_and_explicit_destinations")
 	Rect{ 1, 0, 1, 1 }.paint(straight, ink);
 	CHECK_THAT(png, ImageEquals(Image{ 2, 1, Color{ 170, 0, 85, 192 } }));
 
-	const Blob encoded = png.encodePNG();
+	const Blob encoded = png.encodePNG(IsAlphaPremultiplied::No);
 	const Image decoded{ MemoryReader{ encoded }, PremultiplyAlpha::No };
 	CHECK_THAT(decoded, ImageEquals(png));
+}
+
+TEST_CASE("ImagePaintTarget.recreate_after_resize")
+{
+	Image image;
+	ImagePaintTarget target = image;
+	CHECK(target.view().isEmpty());
+	image.resize(5, 3, Color{ 0, 0 });
+	target = image;
+	REQUIRE(target.view().size() == image.size());
+	Point{ 4, 2 }.paint(target, Color{ 255, 128 });
+	CHECK(image[2][4] == Color{ 128, 128 });
+	image.clear();
+	target = image;
+	CHECK(target.view().isEmpty());
+}
+
+TEST_CASE("ImagePaintTarget.local_coordinates_and_empty_views")
+{
+	const Color ink{ 255, 0, 0, 128 };
+	const Rect region{ 3, 1, 2, 2 };
+	Image atlas{ 7, 4, Palette::Blue };
+	atlas(region).fill(Color{ 0, 0 });
+	const ImagePaintTarget target = atlas(region);
+	CHECK(target.view().data() == &atlas[1][3]);
+	CHECK(target.view().bytesPerRow() == atlas.bytesPerRow());
+	Point{ 0, 0 }.paint(target, ink);
+	Rect{ -1, 1, 2, 3 }.overwrite(atlas(region), ink.premultiplied());
+	ImageDraw::Fill(atlas(region), Rect{ 1, 1, 2, 2 }, ink);
+	Point{ -1, 0 }.paint(target, ink);
+	Point{ 2, 1 }.overwrite(atlas(region), ink);
+	Point{ 0, 2 }.paint(target, ink);
+	Point{ 0, -1 }.overwrite(atlas(region), ink);
+	const auto empty = atlas(7, 4, 1, 1);
+	Circle{ 0, 0, 5 }.paint(empty, ink);
+	Rect{ 1, 1 }.overwrite(empty, ink);
+	Point{ 0, 0 }.paint({ atlas(4, 1, 1, 1), IsAlphaPremultiplied::No }, ink);
+
+	Image expected{ atlas.size(), Palette::Blue };
+	expected[1][3] = expected[2][3] = expected[2][4] = Color{ 128, 0, 0, 128 };
+	expected[1][4] = ink;
+	CHECK_THAT(atlas, ImageEquals(expected));
 }
 
 TEST_CASE("ImagePaintTarget.white_edges_survive_warp_and_compositing")
@@ -84,7 +129,7 @@ TEST_CASE("ImagePaintTarget.opaque_destinations_match_both_storage_modes")
 	shape.paint(premultiplied, ink);
 	shape.paint({ straight, IsAlphaPremultiplied::No }, ink);
 	const ImagePaintTarget target{ opaque };
-	ImageDraw::Fill(target.image(), shape, ink, target.blendMode(), EnableAntialiasing::Yes, ImageDraw::DstAlpha::AssumeOpaque);
+	ImageDraw::Fill(target.view(), shape, ink, target.blendMode(), EnableAntialiasing::Yes, ImageDraw::DstAlpha::AssumeOpaque);
 	CHECK_THAT(premultiplied, ImageEquals(straight));
 	CHECK_THAT(opaque, ImageEquals(straight));
 }

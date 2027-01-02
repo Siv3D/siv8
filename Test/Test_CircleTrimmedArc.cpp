@@ -127,7 +127,7 @@ namespace
 		const double inner, const double outer, const double trim, const Color ink, const EnableAntialiasing aa)
 	{
 		if (paint) CHECK(&circle.paintTrimmedArc(target, start, sweep, inner, outer, trim, ink, aa) == &circle);
-		else CHECK(&circle.overwriteTrimmedArc(target.image(), start, sweep, inner, outer, trim, ink, aa) == &circle);
+		else CHECK(&circle.overwriteTrimmedArc(target.view(), start, sweep, inner, outer, trim, ink, aa) == &circle);
 	}
 }
 

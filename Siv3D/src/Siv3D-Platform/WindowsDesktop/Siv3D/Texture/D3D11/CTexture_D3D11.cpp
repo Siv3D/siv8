@@ -13,6 +13,7 @@
 # include <Siv3D/Renderer/D3D11/CRenderer_D3D11.hpp>
 # include <Siv3D/Error/InternalEngineError.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <Siv3D/ImageDecoder/IImageDecoder.hpp>
 # include <Siv3D/ImageFormat/BCnDecoder.hpp>
 # include <Siv3D/Texture/TextureUtility.hpp>
 # include <Siv3D/Renderer2D/IRenderer2D.hpp>
@@ -168,7 +169,7 @@ namespace s3d
 		}
 		else
 		{
-			const Image image{ std::move(reader) };
+			const Image image = SIV3D_ENGINE(ImageDecoder)->decode(std::move(reader), pathHint, PremultiplyAlpha::Yes, {});
 			return create(image.size(), std::as_bytes(std::span{ image }), (desc.sRGB ? TextureFormat::R8G8B8A8_Unorm_SRGB : TextureFormat::R8G8B8A8_Unorm), desc);
 		}
 	}

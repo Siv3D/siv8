@@ -119,6 +119,17 @@ namespace s3d
 		/// @remark alpha 合成やアルファ乗算は行いません。空のビューでは何もしません。
 		void fill(Color color) const noexcept;
 
+		/// @brief ビュー内の各画素の RGB にアルファ値を乗算します。アルファ値は変更しません。
+		/// @see Image::premultiplyAlpha()
+		void premultiplyAlpha() const noexcept;
+
+		/// @brief ビュー内の各画素のアルファ乗算を解除します。完全に透明な画素の RGB は 0 になります。
+		/// @see Image::unpremultiplyAlpha()
+		void unpremultiplyAlpha() const noexcept;
+
+		/// @brief ビュー内の各画素の R と B を入れ替え、BGRA 順のデータを RGBA 順に変換します。
+		void bgraToRGBA() const noexcept;
+
 	private:
 
 		Color* m_data = nullptr;

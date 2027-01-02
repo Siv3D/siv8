@@ -11,10 +11,12 @@
 
 # include <Siv3D/ImageFormat/PNGEncoder.hpp>
 # include <Siv3D/BinaryFileWriter.hpp>
+# include "../../Image/ImageAlpha.hpp"
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/ScopeExit.hpp>
 # include "APNGStream.hpp"
+# include <algorithm>
 # include <setjmp.h>
 # if SIV3D_PLATFORM(WINDOWS) | SIV3D_PLATFORM(MACOS) | SIV3D_PLATFORM(WEB)
 #	include <ThirdParty-prebuilt/libpng/png.h>
@@ -65,6 +67,7 @@ namespace s3d
 			const void* data;
 			size_t strideBytes;
 			bool gray16;
+			Color* straightRow = nullptr;
 		};
 
 		// Keep the libpng jump target separate from the objects that own the output.
@@ -102,7 +105,17 @@ namespace s3d
 			const auto* data = static_cast<const uint8*>(image.data);
 			for (png_uint_32 y = 0; y < height; ++y)
 			{
-				::png_write_row(png_ptr, (data + y * image.strideBytes));
+				auto* row = (data + y * image.strideBytes);
+				if (image.straightRow)
+				{
+					const Color* src = reinterpret_cast<const Color*>(row);
+					if (not std::all_of(src, (src + width), [](const Color c) { return (c.a == 255); }))
+					{
+						std::transform(src, (src + width), image.straightRow, detail::ImageAlpha::Unpremultiply);
+						row = reinterpret_cast<const uint8*>(image.straightRow);
+					}
+				}
+				::png_write_row(png_ptr, row);
 			}
 
 			::png_write_end(png_ptr, info_ptr);
@@ -131,22 +144,25 @@ namespace s3d
 
 		template <class Source>
 		[[nodiscard]]
-		static bool EncodePNG(const Source& image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel)
+		static bool EncodePNG(const Source& image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel,
+			const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 		{
 			if ((not writer.isOpen()) || (not IsValidInput(image, compressionLevel)))
 			{
 				return false;
 			}
 
-			const PNGRows rows{ image.size(), image.data(), image.bytesPerRow(), std::is_same_v<Source, Grid<uint16>> };
+			const auto row = (premultiplied ? std::make_unique_for_overwrite<Color[]>(image.width()) : nullptr);
+			const PNGRows rows{ image.size(), image.data(), image.bytesPerRow(), std::is_same_v<Source, Grid<uint16>>, row.get() };
 			return (EncodeRows(rows, &writer, PngWriteCallbackIWriter, filter, compressionLevel) == AnimatedImageEncodeError::None_);
 		}
 
 		[[nodiscard]]
-		static Blob EncodePNG(const auto& image, const PNGFilter filter, const int32 compressionLevel)
+		static Blob EncodePNG(const auto& image, const PNGFilter filter, const int32 compressionLevel,
+			const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 		{
 			MemoryWriter writer;
-			if (not EncodePNG(image, writer, filter, compressionLevel))
+			if (not EncodePNG(image, writer, filter, compressionLevel, premultiplied))
 			{
 				return{};
 			}
@@ -155,7 +171,8 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool SavePNG(const auto& image, const FilePathView path, const PNGFilter filter, const int32 compressionLevel)
+		static bool SavePNG(const auto& image, const FilePathView path, const PNGFilter filter, const int32 compressionLevel,
+			const IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::No)
 		{
 			// Validate before opening the destination, which may be an existing file.
 			if (not IsValidInput(image, compressionLevel))
@@ -170,7 +187,7 @@ namespace s3d
 				return false;
 			}
 
-			const bool encoded = EncodePNG(image, writer, filter, compressionLevel);
+			const bool encoded = EncodePNG(image, writer, filter, compressionLevel, premultiplied);
 			const bool closed = writer.close();
 			return (encoded && closed);
 		}
@@ -245,14 +262,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool PNGEncoder::save(const Image& image, const FilePathView path) const
+	bool PNGEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
-		return save(image, path, PNGFilter::Default);
+		return save(image, path, PNGFilter::Default, DefaultCompressionLevel, premultiplied);
 	}
 
-	bool PNGEncoder::save(const Image& image, const FilePathView path, const PNGFilter filter, const int32 compressionLevel) const
+	bool PNGEncoder::save(const ImageView image, const FilePathView path, const PNGFilter filter, const int32 compressionLevel, const IsAlphaPremultiplied premultiplied) const
 	{
-		return SavePNG(image, path, filter, compressionLevel);
+		return SavePNG(image, path, filter, compressionLevel, premultiplied);
 	}
 
 	bool PNGEncoder::save(const Grid<uint16>& image, const FilePathView path, const PNGFilter filter, const int32 compressionLevel) const
@@ -266,14 +283,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool PNGEncoder::encode(const Image& image, IWriter& writer) const
+	bool PNGEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encode(image, writer, PNGFilter::Default);
+		return encode(image, writer, PNGFilter::Default, DefaultCompressionLevel, premultiplied);
 	}
 
-	bool PNGEncoder::encode(const Image& image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel) const
+	bool PNGEncoder::encode(const ImageView image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodePNG(image, writer, filter, compressionLevel);
+		return EncodePNG(image, writer, filter, compressionLevel, premultiplied);
 	}
 
 	bool PNGEncoder::encode(const Grid<uint16>& image, IWriter& writer, const PNGFilter filter, const int32 compressionLevel) const
@@ -281,14 +298,14 @@ namespace s3d
 		return EncodePNG(image, writer, filter, compressionLevel);
 	}
 
-	Blob PNGEncoder::encode(const Image& image) const
+	Blob PNGEncoder::encode(const ImageView image, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encode(image, PNGFilter::Default);
+		return encode(image, PNGFilter::Default, DefaultCompressionLevel, premultiplied);
 	}
 
-	Blob PNGEncoder::encode(const Image& image, const PNGFilter filter, const int32 compressionLevel) const
+	Blob PNGEncoder::encode(const ImageView image, const PNGFilter filter, const int32 compressionLevel, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodePNG(image, filter, compressionLevel);
+		return EncodePNG(image, filter, compressionLevel, premultiplied);
 	}
 
 	Blob PNGEncoder::encode(const Grid<uint16>& image, const PNGFilter filter, const int32 compressionLevel) const

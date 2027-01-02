@@ -116,7 +116,7 @@ namespace
 			if (lossy)
 			{
 				// The full-frame path should match the same quality in the still encoder.
-				CHECK(still == WebPEncoder{}.encodeLossy(expected));
+				CHECK(still == WebPEncoder{}.encodeLossy(expected, WebPEncoder::DefaultQuality, IsAlphaPremultiplied::No));
 				CHECK(std::ranges::equal(canvas, expected, {}, &Color::a, &Color::a));
 			}
 			else

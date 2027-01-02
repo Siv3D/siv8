@@ -23,6 +23,11 @@ namespace s3d
         enum class BlendMode : uint8
         {
             /// @brief src で dst を置き換えます。
+            /// @anchor image_overwrite_alpha
+            /// @remark 図形の overwrite()、overwriteFrame() などは、指定した RGBA 値をそのまま書き込みます。
+            /// アルファ乗算済みの画像に半透明色を上書きするには `color.premultiplied()` を渡します。
+            /// 画素の一部だけを覆う場合は、被覆率に応じて RGBA 各成分を直接補間します。
+            /// 例えば未乗算の画像に透明な黒を上書きすると、輪郭では RGB も暗くなります。
             Overwrite,
 
             /// @brief 未乗算の描画色を未乗算の描き込み先に Source Over 合成し、未乗算で格納します。

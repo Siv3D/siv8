@@ -12,9 +12,29 @@
 # include <Siv3D/Clipboard.hpp>
 # include <Siv3D/Clipboard/IClipboard.hpp>
 # include <Siv3D/Engine/Siv3DEngine.hpp>
+# include <cstring>
 
 namespace s3d
 {
+	void detail::WriteClipboardDIB24(const ImageView image, const IsAlphaPremultiplied premultiplied, uint8* dst, const size_t rowBytes) noexcept
+	{
+		const size_t padding = (rowBytes - (static_cast<size_t>(image.width()) * 3));
+		for (int32 y = 0; y < image.height(); ++y)
+		{
+			for (const Color pixel : image.row(y))
+			{
+				const Color c = (premultiplied ? pixel : pixel.premultiplied());
+				const int32 white = (255 - c.a);
+				*dst++ = static_cast<uint8>(c.b + white);
+				*dst++ = static_cast<uint8>(c.g + white);
+				*dst++ = static_cast<uint8>(c.r + white);
+			}
+
+			std::memset(dst, 0, padding);
+			dst += padding;
+		}
+	}
+
 	namespace Clipboard
 	{
 		////////////////////////////////////////////////////////////////
@@ -89,9 +109,17 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		void SetImage(const Image& image)
+		void SetImage(const ImageView image, const IsAlphaPremultiplied premultiplied)
 		{
-			SIV3D_ENGINE(Clipboard)->setImage(image);
+			if (image)
+			{
+				SIV3D_ENGINE(Clipboard)->setImage(image, premultiplied);
+			}
+		}
+
+		void SetImage(const Image& image, const IsAlphaPremultiplied premultiplied)
+		{
+			SetImage(ImageView{ image }, premultiplied);
 		}
 
 		Optional<Image> GetImage(const PremultiplyAlpha premultiplyAlpha)

@@ -691,44 +691,44 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 曲線を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
-		const Bezier3& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		/// @brief 曲線を指定した太さで Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
-		const Bezier3& overwrite(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwrite(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		/// @brief 曲線を指定した線端と太さで Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param lineCap 線端の種類
 		/// @param thickness 太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
 		/// @remark 分割の品質と入力条件は toLineStringAdaptive() と共通です。
 		/// @return *this
-		const Bezier3& overwrite(Image& dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwrite(MutableImageView dst, LineCap lineCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		/// @brief 曲線を指定した線端と太さで Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端の形状
 		/// @param endCap 終点の線端の形状
 		/// @param thickness 太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @param targetError 中心線と折れ線のずれの目標値。画像ピクセル単位の正の値
 		/// @param maxSegments 分割数の上限。1～4096
@@ -736,7 +736,7 @@ namespace s3d
 		/// @remark 制御点がすべて同じ位置の場合は何も描きません。
 		/// @see ImageDraw::LineString()
 		/// @return *this
-		const Bezier3& overwrite(Image& dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwrite(MutableImageView dst, LineCap startCap, LineCap endCap, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -776,29 +776,29 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @see paintArrow()
-		const Bezier3& overwriteArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwriteArrow(MutableImageView dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @see paintArrow()
-		const Bezier3& overwriteArrow(Image& dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwriteArrow(MutableImageView dst, LineCap startCap, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -825,16 +825,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両端矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @param targetError 画像のピクセル単位の中心線の目標誤差（正の値）
 		/// @param maxSegments 分割数の上限（1～4096）
 		/// @return *this
 		/// @see paintDoubleHeadedArrow()
-		const Bezier3& overwriteDoubleHeadedArrow(Image& dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
+		const Bezier3& overwriteDoubleHeadedArrow(MutableImageView dst, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes, double targetError = 0.5, int32 maxSegments = 256) const;
 
 		////////////////////////////////////////////////////////////////
 		//

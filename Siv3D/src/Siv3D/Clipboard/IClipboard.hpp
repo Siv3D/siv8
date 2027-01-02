@@ -18,7 +18,14 @@
 namespace s3d
 {
 	class Image;
+	class ImageView;
 	class Blob;
+
+	namespace detail
+	{
+		// Top-down 24-bit BGR on white, including zero padding up to rowBytes.
+		void WriteClipboardDIB24(ImageView image, IsAlphaPremultiplied premultiplied, uint8* dst, size_t rowBytes) noexcept;
+	}
 
 	class SIV3D_NOVTABLE ISiv3DClipboard
 	{
@@ -43,7 +50,7 @@ namespace s3d
 
 		virtual bool hasText() = 0;
 
-		virtual void setImage(const Image& image) = 0;
+		virtual void setImage(ImageView image, IsAlphaPremultiplied premultiplied) = 0;
 
 		virtual bool getImage(Image& image, PremultiplyAlpha premultiplyAlpha) = 0;
 

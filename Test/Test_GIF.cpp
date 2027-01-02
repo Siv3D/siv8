@@ -99,9 +99,9 @@ TEST_CASE("GIF.binary_alpha")
 	image[0][1].a = 127;
 	image[0][2].a = 128;
 	Image expected{ 4, 1, rgb };
-	CHECK(DecodeGIF(encoder.encode(image, GIFEncodeOptions{ .alphaThreshold = 0 })) == expected);
+	CHECK(DecodeGIF(encoder.encode(image, GIFEncodeOptions{ .alphaThreshold = 0, .premultiplied = IsAlphaPremultiplied::No })) == expected);
 	expected[0][0] = expected[0][1] = Color{ 0, 0 };
-	CHECK(DecodeGIF(encoder.encode(image)) == expected);
+	CHECK(DecodeGIF(encoder.encode(image, IsAlphaPremultiplied::No)) == expected);
 	expected[0][2] = Color{ 0, 0 };
 	MemoryWriter writer;
 	REQUIRE(encoder.encode(image, writer, GIFEncodeOptions{ .alphaThreshold = 255 }));
@@ -109,6 +109,32 @@ TEST_CASE("GIF.binary_alpha")
 
 	const Image hidden{ 1, 1, rgb.withA(0) };
 	CHECK(DecodeGIF(encoder.encode(hidden)) == Image{ 1, 1, Color{ 0, 0 } });
+
+	const Image pma{ 1, 1, Color{ 128, 64, 0, 128 } };
+	CHECK(DecodeGIF(encoder.encode(pma)) == Image{ 1, 1, Color{ 255, 128, 0 } });
+	CHECK(DecodeGIF(encoder.encode(pma, GIFEncodeOptions{})) == DecodeGIF(encoder.encode(pma)));
+}
+
+TEST_CASE("GIF.alpha_threshold_strided_view")
+{
+	Image atlas{ 21, 5, Color{ 0, 0 } };
+	const auto view = atlas(1, 1, 17, 3);
+	view.fill(Color{ 20, 80, 190 });
+	view[0][0] = Color{ 127, 0, 0, 127 };
+	view[2][16] = Color{ 0, 64, 128, 128 };
+	Image straight = view.cloned();
+	straight.unpremultiplyAlpha();
+
+	const GIFEncoder encoder;
+	for (const uint8 threshold : std::array<uint8, 4>{ 0, 128, 129, 255 })
+	{
+		CAPTURE(threshold);
+		GIFEncodeOptions options{ .alphaThreshold = threshold };
+		const Blob encoded = encoder.encode(view, options);
+		REQUIRE(encoded);
+		options.premultiplied = IsAlphaPremultiplied::No;
+		CHECK(encoded == encoder.encode(straight, options));
+	}
 }
 
 TEST_CASE("GIF.max_colors")
@@ -137,7 +163,8 @@ TEST_CASE("GIF.max_colors")
 	image[0][0] = Color{ 250, 199 };
 	image[0][1] = Color{ 100, 200 };
 	image[0][2] = Color{ 200 };
-	GIFEncodeOptions options{ .maxColors = 3, .dither = ImageDither::None_, .alphaThreshold = 200 };
+	GIFEncodeOptions options{ .maxColors = 3, .dither = ImageDither::None_, .alphaThreshold = 200,
+		.premultiplied = IsAlphaPremultiplied::No };
 	const Blob exact = encoder.encode(image, options);
 	REQUIRE(exact.size() >= 13);
 	CHECK((AsUint8(exact[10]) & 0x87) == 0x81); // Three entries padded to four.
@@ -204,14 +231,14 @@ TEST_CASE("GIF.file_and_write_failures")
 	const auto path = Test::OutputPath(U"gif/preserve.GIF");
 	REQUIRE(image.save(path));
 	CHECK(Image{ path } == Image{ 1, 1, Color{ 0, 0 } });
-	REQUIRE(encoder.save(image, path, GIFEncodeOptions{ .alphaThreshold = 127 }));
+	REQUIRE(encoder.save(image, path, GIFEncodeOptions{ .alphaThreshold = 127, .premultiplied = IsAlphaPremultiplied::No }));
 	CHECK(Image{ path } == Image{ 1, 1, Color{ 64, 32, 150 } });
 	const Blob original{ path };
 	REQUIRE(original.size() >= 16);
 	MemoryWriter writer;
-	CHECK_FALSE(encoder.encode(Image{}));
-	CHECK_FALSE(encoder.encode(Image{}, writer));
-	CHECK_FALSE(encoder.save(Image{}, path));
+	CHECK_FALSE(encoder.encode(ImageView{}));
+	CHECK_FALSE(encoder.encode(ImageView{}, writer));
+	CHECK_FALSE(encoder.save(ImageView{}, path));
 	for (const auto invalid : { GIFEncodeOptions{ .maxColors = 1 }, GIFEncodeOptions{ .maxColors = 257 },
 		GIFEncodeOptions{ .dither = static_cast<ImageDither>(255) } })
 	{
@@ -227,7 +254,7 @@ TEST_CASE("GIF.file_and_write_failures")
 	{
 		CAPTURE(limit);
 		Test::LimitedWriter limited{ limit };
-		CHECK_FALSE(encoder.encode(image, limited, GIFEncodeOptions{ .alphaThreshold = 127 }));
+		CHECK_FALSE(encoder.encode(image, limited, GIFEncodeOptions{ .alphaThreshold = 127, .premultiplied = IsAlphaPremultiplied::No }));
 		CHECK(limited.shortWrites > 0);
 	}
 }

@@ -20,7 +20,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	/// @brief TGA 形式画像データのデコーダ
+	/// @brief 非圧縮の 24 / 32 ビットカラー TGA 画像のデコーダ
+	/// @remark 32 ビット画像の第 4 成分はアルファ値として読み込みます。
+	/// @remark Image や ImageDecoder で読み込む場合は、拡張子 `.tga` または `ImageFormat::TGA` を指定してください。
 	class TGADecoder : public IImageDecoder
 	{
 	public:
@@ -53,9 +55,9 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief TGA 形式の先頭データであるかを返します。
+		/// @brief 先頭 16 バイトには TGA 形式を識別できる署名がないため、自動判定しません。
 		/// @param bytes データの先頭 16 バイト
-		/// @return TGA 形式と推測される場合 true, それ以外の場合は false
+		/// @return 常に false
 		[[nodiscard]]
 		bool isHeader(const uint8(&bytes)[RequiredHeaderBytes]) const noexcept override;
 	
@@ -98,7 +100,7 @@ namespace s3d
 		/// @brief TGA 形式の画像ファイルをデコードして Image を作成します。
 		/// @param path 画像ファイルのパス
 		/// @param premultiplyAlpha アルファ乗算処理を適用するか
-		/// @return 作成した Image
+		/// @return デコードした画像。失敗した場合は空の画像
 		[[nodiscard]]
 		Image decode(FilePathView path, PremultiplyAlpha premultiplyAlpha) const override;
 
@@ -106,7 +108,7 @@ namespace s3d
 		/// @param reader Reader オブジェクト
 		/// @param pathHint ファイルパス（オプション）
 		/// @param premultiplyAlpha アルファ乗算処理を適用するか
-		/// @return 作成した Image
+		/// @return デコードした画像。失敗した場合は空の画像
 		[[nodiscard]]
 		Image decode(std::unique_ptr<IReader> reader, FilePathView pathHint, PremultiplyAlpha premultiplyAlpha) const override;
 	};

@@ -13,7 +13,6 @@
 # include <Siv3D/IReader.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <Siv3D/SVG.hpp>
-# include <ThirdParty/lunasvg/lunasvg.h>
 
 namespace s3d
 {
@@ -94,18 +93,14 @@ namespace s3d
 			return none;
 		}
 
-		std::unique_ptr<lunasvg::Document> document = lunasvg::Document::loadFromData(source);
-
-		if (not document)
+		const Size size = SVG::Parse(source).size();
+		if ((size.x <= 0) || (Image::MaxWidth < size.x)
+			|| (size.y <= 0) || (Image::MaxHeight < size.y))
 		{
-			LOG_FAIL("❌ SVGDecoder::getImageInfo(): SVGDocument::loadFromData() failed");
 			return none;
 		}
 
-		const int32 width = static_cast<int32>(std::ceil(document->width()));
-		const int32 height = static_cast<int32>(std::ceil(document->height()));
-
-		return ImageInfo{ Size{ width, height }, ImageFormat::SVG, ImagePixelFormat::R8G8B8A8, false };
+		return ImageInfo{ size, ImageFormat::SVG, ImagePixelFormat::R8G8B8A8, false };
 	}
 
 	////////////////////////////////////////////////////////////////

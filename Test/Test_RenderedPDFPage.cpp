@@ -17,6 +17,37 @@ static_assert(requires (const PDFDocument& document, RenderedPDFPage& page)
 	{ document.renderPage(0, page) } -> std::same_as<bool>;
 });
 
+TEST_CASE("RenderedPDFPage.alpha")
+{
+	// A 4 x 2 page with a 50%-opaque red rectangle covering the left half.
+	constexpr std::string_view pdf =
+		"%PDF-1.4\n"
+		"1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n"
+		"2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n"
+		"3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 4 2]/Resources<</ExtGState<</GS<</ca 0.5>>>>>>/Contents 4 0 R>>\nendobj\n"
+		"4 0 obj\n<</Length 29>>\nstream\n/GS gs 1 0 0 rg 0 0 2 2 re f\nendstream\nendobj\n"
+		"xref\n0 5\n0000000000 65535 f \n0000000009 00000 n \n0000000054 00000 n \n0000000105 00000 n \n0000000223 00000 n \n"
+		"trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n299\n%%EOF\n";
+	const PDFDocument document{ MemoryViewReader{ pdf.data(), pdf.size() } };
+	REQUIRE(document.pageCount() == 1);
+
+	RenderedPDFPage straight;
+	for (const Color bg : { Color{ 0, 0 }, Color{ 0, 0, 255, 128 }, Color{ 255 } })
+	{
+		CAPTURE(bg);
+		const RenderedPDFPage page = document.renderPage(0, { .backgroundColor = bg });
+		REQUIRE(page.size() == Size{ 4, 2 });
+		REQUIRE(document.renderPage(0, straight, { .backgroundColor = bg, .premultiplyAlpha = PremultiplyAlpha::No }));
+		REQUIRE(straight.size() == page.size());
+		CHECK(straight.image[1][3] == bg);
+		CHECK(page.image[1][3] == bg.premultiplied());
+		const Color ink = straight.image[0][0];
+		CHECK(Abs((2 * ink.a) - (255 + bg.a)) <= 2);
+		CHECK(ink.r > ink.b);
+		CHECK(page.image[0][0] == ink.premultiplied());
+	}
+}
+
 TEST_CASE("RenderedPDFPage::clear")
 {
 	RenderedPDFPage page{

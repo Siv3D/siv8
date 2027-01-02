@@ -160,7 +160,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CImageEncoder::save(const Image& image, const StringView encoderName, const FilePathView path) const
+	bool CImageEncoder::save(const ImageView image, const StringView encoderName, const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
 		LOG_SCOPED_DEBUG(fmt::format("CImageEncoder::save({}, {})", encoderName.toUTF8(), path.toUTF8()));
 
@@ -171,7 +171,7 @@ namespace s3d
 			return false;
 		}
 
-		return (*it)->save(image, path);
+		return (*it)->save(image, path, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -180,7 +180,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool CImageEncoder::encode(const Image& image, const StringView encoderName, IWriter& writer) const
+	bool CImageEncoder::encode(const ImageView image, const StringView encoderName, IWriter& writer, const IsAlphaPremultiplied premultiplied) const
 	{
 		LOG_SCOPED_DEBUG(fmt::format("CImageEncoder::encode({})", encoderName.toUTF8()));
 
@@ -191,10 +191,10 @@ namespace s3d
 			return false;
 		}
 
-		return (*it)->encode(image, writer);
+		return (*it)->encode(image, writer, premultiplied);
 	}
 
-	Blob CImageEncoder::encode(const Image& image, const StringView encoderName) const
+	Blob CImageEncoder::encode(const ImageView image, const StringView encoderName, const IsAlphaPremultiplied premultiplied) const
 	{
 		LOG_SCOPED_DEBUG(fmt::format("CImageEncoder::encode({})", encoderName.toUTF8()));
 
@@ -205,7 +205,7 @@ namespace s3d
 			return{};
 		}
 
-		return (*it)->encode(image);
+		return (*it)->encode(image, premultiplied);
 	}
 }
 

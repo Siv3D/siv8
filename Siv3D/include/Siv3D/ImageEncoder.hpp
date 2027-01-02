@@ -24,18 +24,22 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像をエンコードしてファイルに保存します。
+		/// @see @ref image_save_alpha
 		/// @param image 画像
 		/// @param format 画像フォーマット
 		/// @param path 保存先のファイルパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool Save(const Image& image, ImageFormat format, FilePathView path);
+		bool Save(ImageView image, ImageFormat format, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		/// @brief 画像をエンコードしてファイルに保存します。
+		/// @see @ref image_save_alpha
 		/// @param image 画像
 		/// @param encoderName 使用するエンコーダ名 
 		/// @param path 保存先のファイルパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool Save(const Image& image, StringView encoderName, FilePathView path);
+		bool Save(ImageView image, StringView encoderName, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 	
 		////////////////////////////////////////////////////////////////
 		//
@@ -44,32 +48,40 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像をエンコードします。
+		/// @see @ref image_save_alpha
 		/// @param image 画像
 		/// @param format 画像フォーマット
 		/// @param writer 画像ファイルを書き込む IWriter
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードに成功した場合 true, それ以外の場合は false
-		bool Encode(const Image& image, ImageFormat format, IWriter& writer);
+		bool Encode(ImageView image, ImageFormat format, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		/// @brief 画像をエンコードします。
+		/// @see @ref image_save_alpha
 		/// @param image 画像
 		/// @param encoderName 使用するエンコーダ名
 		/// @param writer 画像ファイルを書き込む IWriter
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードに成功した場合 true, それ以外の場合は false
-		bool Encode(const Image& image, StringView encoderName, IWriter& writer);
+		bool Encode(ImageView image, StringView encoderName, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		/// @brief 画像をエンコードします。
+		/// @see @ref image_save_alpha
 		/// @param image 画像
 		/// @param format 画像フォーマット
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードされた画像データ
 		[[nodiscard]]
-		Blob Encode(const Image& image, ImageFormat format);
+		Blob Encode(ImageView image, ImageFormat format, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		/// @brief 画像をエンコードします。
+		/// @see @ref image_save_alpha
 		/// @param image 画像
 		/// @param encoderName 使用するエンコーダ名
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードされた画像データ
 		[[nodiscard]]
-		Blob Encode(const Image& image, StringView encoderName);
+		Blob Encode(ImageView image, StringView encoderName, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 	
 		////////////////////////////////////////////////////////////////
 		//

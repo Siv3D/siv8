@@ -259,7 +259,8 @@ TEST_CASE("Texture.bcn_block_size_and_dimension_limits")
 TEST_CASE("Texture.bcn_from_dds_reader")
 {
 	const Size size{ 12, 8 };
-	const Blob dds = BCnEncoder{}.encodeBC3(Image{ size, Palette::White });
+	const Image white{ size, Palette::White };
+	const Blob dds = BCnEncoder{}.encodeBC3(white);
 	REQUIRE(dds);
 	const Texture texture{ MemoryViewReader{ dds.data(), dds.size() }, TextureDesc::Mipmap };
 	REQUIRE(texture);

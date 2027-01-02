@@ -951,7 +951,8 @@ bold Japanese text with overlapping strokes when changing the adapter.
   inputs `STBIR_RGBA_PM` filters the four bytes independently and the output
   callback limits RGB to alpha after cubic overshoot. `ResizeChannels` skips
   this limit for packed data. [BCnEncoder.cpp](../../Siv3D/src/Siv3D/ImageFormat/BCn/BCnEncoder.cpp)
-  relies on that independent path for its mipmaps, including BC4/5.
+  uses that independent path for BC1/4/5 mipmaps and for BC3/7 when the
+  caller specifies `IsAlphaPremultiplied::No`.
 - **Leave `STBIR__REPORT_VERTICAL_FIRST` undefined.** This upstream test hook
   records the filter order in a shared variable, causing a
   [data race during concurrent resizes](https://github.com/nothings/stb_image_resize/issues/3).

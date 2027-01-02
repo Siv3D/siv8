@@ -27,6 +27,7 @@ namespace s3d
 	struct RenderedPDFPage
 	{
 		/// @brief レンダリングされたページの画像データ
+		/// @remark 既定ではアルファ乗算済みです。未乗算の画像が必要な場合は PDFRenderOptions::premultiplyAlpha に `PremultiplyAlpha::No` を指定します。
 		Image image;
 
 		/// @brief ページの拡大率

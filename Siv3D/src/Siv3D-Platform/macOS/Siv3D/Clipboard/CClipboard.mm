@@ -11,6 +11,7 @@
 
 # include "CClipboard.hpp"
 # include <Siv3D/Image.hpp>
+# include <Siv3D/ImageFormat/TIFFEncoder.hpp>
 # include <Siv3D/FileSystem.hpp>
 # include <Siv3D/EngineLog.hpp>
 # include <AppKit/AppKit.h>
@@ -294,59 +295,25 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	void CClipboard::setImage(const Image& image)
+	void CClipboard::setImage(const ImageView image, const IsAlphaPremultiplied premultiplied)
 	{
-		if (image.isEmpty())
+		const Blob encoded = TIFFEncoder{}.encode(image, TIFFCompression::Uncompressed, premultiplied);
+		if (not encoded)
 		{
 			return;
 		}
 
-		Image premultiplied{ image };
-		premultiplied.premultiplyAlpha();
-
 		@autoreleasepool
 		{
-			const int32 w = premultiplied.width();
-			const int32 h = premultiplied.height();
-
-			void* pSrc = premultiplied.data();
-			const size_t bytesPerRow = premultiplied.bytesPerRow();
-			const CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-			const CGBitmapInfo bitmapInfo = (static_cast<CGBitmapInfo>(kCGBitmapByteOrder32Big) | static_cast<CGBitmapInfo>(kCGImageAlphaPremultipliedLast));
-			const CGContextRef context = CGBitmapContextCreate(pSrc, w, h, 8, bytesPerRow, colorSpace, bitmapInfo);
-			CGColorSpaceRelease(colorSpace);
-
-			if (not context)
-			{
-				return;
-			}
-
-			CGImageRef cg = CGBitmapContextCreateImage(context);
-			CGContextRelease(context);
-
-			if (not cg)
-			{
-				return;
-			}
-
-			NSImage* nsImage = [[NSImage alloc] initWithCGImage:cg size:NSMakeSize(w, h)];
-			CGImageRelease(cg);
-
-			if (not nsImage)
+			NSData* tiff = [NSData dataWithBytes:encoded.data() length:encoded.size()];
+			if (not tiff)
 			{
 				return;
 			}
 
 			[m_pImpl->pasteboard clearContents];
-
-			// TIFF 形式でペーストボードに画像をセット
-			NSData* tiff = [nsImage TIFFRepresentation];
-			if (tiff)
-			{
-				[m_pImpl->pasteboard setData:tiff forType:NSPasteboardTypeTIFF];
-
-				m_pImpl->sequenceNumber = [m_pImpl->pasteboard changeCount];
-			}
+			[m_pImpl->pasteboard setData:tiff forType:NSPasteboardTypeTIFF];
+			m_pImpl->sequenceNumber = [m_pImpl->pasteboard changeCount];
 		}
 	}
 
@@ -387,12 +354,12 @@ namespace s3d
 
 			const size_t w = CGImageGetWidth(cg);
 			const size_t h = CGImageGetHeight(cg);
-			if ((w == 0) || (h == 0))
+			if ((w == 0) || (Image::MaxWidth < w) || (h == 0) || (Image::MaxHeight < h))
 			{
 				return false;
 			}
 
-			Image dst{ Size{ w, h } };
+			Image dst{ w, h };
 			const size_t bytesPerRow = dst.bytesPerRow();
 			void* pDst = dst.data();
 			const CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
@@ -405,6 +372,7 @@ namespace s3d
 				return false;
 			}
 
+			CGContextSetBlendMode(context, kCGBlendModeCopy);
 			CGContextDrawImage(context, CGRectMake(0, 0, (CGFloat)w, (CGFloat)h), cg);
 			CGContextRelease(context);
 

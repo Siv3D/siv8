@@ -77,10 +77,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像をエンコードしてファイルに保存します。
+		/// @see @ref image_save_alpha
 		/// @param image 保存する画像
 		/// @param path 保存先のファイルパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		virtual bool save(const Image& image, FilePathView path) const = 0;
+		virtual bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const = 0;
 	
 		////////////////////////////////////////////////////////////////
 		//
@@ -89,16 +91,20 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像をエンコードします。
+		/// @see @ref image_save_alpha
 		/// @param image エンコードする画像
 		/// @param writer 書き込み先の IWriter
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードに成功した場合 true, それ以外の場合は false
 		/// @remark writer は閉じません。途中で失敗すると出力の一部が残ることがあります。
-		virtual bool encode(const Image& image, IWriter& writer) const = 0;
+		virtual bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const = 0;
 
 		/// @brief 画像をエンコードします。
+		/// @see @ref image_save_alpha
 		/// @param image エンコードする画像
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードされたデータ
 		[[nodiscard]]
-		virtual Blob encode(const Image& image) const = 0;
+		virtual Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const = 0;
 	};
 }

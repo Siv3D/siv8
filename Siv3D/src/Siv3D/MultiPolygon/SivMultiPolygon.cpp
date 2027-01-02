@@ -695,7 +695,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const MultiPolygon& MultiPolygon::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -705,7 +705,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::overwrite(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::overwrite(const MutableImageView dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -767,7 +767,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const MultiPolygon& MultiPolygon::overwriteFrame(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::overwriteFrame(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -777,7 +777,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::overwriteFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -787,7 +787,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::overwriteFrame(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::overwriteFrame(const MutableImageView dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{
@@ -797,7 +797,7 @@ namespace s3d
 		return *this;
 	}
 
-	const MultiPolygon& MultiPolygon::overwriteFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const MultiPolygon& MultiPolygon::overwriteFrame(const MutableImageView dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		for (const auto& polygon : m_polygons)
 		{

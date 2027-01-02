@@ -269,8 +269,8 @@ TEST_CASE("PPM.invalid_output_preserves_destination")
 	CHECK_FALSE(encoder.encode(image, invalid));
 	CHECK_FALSE(encoder.encode(image, writer, invalid));
 	CHECK_FALSE(encoder.save(image, path, invalid));
-	CHECK_FALSE(encoder.encode(Image{}, writer));
-	CHECK_FALSE(encoder.save(Image{}, path));
+	CHECK_FALSE(encoder.encode(ImageView{}, writer));
+	CHECK_FALSE(encoder.save(ImageView{}, path));
 	CHECK_FALSE(encoder.encode(Grid<uint16>{}, writer));
 	CHECK_FALSE(encoder.save(Grid<uint16>{}, path));
 	const Grid<uint16> tooWide{ (Image::MaxWidth + 1), 1 };

@@ -57,7 +57,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BMPEncoder::save(const Image& image, const FilePathView path) const
+	bool BMPEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied) const
 	{
 		if (not image)
 		{
@@ -83,7 +83,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BMPEncoder::encode(const Image& image, IWriter& writer) const
+	bool BMPEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied) const
 	{
 		if ((not image) || (not writer.isOpen()))
 		{
@@ -133,7 +133,7 @@ namespace s3d
 		return true;
 	}
 
-	Blob BMPEncoder::encode(const Image& image) const
+	Blob BMPEncoder::encode(const ImageView image, const IsAlphaPremultiplied) const
 	{
 		const size_t rowBytes = ((image.width() * 3) + (image.width() % 4));
 		MemoryWriter writer{ Arg::reserve = (sizeof(BMPHeader) + rowBytes * image.height()) };

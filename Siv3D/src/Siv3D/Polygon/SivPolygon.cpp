@@ -1075,13 +1075,13 @@ namespace s3d
 
 	const Polygon& Polygon::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
 	const Polygon& Polygon::paint(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, offset, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, offset, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1091,13 +1091,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Polygon& Polygon::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
 	}
 
-	const Polygon& Polygon::overwrite(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::overwrite(const MutableImageView dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, offset, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -1116,7 +1116,7 @@ namespace s3d
 
 	const Polygon& Polygon::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::PolygonFrame(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::PolygonFrame(dst.view(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 
 		return *this;
 	}
@@ -1128,7 +1128,7 @@ namespace s3d
 
 	void Polygon::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::PolygonFrame(dst.image(), *this, offset, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::PolygonFrame(dst.view(), *this, offset, thickness, color, dst.blendMode(), enableAntialiasing);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -1137,24 +1137,24 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Polygon& Polygon::overwriteFrame(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::overwriteFrame(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteFrame(dst, 1.0, color, enableAntialiasing);
 	}
 
-	const Polygon& Polygon::overwriteFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Polygon& Polygon::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::PolygonFrame(dst, *this, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 	
 		return *this;
 	}
 
-	void Polygon::overwriteFrame(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	void Polygon::overwriteFrame(const MutableImageView dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		overwriteFrame(dst, offset, 1.0, color, enableAntialiasing);
 	}
 
-	void Polygon::overwriteFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	void Polygon::overwriteFrame(const MutableImageView dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::PolygonFrame(dst, *this, offset, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 	}

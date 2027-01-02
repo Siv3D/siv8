@@ -26,12 +26,12 @@ namespace s3d
 		constexpr BC7Preset DefaultBC7Preset = BC7Preset::PreferSpeed;
 
 		[[nodiscard]]
-		static bool IsValidDDSInput(const Image& image) noexcept
+		static bool IsValidDDSInput(const ImageView image) noexcept
 		{
 			return (image && ((image.width() % 4) == 0) && ((image.height() % 4) == 0));
 		}
 
-		static bool SaveDDS(const Image& image, const FilePathView path, const auto& encode)
+		static bool SaveDDS(const ImageView image, const FilePathView path, const auto& encode)
 		{
 			// Opening the writer truncates an existing file.
 			if (not IsValidDDSInput(image))
@@ -96,7 +96,7 @@ namespace s3d
 			return writer.write(header);
 		}
 
-		static size_t DDSSize(const Image& image, const size_t blockBytes, const GenerateMipmaps generateMipmaps, const bool dx10 = false)
+		static size_t DDSSize(const ImageView image, const size_t blockBytes, const GenerateMipmaps generateMipmaps, const bool dx10 = false)
 		{
 			if (not IsValidDDSInput(image))
 			{
@@ -116,7 +116,7 @@ namespace s3d
 		}
 
 		template <uint32 BlockBytes, class CompressBlock>
-		static bool EncodeBlocks(IWriter& writer, const Image& image, const CompressBlock& compressBlock)
+		static bool EncodeBlocks(IWriter& writer, const ImageView image, const CompressBlock& compressBlock)
 		{
 			const uint32 width = image.width();
 			const uint32 height = image.height();
@@ -182,8 +182,8 @@ namespace s3d
 		}
 
 		template <uint32 BlockBytes, class CompressBlock>
-		static bool EncodeDDS(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps,
-			const uint32 fourCC, const CompressBlock& compressBlock)
+		static bool EncodeDDS(const ImageView image, IWriter& writer, const GenerateMipmaps generateMipmaps,
+			const IsAlphaPremultiplied premultiplied, const uint32 fourCC, const CompressBlock& compressBlock)
 		{
 			if ((not IsValidDDSInput(image)) || (not writer.isOpen()))
 			{
@@ -207,8 +207,8 @@ namespace s3d
 			for (uint32 mip = 1; mip < mipCount; ++mip)
 			{
 				const Size size = ImageProcessing::CalculateMipmapSize(image.size(), mip);
-				// DDS also stores independent data channels, e.g. R and RG in BC4/5.
-				mipImage = ImageProcessing::ResizeChannels(((mip == 1) ? image : mipImage), size);
+				const ImageView src = ((mip == 1) ? image : ImageView{ mipImage });
+				mipImage = (premultiplied ? ImageProcessing::Resize(src, size) : ImageProcessing::ResizeChannels(src, size));
 
 				if (not mipImage || not EncodeBlocks<BlockBytes>(writer, mipImage, compressBlock))
 				{
@@ -271,9 +271,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::save(const Image& image, const FilePathView path) const
+	bool BCnEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
-		return saveBC7(image, path);
+		return saveBC7(image, path, GenerateMipmaps::Yes, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -282,14 +282,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::encode(const Image& image, IWriter& writer) const
+	bool BCnEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encodeBC7(image, writer);
+		return encodeBC7(image, writer, GenerateMipmaps::Yes, premultiplied);
 	}
 
-	Blob BCnEncoder::encode(const Image& image) const
+	Blob BCnEncoder::encode(const ImageView image, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encodeBC7(image);
+		return encodeBC7(image, GenerateMipmaps::Yes, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -298,21 +298,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::saveBC1(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::saveBC1(const ImageView image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
 	{
 		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC1(image, writer, generateMipmaps); });
 	}
 
-	bool BCnEncoder::encodeBC1(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::encodeBC1(const ImageView image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
 		InitializeRGBCX();
-		return EncodeDDS<8>(image, writer, generateMipmaps, PIXEL_FMT_DXT1, [](Byte* block, const uint8* pixels)
+		return EncodeDDS<8>(image, writer, generateMipmaps, IsAlphaPremultiplied::No, PIXEL_FMT_DXT1, [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc1(rgbcx::MAX_LEVEL, block, pixels, true, false);
 		});
 	}
 
-	Blob BCnEncoder::encodeBC1(const Image& image, const GenerateMipmaps generateMipmaps) const
+	Blob BCnEncoder::encodeBC1(const ImageView image, const GenerateMipmaps generateMipmaps) const
 	{
 		MemoryWriter writer{ Arg::reserve = DDSSize(image, 8, generateMipmaps) };
 	
@@ -330,25 +330,25 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::saveBC3(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::saveBC3(const ImageView image, const FilePathView path, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
-		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC3(image, writer, generateMipmaps); });
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC3(image, writer, generateMipmaps, premultiplied); });
 	}
 
-	bool BCnEncoder::encodeBC3(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::encodeBC3(const ImageView image, IWriter& writer, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
 		InitializeRGBCX();
-		return EncodeDDS<16>(image, writer, generateMipmaps, PIXEL_FMT_DXT5, [](Byte* block, const uint8* pixels)
+		return EncodeDDS<16>(image, writer, generateMipmaps, premultiplied, PIXEL_FMT_DXT5, [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc3_hq(rgbcx::MAX_LEVEL, block, pixels);
 		});
 	}
 
-	Blob BCnEncoder::encodeBC3(const Image& image, const GenerateMipmaps generateMipmaps) const
+	Blob BCnEncoder::encodeBC3(const ImageView image, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
 		MemoryWriter writer{ Arg::reserve = DDSSize(image, 16, generateMipmaps) };
 
-		if (not encodeBC3(image, writer, generateMipmaps))
+		if (not encodeBC3(image, writer, generateMipmaps, premultiplied))
 		{
 			return{};
 		}
@@ -362,21 +362,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::saveBC4(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::saveBC4(const ImageView image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
 	{
 		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC4(image, writer, generateMipmaps); });
 	}
 
-	bool BCnEncoder::encodeBC4(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::encodeBC4(const ImageView image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
 		InitializeRGBCX();
-		return EncodeDDS<8>(image, writer, generateMipmaps, PIXEL_FMT_FOURCC('B', 'C', '4', 'U'), [](Byte* block, const uint8* pixels)
+		return EncodeDDS<8>(image, writer, generateMipmaps, IsAlphaPremultiplied::No, PIXEL_FMT_FOURCC('B', 'C', '4', 'U'), [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc4_hq(block, pixels);
 		});
 	}
 
-	Blob BCnEncoder::encodeBC4(const Image& image, const GenerateMipmaps generateMipmaps) const
+	Blob BCnEncoder::encodeBC4(const ImageView image, const GenerateMipmaps generateMipmaps) const
 	{
 		MemoryWriter writer{ Arg::reserve = DDSSize(image, 8, generateMipmaps) };
 
@@ -394,21 +394,21 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::saveBC5(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::saveBC5(const ImageView image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
 	{
 		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC5(image, writer, generateMipmaps); });
 	}
 
-	bool BCnEncoder::encodeBC5(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::encodeBC5(const ImageView image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
 	{
 		InitializeRGBCX();
-		return EncodeDDS<16>(image, writer, generateMipmaps, PIXEL_FMT_FOURCC('B', 'C', '5', 'U'), [](Byte* block, const uint8* pixels)
+		return EncodeDDS<16>(image, writer, generateMipmaps, IsAlphaPremultiplied::No, PIXEL_FMT_FOURCC('B', 'C', '5', 'U'), [](Byte* block, const uint8* pixels)
 		{
 			rgbcx::encode_bc5_hq(block, pixels);
 		});
 	}
 
-	Blob BCnEncoder::encodeBC5(const Image& image, const GenerateMipmaps generateMipmaps) const
+	Blob BCnEncoder::encodeBC5(const ImageView image, const GenerateMipmaps generateMipmaps) const
 	{
 		MemoryWriter writer{ Arg::reserve = DDSSize(image, 16, generateMipmaps) };
 		
@@ -426,33 +426,33 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool BCnEncoder::saveBC7(const Image& image, const FilePathView path, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::saveBC7(const ImageView image, const FilePathView path, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
-		return saveBC7(image, path, DefaultBC7Preset, generateMipmaps);
+		return saveBC7(image, path, DefaultBC7Preset, generateMipmaps, premultiplied);
 	}
 
-	bool BCnEncoder::saveBC7(const Image& image, const FilePathView path, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::saveBC7(const ImageView image, const FilePathView path, const BC7Preset preset, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
 		if ((preset != BC7Preset::PreferSpeed) && (preset != BC7Preset::PreferQuality))
 		{
 			return false;
 		}
 
-		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC7(image, writer, preset, generateMipmaps); });
+		return SaveDDS(image, path, [&](IWriter& writer) { return encodeBC7(image, writer, preset, generateMipmaps, premultiplied); });
 	}
 
-	bool BCnEncoder::encodeBC7(const Image& image, IWriter& writer, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::encodeBC7(const ImageView image, IWriter& writer, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encodeBC7(image, writer, DefaultBC7Preset, generateMipmaps);
+		return encodeBC7(image, writer, DefaultBC7Preset, generateMipmaps, premultiplied);
 	}
 
-	bool BCnEncoder::encodeBC7(const Image& image, IWriter& writer, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
+	bool BCnEncoder::encodeBC7(const ImageView image, IWriter& writer, const BC7Preset preset, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
 		switch (preset)
 		{
 		case BC7Preset::PreferSpeed:
 			siv3d_bc7f::initialize();
-			return EncodeDDS<16>(image, writer, generateMipmaps, FourCC_DX10, siv3d_bc7f::compress_block);
+			return EncodeDDS<16>(image, writer, generateMipmaps, premultiplied, FourCC_DX10, siv3d_bc7f::compress_block);
 
 		case BC7Preset::PreferQuality:
 			{
@@ -462,7 +462,7 @@ namespace s3d
 				bc7enc_compress_block_params params{};
 				bc7enc_compress_block_params_init(&params);
 
-				return EncodeDDS<16>(image, writer, generateMipmaps, FourCC_DX10, [&params](Byte* block, const uint8* pixels)
+				return EncodeDDS<16>(image, writer, generateMipmaps, premultiplied, FourCC_DX10, [&params](Byte* block, const uint8* pixels)
 				{
 					bc7enc_compress_block(block, pixels, &params);
 				});
@@ -472,16 +472,16 @@ namespace s3d
 		return false;
 	}
 
-	Blob BCnEncoder::encodeBC7(const Image& image, const GenerateMipmaps generateMipmaps) const
+	Blob BCnEncoder::encodeBC7(const ImageView image, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encodeBC7(image, DefaultBC7Preset, generateMipmaps);
+		return encodeBC7(image, DefaultBC7Preset, generateMipmaps, premultiplied);
 	}
 
-	Blob BCnEncoder::encodeBC7(const Image& image, const BC7Preset preset, const GenerateMipmaps generateMipmaps) const
+	Blob BCnEncoder::encodeBC7(const ImageView image, const BC7Preset preset, const GenerateMipmaps generateMipmaps, const IsAlphaPremultiplied premultiplied) const
 	{
 		MemoryWriter writer{ Arg::reserve = DDSSize(image, 16, generateMipmaps, true) };
 
-		if (not encodeBC7(image, writer, preset, generateMipmaps))
+		if (not encodeBC7(image, writer, preset, generateMipmaps, premultiplied))
 		{
 			return{};
 		}

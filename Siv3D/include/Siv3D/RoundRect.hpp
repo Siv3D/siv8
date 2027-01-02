@@ -1135,11 +1135,11 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸長方形を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const RoundRect& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1171,21 +1171,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸長方形の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const RoundRect& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 角丸長方形の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param innerThickness 基準の角丸長方形から内側方向への枠の太さ
 		/// @param outerThickness 基準の角丸長方形から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const RoundRect& overwriteFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& overwriteFrame(MutableImageView dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1227,14 +1227,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸吹き出しを画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param target 尾の先端座標
 		/// @param tailWidth 付け根の全幅
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintBalloon
-		const RoundRect& overwriteBalloon(Image& dst, const Vec2& target, double tailWidth, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& overwriteBalloon(MutableImageView dst, const Vec2& target, double tailWidth, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1243,15 +1243,15 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 角丸吹き出しの枠を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param target 尾の先端座標
 		/// @param tailWidth 付け根の全幅
 		/// @param thickness 中央配置の枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintBalloonFrame
-		const RoundRect& overwriteBalloonFrame(Image& dst, const Vec2& target, double tailWidth, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const RoundRect& overwriteBalloonFrame(MutableImageView dst, const Vec2& target, double tailWidth, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

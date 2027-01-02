@@ -81,17 +81,17 @@ namespace s3d
 
 		template <PPMType Format>
 		[[nodiscard]]
-		static bool WritePlain(const Image& image, auto& writer)
+		static bool WritePlain(const ImageView image, auto& writer)
 		{
 			// 数値の桁数にかかわらず、画素の境界で 70 文字以内に折り返す。
 			constexpr int32 MaxBytesPerPixel = ((Format == PPMType::P3) ? 12 : (Format == PPMType::P2) ? 4 : 2);
 			constexpr int32 PixelsPerLine = (70 / MaxBytesPerPixel);
 			char buffer[32 * 1024];
 			char* dst = buffer;
-			const Color* src = image.data();
 
 			for (int32 y = 0; y < image.height(); ++y)
 			{
+				const Color* src = image[y];
 				for (int32 x = 0; x < image.width(); x += PixelsPerLine)
 				{
 					if ((std::end(buffer) - dst) < 70)
@@ -133,15 +133,15 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool WriteBitmap(const Image& image, auto& writer)
+		static bool WriteBitmap(const ImageView image, auto& writer)
 		{
 			const int32 width = image.width();
 			const int32 rowBytes = ((width + 7) / 8);
 			uint8 row[(Image::MaxWidth + 7) / 8];
-			const Color* src = image.data();
 
 			for (int32 y = 0; y < image.height(); ++y)
 			{
+				const Color* src = image[y];
 				for (int32 x = 0; x < width; x += 8)
 				{
 					uint8 bits = 0;
@@ -204,6 +204,25 @@ namespace s3d
 			return true;
 		}
 
+		template <size_t BytesPerPixel>
+		[[nodiscard]]
+		static bool WriteBinary(const ImageView image, auto& writer)
+		{
+			if (image.bytesPerRow() == (image.width() * sizeof(Color)))
+			{
+				return WriteBinary<BytesPerPixel>(image.data(), image.pixelCount(), writer);
+			}
+
+			for (int32 y = 0; y < image.height(); ++y)
+			{
+				if (not WriteBinary<BytesPerPixel>(image[y], image.width(), writer))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
 		[[nodiscard]]
 		static bool IsValidInput(const auto& image, const PPMType format) noexcept
 		{
@@ -213,7 +232,7 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static size_t MaxRasterBytes(const Image& image, const PPMType format) noexcept
+		static size_t MaxRasterBytes(const ImageView image, const PPMType format) noexcept
 		{
 			switch (format)
 			{
@@ -281,8 +300,8 @@ namespace s3d
 				case PPMType::P2: return WritePlain<PPMType::P2>(image, writer);
 				case PPMType::P3: return WritePlain<PPMType::P3>(image, writer);
 				case PPMType::P4: return WriteBitmap(image, writer);
-				case PPMType::P5: return WriteBinary<1>(image.data(), image.pixelCount(), writer);
-				case PPMType::P6: return WriteBinary<3>(image.data(), image.pixelCount(), writer);
+				case PPMType::P5: return WriteBinary<1>(image, writer);
+				case PPMType::P6: return WriteBinary<3>(image, writer);
 				default: return false;
 				}
 			}
@@ -354,14 +373,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool PPMEncoder::save(const Image& image, const FilePathView path) const
+	bool PPMEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied) const
 	{
 		const String extension = FileSystem::Extension(path);
 		const PPMType format = ((extension == U"pbm") ? PPMType::P1 : (extension == U"pgm") ? PPMType::P2 : DefaultFormat);
 		return save(image, path, format);
 	}
 
-	bool PPMEncoder::save(const Image& image, const FilePathView path, const PPMType format) const
+	bool PPMEncoder::save(const ImageView image, const FilePathView path, const PPMType format) const
 	{
 		return SavePPM(image, path, format);
 	}
@@ -377,12 +396,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool PPMEncoder::encode(const Image& image, IWriter& writer) const
+	bool PPMEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied) const
 	{
 		return encode(image, writer, DefaultFormat);
 	}
 
-	bool PPMEncoder::encode(const Image& image, IWriter& writer, const PPMType format) const
+	bool PPMEncoder::encode(const ImageView image, IWriter& writer, const PPMType format) const
 	{
 		return EncodePPM(image, writer, format);
 	}
@@ -392,12 +411,12 @@ namespace s3d
 		return EncodePPM(image, writer, PPMType::P5);
 	}
 
-	Blob PPMEncoder::encode(const Image& image) const
+	Blob PPMEncoder::encode(const ImageView image, const IsAlphaPremultiplied) const
 	{
 		return encode(image, DefaultFormat);
 	}
 
-	Blob PPMEncoder::encode(const Image& image, const PPMType format) const
+	Blob PPMEncoder::encode(const ImageView image, const PPMType format) const
 	{
 		return EncodePPM(image, format);
 	}

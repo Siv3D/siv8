@@ -252,7 +252,7 @@ namespace s3d
 
 	const SuperEllipse& SuperEllipse::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -262,7 +262,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const SuperEllipse& SuperEllipse::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const SuperEllipse& SuperEllipse::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -276,7 +276,7 @@ namespace s3d
 
 	const SuperEllipse& SuperEllipse::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::SuperEllipseFrame(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::SuperEllipseFrame(dst.view(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -286,7 +286,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const SuperEllipse& SuperEllipse::overwriteFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const SuperEllipse& SuperEllipse::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::SuperEllipseFrame(dst, *this, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;

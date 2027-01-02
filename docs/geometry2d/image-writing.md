@@ -5,24 +5,30 @@ and compositing to [ImagePixel.hpp](../../Siv3D/include/Siv3D/ImagePixel.hpp).
 Keep geometry, coverage accumulation, and color compositing separate: multi-part
 strokes, joins, and caps must combine coverage **before** applying color so
 translucent overlaps never composite twice.
-`ImageProcessing::ShapeMask` reuses the contour fill and frame paths on a
-strided destination with a local origin. Overwriting transparent black with
-white yields a premultiplied mask, including at partially covered edges.
+`ImageProcessing::ShapeMask` reuses the contour fill and frame paths.
+Overwriting transparent black with white yields a premultiplied mask,
+including at partially covered edges.
 
 ## Compositing and coordinates
 
+- Shape methods and `ImageDraw` accept an `Image` or a `MutableImageView`.
+  A call such as `circle.paint(sheet(region), ink)` uses the clipped region's
+  top left as its origin and only writes inside that region. Preserve the
+  parent row pitch, even when the view starts at an unaligned pixel.
 - Every `paint*` method takes an [ImagePaintTarget](../../Siv3D/include/Siv3D/ImagePaintTarget.hpp)
-  by value. Passing an `Image` selects premultiplied storage. Use
+  by value. Passing an image or view selects premultiplied storage. Use
   `{ image, IsAlphaPremultiplied::No }` for straight storage. Both modes
   composite straight ink with Source Over and update alpha. A transparent
-  source leaves the pixel unchanged. The target only borrows the image.
+  source leaves the pixel unchanged. The target borrows a `MutableImageView`
+  even for a whole image. Recreate it after resizing or replacing the image,
+  or whenever the view is invalidated.
 - `ImageDraw::Fill(image, circle, ink)` and `circle.paint(image, ink)` both
   default to `ImagePixel::BlendMode::SourceOverPremultipliedDst`. This mode
   rounds coverage-adjusted alpha to 8 bits, then rounds each RGB channel
   once after summing both contributions. For a straight destination, pass
   `ImagePixel::BlendMode::SourceOverStraightDst` explicitly to `ImageDraw`.
 - Forward the target intact between shape methods. At the rasterizer boundary,
-  pass `target.image()` and `target.blendMode()` together to preserve the
+  pass `target.view()` and `target.blendMode()` together to preserve the
   caller's storage format.
 - `ImageDraw::DstAlpha::UseStored` uses the actual destination alpha for either
   storage format. `AssumeOpaque` requires all affected pixels to have alpha

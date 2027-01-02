@@ -39,7 +39,7 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool Save(const Image& image, ImageFormat format, const FilePathView path)
+		bool Save(const ImageView image, ImageFormat format, const FilePathView path, const IsAlphaPremultiplied premultiplied)
 		{
 			if (not image)
 			{
@@ -57,12 +57,12 @@ namespace s3d
 				encoderName = Format(format);
 			}
 
-			return Save(image, encoderName, path);
+			return Save(image, encoderName, path, premultiplied);
 		}
 
-		bool Save(const Image& image, const StringView encoderName, const FilePathView path)
+		bool Save(const ImageView image, const StringView encoderName, const FilePathView path, const IsAlphaPremultiplied premultiplied)
 		{
-			return SIV3D_ENGINE(ImageEncoder)->save(image, encoderName, path);
+			return SIV3D_ENGINE(ImageEncoder)->save(image, encoderName, path, premultiplied);
 		}
 		
 		////////////////////////////////////////////////////////////////
@@ -71,24 +71,24 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		bool Encode(const Image& image, const ImageFormat format, IWriter& writer)
+		bool Encode(const ImageView image, const ImageFormat format, IWriter& writer, const IsAlphaPremultiplied premultiplied)
 		{
-			return Encode(image, GetEncoderName(format), writer);
+			return Encode(image, GetEncoderName(format), writer, premultiplied);
 		}
 
-		bool Encode(const Image& image, const StringView encoderName, IWriter& writer)
+		bool Encode(const ImageView image, const StringView encoderName, IWriter& writer, const IsAlphaPremultiplied premultiplied)
 		{
-			return SIV3D_ENGINE(ImageEncoder)->encode(image, encoderName, writer);
+			return SIV3D_ENGINE(ImageEncoder)->encode(image, encoderName, writer, premultiplied);
 		}
 
-		Blob Encode(const Image& image, const ImageFormat format)
+		Blob Encode(const ImageView image, const ImageFormat format, const IsAlphaPremultiplied premultiplied)
 		{
-			return Encode(image, GetEncoderName(format));
+			return Encode(image, GetEncoderName(format), premultiplied);
 		}
 
-		Blob Encode(const Image& image, const StringView encoderName)
+		Blob Encode(const ImageView image, const StringView encoderName, const IsAlphaPremultiplied premultiplied)
 		{
-			return SIV3D_ENGINE(ImageEncoder)->encode(image, encoderName);
+			return SIV3D_ENGINE(ImageEncoder)->encode(image, encoderName, premultiplied);
 		}
 		
 		////////////////////////////////////////////////////////////////

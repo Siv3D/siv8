@@ -80,7 +80,7 @@ TEST_CASE("AnimatedWebPDecoder.mixed_frames_blend_and_disposal")
 	Image first{ 3, 3, Color{ 255, 0, 0 } };
 	first[1, 1] = Color{ 100, 160, 30, 128 };
 	first[2, 2] = Color{ 11, 22, 33, 0 };
-	AddFrame(bytes, encoder.encode(first), Rect{ 2, 0, 3, 3 }, 0, 2);
+	AddFrame(bytes, encoder.encode(first, IsAlphaPremultiplied::No), Rect{ 2, 0, 3, 3 }, 0, 2);
 	Image canvas{ 5, 3, Color{ 0, 0 } };
 	first.overwrite(canvas, Point{ 2, 0 });
 	AnimatedImage expected;
@@ -88,7 +88,7 @@ TEST_CASE("AnimatedWebPDecoder.mixed_frames_blend_and_disposal")
 
 	Image overlay{ 2, 2, Color{ 70, 80, 90, 0 } };
 	overlay[0, 0] = overlay[1, 1] = Color{ 0, 255, 0, 128 };
-	AddFrame(bytes, encoder.encode(overlay), Rect{ 2, 0, 2, 2 }, 17, 1); // Blend, then dispose.
+	AddFrame(bytes, encoder.encode(overlay, IsAlphaPremultiplied::No), Rect{ 2, 0, 2, 2 }, 17, 1); // Blend, then dispose.
 	// Reference values for libwebp's straight RGBA integer blend.
 	canvas[0, 2] = Color{ 126, 127, 0 };
 	canvas[1, 3] = Color{ 33, 223, 9, 192 };
@@ -102,7 +102,8 @@ TEST_CASE("AnimatedWebPDecoder.mixed_frames_blend_and_disposal")
 	// Both ALPH + VP8 and plain VP8 should match the corresponding still decode.
 	for (const int32 alpha : { 127, 255 })
 	{
-		const Blob still = encoder.encodeLossy(Image{ 5, 3, Color{ 100, 120, 140, alpha } });
+		const Image sample{ 5, 3, Color{ 100, 120, 140, alpha } };
+		const Blob still = encoder.encodeLossy(sample, WebPEncoder::DefaultQuality, IsAlphaPremultiplied::No);
 		AddFrame(bytes, still, Rect{ 5, 3 }, 40, 2);
 		expected.frames.push_back({ Image{ MemoryViewReader{ still.data(), still.size() }, PremultiplyAlpha::No }, 40ms });
 	}
@@ -144,7 +145,7 @@ TEST_CASE("AnimatedWebPDecoder.riff_boundary_and_single_frame")
 {
 	Blob bytes = Header();
 	const Image patch{ 1, 1, Color{ 255, 128, 33, 77 } };
-	AddFrame(bytes, WebPEncoder{}.encode(patch), Rect{ 4, 2, 1, 1 }, 50, 2);
+	AddFrame(bytes, WebPEncoder{}.encode(patch, IsAlphaPremultiplied::No), Rect{ 4, 2, 1, 1 }, 50, 2);
 	Blob packet{ "PACK", 4 };
 	packet.append(bytes.data(), bytes.size());
 	const int64 end = packet.ssize();
@@ -209,7 +210,8 @@ TEST_CASE("AnimatedWebPDecoder.still_and_malformed_input")
 {
 	const WebPEncoder encoder;
 	const Image pixel{ 1, 1, Color{ 128 } };
-	for (const Blob& still : { encoder.encode(pixel), encoder.encodeLossy(pixel), encoder.encodeLossy(Image{ 1, 1, Color{ 0, 128 } }) })
+	const Image translucent{ 1, 1, Color{ 0, 128 } };
+	for (const Blob& still : { encoder.encode(pixel), encoder.encodeLossy(pixel), encoder.encodeLossy(translucent) })
 	{
 		CHECK_FALSE(GetAnimatedImageInfo(Forward(still)));
 		CHECK(DecodeAnimatedImage(Forward(still)).error == DecodeError::NotAnimated);
@@ -242,11 +244,14 @@ TEST_CASE("AnimatedWebPDecoder.disposal_excludes_right_and_bottom_edges")
 {
 	const WebPEncoder encoder;
 	Blob bytes = Header();
-	AddFrame(bytes, encoder.encode(Image{ 5, 3, Color{ 255, 0, 0 } }), Rect{ 5, 3 }, 10, 2);
-	AddFrame(bytes, encoder.encode(Image{ 2, 2, Color{ 255 } }), Rect{ 2, 2 }, 20, 3);
+	const Image red{ 5, 3, Color{ 255, 0, 0 } };
+	AddFrame(bytes, encoder.encode(red), Rect{ 5, 3 }, 10, 2);
+	const Image white{ 2, 2, Color{ 255 } };
+	AddFrame(bytes, encoder.encode(white), Rect{ 2, 2 }, 20, 3);
 	const size_t start = bytes.size();
 	const Color green{ 0, 255, 0, 128 };
-	AddFrame(bytes, encoder.encode(Image{ 5, 3, green }), Rect{ 5, 3 }, 30, 0);
+	const Image overlay{ 5, 3, green };
+	AddFrame(bytes, encoder.encode(overlay, IsAlphaPremultiplied::No), Rect{ 5, 3 }, 30, 0);
 	// Two canvases, a full overlay and the compressed ANMF payload.
 	const uint64 budget = (3 * 5 * 3 * sizeof(Color) + bytes.size() - start - 24);
 	const auto decoded = DecodeAnimatedImage(Forward(bytes),
@@ -264,7 +269,8 @@ TEST_CASE("AnimatedWebPDecoder.disposal_excludes_right_and_bottom_edges")
 
 TEST_CASE("AnimatedWebPDecoder.duration_exceeds_signed_timestamp")
 {
-	const Blob still = WebPEncoder{}.encode(Image{ 1, 1, Color{ 255 } });
+	const Image pixel{ 1, 1, Color{ 255 } };
+	const Blob still = WebPEncoder{}.encode(pixel);
 	Blob bytes = Header();
 	for (int32 i = 0; i < 132; ++i)
 	{

@@ -788,13 +788,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief スーパー楕円を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @remark アンチエイリアスが有効な場合、縁の色と透明度を描き込み先になじませます。
 		/// @see @ref image_draw_superellipse "スーパー楕円の描画"
-		const SuperEllipse& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const SuperEllipse& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -818,13 +818,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief スーパー楕円の枠を Image に上書きします。
-		/// @param dst 描き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ（ピクセル）
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_superellipse_frame "スーパー楕円の枠の描画"
-		const SuperEllipse& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const SuperEllipse& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

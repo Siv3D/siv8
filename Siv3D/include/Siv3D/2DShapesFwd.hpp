@@ -230,5 +230,6 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	class Image;
+	class MutableImageView;
 	class ImagePaintTarget;
 }

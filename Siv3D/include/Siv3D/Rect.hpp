@@ -1921,10 +1921,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 長方形を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @return *this
-		const Rect& overwrite(Image& dst, const Color& color) const;
+		const Rect& overwrite(MutableImageView dst, const Color& color) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1962,27 +1962,27 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 中央配置の枠を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @return *this
-		const Rect& overwriteFrame(Image& dst, double thickness, const Color& color) const;
+		const Rect& overwriteFrame(MutableImageView dst, double thickness, const Color& color) const;
 
 		/// @brief 長方形の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @return *this
-		const Rect& overwriteFrame(Image& dst, int32 innerThickness, int32 outerThickness, const Color& color) const;
+		const Rect& overwriteFrame(MutableImageView dst, int32 innerThickness, int32 outerThickness, const Color& color) const;
 
 		/// @brief 長方形の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param innerThickness 基準の長方形から内側方向への枠の太さ
 		/// @param outerThickness 基準の長方形から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @return *this
-		const Rect& overwriteFrame(Image& dst, double innerThickness, double outerThickness, const Color& color) const;
+		const Rect& overwriteFrame(MutableImageView dst, double innerThickness, double outerThickness, const Color& color) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2042,16 +2042,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 四隅別の角丸長方形を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param tl 左上の角半径
 		/// @param tr 右上の角半径
 		/// @param br 右下の角半径
 		/// @param bl 左下の角半径
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see RectF::overwriteRounded
-		const Rect& overwriteRounded(Image& dst, double tl, double tr, double br, double bl, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Rect& overwriteRounded(MutableImageView dst, double tl, double tr, double br, double bl, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -2060,31 +2060,31 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 四隅別の角丸枠を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param tl 左上の角半径
 		/// @param tr 右上の角半径
 		/// @param br 右下の角半径
 		/// @param bl 左下の角半径
 		/// @param thickness 中央配置の枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see RectF::overwriteRoundedFrame
-		const Rect& overwriteRoundedFrame(Image& dst, double tl, double tr, double br, double bl, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Rect& overwriteRoundedFrame(MutableImageView dst, double tl, double tr, double br, double bl, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 四隅別の角丸枠を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param tl 左上の角半径
 		/// @param tr 右上の角半径
 		/// @param br 右下の角半径
 		/// @param bl 左下の角半径
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see RectF::overwriteRoundedFrame
-		const Rect& overwriteRoundedFrame(Image& dst, double tl, double tr, double br, double bl, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Rect& overwriteRoundedFrame(MutableImageView dst, double tl, double tr, double br, double bl, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

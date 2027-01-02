@@ -42,6 +42,9 @@ namespace s3d
 
 		/// @brief この値未満のアルファ値を透明、それ以外を不透明にします。0 で全画素を不透明にします。
 		uint8 alphaThreshold = 128;
+
+		/// @brief 入力画像がアルファ乗算済みか。乗算済みの場合は減色前に未乗算に戻します。
+		IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes;
 	};
 
 	////////////////////////////////////////////////////////////////
@@ -52,9 +55,10 @@ namespace s3d
 
 	/// @brief GIF 静止画とアニメーション GIF のエンコーダ
 	/// @remark 静止画では透明と判定された画素の RGB は破棄します。透明色を含めて GIFEncodeOptions::maxColors 以内なら
-	/// 不透明部分の RGB をそのまま保存し、それを超える場合に減色します。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
+	/// 不透明部分の未乗算 RGB を保存し、それを超える場合に減色します。
 	/// @remark 静止画の既定は GIFEncodeOptions{}、アニメーションの既定は AnimatedGIFEncodeOptions{} です。
 	/// 空の画像や無効な色数・ディザリング方式では書き込みを行いません。
+	/// @see @ref image_save_alpha
 	class GIFEncoder final : public IImageEncoder
 	{
 	public:
@@ -101,15 +105,16 @@ namespace s3d
 		/// @brief 画像を GIF 形式で保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のファイルパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 減色と透明度の設定を指定して画像を GIF 形式で保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のファイルパス
 		/// @param options 保存設定
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path, const GIFEncodeOptions& options) const;
+		bool save(ImageView image, FilePathView path, const GIFEncodeOptions& options) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -120,28 +125,30 @@ namespace s3d
 		/// @brief 画像を GIF 形式で書き込みます。
 		/// @param image エンコードする画像
 		/// @param writer 書き込み先
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き込みに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 減色と透明度の設定を指定して画像を GIF 形式で書き込みます。
 		/// @param image エンコードする画像
 		/// @param writer 書き込み先
 		/// @param options 保存設定
 		/// @return 書き込みに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer, const GIFEncodeOptions& options) const;
+		bool encode(ImageView image, IWriter& writer, const GIFEncodeOptions& options) const;
 
 		/// @brief 画像を GIF 形式にエンコードします。
 		/// @param image エンコードする画像
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return エンコードされたデータ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 減色と透明度の設定を指定して画像を GIF 形式にエンコードします。
 		/// @param image エンコードする画像
 		/// @param options 保存設定
 		/// @return エンコードされたデータ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image, const GIFEncodeOptions& options) const;
+		Blob encode(ImageView image, const GIFEncodeOptions& options) const;
 
 		////////////////////////////////////////////////////////////////
 		//

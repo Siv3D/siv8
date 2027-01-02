@@ -122,6 +122,15 @@ namespace s3d::ImageProcessing
 	[[nodiscard]]
 	Image Resize(ImageView src, Size size, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
+	/// @brief 一時画像を含む Image 全体を拡大・縮小します。
+	/// @param src 入力画像
+	/// @param size 出力寸法（ピクセル）
+	/// @param premultiplied 入出力の RGB がアルファ乗算済みかどうか
+	/// @return 画像全体をビューとして渡した場合と同じ結果
+	/// @see Resize(ImageView, Size, IsAlphaPremultiplied)
+	[[nodiscard]]
+	Image Resize(const Image& src, Size size, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
+
 	/// @brief dst 全体に合わせて拡大・縮小します。
 	/// @return 入出力のいずれかが空、または拡縮できなかった場合は false、それ以外は true
 	/// @remark 拡縮時に入出力が重なると入力のコピーが必要です。別のセルや別画像に出力するとこれを省けます。

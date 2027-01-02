@@ -61,12 +61,12 @@ TEST_CASE("ImageShapeExtensions.rounded_fill_and_frame", "[Image][Geometry2D]")
 		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) rect.paintRounded(target, 4, 16, 0, 23, ink, aa);
-			else rect.overwriteRounded(target.image(), 4, 16, 0, 23, ink, aa);
+			else rect.overwriteRounded(target.view(), 4, 16, 0, 23, ink, aa);
 		}, [&](Vec2 p) { return InRounded(p, rect, radii); });
 		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) rect.paintRoundedFrame(target, 4, 16, 0, 23, 3, 5, ink, aa);
-			else rect.overwriteRoundedFrame(target.image(), 4, 16, 0, 23, 3, 5, ink, aa);
+			else rect.overwriteRoundedFrame(target.view(), 4, 16, 0, 23, 3, 5, ink, aa);
 		}, [&](Vec2 p) { return InRounded(p, rect.stretched(5), {9, 21, 5, 28}) && !InRounded(p, rect.stretched(-3), {1, 13, 0, 20}); });
 	}
 }
@@ -78,12 +78,12 @@ TEST_CASE("ImageShapeExtensions.rounded_normalization_and_degeneracy", "[Image][
 	CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 	{
 		if (paint) rect.paintRounded(target, 60, 8, -4, 20, ink, aa);
-		else rect.overwriteRounded(target.image(), 60, 8, -4, 20, ink, aa);
+		else rect.overwriteRounded(target.view(), 60, 8, -4, 20, ink, aa);
 	}, [&](Vec2 p) { return InRounded(p, rect, {22.5, 3, 0, 7.5}); });
 	CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 	{
 		if (paint) rect.paintRoundedFrame(target, 4, 8, 0, 11, 25, 2, ink, aa);
-		else rect.overwriteRoundedFrame(target.image(), 4, 8, 0, 11, 25, 2, ink, aa);
+		else rect.overwriteRoundedFrame(target.view(), 4, 8, 0, 11, 25, 2, ink, aa);
 	}, [&](Vec2 p) { return InRounded(p, rect.stretched(2), {6, 10, 2, 13}); });
 	Image image = Background({ 83, 67 }); const Image original = image;
 	RectF{0, 0, 0, 20}.paintRounded(StraightAlpha(image), 1, 2, 3, 4, Palette::White);
@@ -127,7 +127,7 @@ TEST_CASE("ImageShapeExtensions.balloon_union", "[Image][Geometry2D]")
 		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) body.paintBalloon(target, tips[i], 10, ink, aa);
-			else body.overwriteBalloon(target.image(), tips[i], 10, ink, aa);
+			else body.overwriteBalloon(target.view(), tips[i], 10, ink, aa);
 		}, [&](Vec2 p) { return InRounded(p, body.rect, {5,5,5,5}) || tails[i].intersects(p); });
 		Image frame{ 83, 67, Color{0,0} };
 		body.paintBalloonFrame(frame, tips[i], 10, 12, Color{255,127});
@@ -171,7 +171,7 @@ TEST_CASE("ImageShapeExtensions.circular_shapes", "[Image][Geometry2D]")
 		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) circle.paintCrescent(target, angle, width, ink, aa);
-			else circle.overwriteCrescent(target.image(), angle, width, ink, aa);
+			else circle.overwriteCrescent(target.view(), angle, width, ink, aa);
 		}, [&](Vec2 p) { return circle.intersects(p) && !cut.intersects(p); });
 	}
 	for (const Vec2 tip : { Vec2{72.1, 14.3}, Vec2{-14.1, 59.4}, Vec2{36.8, -12.7} })
@@ -182,7 +182,7 @@ TEST_CASE("ImageShapeExtensions.circular_shapes", "[Image][Geometry2D]")
 		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) circle.paintTeardrop(target, tip, ink, aa);
-			else circle.overwriteTeardrop(target.image(), tip, ink, aa);
+			else circle.overwriteTeardrop(target.view(), tip, ink, aa);
 		}, [&](Vec2 p) { return circle.intersects(p) || triangle.intersects(p); });
 	}
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
@@ -222,12 +222,12 @@ TEST_CASE("ImageShapeExtensions.rotated_ellipse", "[Image][Geometry2D]")
 		CheckSamples([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) ellipse.paintRotated(target, rotation, ink, aa);
-			else ellipse.overwriteRotated(target.image(), rotation, ink, aa);
+			else ellipse.overwriteRotated(target.view(), rotation, ink, aa);
 		}, [&](Vec2 p) { return ellipse.intersects(ellipse.center + (p - ellipse.center).rotated(-rotation)); });
 		CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) ellipse.paintFrameRotated(target, rotation, 4, 2, ink, aa);
-			else ellipse.overwriteFrameRotated(target.image(), rotation, 4, 2, ink, aa);
+			else ellipse.overwriteFrameRotated(target.view(), rotation, 4, 2, ink, aa);
 		});
 	}
 	for (const auto aa : { EnableAntialiasing::No, EnableAntialiasing::Yes })
@@ -290,7 +290,7 @@ TEST_CASE("ImageShapeExtensions.arc_caps_and_reversal", "[Image][Geometry2D]")
 		CheckShapeComposition([&](ImagePaintTarget target, Color color, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) ellipse.paintArc(target, LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
-			else ellipse.overwriteArc(target.image(), LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
+			else ellipse.overwriteArc(target.view(), LineCap::Round, LineCap::Square, 0.4, 5.9, width, width, color, aa);
 		});
 	}
 	Image a{83,67,Color{0,0}}, b = a;
@@ -323,10 +323,10 @@ TEST_CASE("ImageShapeExtensions.straight_arrows", "[Image][Geometry2D]")
 					if (doubleHead)
 					{
 						if (paint) path.paintDoubleHeadedArrow(target, width, {20.4,length}, ink, aa);
-						else path.overwriteDoubleHeadedArrow(target.image(), width, {20.4,length}, ink, aa);
+						else path.overwriteDoubleHeadedArrow(target.view(), width, {20.4,length}, ink, aa);
 					}
 					else if (paint) path.paintArrow(target, cap, width, {20.4,length}, ink, aa);
-					else path.overwriteArrow(target.image(), cap, width, {20.4,length}, ink, aa);
+					else path.overwriteArrow(target.view(), cap, width, {20.4,length}, ink, aa);
 				}, [&](Vec2 p)
 				{
 					if (endHead.intersects(p) || (doubleHead && startHead.intersects(p))) return true;
@@ -352,12 +352,12 @@ TEST_CASE("ImageShapeExtensions.curve_arrow_compositing_and_limits", "[Image][Ge
 			CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 			{
 				if (paint) curve.paintArrow(target, LineCap::Round, 10, size, ink, aa);
-				else curve.overwriteArrow(target.image(), LineCap::Round, 10, size, ink, aa);
+				else curve.overwriteArrow(target.view(), LineCap::Round, 10, size, ink, aa);
 			});
 			CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 			{
 				if (paint) curve.paintDoubleHeadedArrow(target, 10, size, ink, aa);
-				else curve.overwriteDoubleHeadedArrow(target.image(), 10, size, ink, aa);
+				else curve.overwriteDoubleHeadedArrow(target.view(), 10, size, ink, aa);
 			});
 		}
 		Image a = PremultipliedBackground({83,67}), b = a;
@@ -388,12 +388,12 @@ TEST_CASE("ImageShapeExtensions.arc_arrows", "[Image][Geometry2D]")
 		CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) circle.paintArcArrow(target, LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
-			else circle.overwriteArcArrow(target.image(), LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
+			else circle.overwriteArcArrow(target.view(), LineCap::Round, 0.3, angle, 8, {16,18}, ink, aa);
 		});
 		CheckShapeComposition([&](ImagePaintTarget target, Color ink, bool paint, EnableAntialiasing aa)
 		{
 			if (paint) circle.paintArcDoubleHeadedArrow(target, 0.3, angle, 8, {16,18}, ink, aa);
-			else circle.overwriteArcDoubleHeadedArrow(target.image(), 0.3, angle, 8, {16,18}, ink, aa);
+			else circle.overwriteArcDoubleHeadedArrow(target.view(), 0.3, angle, 8, {16,18}, ink, aa);
 		});
 	}
 	Image a = PremultipliedBackground({83,67}), b = a;
@@ -430,7 +430,7 @@ TEST_CASE("ImageShapeExtensions.arrow_fallback_and_short_heads", "[Image][Geomet
 	CheckSamples([&](ImagePaintTarget target,Color ink,bool paint,EnableAntialiasing aa)
 	{
 		if (paint) shortPath.paintArrow(target,5,{20,16},ink,aa);
-		else shortPath.overwriteArrow(target.image(),5,{20,16},ink,aa);
+		else shortPath.overwriteArrow(target.view(),5,{20,16},ink,aa);
 	},[&](Vec2 p){return head.intersects(p);});
 }
 

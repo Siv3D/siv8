@@ -34,10 +34,10 @@ namespace s3d
 
 		virtual String getEncoderNameFromExtension(StringView extension) const = 0;
 
-		virtual bool save(const Image& image, StringView encoderName, FilePathView path) const = 0;
+		virtual bool save(ImageView image, StringView encoderName, FilePathView path, IsAlphaPremultiplied premultiplied) const = 0;
 
-		virtual bool encode(const Image& image, StringView encoderName, IWriter& writer) const = 0;
+		virtual bool encode(ImageView image, StringView encoderName, IWriter& writer, IsAlphaPremultiplied premultiplied) const = 0;
 
-		virtual Blob encode(const Image& image, StringView encoderName) const = 0;
+		virtual Blob encode(ImageView image, StringView encoderName, IsAlphaPremultiplied premultiplied) const = 0;
 	};
 }

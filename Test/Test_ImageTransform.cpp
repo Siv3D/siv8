@@ -231,6 +231,8 @@ TEST_CASE("ImageTransform.resize_and_fit")
 	CHECK(result[0, 0].r == 255);
 	CHECK(result[0, 0].b == 0);
 	CHECK(((result[0, 0].a == 127) || (result[0, 0].a == 128)));
+	CHECK(IP::Resize(ImageView{ straight }, { 1, 1 }, IsAlphaPremultiplied::No) == result);
+	CHECK(IP::Resize(Image{ straight }, { 1, 1 }, IsAlphaPremultiplied::No) == result);
 	CHECK(IP::Resize(straight, straight.size(), IsAlphaPremultiplied::No) == straight);
 }
 

@@ -443,7 +443,7 @@ namespace s3d
 
 	const Rect& Rect::paint(const ImagePaintTarget dst, const Color& color) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode());
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode());
 		return *this;
 	}
 
@@ -453,7 +453,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Rect& Rect::overwrite(Image& dst, const Color& color) const
+	const Rect& Rect::overwrite(const MutableImageView dst, const Color& color) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite);
 		return *this;
@@ -472,13 +472,13 @@ namespace s3d
 
 	const Rect& Rect::paintFrame(const ImagePaintTarget dst, const int32 innerThickness, const int32 outerThickness, const Color& color) const
 	{
-		ImageDraw::RectFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode());
+		ImageDraw::RectFrame(dst.view(), *this, innerThickness, outerThickness, color, dst.blendMode());
 		return *this;
 	}
 
 	const Rect& Rect::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color) const
 	{
-		ImageDraw::RectFrame(dst.image(), RectF{ *this }, innerThickness, outerThickness, color, dst.blendMode());
+		ImageDraw::RectFrame(dst.view(), RectF{ *this }, innerThickness, outerThickness, color, dst.blendMode());
 		return *this;
 	}
 
@@ -488,18 +488,18 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Rect& Rect::overwriteFrame(Image& dst, const double thickness, const Color& color) const
+	const Rect& Rect::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color) const
 	{
 		return overwriteFrame(dst, thickness * 0.5, thickness * 0.5, color);
 	}
 
-	const Rect& Rect::overwriteFrame(Image& dst, const int32 innerThickness, const int32 outerThickness, const Color& color) const
+	const Rect& Rect::overwriteFrame(const MutableImageView dst, const int32 innerThickness, const int32 outerThickness, const Color& color) const
 	{
 		ImageDraw::RectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::Overwrite);
 		return *this;
 	}
 
-	const Rect& Rect::overwriteFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color) const
+	const Rect& Rect::overwriteFrame(const MutableImageView dst, const double innerThickness, const double outerThickness, const Color& color) const
 	{
 		ImageDraw::RectFrame(dst, RectF{ *this }, innerThickness, outerThickness, color, ImagePixel::BlendMode::Overwrite);
 		return *this;
@@ -541,7 +541,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Rect& Rect::overwriteRounded(Image& dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Rect& Rect::overwriteRounded(const MutableImageView dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		RectF{ *this }.overwriteRounded(dst, tl, tr, br, bl, color, enableAntialiasing);
 		return *this;
@@ -553,13 +553,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Rect& Rect::overwriteRoundedFrame(Image& dst, const double tl, const double tr, const double br, const double bl, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Rect& Rect::overwriteRoundedFrame(const MutableImageView dst, const double tl, const double tr, const double br, const double bl, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		RectF{ *this }.overwriteRoundedFrame(dst, tl, tr, br, bl, thickness, color, enableAntialiasing);
 		return *this;
 	}
 
-	const Rect& Rect::overwriteRoundedFrame(Image& dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Rect& Rect::overwriteRoundedFrame(const MutableImageView dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		RectF{ *this }.overwriteRoundedFrame(dst, tl, tr, br, bl, innerThickness, outerThickness, color, enableAntialiasing);
 		return *this;

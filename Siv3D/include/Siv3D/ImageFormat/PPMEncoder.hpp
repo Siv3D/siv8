@@ -30,6 +30,7 @@ namespace s3d
 	/// @remark 既定の P3 は画素値をテキストで確認できます。`encode(image, PPMType::P6)` は
 	/// RGB を 1 画素 3 バイトのバイナリで保存し、十進変換の負荷とデータ量を減らせます。
 	/// @remark 空の画像、Image の最大寸法を超える Grid、無効な形式では書き込みを行いません。
+	/// @see @ref image_save_alpha
 	class PPMEncoder : public IImageEncoder
 	{
 	public:
@@ -79,15 +80,16 @@ namespace s3d
 		/// @brief 画像をテキスト形式で保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のパス。`.pbm` は P1、`.pgm` は P2、それ以外は P3 で保存します。
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を指定した形式で保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のパス
 		/// @param format 拡張子にかかわらず使用する保存形式
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path, PPMType format) const;
+		bool save(ImageView image, FilePathView path, PPMType format) const;
 
 		/// @brief 16 ビットグレースケール画像を P5（最大値 65535）で保存します。
 		/// @param image 保存する画素値
@@ -104,15 +106,16 @@ namespace s3d
 		/// @brief 画像を P3 で書き出します。
 		/// @param image エンコードする画像
 		/// @param writer 書き出し先
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を指定した形式で書き出します。
 		/// @param image エンコードする画像
 		/// @param writer 書き出し先
 		/// @param format 保存形式
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer, PPMType format) const;
+		bool encode(ImageView image, IWriter& writer, PPMType format) const;
 
 		/// @brief 16 ビットグレースケール画像を P5（最大値 65535）で書き出します。
 		/// @param image エンコードする画素値
@@ -122,16 +125,17 @@ namespace s3d
 
 		/// @brief 画像を P3 にエンコードします。
 		/// @param image エンコードする画像
+		/// @param premultiplied この形式では指定にかかわらず格納された RGB を使います。
 		/// @return エンコード結果。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を指定した形式にエンコードします。
 		/// @param image エンコードする画像
 		/// @param format 保存形式
 		/// @return エンコード結果。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image, PPMType format) const;
+		Blob encode(ImageView image, PPMType format) const;
 
 		/// @brief 16 ビットグレースケール画像を P5（最大値 65535）にエンコードします。
 		/// @param image エンコードする画素値

@@ -33,11 +33,11 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		TextureRegion MakeSource(const ImageView view, const PremultiplyAlpha premultiplyAlpha)
+		TextureRegion MakeSource(const ImageView view, const IsAlphaPremultiplied premultiplied)
 		{
 			Image image = view.cloned();
 
-			if (premultiplyAlpha)
+			if (not premultiplied)
 			{
 				image.premultiplyAlpha();
 			}
@@ -109,11 +109,11 @@ namespace s3d
 		}
 	}
 
-	TextIcon::TextIcon(const ImageView source, const StringView altText, const TextIconOptions& options, const PremultiplyAlpha premultiplyAlpha)
+	TextIcon::TextIcon(const ImageView source, const StringView altText, const TextIconOptions& options, const IsAlphaPremultiplied premultiplied)
 	{
 		if (source && IsValid(options))
 		{
-			const auto region = MakeSource(source, premultiplyAlpha);
+			const auto region = MakeSource(source, premultiplied);
 			if (region.texture)
 			{
 				m_data = std::make_shared<Data>(region, altText, options);
@@ -166,11 +166,11 @@ namespace s3d
 		return true;
 	}
 
-	bool TextIcon::replace(const ImageView source, const PremultiplyAlpha premultiplyAlpha)
+	bool TextIcon::replace(const ImageView source, const IsAlphaPremultiplied premultiplied)
 	{
 		// 縦横比が異なるときは画素の複製とテクスチャ作成を省く。
 		return (m_data && source && m_data->hasSameAspectRatio(source.width(), source.height())
-			&& replace(MakeSource(source, premultiplyAlpha)));
+			&& replace(MakeSource(source, premultiplied)));
 	}
 
 	////////////////////////////////////////////////////////////////

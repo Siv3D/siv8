@@ -97,7 +97,7 @@ namespace s3d
 
 		/// @brief 画像データを作成します。
 		/// @param size 画像の幅と高さ（ピクセル）
-		/// @param color 塗りつぶしの色
+		/// @param color そのまま格納する RGBA。乗算済み画像に半透明色を使う場合は `color.premultiplied()`
 		[[nodiscard]]
 		explicit Image(Concept::Integral auto size, Color color);
 
@@ -110,7 +110,7 @@ namespace s3d
 		/// @brief 画像データを作成します。
 		/// @param width 画像の幅（ピクセル）
 		/// @param height 画像の高さ（ピクセル）
-		/// @param color 塗りつぶしの色
+		/// @param color そのまま格納する RGBA。乗算済み画像に半透明色を使う場合は `color.premultiplied()`
 		[[nodiscard]]
 		Image(Concept::Integral auto width, Concept::Integral auto height, Color color);
 
@@ -121,7 +121,7 @@ namespace s3d
 
 		/// @brief 画像データを作成します。
 		/// @param size 画像の幅と高さ（ピクセル）
-		/// @param color 塗りつぶしの色
+		/// @param color そのまま格納する RGBA。乗算済み画像に半透明色を使う場合は `color.premultiplied()`
 		[[nodiscard]]
 		Image(Size size, Color color);
 
@@ -910,7 +910,7 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 画像を指定した色で塗りつぶします。
-		/// @param color 塗りつぶしの色
+		/// @param color そのまま格納する RGBA。乗算済み画像に半透明色を使う場合は `color.premultiplied()`
 		void fill(Color color) noexcept;
 
 		////////////////////////////////////////////////////////////////
@@ -1032,19 +1032,28 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
+		/// @brief 画像を既定の圧縮設定で PNG 形式にエンコードします。
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
+		/// @return PNG データ。失敗した場合は空の Blob
+		/// @see @ref image_save_alpha
+		[[nodiscard]]
+		Blob encodePNG(IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
+
 		/// @brief 画像を既定の圧縮レベルで PNG 形式にエンコードします。
 		/// @param filter フィルタの候補
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encodePNG(PNGFilter filter = PNGFilter::Default) const;
+		Blob encodePNG(PNGFilter filter, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 画像を PNG 形式にエンコードします。
 		/// @param filter フィルタの候補
 		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return PNG データ。圧縮レベルが範囲外の場合やエンコードに失敗した場合は空の Blob
 		/// @see PNGEncoder
 		[[nodiscard]]
-		Blob encodePNG(PNGFilter filter, int32 compressionLevel) const;
+		Blob encodePNG(PNGFilter filter, int32 compressionLevel, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1052,14 +1061,25 @@ namespace s3d
 		//
 		////////////////////////////////////////////////////////////////
 
-		/// @brief 画像をファイルに保存します。
-		/// @param path 保存するファイルパス
-		/// @param format 保存時のフォーマット。`ImageFormat::Unspecified` の場合拡張子から判断
-		/// @return 保存に成功した場合 true, それ以外の場合は false
-		/// @remark 静止 PNG では格納された RGBA をそのまま保存します。半透明の色を保つには未乗算の画像を使います。
-		/// @see @ref image_paint_alpha "未乗算の画像に図形を描いて保存する例"
-		/// @remark 標準の `.dds` 保存では幅と高さがともに 4 の倍数の画像を BC7 で圧縮し、ミップマップを生成します。形式や品質の指定には BCnEncoder を使います。
-		bool save(FilePathView path, ImageFormat format = ImageFormat::Unspecified) const;
+		/// @anchor image_save_alpha
+		/// @brief 拡張子に応じた形式で画像を保存します。
+		/// @param path 保存先のファイルパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @remark PNG・WebP・TIFF・TGA・GIF では、乗算済みの RGB を未乗算に戻します。アルファが 0 のときは黒になります。
+		/// 透明画素の RGB も残すには `Image{ path, PremultiplyAlpha::No }` で読み、`image.save(U"out.png", IsAlphaPremultiplied::No)` で保存します。
+		/// @remark BMP・JPEG・PPM は格納された RGB を使い、アルファを破棄します。乗算済みなら黒背景に重ねた色になります。
+		/// @remark DDS は格納値を BC7 で圧縮し、ミップマップを生成します。幅と高さはそれぞれ 4 の倍数にしてください。
+		/// @see BCnEncoder
+		bool save(FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
+
+		/// @brief 形式を指定して画像を保存します。
+		/// @param path 保存先のファイルパス
+		/// @param format 保存形式。`ImageFormat::Unspecified` のときは拡張子から判断
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
+		/// @return 保存に成功した場合は true、失敗した場合は false
+		/// @see @ref image_save_alpha
+		bool save(FilePathView path, ImageFormat format, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

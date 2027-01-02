@@ -23,12 +23,12 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	/// @brief WebP の静止画とアニメーションのエンコーダ
-	/// @remark 静止画では格納値を未乗算の RGBA として扱います。乗算済みの画像は保存前に Image::unpremultiplyAlpha() で変換してください。
-	/// アニメーションでは既定でアルファ乗算済みの入力を想定します。
+	/// @remark 静止画とアニメーションのどちらも、既定でアルファ乗算済みの入力を未乗算に戻して保存します。
 	/// @remark save() と encode() は未乗算の RGBA を完全に透明な画素の RGB も含めて可逆圧縮します。
 	/// 写真などでファイルサイズを抑えたい場合は saveLossy() または encodeLossy() で RGB を非可逆圧縮できます。
 	/// 品質 100 でも RGB の一致は保証されません。アルファ値はどちらの方式でも保持します。
 	/// @remark 空の画像、幅または高さが 16,383 ピクセルを超える画像では書き込みを行いません。
+	/// @see @ref image_save_alpha
 	class WebPEncoder final : public IImageEncoder
 	{
 	public:
@@ -78,8 +78,9 @@ namespace s3d
 		/// @brief 画像を可逆圧縮して保存します。
 		/// @param image 保存する画像
 		/// @param path 保存先のパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -91,8 +92,9 @@ namespace s3d
 		/// @param image 保存する画像
 		/// @param path 保存先のパス
 		/// @param quality 品質（0～100 に制限され、大きいほど高画質）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool saveLossy(const Image& image, FilePathView path, int32 quality = DefaultQuality) const;
+		bool saveLossy(ImageView image, FilePathView path, int32 quality = DefaultQuality, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -103,14 +105,16 @@ namespace s3d
 		/// @brief 画像を可逆圧縮して書き出します。
 		/// @param image 書き出す画像
 		/// @param writer 書き出し先
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief 画像を可逆圧縮します。
 		/// @param image エンコードする画像
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return WebP データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -122,15 +126,17 @@ namespace s3d
 		/// @param image 書き出す画像
 		/// @param writer 書き出し先
 		/// @param quality 品質（0～100 に制限され、大きいほど高画質）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encodeLossy(const Image& image, IWriter& writer, int32 quality = DefaultQuality) const;
+		bool encodeLossy(ImageView image, IWriter& writer, int32 quality = DefaultQuality, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 画像を非可逆圧縮します。
 		/// @param image エンコードする画像
 		/// @param quality 品質（0～100 に制限され、大きいほど高画質）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return WebP データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encodeLossy(const Image& image, int32 quality = DefaultQuality) const;
+		Blob encodeLossy(ImageView image, int32 quality = DefaultQuality, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

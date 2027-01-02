@@ -73,11 +73,11 @@ namespace s3d
 		/// @param source 素材。空のビューやテクスチャ作成の失敗時は空のアイコンになります。
 		/// @param altText 代替文
 		/// @param options 配置と着色の設定
-		/// @param premultiplyAlpha 未乗算の画素を取り込む場合は PremultiplyAlpha::Yes
+		/// @param premultiplied 素材の RGB がアルファ乗算済みかどうか。未乗算なら取り込み時に乗算します。
 		/// @remark 画像の複製とテクスチャの作成を伴います。複数の画像が同じテクスチャにある場合は TextureRegion を使うと共有できます。
 		/// @see TextIcon(const TextureRegion&, StringView, const TextIconOptions&)
 		[[nodiscard]]
-		explicit TextIcon(ImageView source, StringView altText = {}, const TextIconOptions& options = {}, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::No);
+		explicit TextIcon(ImageView source, StringView altText = {}, const TextIconOptions& options = {}, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -120,10 +120,10 @@ namespace s3d
 
 		/// @brief 画像の指定範囲を取り込んで差し替えます。
 		/// @param source 元の素材と同じ縦横比の画像
-		/// @param premultiplyAlpha 未乗算の画素を取り込む場合は PremultiplyAlpha::Yes
+		/// @param premultiplied 素材の RGB がアルファ乗算済みかどうか。未乗算なら取り込み時に乗算します。
 		/// @return 差し替えに成功した場合は true。失敗した場合は画像を維持します。
 		/// @see replace(const TextureRegion&)
-		bool replace(ImageView source, PremultiplyAlpha premultiplyAlpha = PremultiplyAlpha::No);
+		bool replace(ImageView source, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes);
 
 		////////////////////////////////////////////////////////////////
 		//

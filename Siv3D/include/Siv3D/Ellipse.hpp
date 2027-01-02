@@ -829,11 +829,11 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Ellipse& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -865,21 +865,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Ellipse& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 楕円の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param innerThickness 基準の楕円から内側方向への枠の太さ
 		/// @param outerThickness 基準の楕円から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Ellipse& overwriteFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteFrame(MutableImageView dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -904,14 +904,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円の扇形を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 中心から見た開始方向（ラジアン、12 時方向を 0 として時計回り）
 		/// @param angle 扇形の角度（ラジアン、正は時計回り、負は反時計回り）
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_ellipse_pie "楕円の扇形の描画"
-		const Ellipse& overwritePie(Image& dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwritePie(MutableImageView dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -935,13 +935,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 回転した楕円を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param rotation 回転角度（時計回りのラジアン）
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintRotated()
-		const Ellipse& overwriteRotated(Image& dst, double rotation, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteRotated(MutableImageView dst, double rotation, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -977,25 +977,25 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 回転した楕円の枠を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param rotation 回転角度（時計回りのラジアン）
 		/// @param thickness 中央配置の枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintFrameRotated()
-		const Ellipse& overwriteFrameRotated(Image& dst, double rotation, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteFrameRotated(MutableImageView dst, double rotation, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 回転した楕円の枠を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param rotation 回転角度（時計回りのラジアン）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintFrameRotated()
-		const Ellipse& overwriteFrameRotated(Image& dst, double rotation, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteFrameRotated(MutableImageView dst, double rotation, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1050,43 +1050,43 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 楕円弧を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArc()
-		const Ellipse& overwriteArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteArc(MutableImageView dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 楕円弧を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param lineCap 両端の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArc()
-		const Ellipse& overwriteArc(Image& dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteArc(MutableImageView dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 楕円弧を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端
 		/// @param endCap 終点の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArc()
-		const Ellipse& overwriteArc(Image& dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Ellipse& overwriteArc(MutableImageView dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

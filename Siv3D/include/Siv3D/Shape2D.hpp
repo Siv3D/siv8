@@ -511,19 +511,19 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 図形を Image に上書きします。
-		/// @param dst 上書き先の Image
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Shape2D& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Shape2D& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 図形を移動させた位置に Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param offset 座標のオフセット
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Shape2D& overwrite(Image& dst, const Vec2& offset, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Shape2D& overwrite(MutableImageView dst, const Vec2& offset, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -555,21 +555,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 図形の枠を Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Shape2D& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Shape2D& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 図形の枠を移動させた位置に Image に上書きします。
-		/// @param dst 上書き先の Image
+		/// @param dst 上書き先の画像またはビュー
 		/// @param offset 座標のオフセット
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Shape2D& overwriteFrame(Image& dst, const Vec2& offset, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Shape2D& overwriteFrame(MutableImageView dst, const Vec2& offset, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

@@ -14,6 +14,7 @@
 # include <Siv3D/MemoryWriter.hpp>
 # include "../../ImageProcessing/ColorQuantization.hpp"
 # include "GIFWriter.hpp"
+# include <algorithm>
 # include <array>
 # include <memory>
 
@@ -29,12 +30,28 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool WriteImage(const Image& image, IWriter& writer, const GIFEncodeOptions& options)
+		static bool NeedsUnpremultiply(const ImageView image, const uint8 alphaThreshold) noexcept
+		{
+			// 透明色に割り当てる画素の RGB は使わない。残りがすべて不透明なら減色中の乗算解除も不要。
+			const auto needsColor = [alphaThreshold](const Color c) { return ((alphaThreshold <= c.a) && (c.a != 255)); };
+			for (int32 y = 0; y < image.height(); ++y)
+			{
+				if (std::ranges::any_of(image.row(y), needsColor))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		[[nodiscard]]
+		static bool WriteImage(const ImageView image, IWriter& writer, const GIFEncodeOptions& options)
 		{
 			const auto data = std::make_unique_for_overwrite<uint8[]>(image.pixelCount());
 			const std::span<uint8> indices{ data.get(), image.pixelCount() };
+			const IsAlphaPremultiplied premultiplied{ options.premultiplied && NeedsUnpremultiply(image, options.alphaThreshold) };
 			const auto palette = detail::ImageProcessing::Quantize(image, indices, static_cast<size_t>(options.maxColors),
-				options.alphaThreshold, options.dither);
+				options.alphaThreshold, options.dither, premultiplied);
 			return (not palette.empty() && detail::WriteGIF(writer, image.size(), palette, indices));
 		}
 	}
@@ -79,12 +96,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool GIFEncoder::save(const Image& image, const FilePathView path) const
+	bool GIFEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
-		return save(image, path, GIFEncodeOptions{});
+		return save(image, path, GIFEncodeOptions{ .premultiplied = premultiplied });
 	}
 
-	bool GIFEncoder::save(const Image& image, const FilePathView path, const GIFEncodeOptions& options) const
+	bool GIFEncoder::save(const ImageView image, const FilePathView path, const GIFEncodeOptions& options) const
 	{
 		if (not image || not IsValid(options))
 		{
@@ -103,22 +120,22 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool GIFEncoder::encode(const Image& image, IWriter& writer) const
+	bool GIFEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encode(image, writer, GIFEncodeOptions{});
+		return encode(image, writer, GIFEncodeOptions{ .premultiplied = premultiplied });
 	}
 
-	bool GIFEncoder::encode(const Image& image, IWriter& writer, const GIFEncodeOptions& options) const
+	bool GIFEncoder::encode(const ImageView image, IWriter& writer, const GIFEncodeOptions& options) const
 	{
 		return (image && IsValid(options) && writer.isOpen() && WriteImage(image, writer, options));
 	}
 
-	Blob GIFEncoder::encode(const Image& image) const
+	Blob GIFEncoder::encode(const ImageView image, const IsAlphaPremultiplied premultiplied) const
 	{
-		return encode(image, GIFEncodeOptions{});
+		return encode(image, GIFEncodeOptions{ .premultiplied = premultiplied });
 	}
 
-	Blob GIFEncoder::encode(const Image& image, const GIFEncodeOptions& options) const
+	Blob GIFEncoder::encode(const ImageView image, const GIFEncodeOptions& options) const
 	{
 		MemoryWriter writer;
 		if (not encode(image, writer, options))

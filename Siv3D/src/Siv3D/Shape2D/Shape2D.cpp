@@ -990,13 +990,13 @@ namespace s3d
 
 	const Shape2D& Shape2D::paint(const ImagePaintTarget dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
 	const Shape2D& Shape2D::paint(const ImagePaintTarget dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Fill(dst.image(), *this, offset, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Fill(dst.view(), *this, offset, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1006,13 +1006,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Shape2D& Shape2D::overwrite(Image& dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::overwrite(const MutableImageView dst, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
 	}
 
-	const Shape2D& Shape2D::overwrite(Image& dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::overwrite(const MutableImageView dst, const Vec2& offset, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Fill(dst, *this, offset, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -1026,13 +1026,13 @@ namespace s3d
 
 	const Shape2D& Shape2D::paintFrame(const ImagePaintTarget dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Shape2DFrame(dst.image(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Shape2DFrame(dst.view(), *this, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
 	const Shape2D& Shape2D::paintFrame(const ImagePaintTarget dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		ImageDraw::Shape2DFrame(dst.image(), *this, offset, thickness, color, dst.blendMode(), enableAntialiasing);
+		ImageDraw::Shape2DFrame(dst.view(), *this, offset, thickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1042,13 +1042,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Shape2D& Shape2D::overwriteFrame(Image& dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Shape2DFrame(dst, *this, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
 	}
 
-	const Shape2D& Shape2D::overwriteFrame(Image& dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const Shape2D& Shape2D::overwriteFrame(const MutableImageView dst, const Vec2& offset, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		ImageDraw::Shape2DFrame(dst, *this, offset, thickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;

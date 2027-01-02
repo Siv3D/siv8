@@ -29,11 +29,8 @@ namespace s3d
 			FPDF_GetPageWidthF			= DLL::GetFunction(lib, "FPDF_GetPageWidthF");
 			FPDF_GetPageHeightF			= DLL::GetFunction(lib, "FPDF_GetPageHeightF");
 			FPDF_GetPageSizeByIndexF	= DLL::GetFunction(lib, "FPDF_GetPageSizeByIndexF");
-			FPDFBitmap_Create			= DLL::GetFunction(lib, "FPDFBitmap_Create");
-			FPDFBitmap_FillRect			= DLL::GetFunction(lib, "FPDFBitmap_FillRect");
+			FPDFBitmap_CreateEx			= DLL::GetFunction(lib, "FPDFBitmap_CreateEx");
 			FPDF_RenderPageBitmap		= DLL::GetFunction(lib, "FPDF_RenderPageBitmap");
-			FPDFBitmap_GetBuffer		= DLL::GetFunction(lib, "FPDFBitmap_GetBuffer");
-			FPDFBitmap_GetStride		= DLL::GetFunction(lib, "FPDFBitmap_GetStride");
 			FPDFBitmap_Destroy			= DLL::GetFunction(lib, "FPDFBitmap_Destroy");
 			FPDF_ClosePage				= DLL::GetFunction(lib, "FPDF_ClosePage");
 			FPDF_CloseDocument			= DLL::GetFunction(lib, "FPDF_CloseDocument");

@@ -1005,10 +1005,10 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief この座標のピクセルを Image に上書きします。
-		/// @param dst 上書き先の Image
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @return *this
-		const Vector2D& overwrite(Image& dst, const Color& color) const;
+		const Vector2D& overwrite(MutableImageView dst, const Color& color) const;
 
 		////////////////////////////////////////////////////////////////
 		//

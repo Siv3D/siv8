@@ -29,6 +29,7 @@ namespace s3d
 	/// レベルが範囲外の場合は書き込みを行わずに失敗します。
 	/// @remark 連番画像の保存では `save(image, path, PNGFilter::None_, 1)` で処理時間を短縮できる場合があります。
 	/// グラデーションや繰り返し模様ではファイルが大きくなることがあります。
+	/// @see @ref image_save_alpha
 	class PNGEncoder : public IImageEncoder
 	{
 	public:
@@ -81,16 +82,18 @@ namespace s3d
 		/// @brief Image を PNG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path) const override;
+		bool save(ImageView image, FilePathView path, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を PNG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Image
 		/// @param path 保存するファイルのパス
 		/// @param filter フィルタの候補
 		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 保存に成功した場合 true, それ以外の場合は false
-		bool save(const Image& image, FilePathView path, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel) const;
+		bool save(ImageView image, FilePathView path, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 16-bit グレースケールデータ (Grid) を PNG 形式でエンコードしてファイルに保存します。
 		/// @param image エンコードする Grid
@@ -109,16 +112,18 @@ namespace s3d
 		/// @brief Image を PNG 形式でエンコードして書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer) const override;
+		bool encode(ImageView image, IWriter& writer, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を PNG 形式でエンコードして書き出します。
 		/// @param image エンコードする Image
 		/// @param writer 書き出し先の IWriter インタフェース
 		/// @param filter フィルタの候補
 		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return 書き出しに成功した場合 true, それ以外の場合は false
-		bool encode(const Image& image, IWriter& writer, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel) const;
+		bool encode(ImageView image, IWriter& writer, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 16-bit グレースケールデータ (Grid) を PNG 形式でエンコードして書き出します。
 		/// @param image エンコードする Grid
@@ -130,17 +135,19 @@ namespace s3d
 
 		/// @brief Image を PNG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image) const override;
+		Blob encode(ImageView image, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const override;
 
 		/// @brief Image を PNG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Image
 		/// @param filter フィルタの候補
 		/// @param compressionLevel 圧縮レベル（0 ～ 9）
+		/// @param premultiplied 入力がアルファ乗算済みか。未乗算なら `IsAlphaPremultiplied::No`
 		/// @return PNG データ。失敗した場合は空の Blob
 		[[nodiscard]]
-		Blob encode(const Image& image, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel) const;
+		Blob encode(ImageView image, PNGFilter filter, int32 compressionLevel = DefaultCompressionLevel, IsAlphaPremultiplied premultiplied = IsAlphaPremultiplied::Yes) const;
 
 		/// @brief 16-bit グレースケールデータ (Grid) を PNG 形式でエンコードした結果を Blob で返します。
 		/// @param image エンコードする Grid

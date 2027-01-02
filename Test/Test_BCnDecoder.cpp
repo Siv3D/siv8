@@ -202,7 +202,8 @@ TEST_CASE("BCnDecoder.declared_mip_chain")
 TEST_CASE("BCnDecoder.unsupported_headers")
 {
 	const ScopedLogSilencer silence;
-	const Blob source = BCnEncoder{}.encodeBC7(Image{ 4, 4, Palette::White });
+	const Image white{ 4, 4, Palette::White };
+	const Blob source = BCnEncoder{}.encodeBC7(white);
 	REQUIRE(GetInfo(source));
 	const std::pair<size_t, uint32> invalidFields[] = {
 		{ 4, 120 }, // dwSize
@@ -227,7 +228,8 @@ TEST_CASE("BCnDecoder.unsupported_headers")
 TEST_CASE("BCnDecoder.dx10_header")
 {
 	const ScopedLogSilencer silence;
-	const Blob dds = BCnEncoder{}.encodeBC7(Image{ 4, 4, Palette::White }, GenerateMipmaps::No);
+	const Image white{ 4, 4, Palette::White };
+	const Blob dds = BCnEncoder{}.encodeBC7(white, GenerateMipmaps::No);
 	constexpr size_t DX10HeaderBytes = 20;
 	REQUIRE(dds.size() == (DDSHeaderBytes + DX10HeaderBytes + 16));
 	CHECK(DecodeNative(dds, true).format == TextureFormat::BC7_RGBA_Unorm_SRGB);

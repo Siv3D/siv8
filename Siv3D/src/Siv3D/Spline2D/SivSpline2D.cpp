@@ -254,7 +254,7 @@ namespace s3d
 		return *this;
 	}
 
-	const Spline2D& Spline2D::overwrite(Image& dst, const LineCap startCap, const LineCap endCap,
+	const Spline2D& Spline2D::overwrite(const MutableImageView dst, const LineCap startCap, const LineCap endCap,
 		const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing,
 		const double targetError, const int32 maxSegmentsPerCurve) const
 	{
@@ -284,7 +284,7 @@ namespace s3d
 	const Spline2D& Spline2D::paintArrow(const ImagePaintTarget dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		ValidateTessellation(targetError, maxSegmentsPerCurve);
-		detail::ImageShape::SplineArrow(dst.image(), m_segments, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegmentsPerCurve);
+		detail::ImageShape::SplineArrow(dst.view(), m_segments, startCap, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegmentsPerCurve);
 		return *this;
 	}
 
@@ -294,12 +294,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Spline2D& Spline2D::overwriteArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
+	const Spline2D& Spline2D::overwriteArrow(const MutableImageView dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		return overwriteArrow(dst, LineCap::Flat, thickness, headSize, color, enableAntialiasing, targetError, maxSegmentsPerCurve);
 	}
 
-	const Spline2D& Spline2D::overwriteArrow(Image& dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
+	const Spline2D& Spline2D::overwriteArrow(const MutableImageView dst, const LineCap startCap, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		ValidateTessellation(targetError, maxSegmentsPerCurve);
 		detail::ImageShape::SplineArrow(dst, m_segments, startCap, thickness, headSize, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing, targetError, maxSegmentsPerCurve);
@@ -315,7 +315,7 @@ namespace s3d
 	const Spline2D& Spline2D::paintDoubleHeadedArrow(const ImagePaintTarget dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		ValidateTessellation(targetError, maxSegmentsPerCurve);
-		detail::ImageShape::SplineDoubleArrow(dst.image(), m_segments, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegmentsPerCurve);
+		detail::ImageShape::SplineDoubleArrow(dst.view(), m_segments, thickness, headSize, color, dst.blendMode(), enableAntialiasing, targetError, maxSegmentsPerCurve);
 		return *this;
 	}
 
@@ -325,7 +325,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const Spline2D& Spline2D::overwriteDoubleHeadedArrow(Image& dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
+	const Spline2D& Spline2D::overwriteDoubleHeadedArrow(const MutableImageView dst, const double thickness, const SizeF& headSize, const Color& color, const EnableAntialiasing enableAntialiasing, const double targetError, const int32 maxSegmentsPerCurve) const
 	{
 		ValidateTessellation(targetError, maxSegmentsPerCurve);
 		detail::ImageShape::SplineDoubleArrow(dst, m_segments, thickness, headSize, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing, targetError, maxSegmentsPerCurve);

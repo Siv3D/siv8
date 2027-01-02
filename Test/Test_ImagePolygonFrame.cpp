@@ -29,7 +29,7 @@ namespace
 		const auto draw = [&](const auto& shape)
 		{
 			if (paint) CHECK(&shape.paintFrame(target, style, inner, outer, color, aa) == &shape);
-			else CHECK(&shape.overwriteFrame(target.image(), style, inner, outer, color, aa) == &shape);
+			else CHECK(&shape.overwriteFrame(target.view(), style, inner, outer, color, aa) == &shape);
 		};
 		if (p.size() == 3) draw(Triangle{ p[0], p[1], p[2] });
 		else draw(Quad{ p[0], p[1], p[2], p[3] });

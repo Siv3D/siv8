@@ -44,7 +44,10 @@ mutable な Image からは `MutableImageView`、const な Image からは `Imag
 
 ```cpp
 Image atlas{ 512, 512, Color{ 0, 0 } };
-atlas(32, 16, 64, 48).fill(Color{ 255, 128, 64, 160 });
+const auto cell = atlas(32, 16, 64, 48);
+cell.fill(Color{ 255, 128, 64, 160 }.premultiplied());
+Circle{ 32, 24, 16 }.paint(cell, Color{ 255, 128 });
+const bool saved = PNGEncoder{}.save(cell, U"tile.png");
 
 Image tile = atlas(Point{ 32, 16 }, Size{ 64, 48 }).cloned();
 Image icon = atlas(Point{ 128, 16 }, 64).cloned();
@@ -59,6 +62,8 @@ atlas(Rect{ 32, 16, 64, 48 }).overwrite(atlas, Point{ 40, 20 });
 行間に親画像の別の画素があるため、`data()` から `pixelCount()` 個を連続走査してはいけない。
 ビューを取得した後に親の storage を変える場合は、変更後にビューを取得し直す。
 所有する一時画像から `operator()` でビューを取得することはできない。
+静止画エンコーダにも同じ寿命規則を適用する。`PNGEncoder{}.encode(MakeImage())` のような
+呼び出しは `MakeImage().encodePNG()` にするか、画像を変数に受けてから渡す。
 
 `overwrite` はコピー先の寸法を変えずに書き込む。`copyTo` は所有画像の寸法を合わせ、
 可能な場合は既存の確保を再利用する。自分の部分領域を `copyTo` する場合は、
@@ -263,7 +268,8 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
 
 - 通常の画像ファイルは既定でアルファ乗算して読み込む。[DDS](#dds-の保存と読み込み) では乗算しない。
   各種の白いマスクはアルファ乗算済み（PMA）。`Image` は状態を記録しない。
-  生成関数・色指定・`Texture{ image }` は値をそのまま使う。PMA の RGB は A 以下で、透明は黒。
+  生成関数・色指定・`fill`・`overwrite`・`Texture{ image }` は値をそのまま使う。
+  PMA の RGB は A 以下で、透明は黒。半透明の背景は `Image{ size, color.premultiplied() }` で作る。
   `ShapeMask` は透明黒に白を上書きして全成分に被覆率を入れる。もう一度乗算すると縁が暗くなる。
 - [図形の paint 系](../geometry2d/image-writing.md) と [ImageDraw](../../Siv3D/include/Siv3D/ImageDraw.hpp) は
   既定で未乗算の描画色を PMA の画像に合成する。
@@ -272,7 +278,7 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
 - [ImagePixel の Source Over](../geometry2d/image-writing.md#pixel-compositing) に渡す `src` は常に未乗算の描画色。
   `SourceOverPremultipliedDst` は描画先と結果が PMA。画像同士を合成する
   `ImageProcessing::SourceOver` では前景と背景の両方を既定で PMA として扱う。
-- 静止 PNG の保存などで未乗算のまま描くには、[ImagePaintTarget](../../Siv3D/include/Siv3D/ImagePaintTarget.hpp)
+- 未乗算のまま描くには、[ImagePaintTarget](../../Siv3D/include/Siv3D/ImagePaintTarget.hpp)
   を使い、`shape.paint({ image, IsAlphaPremultiplied::No }, ink)` とする。
   `ImageDraw` を直接呼ぶ場合は `ImageDraw::Fill(image, circle, ink, ImagePixel::BlendMode::SourceOverStraightDst)` のように合成方式を明示する。
   `ImageProcessing` の変形や合成には `IsAlphaPremultiplied::No` を指定し、前景と背景を未乗算に揃える。
@@ -287,6 +293,38 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
   [Texture の図形コンストラクタ](../../Siv3D/src/Siv3D/Texture/SivTexture.cpp) も同じ順序を使う。
 - 配色の共有には任意の位置に色を指定する ColorGradient を使う。名前付きの標準配色は Colormap、
   粒子の寿命に沿う少数キーは ParticleCurve、秒単位の時間と区間ごとのイージングは KeyframeTrack に任せる。
+
+### 静止画の読み書きと移行
+
+`Image{ path }` で読み込んだ画像や透明黒から `paint()` で描いた画像は、そのまま
+`image.save(path)`、`image.encodePNG()`、`Clipboard::SetImage(image)` に渡せる。
+PNG・WebP・TIFF・TGA・GIF のエンコーダは既定で PMA を未乗算に戻す。
+従来の保存前の `unpremultiplyAlpha()` は外す。すでに未乗算なら、保存時も明示する。
+
+| 用途 | 入力 | 出力 |
+|---|---|---|
+| 描画用の画像を再編集 | `Image image{ path };` | `image.save(U"out.png")` |
+| 透明画素の RGB も含めて変換 | `Image image{ path, PremultiplyAlpha::No };` | `image.save(U"out.png", IsAlphaPremultiplied::No)` |
+| アトラスの一部だけを保存 | `const auto cell = atlas(rect);` | `PNGEncoder{}.save(cell, path)` |
+
+8 ビットの PMA に変換すると、元の未乗算 RGB は復元できないことがある。特にアルファ 0 の RGB は失われる。
+BMP・JPEG・PPM は入力の RGB を使ってアルファを破棄するため、黒以外の背景を付けるなら先に合成する。
+TGA は先頭に固有の識別子がないので、拡張子がない Reader には `ImageFormat::TGA` を指定する。
+
+独自の [IImageEncoder](../../Siv3D/include/Siv3D/IImageEncoder.hpp)
+では入力を `ImageView` に変更し、末尾に `IsAlphaPremultiplied` を受け取る。行間隔は幅から算出せず
+`row(y)` または `bytesPerRow()` を使う。
+標準エンコーダは静止画を[保存先に直接書き込む](../../app-dev/README.md#ファイルを保存するとき)。
+書き込みに失敗すると、ファイルにも借用した `IWriter&` にも出力の一部が残り得る。
+
+画像 API の移行では、エンジンと呼び出し側を同じヘッダで再ビルドする。
+特に `ImagePaintTarget` は値渡しで使う型のレイアウトが変わるため、古いオブジェクトファイルが残っていると
+リンクに成功しても正しく描画できないことがある。
+
+- [ImagePaintTarget](../../Siv3D/include/Siv3D/ImagePaintTarget.hpp) から描き込み先を取り出すには `image()` を `view()` に変更する。画像全体を指定しても `MutableImageView` を保持するため、元画像のサイズ変更などでビューが無効になったら描き込み先を作り直す。
+- [TextIcon](../renderer2d/text-icons.md) の作成・差し替えに渡していた `PremultiplyAlpha::Yes` は `IsAlphaPremultiplied::No` に、`PremultiplyAlpha::No` は既定値の `IsAlphaPremultiplied::Yes` に置き換える。
+- [PDFRenderOptions](../../Siv3D/include/Siv3D/PDFRenderOptions.hpp) で透明な背景に描いた結果も既定は PMA。未乗算で受け取る場合は `premultiplyAlpha = PremultiplyAlpha::No` にする。
+- [SVG::render()](../../Siv3D/include/Siv3D/SVG.hpp) に幅と高さを指定すると、縦横比を保って枠に収める。指定した寸法に引き伸ばす場合は、描画後に `ImageProcessing::Resize()` で大きさを合わせる。
 
 ### 座標・境界と再利用
 
@@ -412,7 +450,8 @@ Apple M2 / Metal での例。細部の消失はこの値だけでは判別でき
 - view のコピーは overlap を呼び出しごとに判定し、重なるときだけ方向付きの
   `memmove` を使う。view を Image 由来に限定しているため、同じ storage では stride が一致する。
 - fill / overwrite は一時画像を確保しない。`cloned()` は `copyTo()` に委譲する。
-  alpha / R-B の SIMD kernel は引き続き全体 Image 専用で、非整列の view へは転用していない。
+  `MutableImageView` の `premultiplyAlpha()`、`unpremultiplyAlpha()`、`bgraToRGBA()` は
+  整列を要求しない処理を共有する。元画像を残す場合は `cloned()` した画像を変換する。
 - [直角回転](../../Siv3D/src/Siv3D/ImageProcessing/SivImageTransform.cpp)は、正方形の同一領域なら
   元画像の退避が不要。先頭が一致しても幅と高さが異なるビューは部分重複として扱う。
   SSE と NEON の 4×4 画素の転置は行頭の整列を仮定せず、端数をビュー内で処理する。
@@ -566,7 +605,7 @@ Writer の `write` はヘッダ込みで 680 回。画素の成分ごとに I/O 
 JPEG 圧縮、CMYK、浮動小数点画像は対象外。[libtiff のビルド設定](../development/third-party.md#libtiff)
 
 - 描画には通常の `Image{ U"sprite.tif" }` を使う。未乗算の透明画素の RGB も保持して再保存する場合は
-  `PremultiplyAlpha::No` で読み込む。[アルファの扱い](#アルファと色空間) は PNG と共通。
+  [PNG と同じ指定](#静止画の読み書きと移行)で読み書きする。
   libtiff の RGBA 変換は未乗算の RGB にもアルファを乗算し、90 度回転を処理しないため、
   [読み込み実装](../../Siv3D/src/Siv3D/ImageFormat/TIFF/TIFFDecoder.cpp) で元のサンプルから変換する。
 - 高さマップなどの符号なし 16 ビットグレースケールは `ImageDecoder::DecodeGray16(path)` で
@@ -619,15 +658,18 @@ libtiff 内部の割り当てにもハンドルごとに 1 回 256 MiB、合計 
 
 - `image.save(U"output.gif")` と `ImageEncoder::Encode(image, ImageFormat::GIF)` は
   静止画を出力する。アルファ値 0～127 を透明、128～255 を不透明にする。
-  半透明を含む素材から色を取り出すときは `Image{ path, PremultiplyAlpha::No }` で読み込む。
+  未乗算の入力には末尾に `IsAlphaPremultiplied::No` を渡す。
 - [GIFEncoder](../../Siv3D/include/Siv3D/ImageFormat/GIFEncoder.hpp) では
   `GIFEncodeOptions::maxColors` で透明色を含む上限を 2～256 色に指定する。既定は 256 色。
+  オプションを使う場合は `GIFEncodeOptions::premultiplied` で入力のアルファ表現を指定する。
   透明画素の RGB は保存されない。上限を超えると既定で Floyd–Steinberg 法を使う。
   例えば `GIFEncoder{}.save(image, path, GIFEncodeOptions{ .maxColors = 16, .dither = ImageDither::None_ })`
   はディザなしで最大 16 色、透明画素があれば不透明部分は最大 15 色になる。
 
-GIF 保存では [共通の減色処理](#減色と共通パレット) からインデックスを直接得る。
-指定色数に収まる場合は 1 回の走査でインデックスを確定する。
+静止画の [GIF 保存](../../Siv3D/src/Siv3D/ImageFormat/GIF/GIFEncoder.cpp) では、PMA 入力のうち
+透明色に割り当てない画素に半透明色があるかを先に調べる。該当する画素がなければ、
+[共通の減色処理](#減色と共通パレット) で画素ごとに乗算解除の要否を判定する費用を省ける。
+指定色数に収まる場合、減色処理は 1 回の走査でインデックスを確定する。
 [cgif](../development/third-party.md#cgif) は GIF の構築と LZW 圧縮を担当する。
 検証には `--test-case=ImageQuantization.*,*GIF*` で [減色](../../Test/Test_ImageQuantization.cpp)、
 [静止画](../../Test/Test_GIF.cpp)、アニメーションの
@@ -738,8 +780,8 @@ bool ConvertGIFToAPNG(FilePathView src, FilePathView dst)
 Reader の現在位置から最大 30 バイトの先読みで画像情報を取得できる。画像本体の破損はデコード時に判明することがある。
 デコードでは RIFF の宣言範囲だけを読み、RGBA を直接 `Image` に展開する。メタデータは再保存しない。
 
-- ゲーム素材は `image.save(U"sprite.webp")` で可逆保存する。格納値を未乗算として扱うので、
-  再保存する画像は `Image{ path, PremultiplyAlpha::No }` で読み込む。
+- ゲーム素材は `image.save(U"sprite.webp")` で可逆保存する。元の未乗算 RGB を残すには
+  [PNG と同じ指定](#静止画の読み書きと移行)で読み書きする。
   完全透明な画素の RGB を維持するために [libwebp](../development/third-party.md#libwebp) の
   `exact` を有効にしている。[アルファの扱い](#アルファと色空間) も参照。
 - 写真には `WebPEncoder{}.saveLossy(image, path, 90)` を使う。RGB を非可逆圧縮し、
@@ -831,8 +873,7 @@ GIF・APNG と同じ API を使う。各フレームは差分や破棄指定を�
 `PNGFilter::None_` とレベル 1 を明示する。
 
 - `PNGFilter::Default` の候補は `Fast` に変わった。従来の RGBA8 の圧縮設定を指定するには
-  `PNGFilter::All` とレベル 6 を使う。圧縮設定でバイト列が変わるため、画素の照合には
-  `PremultiplyAlpha::No` で読み戻した画像を使う。
+  `PNGFilter::All` とレベル 6 を使う。画素を照合するときは[保存時と同じアルファ表現](#静止画の読み書きと移行)で読み戻す。
 - 16 ビットグレースケールは `All` とレベル 6 を維持する。libpng の書き込み時のバイト順変換は
   `png_write_info()` で深度が確定した後に指定する。以前の出力で上下バイトが入れ替わっている場合は、
   元の数値から再生成する。正しい PNG と識別できないため、読み込み側では補正しない。
@@ -853,8 +894,9 @@ GPU からの取得と復号を計測から外し、合計に加えて画像ご�
   `save()` と `encode()` も BC7 が既定。DXT5 が必要な場合は `saveBC3()`、`encodeBC3()` を明示する。
   `ImageFormat::BCn` のエンコーダは標準登録されているため、アプリ側の `ImageEncoder::Add<BCnEncoder>()` は取り除く。
 - **アルファと色**。BC7 はアルファも非可逆圧縮する。DDS 入出力では追加のアルファ乗算を行わないので、
-  標準の 2D 描画には乗算済みの素材を保存する。BC4 の R、BC5 の R・G などの独立したデータも扱えるよう、
-  ミップ生成では各成分を個別に縮小する。
+  標準の 2D 描画には乗算済みの素材を保存する。BC3・BC7 のミップは既定で補間後の RGB を A 以下に収めてから圧縮する。
+  圧縮後までその関係を保証するものではない。各成分を独立に縮小するには `IsAlphaPremultiplied::No` を指定する。
+  BC1・BC4・BC5 はアルファを使わず、常に各成分を独立に縮小する。
 - **読み込み**。[BCnDecoder](../../Siv3D/include/Siv3D/ImageFormat/BCnDecoder.hpp) は 1 枚の 2D 画像を扱う。
   `Image` は基本画像だけを展開する。`Texture` は `desc.hasMipmap` にかかわらずファイルに記録された全段を使う。
   保存した BC7 は DX10 ヘッダ付きの BC7_UNORM で、sRGB として読むには `TextureDesc::MipmapSRGB` を指定する。

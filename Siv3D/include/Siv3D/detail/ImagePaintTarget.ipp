@@ -13,13 +13,16 @@
 
 namespace s3d
 {
-	constexpr ImagePaintTarget::ImagePaintTarget(Image& image, const IsAlphaPremultiplied premultiplied) noexcept
-		: m_image{ &image }
+	inline ImagePaintTarget::ImagePaintTarget(Image& image, const IsAlphaPremultiplied premultiplied) noexcept
+		: ImagePaintTarget{ MutableImageView{ image }, premultiplied } {}
+
+	constexpr ImagePaintTarget::ImagePaintTarget(const MutableImageView view, const IsAlphaPremultiplied premultiplied) noexcept
+		: m_view{ view }
 		, m_premultiplied{ premultiplied } {}
 
-	constexpr Image& ImagePaintTarget::image() const noexcept
+	constexpr MutableImageView ImagePaintTarget::view() const noexcept
 	{
-		return *m_image;
+		return m_view;
 	}
 
 	constexpr IsAlphaPremultiplied ImagePaintTarget::isAlphaPremultiplied() const noexcept

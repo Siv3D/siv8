@@ -5826,9 +5826,6 @@
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageAlpha.hpp">
       <Filter>src\Siv3D\Image</Filter>
     </ClInclude>
-    <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImagePainting.hpp">
-      <Filter>src\Siv3D\Image</Filter>
-    </ClInclude>
     <ClInclude Include="..\Siv3D\src\Siv3D\Image\ImageRegion.hpp">
       <Filter>src\Siv3D\Image</Filter>
     </ClInclude>
@@ -9562,9 +9559,6 @@
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphCache\GlyphCacheCommon.cpp">
       <Filter>src\Siv3D\Font\GlyphCache</Filter>
-    </ClCompile>
-    <ClCompile Include="..\Siv3D\src\Siv3D\Image\ImagePainting.cpp">
-      <Filter>src\Siv3D\Image</Filter>
     </ClCompile>
     <ClCompile Include="..\Siv3D\src\Siv3D\Font\GlyphCache\GlyphCacheManager.cpp">
       <Filter>src\Siv3D\Font\GlyphCache</Filter>

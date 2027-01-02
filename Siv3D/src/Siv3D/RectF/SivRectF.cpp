@@ -1578,7 +1578,7 @@ namespace s3d
 
 	const RectF& RectF::paint(const ImagePaintTarget dst, const Color& color) const
 	{
-		ImageDraw::Fill(dst.image(), *this, color, dst.blendMode());
+		ImageDraw::Fill(dst.view(), *this, color, dst.blendMode());
 		return *this;
 	}
 
@@ -1588,7 +1588,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::overwrite(Image& dst, const Color& color) const
+	const RectF& RectF::overwrite(const MutableImageView dst, const Color& color) const
 	{
 		ImageDraw::Fill(dst, *this, color, ImagePixel::BlendMode::Overwrite);
 		return *this;
@@ -1607,7 +1607,7 @@ namespace s3d
 
 	const RectF& RectF::paintFrame(const ImagePaintTarget dst, const double innerThickness, const double outerThickness, const Color& color) const
 	{
-		ImageDraw::RectFrame(dst.image(), *this, innerThickness, outerThickness, color, dst.blendMode());
+		ImageDraw::RectFrame(dst.view(), *this, innerThickness, outerThickness, color, dst.blendMode());
 		return *this;
 	}
 
@@ -1617,12 +1617,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::overwriteFrame(Image& dst, const double thickness, const Color& color) const
+	const RectF& RectF::overwriteFrame(const MutableImageView dst, const double thickness, const Color& color) const
 	{
 		return overwriteFrame(dst, thickness * 0.5, thickness * 0.5, color);
 	}
 
-	const RectF& RectF::overwriteFrame(Image& dst, const double innerThickness, const double outerThickness, const Color& color) const
+	const RectF& RectF::overwriteFrame(const MutableImageView dst, const double innerThickness, const double outerThickness, const Color& color) const
 	{
 		ImageDraw::RectFrame(dst, *this, innerThickness, outerThickness, color, ImagePixel::BlendMode::Overwrite);
 		return *this;
@@ -1636,7 +1636,7 @@ namespace s3d
 
 	const RectF& RectF::paintRounded(const ImagePaintTarget dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::Rounded(dst.image(), *this, { tl, tr, br, bl }, color, dst.blendMode(), enableAntialiasing);
+		detail::ImageShape::Rounded(dst.view(), *this, { tl, tr, br, bl }, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1653,7 +1653,7 @@ namespace s3d
 
 	const RectF& RectF::paintRoundedFrame(const ImagePaintTarget dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
-		detail::ImageShape::RoundedFrame(dst.image(), *this, { tl, tr, br, bl }, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
+		detail::ImageShape::RoundedFrame(dst.view(), *this, { tl, tr, br, bl }, innerThickness, outerThickness, color, dst.blendMode(), enableAntialiasing);
 		return *this;
 	}
 
@@ -1663,7 +1663,7 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::overwriteRounded(Image& dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RectF& RectF::overwriteRounded(const MutableImageView dst, const double tl, const double tr, const double br, const double bl, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		detail::ImageShape::Rounded(dst, *this, { tl, tr, br, bl }, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;
@@ -1675,12 +1675,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	const RectF& RectF::overwriteRoundedFrame(Image& dst, const double tl, const double tr, const double br, const double bl, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RectF& RectF::overwriteRoundedFrame(const MutableImageView dst, const double tl, const double tr, const double br, const double bl, const double thickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		return overwriteRoundedFrame(dst, tl, tr, br, bl, thickness * 0.5, thickness * 0.5, color, enableAntialiasing);
 	}
 
-	const RectF& RectF::overwriteRoundedFrame(Image& dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
+	const RectF& RectF::overwriteRoundedFrame(const MutableImageView dst, const double tl, const double tr, const double br, const double bl, const double innerThickness, const double outerThickness, const Color& color, const EnableAntialiasing enableAntialiasing) const
 	{
 		detail::ImageShape::RoundedFrame(dst, *this, { tl, tr, br, bl }, innerThickness, outerThickness, color, ImagePixel::BlendMode::Overwrite, enableAntialiasing);
 		return *this;

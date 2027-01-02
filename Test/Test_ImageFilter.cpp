@@ -12,6 +12,7 @@
 # include "Siv3DTest.hpp"
 # include <Siv3D/ImageFilter.hpp>
 # include "ThirdParty/nanobench/nanobench.h"
+# include <limits>
 # include <sstream>
 
 namespace
@@ -301,6 +302,9 @@ TEST_CASE("ImageFilter.invalid")
 	CHECK_FALSE(GaussianBlur(ImageView{}, dst, 1));
 	CHECK_FALSE(BoxBlur(src, dst(0, 0, 3), 1));
 	CHECK_FALSE(Sharpen(src, dst, 1, -1.0));
+	const double nan = std::numeric_limits<double>::quiet_NaN();
+	CHECK_FALSE(Sharpen(src, dst, 1, nan));
+	CHECK(Sharpen(src, 1, nan).isEmpty());
 	CHECK_FALSE(ErodeAlpha(src, dst, -1));
 	CHECK_FALSE(DilateAlpha(src, dst, 16385));
 	CHECK_FALSE(OutlineAlpha(src, dst(0, 0, 3), 1));

@@ -60,12 +60,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool JPEGEncoder::save(const Image& image, const FilePathView path) const
+	bool JPEGEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied) const
 	{
 		return save(image, path, DefaultQuality);
 	}
 
-	bool JPEGEncoder::save(const Image& image, const FilePathView path, const int32 quality) const
+	bool JPEGEncoder::save(const ImageView image, const FilePathView path, const int32 quality) const
 	{
 		if (not image)
 		{
@@ -91,12 +91,12 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool JPEGEncoder::encode(const Image& image, IWriter& writer) const
+	bool JPEGEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied) const
 	{
 		return encode(image, writer, DefaultQuality);
 	}
 
-	bool JPEGEncoder::encode(const Image& image, IWriter& writer, const int32 quality) const
+	bool JPEGEncoder::encode(const ImageView image, IWriter& writer, const int32 quality) const
 	{
 		if (not writer.isOpen())
 		{
@@ -108,12 +108,12 @@ namespace s3d
 		return (blob && (writer.write(blob.data(), blob.ssize()) == blob.ssize()));
 	}
 
-	Blob JPEGEncoder::encode(const Image& image) const
+	Blob JPEGEncoder::encode(const ImageView image, const IsAlphaPremultiplied) const
 	{
 		return encode(image, DefaultQuality);
 	}
 
-	Blob JPEGEncoder::encode(const Image& image, int32 quality) const
+	Blob JPEGEncoder::encode(const ImageView image, int32 quality) const
 	{
 		if (not image)
 		{
@@ -139,9 +139,9 @@ namespace s3d
 
 		const int32 result = ::tjCompress(
 			tj,
-			const_cast<uint8*>(image.dataAsUint8()),
+			reinterpret_cast<uint8*>(const_cast<Color*>(image.data())),
 			width,
-			width * 4,
+			static_cast<int32>(image.bytesPerRow()),
 			height,
 			4,
 			reinterpret_cast<uint8*>(blob.data()),

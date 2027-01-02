@@ -26,17 +26,32 @@ namespace
 		TextureFormat format;
 		int64 headerBytes;
 		int64 blockBytes;
-		bool (BCnEncoder::*save)(const Image&, FilePathView, GenerateMipmaps) const;
-		bool (BCnEncoder::*write)(const Image&, IWriter&, GenerateMipmaps) const;
-		Blob (BCnEncoder::*encode)(const Image&, GenerateMipmaps) const;
+		bool (*save)(const BCnEncoder&, ImageView, FilePathView, GenerateMipmaps);
+		bool (*write)(const BCnEncoder&, ImageView, IWriter&, GenerateMipmaps);
+		Blob (*encode)(const BCnEncoder&, ImageView, GenerateMipmaps);
 	};
 
 	constexpr EncoderCase Encoders[]{
-		{ TextureFormat::BC1_RGBA_Unorm, DDSHeaderBytes, 8, &BCnEncoder::saveBC1, &BCnEncoder::encodeBC1, &BCnEncoder::encodeBC1 },
-		{ TextureFormat::BC3_RGBA_Unorm, DDSHeaderBytes, 16, &BCnEncoder::saveBC3, &BCnEncoder::encodeBC3, &BCnEncoder::encodeBC3 },
-		{ TextureFormat::BC4_R_Unorm, DDSHeaderBytes, 8, &BCnEncoder::saveBC4, &BCnEncoder::encodeBC4, &BCnEncoder::encodeBC4 },
-		{ TextureFormat::BC5_RG_Unorm, DDSHeaderBytes, 16, &BCnEncoder::saveBC5, &BCnEncoder::encodeBC5, &BCnEncoder::encodeBC5 },
-		{ TextureFormat::BC7_RGBA_Unorm, (DDSHeaderBytes + DX10HeaderBytes), 16, &BCnEncoder::saveBC7, &BCnEncoder::encodeBC7, &BCnEncoder::encodeBC7 },
+		{ TextureFormat::BC1_RGBA_Unorm, DDSHeaderBytes, 8,
+			[](const BCnEncoder& e, ImageView image, FilePathView path, GenerateMipmaps mips) { return e.saveBC1(image, path, mips); },
+			[](const BCnEncoder& e, ImageView image, IWriter& writer, GenerateMipmaps mips) { return e.encodeBC1(image, writer, mips); },
+			[](const BCnEncoder& e, ImageView image, GenerateMipmaps mips) { return e.encodeBC1(image, mips); } },
+		{ TextureFormat::BC3_RGBA_Unorm, DDSHeaderBytes, 16,
+			[](const BCnEncoder& e, ImageView image, FilePathView path, GenerateMipmaps mips) { return e.saveBC3(image, path, mips); },
+			[](const BCnEncoder& e, ImageView image, IWriter& writer, GenerateMipmaps mips) { return e.encodeBC3(image, writer, mips); },
+			[](const BCnEncoder& e, ImageView image, GenerateMipmaps mips) { return e.encodeBC3(image, mips); } },
+		{ TextureFormat::BC4_R_Unorm, DDSHeaderBytes, 8,
+			[](const BCnEncoder& e, ImageView image, FilePathView path, GenerateMipmaps mips) { return e.saveBC4(image, path, mips); },
+			[](const BCnEncoder& e, ImageView image, IWriter& writer, GenerateMipmaps mips) { return e.encodeBC4(image, writer, mips); },
+			[](const BCnEncoder& e, ImageView image, GenerateMipmaps mips) { return e.encodeBC4(image, mips); } },
+		{ TextureFormat::BC5_RG_Unorm, DDSHeaderBytes, 16,
+			[](const BCnEncoder& e, ImageView image, FilePathView path, GenerateMipmaps mips) { return e.saveBC5(image, path, mips); },
+			[](const BCnEncoder& e, ImageView image, IWriter& writer, GenerateMipmaps mips) { return e.encodeBC5(image, writer, mips); },
+			[](const BCnEncoder& e, ImageView image, GenerateMipmaps mips) { return e.encodeBC5(image, mips); } },
+		{ TextureFormat::BC7_RGBA_Unorm, (DDSHeaderBytes + DX10HeaderBytes), 16,
+			[](const BCnEncoder& e, ImageView image, FilePathView path, GenerateMipmaps mips) { return e.saveBC7(image, path, mips); },
+			[](const BCnEncoder& e, ImageView image, IWriter& writer, GenerateMipmaps mips) { return e.encodeBC7(image, writer, mips); },
+			[](const BCnEncoder& e, ImageView image, GenerateMipmaps mips) { return e.encodeBC7(image, mips); } },
 	};
 }
 
@@ -88,8 +103,8 @@ TEST_CASE("BCnEncoder.files_and_mipmap_headers")
 	for (const auto& bc : Encoders)
 	{
 		CAPTURE(bc.format.value());
-		const Blob base = (encoder.*bc.encode)(image, GenerateMipmaps::No);
-		const Blob chain = (encoder.*bc.encode)(image, GenerateMipmaps::Yes);
+		const Blob base = bc.encode(encoder, image, GenerateMipmaps::No);
+		const Blob chain = bc.encode(encoder, image, GenerateMipmaps::Yes);
 		const size_t header = static_cast<size_t>(bc.headerBytes);
 		REQUIRE(base.size() == (header + bc.format.packedDataSize(image.size())));
 		REQUIRE(chain.size() > base.size());
@@ -104,9 +119,9 @@ TEST_CASE("BCnEncoder.files_and_mipmap_headers")
 			std::memcpy(&caps, bytes.data() + 108, sizeof(caps));
 			CHECK(caps == (mips ? (TextureCap | ComplexCap | MipmapCap) : TextureCap));
 			MemoryWriter writer;
-			REQUIRE((encoder.*bc.write)(image, writer, mips));
+			REQUIRE(bc.write(encoder, image, writer, mips));
 			CHECK(writer.getBlob() == bytes);
-			REQUIRE((encoder.*bc.save)(image, path, mips));
+			REQUIRE(bc.save(encoder, image, path, mips));
 			CHECK(Blob{ path } == bytes);
 		}
 	}
@@ -138,7 +153,7 @@ TEST_CASE("BCnEncoder.invalid_input_preserves_destination")
 			for (const auto& bc : Encoders)
 			{
 				CAPTURE(bc.format.value());
-				CHECK_FALSE((encoder.*bc.save)(image, path, GenerateMipmaps::No));
+				CHECK_FALSE(bc.save(encoder, image, path, GenerateMipmaps::No));
 			}
 		}
 		CHECK_FALSE(encoder.saveBC7(valid, path, invalid));
@@ -158,9 +173,9 @@ TEST_CASE("BCnEncoder.empty_image")
 		{
 			CAPTURE(mipmaps.getBool());
 			Test::LimitedWriter writer{ 0 };
-			CHECK_FALSE((encoder.*bc.write)(empty, writer, mipmaps));
+			CHECK_FALSE(bc.write(encoder, empty, writer, mipmaps));
 			CHECK(writer.shortWrites == 0);
-			CHECK_FALSE((encoder.*bc.encode)(empty, mipmaps));
+			CHECK_FALSE(bc.encode(encoder, empty, mipmaps));
 		}
 	}
 }
@@ -180,10 +195,10 @@ TEST_CASE("BCnEncoder.short_write")
 			CAPTURE(mipmaps.getBool());
 			// Four blocks at 8x8, then one each at 4x4, 2x2, and 1x1.
 			const int64 blocks = (mipmaps ? 7 : 4);
-			const Blob dds = (encoder.*bc.encode)(source, mipmaps);
+			const Blob dds = bc.encode(encoder, source, mipmaps);
 			REQUIRE(dds.ssize() == (bc.headerBytes + blocks * bc.blockBytes));
 			Test::LimitedWriter complete{ dds.ssize() };
-			CHECK((encoder.*bc.write)(source, complete, mipmaps));
+			CHECK(bc.write(encoder, source, complete, mipmaps));
 			CHECK(complete.getBlob() == dds);
 			CHECK(complete.shortWrites == 0);
 			const BCnData native = BCnDecoder{}.decodeNative(std::make_unique<MemoryViewReader>(dds.data(), dds.size()), false);
@@ -196,7 +211,7 @@ TEST_CASE("BCnEncoder.short_write")
 			{
 				CAPTURE(capacity);
 				Test::LimitedWriter writer{ capacity };
-				CHECK_FALSE((encoder.*bc.write)(source, writer, mipmaps));
+				CHECK_FALSE(bc.write(encoder, source, writer, mipmaps));
 				CHECK(writer.shortWrites == 1);
 				CHECK(writer.getBlob() == dds.slice(0, static_cast<size_t>(capacity)));
 			};
@@ -243,6 +258,30 @@ TEST_CASE("BCnEncoder.data_channels_ignore_alpha_in_mips")
 	CHECK(encoder.encodeBC5(rg) == reference);
 }
 
+TEST_CASE("BCnEncoder.alpha_mipmaps")
+{
+	Image source{ 8, 8, Color{ 0, 0 } };
+	source(0, 0, 1, 8).fill(Color{ 0 });
+	source(1, 0, 1, 8).fill(Color{ 255 });
+	const Image raw = ImageProcessing::ResizeChannels(source, Size{ 4, 4 });
+	const Image pma = ImageProcessing::Resize(source, Size{ 4, 4 });
+	REQUIRE(raw[0, 1].r > raw[0, 1].a);
+
+	const BCnEncoder encoder;
+	const auto check = [&](const Blob& chain, const Blob& level, const size_t headerBytes)
+	{
+		REQUIRE(level.size() == (headerBytes + 16));
+		REQUIRE(chain.size() >= (headerBytes + 5 * 16));
+		CHECK(chain.slice(headerBytes + 4 * 16, 16) == level.slice(headerBytes));
+	};
+	check(encoder.encodeBC3(source), encoder.encodeBC3(pma, GenerateMipmaps::No), DDSHeaderBytes);
+	check(encoder.encodeBC7(source), encoder.encodeBC7(pma, GenerateMipmaps::No), (DDSHeaderBytes + DX10HeaderBytes));
+	check(encoder.encodeBC3(source, GenerateMipmaps::Yes, IsAlphaPremultiplied::No),
+		encoder.encodeBC3(raw, GenerateMipmaps::No), DDSHeaderBytes);
+	check(encoder.encode(source, IsAlphaPremultiplied::No),
+		encoder.encodeBC7(raw, GenerateMipmaps::No), (DDSHeaderBytes + DX10HeaderBytes));
+}
+
 TEST_CASE("BCnEncoder.bc7_presets")
 {
 	const BCnEncoder encoder;
@@ -285,7 +324,7 @@ TEST_CASE("BCnEncoder.bc7_presets")
 		REQUIRE(native.size == source.size());
 		REQUIRE(native.textures.size() == 4); // 12x4 -> 6x2 -> 3x1 -> 1x1.
 		CHECK(native.textures[0] == base.slice(HeaderBytes));
-		const Image mip = ImageProcessing::ResizeChannels(source, Size{ 6, 2 });
+		const Image mip = ImageProcessing::Resize(source, Size{ 6, 2 });
 		const Image padded{ Size{ 8, 4 }, Arg::generator = [&](const int32 x, const int32 y)
 			{
 				return mip[Min(y, 1)][Min(x, 5)];

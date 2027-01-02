@@ -76,7 +76,7 @@ namespace s3d
 				.width			= static_cast<uint16>(width),
 				.height			= static_cast<uint16>(height),
 				.bpp			= 32,
-				.attrib			= 32,
+				.attrib			= 0x28, // Top-left origin, 8 alpha bits
 			};
 		}
 	};

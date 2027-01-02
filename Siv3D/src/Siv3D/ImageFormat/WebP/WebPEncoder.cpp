@@ -11,6 +11,7 @@
 
 # include <Siv3D/ImageFormat/WebPEncoder.hpp>
 # include <Siv3D/BinaryFileWriter.hpp>
+# include "../../Image/ImageAlpha.hpp"
 # include <Siv3D/MemoryWriter.hpp>
 # include <Siv3D/Optional.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -23,7 +24,7 @@ namespace s3d
 	namespace
 	{
 		[[nodiscard]]
-		static bool IsValidInput(const Image& image) noexcept
+		static bool IsValidInput(const ImageView image) noexcept
 		{
 			return (image && (image.width() <= WEBP_MAX_DIMENSION) && (image.height() <= WEBP_MAX_DIMENSION));
 		}
@@ -45,7 +46,7 @@ namespace s3d
 
 		[[nodiscard]]
 		static WebPEncodingError EncodePixels(const Size size, const Color* pixels, const size_t strideBytes,
-			const Optional<int32> lossyQuality, WebPWriterFunction write, void* context) noexcept
+			const Optional<int32> lossyQuality, WebPWriterFunction write, void* context, const IsAlphaPremultiplied premultiplied) noexcept
 		{
 			WebPConfig config;
 			WebPPicture picture;
@@ -72,7 +73,26 @@ namespace s3d
 			picture.height = size.y;
 			picture.writer = write;
 			picture.custom_ptr = context;
-			if (not ::WebPPictureImportRGBA(&picture, reinterpret_cast<const uint8*>(pixels), static_cast<int32>(strideBytes)))
+			if (premultiplied)
+			{
+				// libwebp の入力領域に直接変換し、未乗算画像を別に確保しない。
+				picture.use_argb = 1;
+				if (not ::WebPPictureAlloc(&picture))
+				{
+					return VP8_ENC_ERROR_OUT_OF_MEMORY;
+				}
+				for (int32 y = 0; y < size.y; ++y)
+				{
+					const Color* src = (pixels + y * (strideBytes / sizeof(Color)));
+					uint32* dst = (picture.argb + y * picture.argb_stride);
+					for (int32 x = 0; x < size.x; ++x)
+					{
+						const Color c = ((src[x].a == 255) ? src[x] : detail::ImageAlpha::Unpremultiply(src[x]));
+						dst[x] = ((static_cast<uint32>(c.a) << 24) | (c.r << 16) | (c.g << 8) | c.b);
+					}
+				}
+			}
+			else if (not ::WebPPictureImportRGBA(&picture, reinterpret_cast<const uint8*>(pixels), static_cast<int32>(strideBytes)))
 			{
 				return VP8_ENC_ERROR_OUT_OF_MEMORY;
 			}
@@ -80,14 +100,14 @@ namespace s3d
 		}
 
 		[[nodiscard]]
-		static bool WriteWebP(const Image& image, IWriter& writer, const Optional<int32> lossyQuality) noexcept
+		static bool WriteWebP(const ImageView image, IWriter& writer, const Optional<int32> lossyQuality, const IsAlphaPremultiplied premultiplied) noexcept
 		{
 			return (EncodePixels(image.size(), image.data(), image.bytesPerRow(),
-				lossyQuality, WriteWebPChunk, &writer) == VP8_ENC_OK);
+				lossyQuality, WriteWebPChunk, &writer, premultiplied) == VP8_ENC_OK);
 		}
 
 		[[nodiscard]]
-		static bool SaveWebP(const Image& image, const FilePathView path, const Optional<int32> lossyQuality)
+		static bool SaveWebP(const ImageView image, const FilePathView path, const Optional<int32> lossyQuality, const IsAlphaPremultiplied premultiplied)
 		{
 			if (not IsValidInput(image))
 			{
@@ -95,22 +115,22 @@ namespace s3d
 			}
 
 			BinaryFileWriter writer{ path };
-			const bool encoded = (writer && WriteWebP(image, writer, lossyQuality));
+			const bool encoded = (writer && WriteWebP(image, writer, lossyQuality, premultiplied));
 			const bool closed = writer.close();
 			return (encoded && closed);
 		}
 
 		[[nodiscard]]
-		static bool EncodeWebP(const Image& image, IWriter& writer, const Optional<int32> lossyQuality)
+		static bool EncodeWebP(const ImageView image, IWriter& writer, const Optional<int32> lossyQuality, const IsAlphaPremultiplied premultiplied)
 		{
-			return (IsValidInput(image) && writer.isOpen() && WriteWebP(image, writer, lossyQuality));
+			return (IsValidInput(image) && writer.isOpen() && WriteWebP(image, writer, lossyQuality, premultiplied));
 		}
 
 		[[nodiscard]]
-		static Blob EncodeWebP(const Image& image, const Optional<int32> lossyQuality)
+		static Blob EncodeWebP(const ImageView image, const Optional<int32> lossyQuality, const IsAlphaPremultiplied premultiplied)
 		{
 			MemoryWriter writer;
-			if (not EncodeWebP(image, writer, lossyQuality))
+			if (not EncodeWebP(image, writer, lossyQuality, premultiplied))
 			{
 				return{};
 			}
@@ -124,7 +144,7 @@ namespace s3d
 	{
 		// 直前の出力の容量を再利用する。libwebp のメモリ出力が失敗するのはバッファを拡張できない場合。
 		m_frame.size = 0;
-		switch (EncodePixels(size, pixels, strideBytes, m_lossyQuality, ::WebPMemoryWrite, &m_frame))
+		switch (EncodePixels(size, pixels, strideBytes, m_lossyQuality, ::WebPMemoryWrite, &m_frame, IsAlphaPremultiplied::No))
 		{
 		case VP8_ENC_OK:
 			return AnimatedImageEncodeError::None_;
@@ -181,9 +201,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool WebPEncoder::save(const Image& image, const FilePathView path) const
+	bool WebPEncoder::save(const ImageView image, const FilePathView path, const IsAlphaPremultiplied premultiplied) const
 	{
-		return SaveWebP(image, path, none);
+		return SaveWebP(image, path, none, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -192,9 +212,9 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool WebPEncoder::saveLossy(const Image& image, const FilePathView path, const int32 quality) const
+	bool WebPEncoder::saveLossy(const ImageView image, const FilePathView path, const int32 quality, const IsAlphaPremultiplied premultiplied) const
 	{
-		return SaveWebP(image, path, quality);
+		return SaveWebP(image, path, quality, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -203,14 +223,14 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool WebPEncoder::encode(const Image& image, IWriter& writer) const
+	bool WebPEncoder::encode(const ImageView image, IWriter& writer, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodeWebP(image, writer, none);
+		return EncodeWebP(image, writer, none, premultiplied);
 	}
 
-	Blob WebPEncoder::encode(const Image& image) const
+	Blob WebPEncoder::encode(const ImageView image, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodeWebP(image, none);
+		return EncodeWebP(image, none, premultiplied);
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -219,13 +239,13 @@ namespace s3d
 	//
 	////////////////////////////////////////////////////////////////
 
-	bool WebPEncoder::encodeLossy(const Image& image, IWriter& writer, const int32 quality) const
+	bool WebPEncoder::encodeLossy(const ImageView image, IWriter& writer, const int32 quality, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodeWebP(image, writer, quality);
+		return EncodeWebP(image, writer, quality, premultiplied);
 	}
 
-	Blob WebPEncoder::encodeLossy(const Image& image, const int32 quality) const
+	Blob WebPEncoder::encodeLossy(const ImageView image, const int32 quality, const IsAlphaPremultiplied premultiplied) const
 	{
-		return EncodeWebP(image, quality);
+		return EncodeWebP(image, quality, premultiplied);
 	}
 }

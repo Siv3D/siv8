@@ -251,9 +251,13 @@ python app-dev/run.py Test/Manual/ParticleSystem2D.md --program 2 --fixed-fps 60
 
 ## ファイルを保存するとき
 
-`image.save(U"output/map.png")` のような保存処理では、戻り値で成功を確認します。
-通常は同名のファイルを上書きします。書き込みに失敗すると、ファイルが空になったり、途中までの内容が残ったりすることがあります。
-前のデータも残しておきたいときは、別の名前で保存します。
+保存処理では戻り値で成功を確認します。通常は同名のファイルを上書きします。
+静止画は保存先に直接書き込むため、失敗するとファイルが空になったり、途中までの内容が残ったりすることがあります。
+前のデータも残したいときは、別の名前で保存します。
+
+`Image{ path }` で読み込んだ画像や透明な黒に `paint()` で描いた画像は、そのまま `image.save(U"output/map.png")` で保存できます。
+`PremultiplyAlpha::No` で読み込んだ画像は `image.save(U"output/map.png", IsAlphaPremultiplied::No)` とします。
+[アルファ表現と形式別の扱い](../docs/image/README.md#静止画の読み書きと移行)も参照してください。
 
 失敗時に既存のファイルを保持する保証がある場合は、API の説明に明記しています。
 例えば [AnimatedGIFWriter](../Siv3D/include/Siv3D/AnimatedGIFWriter.hpp) は、最後の `close()` が成功したときだけ既存の GIF を置き換えます。

@@ -853,12 +853,12 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円を Image に上書きします。
-		/// @param dst 上書き先の画像
-		/// @param color 色
+		/// @param dst 上書き先の画像またはビュー
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @remark アンチエイリアスを無効にすると、中心座標と半径を整数に丸めて描画します。
-		const Circle& overwrite(Image& dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwrite(MutableImageView dst, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -890,21 +890,21 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param thickness 枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Circle& overwriteFrame(Image& dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteFrame(MutableImageView dst, double thickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 円の枠を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param innerThickness 基準の円から内側方向への枠の太さ
 		/// @param outerThickness 基準の円から外側方向への枠の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Circle& overwriteFrame(Image& dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteFrame(MutableImageView dst, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -928,13 +928,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の扇形を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度の大きさ（ラジアン）
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
-		const Circle& overwritePie(Image& dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwritePie(MutableImageView dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -989,44 +989,44 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円弧を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 開始角度（ラジアン）
 		/// @param angle 角度の大きさ（ラジアン）
 		/// @param innerThickness 基準の円周から内側方向への太さ
 		/// @param outerThickness 基準の円周から外側方向への太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @remark 線端は LineCap::Flat です。
 		/// @see @ref image_draw_circle_arc
-		const Circle& overwriteArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteArc(MutableImageView dst, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 線端を指定して円弧を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param lineCap 線端の形状
 		/// @param startAngle 開始角度（ラジアン、12 時方向を 0 として時計回り）
 		/// @param angle 円弧の角度（ラジアン、正は時計回り、負は反時計回り）
 		/// @param innerThickness 基準の円周から内側方向への太さ
 		/// @param outerThickness 基準の円周から外側方向への太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_circle_arc
-		const Circle& overwriteArc(Image& dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteArc(MutableImageView dst, LineCap lineCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 両端の線端を指定した円弧を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端
 		/// @param endCap 終点の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 角度の大きさ（ラジアン、負は反時計回り）
 		/// @param innerThickness 内側の太さ
 		/// @param outerThickness 外側の太さ
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArc()
-		const Circle& overwriteArc(Image& dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteArc(MutableImageView dst, LineCap startCap, LineCap endCap, double startAngle, double angle, double innerThickness, double outerThickness, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1055,18 +1055,18 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両側辺を内側へ平行移動して切り詰めた円弧を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 切り詰める前の開始角度（ラジアン, 0 時の方向から時計回り）
 		/// @param angle 切り詰める前の弧の角度（ラジアン）。負なら反時計回りです。
 		/// @param innerThickness 基準の円から内側方向への弧の太さ
 		/// @param outerThickness 基準の円から外側方向への弧の太さ
 		/// @param trim 各側辺を垂直方向へ移す距離。0 以下なら切り詰めません。
-		/// @param color 弧の色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see paintTrimmedArc()
 		/// @see ImagePixel::OverwriteWithCoverage()
-		const Circle& overwriteTrimmedArc(Image& dst, double startAngle, double angle, double innerThickness, double outerThickness, double trim, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteTrimmedArc(MutableImageView dst, double startAngle, double angle, double innerThickness, double outerThickness, double trim, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1091,14 +1091,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の弓形を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param arcMidpointAngle 弧の中央の方向（ラジアン、12 時方向を 0 として時計回り）
 		/// @param height 弦から弧の中央までの高さ（ピクセル）
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_circle_segment
-		const Circle& overwriteSegment(Image& dst, double arcMidpointAngle, double height, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteSegment(MutableImageView dst, double arcMidpointAngle, double height, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1123,14 +1123,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 円の弓形を Image に上書きします。
-		/// @param dst 上書き先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 弧の開始角度（ラジアン、12 時方向を 0 として時計回り）
 		/// @param angle 弧の角度（ラジアン、正は時計回り、負は反時計回り）
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアスを有効にするか
 		/// @return *this
 		/// @see @ref image_draw_circle_segment_angles
-		const Circle& overwriteSegmentFromAngles(Image& dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteSegmentFromAngles(MutableImageView dst, double startAngle, double angle, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1155,14 +1155,14 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 三日月を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param openingAngle 開口方向（12 時方向を 0 とする時計回りのラジアン）
 		/// @param width 三日月の最大幅
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintCrescent()
-		const Circle& overwriteCrescent(Image& dst, double openingAngle, double width, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteCrescent(MutableImageView dst, double openingAngle, double width, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1186,13 +1186,13 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief しずく形を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param tip 先端の座標
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintTeardrop()
-		const Circle& overwriteTeardrop(Image& dst, const Vec2& tip, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteTeardrop(MutableImageView dst, const Vec2& tip, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1232,29 +1232,29 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 円弧の角度（ラジアン、負は反時計回り）
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArcArrow()
-		const Circle& overwriteArcArrow(Image& dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteArcArrow(MutableImageView dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		/// @brief 矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startCap 始点の線端
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 円弧の角度（ラジアン、負は反時計回り）
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArcArrow()
-		const Circle& overwriteArcArrow(Image& dst, LineCap startCap, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteArcArrow(MutableImageView dst, LineCap startCap, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//
@@ -1281,16 +1281,16 @@ namespace s3d
 		////////////////////////////////////////////////////////////////
 
 		/// @brief 両端矢印を画像に上書きします。
-		/// @param dst 書き込み先の画像
+		/// @param dst 上書き先の画像またはビュー
 		/// @param startAngle 開始角度（12 時方向を 0 とする時計回りのラジアン）
 		/// @param angle 円弧の角度（ラジアン、負は反時計回り）
 		/// @param thickness 軸の太さ。0 以下なら描画しません。
 		/// @param headSize 軸幅への追加幅と矢じりの長さ。いずれかが 0 以下なら描画しません。
-		/// @param color 色
+		/// @param color @ref image_overwrite_alpha "格納する RGBA 値"
 		/// @param enableAntialiasing アンチエイリアス設定
 		/// @return *this
 		/// @see paintArcDoubleHeadedArrow()
-		const Circle& overwriteArcDoubleHeadedArrow(Image& dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
+		const Circle& overwriteArcDoubleHeadedArrow(MutableImageView dst, double startAngle, double angle, double thickness, const SizeF& headSize, const Color& color, EnableAntialiasing enableAntialiasing = EnableAntialiasing::Yes) const;
 
 		////////////////////////////////////////////////////////////////
 		//

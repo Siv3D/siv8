@@ -29,11 +29,8 @@ namespace s3d
 		decltype(::FPDF_GetPageWidthF)* FPDF_GetPageWidthF = nullptr;
 		decltype(::FPDF_GetPageHeightF)* FPDF_GetPageHeightF = nullptr;
 		decltype(::FPDF_GetPageSizeByIndexF)* FPDF_GetPageSizeByIndexF = nullptr;
-		decltype(::FPDFBitmap_Create)* FPDFBitmap_Create = nullptr;
-		decltype(::FPDFBitmap_FillRect)* FPDFBitmap_FillRect = nullptr;
+		decltype(::FPDFBitmap_CreateEx)* FPDFBitmap_CreateEx = nullptr;
 		decltype(::FPDF_RenderPageBitmap)* FPDF_RenderPageBitmap = nullptr;
-		decltype(::FPDFBitmap_GetBuffer)* FPDFBitmap_GetBuffer = nullptr;
-		decltype(::FPDFBitmap_GetStride)* FPDFBitmap_GetStride = nullptr;
 		decltype(::FPDFBitmap_Destroy)* FPDFBitmap_Destroy = nullptr;
 		decltype(::FPDF_ClosePage)* FPDF_ClosePage = nullptr;
 		decltype(::FPDF_CloseDocument)* FPDF_CloseDocument = nullptr;
