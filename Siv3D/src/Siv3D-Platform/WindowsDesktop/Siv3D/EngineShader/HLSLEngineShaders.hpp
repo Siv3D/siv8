@@ -84,6 +84,7 @@ namespace s3d::HLSLEngineShaders
 
 		{ EnginePS::FittedRoundDot, U"2d.hlsl", U"PS_FittedRoundDot", U"2d_fitted_round_dot.ps" },
 		{ EnginePS::GradientRamp, U"2d.hlsl", U"PS_GradientRamp", U"2d_gradient_ramp.ps" },
+		{ EnginePS::GradientRampOKLab, U"2d.hlsl", U"PS_GradientRampOKLab", U"2d_gradient_ramp_oklab.ps" },
 
 		{ EnginePS::ProcessingResample, U"texture_processing.hlsl", U"PS_ProcessingResample", U"texture_processing_resample.ps" },
 		{ EnginePS::ProcessingResampleRegion, U"texture_processing.hlsl", U"PS_ProcessingResampleRegion", U"texture_processing_resample_region.ps" },

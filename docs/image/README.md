@@ -300,7 +300,10 @@ Release で各素材を 1 回予熱し、24 回の平均を 7 組測った中央
 [OKLab](../../Siv3D/include/Siv3D/OKLab.hpp) の補間は未乗算の色とアルファを独立に扱う。
 両端が sRGB の色でも途中で色域を外れることがある。例えば純緑から純青への中点は線形 R が約 −0.082 になる。
 変換を繰り返すと色域外の成分が失われるため、[色のアニメーション](../../app-dev/guides/time.md#同じ時刻で複数の動きを合わせる)では
-表示する時点まで OKLab のまま保持する。[図形のグラデーションへの適用](proposals/oklab.md)は未採用。
+表示する時点まで OKLab のまま保持する。
+[図形のグラデーション](../renderer2d/patterns.md#multi-stop-gradients)で `ColorInterpolation::OKLab` を指定すると、
+透明な色がにじまないようにアルファで重み付けしてから補間し、表示時に sRGB の各成分を制限する。
+明度や色相を優先する[配色の編集案](proposals/oklab.md)は未採用。
 
 ### 静止画の読み書きと移行
 

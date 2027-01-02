@@ -11,6 +11,7 @@
 
 # include <Siv3D/GradientRamp.hpp>
 # include <Siv3D/Error.hpp>
+# include <Siv3D/OKLab.hpp>
 # include <Siv3D/Pattern/LinearGradient.hpp>
 # include <Siv3D/Pattern/RadialGradient.hpp>
 
@@ -23,22 +24,29 @@ namespace s3d
 	////////////////////////////////////////////////////////////////
 
 	GradientRamp::GradientRamp(const std::initializer_list<ColorGradient::Stop> stops)
-		: GradientRamp{ std::span<const ColorGradient::Stop>{ stops } } {}
+		: GradientRamp{ stops, ColorInterpolation::RGB } {}
+
+	GradientRamp::GradientRamp(const std::initializer_list<ColorGradient::Stop> stops, const ColorInterpolation interpolation)
+		: GradientRamp{ std::span<const ColorGradient::Stop>{ stops }, interpolation } {}
 
 	GradientRamp::GradientRamp(const std::span<const ColorGradient::Stop> stops)
+		: GradientRamp{ stops, ColorInterpolation::RGB } {}
+
+	GradientRamp::GradientRamp(const std::span<const ColorGradient::Stop> stops, const ColorInterpolation interpolation)
+		: m_interpolation{ interpolation }
 	{
 		if (stops.empty() || (MaxStops < stops.size()))
 		{
 			throw Error{ "GradientRamp requires 1 to 128 stops." };
 		}
 
-		// PS b2 は区間の両端と PMA 色の組。単色でも補間の分母が 0 にならないようにする。
-		auto data = std::make_shared<Array<Float4>>();
-		data->reserve(stops.size() * 2);
+		// PS b2 には区間の両端と、補間する色空間でアルファを乗算した色を格納する。
+		auto data = std::make_shared<Array<Float4>>(stops.size() * 2);
 		const float count = static_cast<float>(stops.size());
 		float previous = -1.0f;
-		for (const auto& [position, color] : stops)
+		for (size_t i = 0; i < stops.size(); ++i)
 		{
+			const auto& [position, color] = stops[i];
 			if (not ((0.0 <= position) && (position <= 1.0)))
 			{
 				throw Error{ "GradientRamp positions must be in [0, 1]." };
@@ -50,12 +58,23 @@ namespace s3d
 				throw Error{ "GradientRamp positions must be strictly increasing at float precision." };
 			}
 
-			if (not data->empty())
+			if (i != 0)
 			{
-				(*data)[data->size() - 2].y = p;
+				(*data)[2 * (i - 1)].y = p;
 			}
-			data->emplace_back(((stops.size() == 1) ? 0.0f : p), 1.0f, count, 0.0f);
-			data->push_back(color.premultiplied().toFloat4());
+
+			// 単色でも補間の分母が 0 にならないようにする。
+			(*data)[2 * i] = Float4{ ((stops.size() == 1) ? 0.0f : p), 1.0f, count, 0.0f };
+			Float4& value = (*data)[2 * i + 1];
+			if (interpolation == ColorInterpolation::OKLab)
+			{
+				const OKLab lab = color.toOKLab();
+				value = Float4{ (lab.l * lab.alpha), (lab.a * lab.alpha), (lab.b * lab.alpha), lab.alpha };
+			}
+			else
+			{
+				value = color.premultiplied().toFloat4();
+			}
 			previous = p;
 		}
 
@@ -72,7 +91,7 @@ namespace s3d
 	{
 		const PatternParameters pattern = Pattern::LinearGradient{ start, end };
 		const auto& m = pattern.uvTransform;
-		return{ m_data, Float4{ m._11, m._21, m._31, 0.0f } };
+		return{ m_data, m_interpolation, Float4{ m._11, m._21, m._31, 0.0f } };
 	}
 
 	////////////////////////////////////////////////////////////////
@@ -85,6 +104,6 @@ namespace s3d
 	{
 		const PatternParameters pattern = Pattern::RadialGradient{ center, radius };
 		const auto& m = pattern.uvTransform;
-		return{ m_data, Float4{ m._11, m._31, m._32, 1.0f } };
+		return{ m_data, m_interpolation, Float4{ m._11, m._31, m._32, 1.0f } };
 	}
 }

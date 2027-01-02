@@ -976,11 +976,8 @@ GradientRampInput VS_GradientRampRadialUV(uint vertexID [[vertex_id]],
 	return result;
 }
 
-// Each stop pairs interval bounds (.xy) with a PMA color. The first .z holds the stop count.
-fragment
-float4 PS_GradientRamp(GradientRampInput input [[stage_in]],
-						constant PSConstants2D* c0 [[buffer(0)]],
-						constant float4* stops [[buffer(2)]])
+// Each stop pairs interval bounds (.xy) with premultiplied RGB or OKLab. The first .z holds the stop count.
+inline float4 SampleGradientRamp(GradientRampInput input, constant float4* stops)
 {
 	const float4 p = input.placement;
 	const float t = saturate((p.w != 0.0f)
@@ -1004,8 +1001,37 @@ float4 PS_GradientRamp(GradientRampInput input [[stage_in]],
 	}
 	const float2 bounds = stops[2 * lo].xy;
 	const float u = saturate((t - bounds.x) / (bounds.y - bounds.x));
-	const float4 colorPMA = mix(stops[2 * lo + 1], stops[2 * hi + 1], u);
-	return s3d_textureColor(input.colorPMA, colorPMA, c0);
+	return mix(stops[2 * lo + 1], stops[2 * hi + 1], u);
+}
+
+fragment
+float4 PS_GradientRamp(GradientRampInput input [[stage_in]],
+						constant PSConstants2D* c0 [[buffer(0)]],
+						constant float4* stops [[buffer(2)]])
+{
+	return s3d_textureColor(input.colorPMA, SampleGradientRamp(input, stops), c0);
+}
+
+fragment
+float4 PS_GradientRampOKLab(GradientRampInput input [[stage_in]],
+							constant PSConstants2D* c0 [[buffer(0)]],
+							constant float4* stops [[buffer(2)]])
+{
+	// Undo alpha weighting before the nonlinear conversion, then premultiply in sRGB.
+	const float4 labPMA = SampleGradientRamp(input, stops);
+	const float3 lab = labPMA.xyz / ((labPMA.a > 0.0f) ? labPMA.a : 1.0f);
+	const float3 lmsRoot = float3(
+		lab.x + 0.3963377774f * lab.y + 0.2158037573f * lab.z,
+		lab.x - 0.1055613458f * lab.y - 0.0638541728f * lab.z,
+		lab.x - 0.0894841775f * lab.y - 1.2914855480f * lab.z);
+	const float3 lms = lmsRoot * lmsRoot * lmsRoot;
+	const float3 rgb = saturate(float3(
+		dot(lms, float3(4.0767416621f, -3.3077115913f, 0.2309699292f)),
+		dot(lms, float3(-1.2684380046f, 2.6097574011f, -0.3413193965f)),
+		dot(lms, float3(-0.0041960863f, -0.7034186147f, 1.7076147010f))));
+	const float3 curved = 1.055f * pow(rgb, float3(1.0f / 2.4f)) - 0.055f;
+	const float3 srgb = select(curved, 12.92f * rgb, rgb < 0.0031308f);
+	return s3d_textureColor(input.colorPMA, s3d_premultiplyAlpha(float4(srgb, labPMA.a)), c0);
 }
 
 ////////////////////////////////////////////////////////////////

@@ -159,10 +159,28 @@ stops from the placement returned by `linear()` or `radial()`. Both use the
 same drawing coordinates and zero-size rules as the two-color patterns.
 The prepared data contains a pair of `float4` values per stop. The first
 holds the two adjacent positions in xy and the stop count in z. The second
-holds the premultiplied color. At 128 stops the active prefix is 4096 bytes,
+holds the premultiplied coordinates and alpha. At 128 stops the active prefix is 4096 bytes,
 within Metal's [inline binding range](README.md#custom-constant-buffers).
 Keep the HLSL array capacity in sync with `GradientRamp::MaxStops`. Metal
 takes a pointer to accommodate short prefixes.
+
+[Ramp construction](../../Siv3D/src/Siv3D/Renderer2D/SivGradientRamp.cpp)
+selects the interpolation space. The default `ColorInterpolation::RGB` uses
+the supplied RGB values. `ColorInterpolation::OKLab` converts straight sRGB
+to [OKLab](../../Siv3D/include/Siv3D/OKLab.hpp) once per stop. Both modes
+weight the three coordinates by alpha so that a transparent stop adds no
+color. For a segment fraction `t` and interpolated alpha `α > 0`, this is
+equivalent to interpolating the straight coordinates at `t * α1 / α`, where
+`α1` is the alpha of the second stop.
+
+The two pixel shaders share placement, search and interpolation. Only the
+OKLab shader removes alpha weighting, converts to linear sRGB, clips each
+component to [0, 1], encodes sRGB and premultiplies again before tint and
+composition. Zero alpha yields transparent black. The render target format
+does not select the color space. Keep the inverse transform in
+[Metal](../../macOS/App/engine/shader/metal/2d.metal) and
+[HLSL](../../WindowsDesktop/App/engine/shader/d3d11/2d.hlsl) consistent with
+[the CPU conversion](../../Siv3D/src/Siv3D/OKLab/OKLabConversion.hpp).
 
 For drawing-space fills the shared shape builders write placement into the
 four color components. The VS passes these as flat data and interpolates
@@ -174,7 +192,8 @@ pixel center can cause subpixel bands to flicker. Precomputing a uniformly
 sampled texture can lose an entire band between samples.
 
 [Submission](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DDrawSubmission.hpp)
-temporarily binds the shader pair and PS slot 2 after a nonempty build.
+selects the pixel shader from the brush and temporarily binds the shader
+pair and PS slot 2 after a nonempty build.
 The caller's custom shaders and slot are restored together. The
 [command manager](../../Siv3D/src/Siv3D/Renderer2D/Renderer2DCommandManager.hpp)
 holds one immutable ramp and its snapshot until replacement or reset.

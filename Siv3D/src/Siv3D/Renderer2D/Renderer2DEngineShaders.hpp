@@ -49,6 +49,8 @@ namespace s3d
 
 		PixelShader::IDType psGradientRamp;
 
+		PixelShader::IDType psGradientRampOKLab;
+
 		PixelShader::IDType psPatternPolkaDot;
 
 		PixelShader::IDType psPatternStripe;
@@ -114,6 +116,7 @@ namespace s3d
 			psLineRoundDot = engineShader.getPS(EnginePS::LineRoundDot).id();
 			psFittedRoundDot = engineShader.getPS(EnginePS::FittedRoundDot).id();
 			psGradientRamp = engineShader.getPS(EnginePS::GradientRamp).id();
+			psGradientRampOKLab = engineShader.getPS(EnginePS::GradientRampOKLab).id();
 			psPatternPolkaDot = engineShader.getPS(EnginePS::PatternPolkaDot).id();
 			psPatternStripe = engineShader.getPS(EnginePS::PatternStripe).id();
 			psPatternGrid = engineShader.getPS(EnginePS::PatternGrid).id();

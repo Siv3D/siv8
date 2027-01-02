@@ -96,6 +96,7 @@ namespace s3d
 			m_pixelShaders << MSL{ U"PS_PatternRadialGradient" };
 			m_pixelShaders << MSL{ U"PS_FittedRoundDot" };
 			m_pixelShaders << MSL{ U"PS_GradientRamp" };
+			m_pixelShaders << MSL{ U"PS_GradientRampOKLab" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResample" };
 			m_pixelShaders << MSL{ U"PS_ProcessingResampleRegion" };
 			m_pixelShaders << MSL{ U"PS_ProcessingDownsample" };

@@ -55,7 +55,9 @@ TEST_CASE("Mesh2DBrush.flat_mesh_matches_shape_in_both_spaces")
 	mesh.setColor(ColorF{ 0, 0 });
 	// The map below brings U in [-0.5, 1.5] back to the same interval as the reference rectangle.
 	mesh.transformUV(Mat3x2::Scale(2, 1).translated(-0.5, 0));
-	const GradientRamp ramp{ { 0, Palette::Red }, { 0.375, Palette::Lime }, { 1, Palette::Blue } };
+	const ColorGradient::Stop stops[]{ { 0, Palette::Red }, { 0.375, Palette::Lime }, { 1, Palette::Blue } };
+	const GradientRamp ramp{ stops };
+	const GradientRamp lab{ stops, ColorInterpolation::OKLab };
 	const Brush2D brushes[]{
 		Pattern::Grid{ Palette::Blue, Palette::White, 8, 0.5, 30_deg },
 		Pattern::Halftone{ Palette::Red, Palette::Blue, 8, 0.5, 3, 0, { 1, 0 }, { 6, 3 }, { 38, 19 } },
@@ -63,11 +65,13 @@ TEST_CASE("Mesh2DBrush.flat_mesh_matches_shape_in_both_spaces")
 		Pattern::RadialGradient{ { 16, 12 }, 12, Palette::Red, Palette::Lime },
 		ramp.linear({ 8, 7 }, { 28, 15 }),
 		ramp.radial({ 16, 12 }, 12),
+		lab.linear({ 8, 7 }, { 28, 15 }),
+		lab.radial({ 16, 12 }, 12),
 	};
 
 	const auto render = [&](auto draw)
 	{
-		return RenderMesh({ 40, 120 }, [&]
+		return RenderMesh({ 40, (20 * static_cast<int32>(std::size(brushes))) }, [&]
 		{
 			const ScopedColorMul2D tint{ ColorF{ 0.75, 0.5, 1, 0.75 } };
 			const ScopedColorAdd2D add{ ColorF{ 0, 0.125, 0 } };

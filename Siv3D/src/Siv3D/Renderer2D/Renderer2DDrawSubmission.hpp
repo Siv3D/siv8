@@ -10,9 +10,9 @@
 //-----------------------------------------------
 
 # pragma once
-# include <memory>
 # include <Siv3D/Common.hpp>
 # include <cmath>
+# include <Siv3D/GradientRamp.hpp>
 # include <Siv3D/LineStyle.hpp>
 # include <Siv3D/SamplerState.hpp>
 # include <Siv3D/ScopeExit.hpp>
@@ -75,9 +75,9 @@ namespace s3d
 		// 配置係数を格納した頂点は専用の VS と PS でのみ描く。呼び出し側のシェーダーと PS b2 は復元する。
 		template <class CommandManager, class EngineShader, class CustomShader>
 		inline void SubmitGradientRamp(CommandManager& commands, const EngineShader& shaders, const CustomShader& custom,
-			const uint32 indexCount, const std::shared_ptr<const Array<Float4>>& data, const auto vs)
+			const uint32 indexCount, const auto& gradient, const auto vs)
 		{
-			const uint32 previous = commands.beginGradientRamp(data);
+			const uint32 previous = commands.beginGradientRamp(gradient.data);
 			const ScopeExit restore{ [&]
 			{
 				commands.endGradientRamp(previous);
@@ -92,7 +92,7 @@ namespace s3d
 			} };
 
 			commands.pushEngineVS(vs);
-			commands.pushEnginePS(shaders.psGradientRamp);
+			commands.pushEnginePS((gradient.interpolation == ColorInterpolation::OKLab) ? shaders.psGradientRampOKLab : shaders.psGradientRamp);
 			commands.pushDraw(indexCount);
 		}
 

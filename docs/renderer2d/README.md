@@ -42,7 +42,7 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [MTSDF alpha and custom shaders](msdf-font.md#mtsdf-alpha-and-custom-shaders) |
   [Procedural patterns](patterns.md) |
   [Mesh brush coordinates](patterns.md#mesh-coordinates) |
-  [Multi-stop gradients](patterns.md#multi-stop-gradients)
+  [RGB and OKLab gradients](patterns.md#multi-stop-gradients)
 - **Text** [Rich text, single lines and paragraph layout](text-line.md) |
   [Vertical paragraphs](text-line.md#縦書きの段落) |
   [Hit testing, selection and text reveal](text-line.md#位置照会と文字送り) |
@@ -75,7 +75,6 @@ See [HLSL tests](../../Test/Test_HLSL.cpp).
   [Renderer2DRMSScaling](../../Test/Manual/Renderer2DRMSScaling.md) |
   [Renderer2DGeometryExtensions](../../Test/Manual/Renderer2DGeometryExtensions.md)
 - **Proposals and measurements** [Texture processing](proposals/texture-processing.md) |
-  [OKLab gradients](../image/proposals/oklab.md#図形の塗りとグラデーション) |
   [Shadows and glows](proposals/shadow-and-glow.md) |
   [Shader optimization](proposals/shader-optimization-plan.md)
 

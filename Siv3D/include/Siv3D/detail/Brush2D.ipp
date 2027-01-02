@@ -17,8 +17,8 @@ namespace s3d
 	inline Brush2D::Brush2D(P&& pattern) noexcept(std::is_nothrow_convertible_v<P, PatternParameters>)
 		: m_data{ std::in_place_type<PatternParameters>, std::forward<P>(pattern) } {}
 
-	inline Brush2D::Brush2D(const std::shared_ptr<const Array<Float4>>& data, const Float4& placement) noexcept
-		: m_data{ Gradient{ placement, data } } {}
+	inline Brush2D::Brush2D(const std::shared_ptr<const Array<Float4>>& data, const ColorInterpolation interpolation, const Float4& placement) noexcept
+		: m_data{ Gradient{ placement, data, interpolation } } {}
 
 	inline const Float4& Brush2D::vertexData() const noexcept
 	{

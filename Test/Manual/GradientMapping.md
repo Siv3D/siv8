@@ -1,7 +1,7 @@
 # Night Garden | Gradient placement and moving prints
 
-Use one [GradientRamp](../../Siv3D/include/Siv3D/GradientRamp.hpp) on leaves
-and tickets, then put the same colors into a print that bends with the leaf.
+Compare RGB and OKLab interpolation in [GradientRamp](../../Siv3D/include/Siv3D/GradientRamp.hpp)
+on leaves and tickets, then put the same colors into a print that bends with the leaf.
 The ticket switches between prepared [brushes](../../Siv3D/include/Siv3D/Brush2D.hpp)
 while the moving light uses a new center each frame.
 The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
@@ -9,6 +9,7 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
 ## Steps
 
 1. Match the six stops along the top to the linear and radial fills.
+   Hold Space to pause the light, then hold O to switch from RGB to OKLab.
    Watch the moving light in the third column. Hold Z for a zero-length
    axis and radius, Tab to inspect the triangles or M for two-color patterns.
 2. Press G. Watch the dark spine and pairs of dots while the wind
@@ -16,6 +17,7 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
    straight rest pose. Hold Tab to see the matching sections. Hold D to
    try a built-in dot pattern recorded once in a render texture. Hold B
    to replace the texture with a radial brush whose center moves each frame.
+   With B held, try O again to compare the two kinds of interpolation.
 3. Hold P to see the printed ticket. While holding P, switch its gradient
    with G, hold M for two colors or curl the leaves with C. Release P to
    resume the comparison.
@@ -31,6 +33,9 @@ The [contour study](Spline2DBuilder.md) uses the same shoulder and tip controls.
   its final color throughout and the highlight disappears.
 - The colors flow across triangle boundaries. Holes and cutouts stay clear
   in all three columns, including when switching to two colors.
+- O changes the colors between the six stops without moving the stops.
+  The highlight still fades smoothly. The two-color patterns and recorded
+  prints keep their original colors.
 - With R held, the first two prints agree. In motion the first leaf moves
   through a stationary design. The second carries the print with it, even
   when the tip curls. The third fits the central half of the print to each
@@ -219,12 +224,14 @@ void Main()
 		{ 0.52, ColorF{ U"#3CE3AD" } }, { 0.69, ColorF{ U"#E4F77D" } },
 		{ 0.81, ColorF{ U"#FFD253" } }, { 1, ColorF{ U"#FF725B" } }
 	};
-	const GradientRamp colors{ stops };
-	const GradientRamp glow{
+	const ColorGradient::Stop lightStops[]{
 		{ 0, ColorF{ 1, 1, 0.9, 0.96 } }, { 0.36, ColorF{ 1, 0.86, 0.34, 0.57 } },
 		{ 1, ColorF{ 1, 0.39, 0.24, 0 } }
 	};
-	const RenderTexture veins = MakePrint(colors);
+	const GradientRamp rgb{ stops }, rgbGlow{ lightStops };
+	const GradientRamp lab{ stops, ColorInterpolation::OKLab };
+	const GradientRamp labGlow{ lightStops, ColorInterpolation::OKLab };
+	const RenderTexture veins = MakePrint(rgb);
 	const RenderTexture dots{ Size{ 384, 400 }, ColorF{ 1 } };
 	{
 		const ScopedRenderTarget2D target{ dots };
@@ -241,10 +248,11 @@ void Main()
 		Vec2{ -12, -10 } * scale, Vec2{ 10, -90 } * scale, Vec2{ -9, -64 } * scale, 63 * scale };
 	const Swatch ticket{ Ticket(), { 56, 98 }, { 244, 12 }, { 47, 49 }, 245 };
 	struct TicketBrushes { Brush2D linear, radial; };
-	const TicketBrushes garden{
-		colors.linear(ticket.start, ticket.end),
-		colors.radial(ticket.center, ticket.radius)
+	const auto prepareTicket = [&](const GradientRamp& ramp)
+	{
+		return TicketBrushes{ ramp.linear(ticket.start, ticket.end), ramp.radial(ticket.center, ticket.radius) };
 	};
+	const TicketBrushes garden = prepareTicket(rgb), gardenLab = prepareTicket(lab);
 	const ColorF sky{ U"#38B4E7" };
 	const TicketBrushes skyAndGold{
 		Pattern::LinearGradient{ ticket.start, ticket.end, sky, gold },
@@ -260,7 +268,7 @@ void Main()
 		const ColorF ink{ U"#0B1D2B" };
 		{
 			const Transformer2D local{ Mat3x2::Scale(3.8).translated(70, 150) };
-			const auto& brushes = KeyM.pressed() ? skyAndGold : garden;
+			const auto& brushes = KeyM.pressed() ? skyAndGold : (KeyO.pressed() ? gardenLab : garden);
 			ticket.shape.draw(gradients ? brushes.radial : brushes.linear);
 			Circle{ 47, 49, 21 }.drawFrame(0.5, ink);
 		}
@@ -350,6 +358,8 @@ void Main()
 
 		title(U"Night Garden").draw(52, 22, paper);
 		const double phase = 0.5 + 0.46 * std::sin(time * Math::HalfPi);
+		const GradientRamp& colors = KeyO.pressed() ? lab : rgb;
+		const GradientRamp& glow = KeyO.pressed() ? labGlow : rgbGlow;
 		Optional<Brush2D> live;
 		if (not gradients && KeyB.pressed())
 		{
@@ -365,7 +375,8 @@ void Main()
 				point.drawFrame(1.5, paper);
 			}
 		}
-		note(gradients ? (KeyM.pressed() ? U"TWO COLORS" : U"SIX COLORS") : U"PRINTS IN MOTION").drawAt(1114, 56, gold);
+		const StringView mode = KeyO.pressed() ? U"SIX COLORS   /   OKLab" : U"SIX COLORS   /   RGB";
+		note(gradients ? (KeyM.pressed() ? U"TWO COLORS" : mode) : U"PRINTS IN MOTION").drawAt(1114, 56, gold);
 		Line{ 56, 104, 1224, 104 }.draw(1, muted.withAlpha(0.4));
 		for (int32 i = 0; i < 3; ++i)
 		{
@@ -402,7 +413,7 @@ void Main()
 			label(gradients ? fills[i] : prints[i]).drawAt(232 + 408 * i, 608, paper);
 		}
 		Line{ 56, 650, 1224, 650 }.draw(1, muted.withAlpha(0.4));
-		note(gradients ? U"G    Moving prints       SPACE    Pause       Z    Zero       M    Two colors       TAB    Triangles       P    Ticket       W    Wave"
+		note(gradients ? U"G    Moving prints    SPACE    Pause    O    OKLab    Z    Zero    M    Two colors    TAB    Triangles    P    Ticket    W    Wave"
 			: U"G    Gradients    SPACE    Pause    C    Curl    R    Rest    D    Dots    B    Brush    TAB    Triangles    P    Ticket    W    Wave")
 			.drawAt(640, 683, muted);
 	}

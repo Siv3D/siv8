@@ -203,16 +203,21 @@ polygon.draw(Pattern::RadialGradient{ Cursor::PosF(), 100, ColorF{ 1, 0.8 }, Col
 
 ```cpp
 // 準備。配色は葉と入場券で共有する
-const GradientRamp ink{
+const ColorGradient::Stop stops[]{
     { 0.0, ColorF{ U"#6350DF" } },
     { 0.6, ColorF{ U"#26E1C1" } },
     { 1.0, ColorF{ U"#FFD253" } },
 };
+const GradientRamp ink{ stops, ColorInterpolation::OKLab };
 
 // 毎フレーム。葉の根元と先端、入場券の穴の中心は描画座標で指定する
 leaf.draw(ink.linear(root, tip));
 ticket.draw(ink.radial(holeCenter, 180));
 ```
+
+明るさが滑らかに変わるようにしたいときは、上のように sRGB の色を渡して OKLab を選びます。
+例えば不透明な赤と緑（`Palette::Red` と `Palette::Lime`）の中点は、OKLab では明るい黄橙色（約 `#D0A800`）、
+既定の `GradientRamp ink{ stops };` では暗いオリーブ色（約 `#808000`）です。2 色だけでも指定できます。
 
 軸や中心が動く場合は配色の `ink` を使い回し、配置も固定なら `const Brush2D light = ink.radial(holeCenter, 180);`
 まで準備できます。同じ配色の図形を続けて描くと、配色の転送をまとめられます。

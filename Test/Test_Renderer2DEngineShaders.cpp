@@ -64,6 +64,7 @@ TEST_CASE("Renderer2D.engine_shader_d3d11_entry_points")
 	check(engine.getVS(EngineVS::TextureProcessing).getBytecode(), processing, ShaderStage::Vertex, U"VS_TextureProcessing");
 	check(engine.getPS(EnginePS::FittedRoundDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_FittedRoundDot");
 	check(engine.getPS(EnginePS::GradientRamp).getBytecode(), shape, ShaderStage::Pixel, U"PS_GradientRamp");
+	check(engine.getPS(EnginePS::GradientRampOKLab).getBytecode(), shape, ShaderStage::Pixel, U"PS_GradientRampOKLab");
 	check(engine.getPS(EnginePS::PatternPolkaDot).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternPolkaDot");
 	check(engine.getPS(EnginePS::PatternLinearGradient).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternLinearGradient");
 	check(engine.getPS(EnginePS::PatternRadialGradient).getBytecode(), shape, ShaderStage::Pixel, U"PS_PatternRadialGradient");
@@ -107,6 +108,7 @@ TEST_CASE("Renderer2D.engine_shader_initialization")
 		{ &Renderer2DEngineShaders::psLineRoundDot, EnginePS::LineRoundDot },
 		{ &Renderer2DEngineShaders::psFittedRoundDot, EnginePS::FittedRoundDot },
 		{ &Renderer2DEngineShaders::psGradientRamp, EnginePS::GradientRamp },
+		{ &Renderer2DEngineShaders::psGradientRampOKLab, EnginePS::GradientRampOKLab },
 		{ &Renderer2DEngineShaders::psPatternPolkaDot, EnginePS::PatternPolkaDot },
 		{ &Renderer2DEngineShaders::psPatternStripe, EnginePS::PatternStripe },
 		{ &Renderer2DEngineShaders::psPatternGrid, EnginePS::PatternGrid },

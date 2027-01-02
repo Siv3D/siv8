@@ -74,6 +74,7 @@ namespace s3d
 		PatternRadialGradient,
 		FittedRoundDot,
 		GradientRamp,
+		GradientRampOKLab,
 		ProcessingResample,
 		ProcessingResampleRegion,
 		ProcessingDownsample,

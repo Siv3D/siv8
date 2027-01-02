@@ -732,7 +732,7 @@ namespace s3d
 			if (const uint32 count = build(placement))
 			{
 				Renderer2DDrawSubmission::SubmitGradientRamp(renderer.m_commandManager, shaders, renderer.m_currentCustomShader,
-					count, gradient.data, (radial ? shaders.vsGradientRampRadialUV : shaders.vsGradientRampLinearUV));
+					count, gradient, (radial ? shaders.vsGradientRampRadialUV : shaders.vsGradientRampLinearUV));
 			}
 		}
 
@@ -1001,7 +1001,7 @@ namespace s3d
 			else
 			{
 				Renderer2DDrawSubmission::SubmitGradientRamp(renderer.m_commandManager, renderer.m_engineShader,
-					renderer.m_currentCustomShader, indexCount, std::get_if<Brush2D::Gradient>(&brush.m_data)->data,
+					renderer.m_currentCustomShader, indexCount, *std::get_if<Brush2D::Gradient>(&brush.m_data),
 					renderer.m_engineShader.vsGradientRamp);
 			}
 		}

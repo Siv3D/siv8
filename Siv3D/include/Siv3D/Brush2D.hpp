@@ -20,6 +20,8 @@
 
 namespace s3d
 {
+	enum class ColorInterpolation : uint8;
+
 	/// @brief 図形の塗りや枠、線に使う模様または多色グラデーションです。
 	/// @remark 模様は作成時の値を保持し、多色グラデーションは配色を共有します。作成元を破棄した後も使えます。
 	/// @remark 位置は図形の移動量を含む描画座標で指定します。ローカル・カメラ変換は図形と一緒に受けます。
@@ -64,11 +66,12 @@ namespace s3d
 		{
 			Float4 placement;
 			std::shared_ptr<const Array<Float4>> data;
+			ColorInterpolation interpolation;
 		};
 
 		std::variant<PatternParameters, Gradient> m_data;
 
-		Brush2D(const std::shared_ptr<const Array<Float4>>& data, const Float4& placement) noexcept;
+		Brush2D(const std::shared_ptr<const Array<Float4>>& data, ColorInterpolation interpolation, const Float4& placement) noexcept;
 
 		[[nodiscard]]
 		const Float4& vertexData() const noexcept;
